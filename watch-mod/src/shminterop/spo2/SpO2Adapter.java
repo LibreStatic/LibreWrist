@@ -904,15 +904,19 @@ public final class SpO2Adapter {
             note("no application context; the PPG tracker cannot start");
             return;
         }
+        PpgTracker created = null;
         try {
-            tracker = new PpgTracker(ctx,
+            created = new PpgTracker(ctx,
                     Arrays.asList(ServiceProtocol.PPG_TYPE_RED, ServiceProtocol.PPG_TYPE_IR),
                     preferredTrackerTypes(), CONN);
-            tracker.start();
+            tracker = created;
+            created.start();
         } catch (Throwable t) {
             log("tracker start failed: " + t);
             note("tracker start failed: " + t);
             tracker = null;
+            // A half-started tracker may still arm and hold its tracker type's key; stop it.
+            if (created != null) try { created.stop(); } catch (Throwable ignored) {}
         }
     }
 

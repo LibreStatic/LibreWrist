@@ -234,9 +234,14 @@ releases it, the watchdog takes it back after `YIELD_MAX_MS` (5 min). The journa
 `PPG tracker yielded to …` and `PPG tracker reclaimed from … (released by … | not released after
 5 min (safety bound))`.
 
-`PpgTracker.stop` waits (up to 2 s) for an arm already in flight, so no registration of the old
-tracker commits after it returns and its cleanup cannot detach the listener of the tracker that
-takes the same key next.
+The service keeps one listener per appId and tracker type, so the old tracker and the next one of
+the same type share a key. Every `PpgTracker` holds that key in a process-wide gate
+(`TrackerKeyGate`) from before its code 1 until after its own code 3, and the next tracker waits
+for it before its code 1 (the journal says `… is still held by a stopped tracker; waiting for its
+cleanup`). `PpgTracker.stop` waits up to 2 s for an arm already in flight. An arm still blocked in
+a service call after that does the cleanup itself when the call returns: code 3 for a registration
+the service accepted, then it gives the key back and unbinds. So a late code 2 of the old tracker
+can never replace the next tracker's listener, and its code 3 can never detach it.
 
 ### GET_DATA coverage log
 

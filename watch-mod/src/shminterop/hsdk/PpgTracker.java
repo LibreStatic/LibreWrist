@@ -9,7 +9,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ThreadFactory;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * PPG tracker of the Health Tracking Service: connect, capability check, create, select the LED
@@ -21,7 +23,10 @@ import java.util.concurrent.TimeUnit;
  */
 public final class PpgTracker {
     private static final String TAG = "PpgTracker";
-    /** How long {@link #stop} waits for an arm already past its running check to finish. */
+    /**
+     * How long {@link #stop} waits for an arm already past its running check. An arm that takes
+     * longer finishes the cleanup itself when its service call returns.
+     */
     static final long ARM_WAIT_MS = 2000L;
 
     public interface Listener {
@@ -41,10 +46,23 @@ public final class PpgTracker {
     private final List<String> preferredTypes;
     private volatile String type; // the armed tracker type; null until the capability check
     private final ListenerBinder binder;
-    private final ExecutorService worker = Executors.newSingleThreadExecutor();
+    private volatile Thread workerThread;
+    private final ExecutorService worker = Executors.newSingleThreadExecutor(new ThreadFactory() {
+        @Override public Thread newThread(Runnable r) {
+            Thread t = new Thread(r, "PpgTracker-arm");
+            workerThread = t;
+            return t;
+        }
+    });
     private volatile boolean running;
     /** True between a successful code 2 of this tracker and its code 3. */
     private volatile boolean registered;
+    /** The tracker type whose key this tracker holds in {@link TrackerKeyGate#SHARED}; null when none. */
+    private volatile String heldKey;
+    private final AtomicBoolean finished = new AtomicBoolean();
+    private final TrackerKeyGate.Wanted stillRunning = new TrackerKeyGate.Wanted() {
+        @Override public boolean stillWanted() { return running; }
+    };
 
     /** Green-only tracker (BP). */
     public PpgTracker(Context context, Listener listener) {
@@ -90,26 +108,50 @@ public final class PpgTracker {
     /**
      * Code 3 (only for a listener this tracker registered), then unbind.
      *
-     * The service keys listeners by appId and tracker type, so another tracker of this app may
-     * register the same key right after this returns (BP taking the sensor from the apnea
-     * recording while it runs on PPG_ON_DEMAND). Waiting for an arm already in flight guarantees
-     * that no registration of this tracker commits after stop() returns, and that its cleanup
-     * cannot detach the other tracker's listener. The worker's callbacks take no lock of the
+     * The service keys listeners by appId and tracker type, so another tracker of this app may take
+     * the same key right after this returns (BP taking the sensor from the apnea recording while it
+     * runs on PPG_ON_DEMAND). Every tracker holds that key in {@link TrackerKeyGate#SHARED} from
+     * before its code 1 until after its own code 3, and the next tracker of the same type waits for
+     * it before its code 1. So no code 2 of this tracker can replace the next tracker's listener,
+     * and no code 3 of it can detach that listener.
+     *
+     * stop() waits up to {@link #ARM_WAIT_MS} for an arm in flight. An arm still blocked in a
+     * service call after that sees running == false when the call returns, sends the code 3 for a
+     * registration the service accepted, and only then gives the key back and unbinds; stop() does
+     * not unbind under it. Called from the arm's own thread (a listener callback), stop() does not
+     * wait for itself and the arm cleans up when it ends. The worker's callbacks take no lock of the
      * callers, so waiting here cannot deadlock.
      */
     public void stop() {
         running = false;
-        worker.shutdown(); // no new arm; an arm in flight sees running == false and undoes itself
-        try {
-            if (!worker.awaitTermination(ARM_WAIT_MS, TimeUnit.MILLISECONDS)) {
-                Log.w(TAG, "arm still running after " + ARM_WAIT_MS + " ms; stopping anyway");
+        worker.shutdown(); // no new arm; an arm in flight sees running == false and cleans up
+        if (Thread.currentThread() != workerThread) {
+            try {
+                if (!worker.awaitTermination(ARM_WAIT_MS, TimeUnit.MILLISECONDS)) {
+                    Log.w(TAG, "arm still in a service call after " + ARM_WAIT_MS
+                            + " ms; it unregisters and unbinds when the call returns");
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
         }
+        // Otherwise the arm's own finally runs finish(): running is already false for it.
+        if (worker.isTerminated()) finish();
+    }
+
+    /** Code 3 if registered, give the key back, unbind. Runs once, from stop() or the arm. */
+    private void finish() {
+        if (!finished.compareAndSet(false, true)) return;
         unsetIfRegistered();
+        releaseKey();
         client.disconnect();
         worker.shutdownNow();
+    }
+
+    private void releaseKey() {
+        String key = heldKey;
+        heldKey = null;
+        if (key != null) TrackerKeyGate.SHARED.release(key, this);
     }
 
     private void unsetIfRegistered() {
@@ -132,14 +174,22 @@ public final class PpgTracker {
     }
 
     private void doArm() {
-        if (!running) return;
         try {
+            if (!running) return;
             List<String> types = client.getSupportedTrackerTypes();
             String t = ServiceProtocol.pickTrackerType(types, preferredTypes);
             if (t == null) {
                 out.onUnsupported();
                 return;
             }
+            String held = heldKey;
+            if (held != null && !held.equals(t)) releaseKey(); // re-arm picked another type
+            if (TrackerKeyGate.SHARED.heldByOther(t, this)) {
+                Log.i(TAG, t + " is still held by a stopped tracker; waiting for its cleanup");
+            }
+            if (!TrackerKeyGate.SHARED.acquire(t, this, stillRunning)) return; // stopped meanwhile
+            heldKey = t;
+            if (!running) return;
             type = t;
             client.createTracker(t);
             // Before code 2 and on the request-handler queue ahead of it: the service applies the
@@ -147,18 +197,22 @@ public final class PpgTracker {
             // after registration would not change anything until the tracker restarts. This is the
             // order the on-watch probe validated (codes 1, 8, 2).
             client.setPpgType(t, channels);
-            // No lock is held here: PERMISSION_ERROR may call back on this thread.
+            // No lock is held here: PERMISSION_ERROR may call back on this thread. The gate key is
+            // not a lock: a callback that stops this tracker only marks it, and the finally below
+            // cleans up.
             client.setEventListener(t, binder);
             registered = true;
-            if (!running) {
-                unsetIfRegistered();
-                return;
-            }
+            if (!running) return;
             out.onArmed();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (RemoteException e) {
             out.onConnectionFailed("transaction failed: " + e);
         } catch (RuntimeException e) {
             out.onConnectionFailed("transaction failed: " + e);
+        } finally {
+            // stop() has run, or ran while this arm was in a service call: undo what this arm did.
+            if (!running) finish();
         }
     }
 }

@@ -92,12 +92,16 @@ public final class BpAdapter {
             startKeepalive();
             return;
         }
+        PpgTracker created = null;
         try {
-            tracker = new PpgTracker(ctx, new Conn());
-            tracker.start();
+            created = new PpgTracker(ctx, new Conn());
+            tracker = created;
+            created.start();
         } catch (Throwable t) {
             log("connect failed: " + t);
             tracker = null;
+            // A half-started tracker may still arm and hold the PPG_ON_DEMAND key; stop it.
+            if (created != null) try { created.stop(); } catch (Throwable ignored) {}
         }
         startKeepalive();
     }
