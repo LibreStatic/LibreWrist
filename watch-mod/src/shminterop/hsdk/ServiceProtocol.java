@@ -368,9 +368,15 @@ public final class ServiceProtocol {
             boolean[] ok = new boolean[m];
             int[] ints = new int[m];
             float[] floats = new float[m];
+            // Diagnostics only: the long field and skipped classes are kept while the dump is armed.
+            boolean dump = PpgWireDump.take();
+            long[] longs = dump ? new long[m] : null;
+            String[] skipped = dump ? new String[m] : null;
+            if (dump) PpgWireDump.batchStart(n);
             for (int k = 0; k < m; k++) {
-                readValueElement(r, hasLengthField, ok, ints, floats, k);
+                readValueElement(r, hasLengthField, ok, ints, floats, k, longs, skipped);
             }
+            if (dump) PpgWireDump.record(ts, m, ok, ints, floats, longs, skipped);
 
             if (m == 0 || !ok[0]) continue; // no green sample for this point
             // Absent quality position means no guarantee, the producer's default too.
@@ -393,6 +399,12 @@ public final class ServiceProtocol {
      */
     private static void readValueElement(WireReader r, boolean hasLengthField,
                                          boolean[] ok, int[] ints, float[] floats, int k) {
+        readValueElement(r, hasLengthField, ok, ints, floats, k, null, null);
+    }
+
+    private static void readValueElement(WireReader r, boolean hasLengthField,
+                                         boolean[] ok, int[] ints, float[] floats, int k,
+                                         long[] longs, String[] skipped) {
         int tag = r.readInt();
         if (tag != VAL_PARCELABLE) {
             // Other value types have no length prefix: cannot be skipped.
@@ -409,12 +421,14 @@ public final class ServiceProtocol {
         String cls = r.readString();
         if (!SERVICE_VALUE_CLASS.equals(cls)) {
             if (end < 0) throw new WireFormatException("unexpected value class " + cls);
+            if (skipped != null) skipped[k] = String.valueOf(cls);
             r.setDataPosition(end); // skip the unknown element
             return;
         }
         ints[k] = r.readInt();
         floats[k] = r.readFloat();
-        r.readLong();
+        long l = r.readLong();
+        if (longs != null) longs[k] = l;
         ok[k] = true;
         if (end >= 0) r.setDataPosition(end);
     }

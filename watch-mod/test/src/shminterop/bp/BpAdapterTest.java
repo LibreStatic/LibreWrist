@@ -25,9 +25,31 @@ public final class BpAdapterTest {
         oneEventPerSample();
         guardsSwallowDelivery();
         keepaliveFlatlineStopsOnRealData();
+        statsLineFormat();
         reset();
         System.out.println(failures == 0 ? "ALL PASSED" : failures + " FAILED");
         System.exit(failures == 0 ? 0 : 1);
+    }
+
+    static void statsLineFormat() {
+        BpAdapter.Window w = new BpAdapter.Window();
+        // green 10, -10, 10 (steps of 20), status -1; red/IR with a normal and an error status.
+        int[] g = {10, -10, 10};
+        for (int i = 0; i < 3; i++) {
+            w.add(new PpgSample(1000L + i, g[i], -1, 100 + i, i == 0 ? 0 : -1, -5 + i, -1));
+        }
+        String line = BpAdapter.formatStats(3, -10, 10, 10, 3, 42L, w);
+        eq("stats: n=3 min=-10 max=10 mean=3.3 adc abnormal=3/3 (last real 42 ms ago)"
+                + " gstat={-1:3} red=[100..102] st={0:1,-1:2} ir=[-5..-3] st={-1:3} mad=20.00", line,
+                "stats line keeps the old prefix and appends the new fields");
+
+        BpAdapter.StatusCounts c = new BpAdapter.StatusCounts();
+        for (int i = 0; i < 8; i++) c.add(i);
+        c.add(0);
+        eq("{0:2,1:1,2:1,3:1,4:1,5:1,other:2}", c.toString(), "distinct values capped, overflow counted");
+
+        w.reset();
+        eq("", w.format(), "empty window adds nothing");
     }
 
     // ---------------------------------------------------------------- helpers
