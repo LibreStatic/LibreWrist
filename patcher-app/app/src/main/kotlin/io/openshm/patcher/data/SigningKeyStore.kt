@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import io.openshm.patcher.engine.SigningKey
+import io.openshm.patcher.engine.readUpTo
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -342,22 +343,8 @@ class SigningKeyStore(private val dir: File, private val wrapKey: () -> SecretKe
     }
 }
 
-/**
- * Reads at most [max] bytes plus one, so a caller can tell "too big" from "exactly max". Written out
- * because `InputStream.readNBytes(int)` needs API 33 and the app supports API 31.
- */
-internal fun InputStream.readBounded(max: Int): ByteArray {
-    val out = ByteArrayOutputStream()
-    val buffer = ByteArray(8192)
-    var remaining = max + 1
-    while (remaining > 0) {
-        val n = read(buffer, 0, minOf(buffer.size, remaining))
-        if (n < 0) break
-        out.write(buffer, 0, n)
-        remaining -= n
-    }
-    return out.toByteArray()
-}
+/** Reads at most [max] bytes plus one, so a caller can tell "too big" from "exactly max". */
+internal fun InputStream.readBounded(max: Int): ByteArray = readUpTo(max + 1)
 
 /**
  * Why an import was refused. [reason] is stable for callers to map to a message; the text never

@@ -39,7 +39,7 @@ internal class ZipApkFiles(private val zip: ZipReader) : ApkFiles {
 
     private fun entry(name: String) = zip.entry(name) ?: throw PatchFailure("the APK has no entry $name")
 
-    override fun head(name: String, n: Int): ByteArray = zip.open(entry(name)).use { it.readNBytes(n) }
+    override fun head(name: String, n: Int): ByteArray = zip.open(entry(name)).use { it.readUpTo(n) }
 
     override fun read(name: String): ByteArray = zip.read(entry(name))
 
