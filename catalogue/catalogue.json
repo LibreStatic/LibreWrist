@@ -2429,7 +2429,7 @@
           "bodyAll": [
             "\"Cms Already initialized\""
           ],
-          "pattern": "(?P<at>)    if-eqz v0, :cond_\\w+\\n\\n    const-string v0, \"Cms Already initialized\"",
+          "pattern": "(?P<at>)    if-eqz v0, :\\w+\\n\\n    const-string v0, \"Cms Already initialized\"",
           "insert": [
             "    const/4 v0, 0x1",
             "",

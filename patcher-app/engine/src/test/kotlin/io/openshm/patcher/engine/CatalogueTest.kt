@@ -369,6 +369,8 @@ class CatalogueTest {
         assertEquals(1, Regex("const/4 p2, 0x1").findAll(patched).count())
         assertTrue("<init>(IIZ)V\n    .locals 0\n\n    and-int/lit8 p2, p2, 0x2" in patched)
         assertEquals(1, op.verifyApplied(f.ctx).size)
+        val rebuilt = PatchContext(CanonicalLabelsTree(f.smali), { error("no manifest") }, { error("no resources") }, canon = SmaliText::canonLabels)
+        assertEquals(1, op.verifyApplied(rebuilt).size)
         op.apply(f.ctx)
         assertEquals(patched, f.smali.get(path))
     }
@@ -392,6 +394,9 @@ class CatalogueTest {
             "    const-string v0, \"Cms Already initialized\"" in patched)
         assertTrue("    const-string p1, \"Check Cms Flow\"" in patched)
         assertEquals(1, op.verifyApplied(f.ctx).size)
+        // the on-device self-check reads the rebuilt APK, where every label is `:L`
+        val rebuilt = PatchContext(CanonicalLabelsTree(f.smali), { error("no manifest") }, { error("no resources") }, canon = SmaliText::canonLabels)
+        assertEquals(1, op.verifyApplied(rebuilt).size)
         op.apply(f.ctx)
         assertEquals(patched, f.smali.get(path))
     }
