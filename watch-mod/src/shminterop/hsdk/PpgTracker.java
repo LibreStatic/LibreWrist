@@ -60,6 +60,10 @@ public final class PpgTracker {
     /** The tracker type whose key this tracker holds in {@link TrackerKeyGate#SHARED}; null when none. */
     private volatile String heldKey;
     private final AtomicBoolean finished = new AtomicBoolean();
+    /** Guards {@link #armBusy} and the writes of {@link #running} that decide who cleans up. */
+    private final Object armState = new Object();
+    /** True while an arm runs past its running check; then the arm, not stop(), cleans up. */
+    private boolean armBusy;
     private final TrackerKeyGate.Wanted stillRunning = new TrackerKeyGate.Wanted() {
         @Override public boolean stillWanted() { return running; }
     };
@@ -101,7 +105,9 @@ public final class PpgTracker {
     }
 
     public void start() {
-        running = true;
+        synchronized (armState) {
+            running = true;
+        }
         client.connect();
     }
 
@@ -119,11 +125,15 @@ public final class PpgTracker {
      * service call after that sees running == false when the call returns, sends the code 3 for a
      * registration the service accepted, and only then gives the key back and unbinds; stop() does
      * not unbind under it. Called from the arm's own thread (a listener callback), stop() does not
-     * wait for itself and the arm cleans up when it ends. The worker's callbacks take no lock of the
-     * callers, so waiting here cannot deadlock.
+     * wait for itself and the arm cleans up when it ends. Who cleans up is decided under
+     * {@code armState}: an arm that is still busy when stop() clears running cleans up when it
+     * ends; otherwise stop() does, whether its wait timed out, was interrupted or was skipped. The
+     * worker's callbacks take no lock of the callers, so waiting here cannot deadlock.
      */
     public void stop() {
-        running = false;
+        synchronized (armState) {
+            running = false;
+        }
         worker.shutdown(); // no new arm; an arm in flight sees running == false and cleans up
         if (Thread.currentThread() != workerThread) {
             try {
@@ -135,17 +145,22 @@ public final class PpgTracker {
                 Thread.currentThread().interrupt();
             }
         }
-        // Otherwise the arm's own finally runs finish(): running is already false for it.
-        if (worker.isTerminated()) finish();
+        boolean armEnds;
+        synchronized (armState) {
+            armEnds = armBusy; // the busy arm's finally sees running == false and runs finish()
+        }
+        if (!armEnds) finish();
     }
 
-    /** Code 3 if registered, give the key back, unbind. Runs once, from stop() or the arm. */
+    /**
+     * Code 3 if registered, give the key back, unbind. Runs once, from stop() or from the arm that
+     * was busy when stop() cleared running, never while that arm is in a service call.
+     */
     private void finish() {
         if (!finished.compareAndSet(false, true)) return;
         unsetIfRegistered();
         releaseKey();
         client.disconnect();
-        worker.shutdownNow();
     }
 
     private void releaseKey() {
@@ -174,8 +189,11 @@ public final class PpgTracker {
     }
 
     private void doArm() {
+        synchronized (armState) {
+            if (!running) return; // stop() has cleaned up, or will: this arm is not busy
+            armBusy = true;
+        }
         try {
-            if (!running) return;
             List<String> types = client.getSupportedTrackerTypes();
             String t = ServiceProtocol.pickTrackerType(types, preferredTypes);
             if (t == null) {
@@ -211,8 +229,13 @@ public final class PpgTracker {
         } catch (RuntimeException e) {
             out.onConnectionFailed("transaction failed: " + e);
         } finally {
-            // stop() has run, or ran while this arm was in a service call: undo what this arm did.
-            if (!running) finish();
+            boolean stopped;
+            synchronized (armState) {
+                armBusy = false;
+                stopped = !running;
+            }
+            // stop() ran while this arm was busy, so it left the cleanup to this arm.
+            if (stopped) finish();
         }
     }
 }
