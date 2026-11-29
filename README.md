@@ -545,6 +545,11 @@ the problem and tap **Export .txt**. Attach the file to the issue.
   - **Cause:** the patch engine called a Java method that only exists from Android 13 on, and only the Samsung Health+ build reaches it. The tests run on Android 13 and newer, so they did not catch it. Confirmed on a Xiaomi phone with MIUI 13 (Android 12).
   - **Status:** fixed in 0.11.7, and the build now also checks the engine against Android 12. An affected user still needs to report that the build works.
   - **Workaround (before 0.11.7):** leave Samsung Health+ out; the other apps still build.
+- :construction: **Samsung Health+ 7.2.0.041 asks for a Samsung Account even with the Local-only option** ([#32](https://github.com/LibreStatic/LibreWrist/issues/32))
+  - **Cause:** this version checks for an account in more places during first-run setup. The Local-only patch only covered the first one. Without an account, setup shows the sign-in screen again after **Start**, closes with "Server error occurred (0x2F#131072)", or keeps spinning. Reproduced on an emulator.
+  - **Status:** the fix is in progress. It covers each of those checks and was tested from first-run setup to the dashboard with no account.
+- :mag: **Blood pressure calibration fails at 99% with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
+  - **Cause:** not known yet. The log shows that the watch delivers optical heart sensor data during the calibration, but it flags every sample as unusable, and the values look different from those of watches where blood pressure works. A test build that logs the raw sensor data is linked in the issue.
 
 [↑ Back to contents](#contents)
 
