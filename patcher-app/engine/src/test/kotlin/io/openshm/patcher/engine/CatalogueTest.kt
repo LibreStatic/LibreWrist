@@ -323,7 +323,244 @@ class CatalogueTest {
         assertEquals(patched, f.smali.get(path))
     }
 
+    /** Local-only mode also answers the first-run wizard's two sign-in checks with false, so
+     *  neither the welcome screen nor the onResume of a wizard screen opens the Samsung Account
+     *  sign-in screen (issue #32). Only the two checks are replaced, the other HomeOobeUtil methods
+     *  stay, and both verify after apply. Applying them again is not covered: the body anchors are
+     *  gone once applied, as for the state getter op. */
+    @Test fun oobeLocalWizardChecksApplyAndVerify() {
+        @Suppress("UNCHECKED_CAST")
+        val patterns = (Json.parse(String(catalogueBytes)) as Map<String, Any?>)["patterns"] as Map<String, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val ops = (patterns["shealth-oobe-local"] as Map<String, Any?>)["ops"] as List<Map<String, Any?>>
+        assertEquals(5, ops.size)
+        val path = "smali/t4g.smali"
+        val f = Fixture()
+        f.smali.put(path, OOBE_UTIL_SMALI)
+        val prepared = ops.subList(1, 3).map { OpRegistry.prepare(it["op"] as String, it - "op") }
+        for (op in prepared) assertEquals(1, op.apply(f.ctx).size)
+        val patched = f.smali.get(path)!!
+        assertFalse("isDeviceSignInSamsungAccount" in patched)
+        assertTrue("n(Landroid/app/Activity;Lv06;)Ljava/lang/Object;\n    .locals 0\n\n" +
+            "    sget-object p0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;\n\n    return-object p0\n.end method" in patched)
+        assertTrue("m()Z\n    .locals 1\n\n    const/4 v0, 0x0\n\n    return v0\n.end method" in patched)
+        assertTrue("b(Landroid/app/Activity;Lv06;)Ljava/lang/Object;\n    .locals 1" in patched)
+        assertTrue("l()Z\n    .locals 1\n\n    invoke-static {}, Ls990;->T()Z" in patched)
+        for (op in prepared) assertEquals(1, op.verifyApplied(f.ctx).size)
+    }
+
+    /** Local-only mode makes every Korean old-child account check result report that the account
+     *  info was read with no error, so the wizard goes on to the consents instead of closing with
+     *  a server error when there is no Samsung Account (issue #32). The Korean-child flag is kept,
+     *  and the other constructor is not touched. Applying it again changes nothing. */
+    @Test fun oobeLocalKcbResultAppliesAndIsIdempotent() {
+        @Suppress("UNCHECKED_CAST")
+        val patterns = (Json.parse(String(catalogueBytes)) as Map<String, Any?>)["patterns"] as Map<String, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val step = ((patterns["shealth-oobe-local"] as Map<String, Any?>)["ops"] as List<Map<String, Any?>>)[3]
+        val path = "smali_classes4/bqi.smali"
+        val f = Fixture()
+        f.smali.put(path, KCB_RESULT_SMALI)
+        val op = OpRegistry.prepare(step["op"] as String, step - "op")
+        assertEquals(1, op.apply(f.ctx).size)
+        val patched = f.smali.get(path)!!
+        assertTrue("    .line 3\n    const/4 p1, 0x0\n\n    const/4 p2, 0x1\n\n    iput-boolean p2, p0, Lbqi;->a:Z\n" in patched)
+        assertTrue("    iput-boolean p3, p0, Lbqi;->c:Z" in patched)
+        assertEquals(1, Regex("const/4 p2, 0x1").findAll(patched).count())
+        assertTrue("<init>(IIZ)V\n    .locals 0\n\n    and-int/lit8 p2, p2, 0x2" in patched)
+        assertEquals(1, op.verifyApplied(f.ctx).size)
+        op.apply(f.ctx)
+        assertEquals(patched, f.smali.get(path))
+    }
+
+    /** Local-only mode makes the wizard's consent step take its "already initialized" branch, so
+     *  it goes on to the next step instead of stopping on a spinner: with no Samsung Account the
+     *  consent sync from the server returns without a result (issue #32). The rest of the method
+     *  is kept, and applying it again changes nothing. */
+    @Test fun oobeLocalConsentStepAppliesAndIsIdempotent() {
+        @Suppress("UNCHECKED_CAST")
+        val patterns = (Json.parse(String(catalogueBytes)) as Map<String, Any?>)["patterns"] as Map<String, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val step = ((patterns["shealth-oobe-local"] as Map<String, Any?>)["ops"] as List<Map<String, Any?>>)[4]
+        val path = "smali/d9p.smali"
+        val f = Fixture()
+        f.smali.put(path, CONSENT_INIT_SMALI)
+        val op = OpRegistry.prepare(step["op"] as String, step - "op")
+        assertEquals(1, op.apply(f.ctx).size)
+        val patched = f.smali.get(path)!!
+        assertTrue("    move-result v0\n\n    const/4 v0, 0x1\n\n    if-eqz v0, :cond_0\n\n" +
+            "    const-string v0, \"Cms Already initialized\"" in patched)
+        assertTrue("    const-string p1, \"Check Cms Flow\"" in patched)
+        assertEquals(1, op.verifyApplied(f.ctx).size)
+        op.apply(f.ctx)
+        assertEquals(patched, f.smali.get(path))
+    }
+
     private companion object {
+        /** HomeOobeUtil in 7.2.0.041, cut down: the two sign-in checks (n and m) and two methods
+         *  with the same signatures (b and l) that must not be touched. */
+        val OOBE_UTIL_SMALI = """
+            .class public final Lt4g;
+            .super Ljava/lang/Object;
+
+            .method public final b(Landroid/app/Activity;Lv06;)Ljava/lang/Object;
+                .locals 1
+
+                const-string v0, "SHEALTH#HomeOobeUtil"
+
+                sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+
+                return-object v0
+            .end method
+
+            .method public final n(Landroid/app/Activity;Lv06;)Ljava/lang/Object;
+                .locals 3
+
+                const-string v1, "SHEALTH#HomeOobeUtil"
+
+                const-string v2, "Exception occured from SamsungAccountUtils.isDeviceSignInSamsungAccountAsync: "
+
+                invoke-static {v1, v2}, Lcom/samsung/android/app/shealth/util/LOG;->i(Ljava/lang/String;Ljava/lang/String;)V
+
+                sget-object v0, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+
+                return-object v0
+            .end method
+
+            .method public static l()Z
+                .locals 1
+
+                invoke-static {}, Ls990;->T()Z
+
+                move-result v0
+
+                return v0
+            .end method
+
+            .method public static m()Z
+                .locals 2
+
+                invoke-static {}, Ls990;->R()Z
+
+                move-result v0
+
+                if-nez v0, :cond_0
+
+                invoke-static {}, Lcom/samsung/android/app/shealth/app/helper/ContextHolder;->getContext()Landroid/content/Context;
+
+                move-result-object v0
+
+                invoke-static {v0}, Lcom/samsung/android/sdk/healthdata/privileged/samsungaccount/SamsungAccountUtils;->isDeviceSignInSamsungAccount(Landroid/content/Context;)Z
+
+                move-result v0
+
+                if-nez v0, :cond_0
+
+                const/4 v0, 0x1
+
+                return v0
+
+                :cond_0
+                const/4 v0, 0x0
+
+                return v0
+            .end method
+        """.trimIndent() + "\n"
+
+        /** KcbOldChildResult in 7.2.0.041, cut down: both constructors and toString. */
+        val KCB_RESULT_SMALI = """
+            .class public final Lbqi;
+            .super Ljava/lang/Object;
+
+            .field public final a:Z
+
+            .field public final b:I
+
+            .field public final c:Z
+
+            .method public synthetic constructor <init>(IIZ)V
+                .locals 0
+
+                and-int/lit8 p2, p2, 0x2
+
+                if-eqz p2, :cond_0
+
+                const/4 p1, -0x1
+
+                :cond_0
+                const/4 p2, 0x0
+
+                invoke-direct {p0, p1, p3, p2}, Lbqi;-><init>(IZZ)V
+
+                return-void
+            .end method
+
+            .method public constructor <init>(IZZ)V
+                .locals 0
+
+                .line 2
+                invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+
+                .line 3
+                iput-boolean p2, p0, Lbqi;->a:Z
+
+                .line 4
+                iput p1, p0, Lbqi;->b:I
+
+                .line 5
+                iput-boolean p3, p0, Lbqi;->c:Z
+
+                return-void
+            .end method
+
+            .method public final toString()Ljava/lang/String;
+                .locals 1
+
+                const-string v0, "KcbOldChildResult(isCheckingSaInfoSuccess="
+
+                return-object v0
+            .end method
+        """.trimIndent() + "\n"
+
+        /** OobeConsentInitHandler in 7.2.0.041, cut down to its handle method. */
+        val CONSENT_INIT_SMALI = """
+            .class public final Ld9p;
+            .super Li9p;
+
+            .method public final b(Lj9p;)V
+                .locals 3
+
+                const-string v1, "SHEALTH#OobeConsentInitHandler"
+
+                iget-object v0, p0, Li9p;->d:Ljava/util/LinkedHashMap;
+
+                invoke-virtual {v0, v1}, Ljava/util/LinkedHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+                move-result-object v0
+
+                sget-object v2, Ljava/lang/Boolean;->TRUE:Ljava/lang/Boolean;
+
+                invoke-static {v0, v2}, Li9i;->h(Ljava/lang/Object;Ljava/lang/Object;)Z
+
+                move-result v0
+
+                if-eqz v0, :cond_0
+
+                const-string v0, "Cms Already initialized"
+
+                invoke-static {v1, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+
+                return-void
+
+                :cond_0
+                const-string p1, "Check Cms Flow"
+
+                invoke-static {v1, p1}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+
+                return-void
+            .end method
+        """.trimIndent() + "\n"
+
         val KNOX_ADAPTER_SMALI = """
             .class public abstract Lcom/samsung/android/service/health/security/KnoxAdapter;
             .super Ljava/lang/Object;

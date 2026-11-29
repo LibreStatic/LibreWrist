@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "serial": 64,
+  "serial": 65,
   "minAppVersion": 45,
   "inputs": [
     {
@@ -2347,7 +2347,7 @@
         "shealth-phone"
       ],
       "title": "Local-only mode (no Samsung Account)",
-      "description": "The SamsungAccountManager state getter (j3x.s0 in 7.2.0.041) reports LOG_IN, so the mandatory sign-in stop state right after OOBE never fires; the app runs account-less with no cloud sync",
+      "description": "The SamsungAccountManager state getter (j3x.s0 in 7.2.0.041) reports LOG_IN, so the mandatory sign-in stop state right after OOBE never fires, and the first-run wizard's two sign-in checks (HomeOobeUtil: the suspend t4g.n used by the welcome screen and the synchronous t4g.m used by each wizard screen's onResume) report that no sign-in is needed, so the wizard never opens the Samsung Account sign-in screen, and the wizard's Korean old-child account check (KcbOldChildResult) always reports that the account info was read with no error, so the wizard does not close with a server error (0x2F#131072) for lack of an account, and the consent init step (OobeConsentInitHandler) takes its \"Cms Already initialized\" branch, so the wizard does not wait forever for an account-bound consent sync; the app runs account-less with no cloud sync",
       "optional": true,
       "offByDefault": true,
       "ops": [
@@ -2367,6 +2367,75 @@
             "SamsungAccountManager$State;->LOG_OUT:",
             "\"getContext(...)\""
           ]
+        },
+        {
+          "op": "setMethodBody",
+          "fileAll": [
+            "\"SHEALTH#HomeOobeUtil\""
+          ],
+          "sigRegex": "public final \\w+\\(Landroid/app/Activity;L\\w+;\\)Ljava/lang/Object;",
+          "body": [
+            "    .locals 0",
+            "",
+            "    sget-object p0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;",
+            "",
+            "    return-object p0"
+          ],
+          "expect": 1,
+          "bodyAll": [
+            "SamsungAccountUtils.isDeviceSignInSamsungAccountAsync"
+          ]
+        },
+        {
+          "op": "setMethodBody",
+          "fileAll": [
+            "\"SHEALTH#HomeOobeUtil\""
+          ],
+          "sigRegex": "public static \\w+\\(\\)Z",
+          "body": [
+            "    .locals 1",
+            "",
+            "    const/4 v0, 0x0",
+            "",
+            "    return v0"
+          ],
+          "expect": 1,
+          "bodyAll": [
+            "SamsungAccountUtils;->isDeviceSignInSamsungAccount(Landroid/content/Context;)Z"
+          ]
+        },
+        {
+          "op": "insertInMethodAtMatch",
+          "fileAll": [
+            "\"KcbOldChildResult(isCheckingSaInfoSuccess=\""
+          ],
+          "sigRegex": "public constructor <init>\\(IZZ\\)V",
+          "pattern": "(?P<at>    iput-boolean p2, p0, L\\w+;->\\w+:Z\\n)",
+          "insert": [
+            "    const/4 p1, 0x0",
+            "",
+            "    const/4 p2, 0x1",
+            "",
+            ""
+          ],
+          "expect": 1
+        },
+        {
+          "op": "insertInMethodAtMatch",
+          "fileAll": [
+            "\"Check Cms Flow\""
+          ],
+          "sigRegex": "public final \\w+\\(L\\w+;\\)V",
+          "bodyAll": [
+            "\"Cms Already initialized\""
+          ],
+          "pattern": "(?P<at>)    if-eqz v0, :cond_\\w+\\n\\n    const-string v0, \"Cms Already initialized\"",
+          "insert": [
+            "    const/4 v0, 0x1",
+            "",
+            ""
+          ],
+          "expect": 1
         }
       ]
     },
