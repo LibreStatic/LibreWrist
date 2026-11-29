@@ -27,6 +27,7 @@ public final class ServiceProtocolPpgTest {
         classMismatch();
         malformed();
         handlePpgEventDispatch();
+        wireDump();
         System.out.println(failures == 0 ? "ALL PASSED" : failures + " FAILED");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -97,6 +98,61 @@ public final class ServiceProtocolPpgTest {
     }
 
     // ---------------------------------------------------------------- tests
+
+    static String show(PpgBatch b) {
+        StringBuilder sb = new StringBuilder();
+        for (PpgSample p : b.samples) {
+            sb.append(p.timestampMs).append(',').append(p.greenAdc).append(',').append(p.greenStatus)
+                    .append(',').append(p.redAdc).append(',').append(p.redStatus)
+                    .append(',').append(p.irAdc).append(',').append(p.irStatus).append(';');
+        }
+        return sb.toString();
+    }
+
+    static FakeWire twoPointsWithUnknown(boolean lengthField) {
+        FakeWire w = new FakeWire();
+        w.writeInt(2);
+        w.writeInt(1); w.writeLong(7000L); w.writeInt(3);
+        value(w, lengthField, CLS, -42, 1.5f, 123456789012L);
+        value(w, lengthField, "some.Other", 1, 2f, 3L);
+        value(w, lengthField, CLS, 7, 0f, 0L);
+        w.writeInt(1); w.writeLong(7010L); w.writeInt(2);
+        value(w, lengthField, CLS, 5, 0f, 9L);
+        value(w, lengthField, CLS, 0, 0f, 0L);
+        return w;
+    }
+
+    static void wireDump() {
+        final java.util.List<String> lines = new java.util.ArrayList<String>();
+        PpgWireDump.out = new PpgWireDump.Out() {
+            @Override public void line(String s) { lines.add(s); }
+        };
+        try {
+            PpgWireDump.disarm();
+            String plain = show(ServiceProtocol.parsePpgBatch(twoPointsWithUnknown(true), true));
+            eq(0, lines.size(), "nothing logged while disarmed");
+
+            PpgWireDump.arm(1);
+            String dumped = show(ServiceProtocol.parsePpgBatch(twoPointsWithUnknown(true), true));
+            eq(plain, dumped, "parse result identical with the dump armed");
+            eq(2, lines.size(), "first-batch line plus one point: the budget of 1 stops the dump");
+            eq("first dumped batch: n=2", lines.get(0), "point count of the first batch");
+            eq("wire #0 ts=7000 m=3 [0] i=-42 f=1.5 l=123456789012 [1] skip:some.Other [2] i=7 f=0.0 l=0",
+                    lines.get(1), "int/float/long per position, skipped class reported");
+
+            PpgWireDump.arm(2);
+            ServiceProtocol.parsePpgBatch(twoPointsWithUnknown(true), true);
+            ServiceProtocol.parsePpgBatch(twoPointsWithUnknown(true), true);
+            eq(2 + 1 + 2, lines.size(), "budget of 2 points dumps two points then stops");
+            eq("wire #1 ts=7010 m=2 [0] i=5 f=0.0 l=9 [1] i=0 f=0.0 l=0", lines.get(4), "running index counts on");
+            PpgWireDump.disarm();
+        } finally {
+            PpgWireDump.disarm();
+            PpgWireDump.out = new PpgWireDump.Out() {
+                @Override public void line(String s) { android.util.Log.i("PpgWire", s); }
+            };
+        }
+    }
 
     static void constants() {
         eq(8, ServiceProtocol.TX_SET_PPG_TYPE, "tx setPpgType");

@@ -11,6 +11,8 @@ import shminterop.hsdk.HealthError;
 import shminterop.hsdk.PpgBatch;
 import shminterop.hsdk.PpgSample;
 import shminterop.hsdk.PpgTracker;
+import shminterop.hsdk.PpgWireDump;
+import shminterop.hsdk.ServiceProtocol;
 import shminterop.spo2.SpO2Adapter;
 
 import java.util.concurrent.Executors;
@@ -64,6 +66,98 @@ public final class BpAdapter {
     static int statN = 0, statBad = 0;
     static int statMin = Integer.MAX_VALUE, statMax = Integer.MIN_VALUE;
     static long statSum = 0;
+    static final Window win = new Window();
+    /** Data points of the first batches whose decoded wire values are logged (tag PpgWire). */
+    static final int WIRE_DUMP_POINTS = 300;
+
+    /** Fixed small map of status value to count: few distinct values are expected. */
+    static final class StatusCounts {
+        static final int CAP = 6;
+        final int[] keys = new int[CAP];
+        final int[] counts = new int[CAP];
+        int size;
+        int overflow;
+
+        void add(int status) {
+            for (int i = 0; i < size; i++) {
+                if (keys[i] == status) { counts[i]++; return; }
+            }
+            if (size < CAP) { keys[size] = status; counts[size++] = 1; } else { overflow++; }
+        }
+
+        void reset() { size = 0; overflow = 0; }
+
+        @Override public String toString() {
+            StringBuilder sb = new StringBuilder("{");
+            for (int i = 0; i < size; i++) {
+                if (i > 0) sb.append(',');
+                sb.append(keys[i]).append(':').append(counts[i]);
+            }
+            if (overflow > 0) sb.append(",other:").append(overflow);
+            return sb.append('}').toString();
+        }
+    }
+
+    /** Extra per-window stats (diagnostics only); touched only under DELIVERY_LOCK. */
+    static final class Window {
+        final StatusCounts greenStatus = new StatusCounts();
+        final StatusCounts redStatus = new StatusCounts();
+        final StatusCounts irStatus = new StatusCounts();
+        int redMin, redMax, irMin, irMax;
+        long absDiffSum;
+        int diffN;
+        int prevGreen;
+        boolean hasPrev;
+        boolean any;
+
+        Window() { reset(); }
+
+        void reset() {
+            greenStatus.reset();
+            redStatus.reset();
+            irStatus.reset();
+            redMin = Integer.MAX_VALUE; redMax = Integer.MIN_VALUE;
+            irMin = Integer.MAX_VALUE; irMax = Integer.MIN_VALUE;
+            absDiffSum = 0;
+            diffN = 0;
+            hasPrev = false;
+            any = false;
+        }
+
+        void add(PpgSample p) {
+            any = true;
+            greenStatus.add(p.greenStatus);
+            redStatus.add(p.redStatus);
+            irStatus.add(p.irStatus);
+            if (p.redAdc < redMin) redMin = p.redAdc;
+            if (p.redAdc > redMax) redMax = p.redAdc;
+            if (p.irAdc < irMin) irMin = p.irAdc;
+            if (p.irAdc > irMax) irMax = p.irAdc;
+            if (hasPrev) {
+                absDiffSum += Math.abs((long) p.greenAdc - prevGreen);
+                diffN++;
+            }
+            prevGreen = p.greenAdc;
+            hasPrev = true;
+        }
+
+        /** The extension appended to the stats line (leading space included). */
+        String format() {
+            if (!any) return "";
+            return String.format(java.util.Locale.ROOT,
+                    " gstat=%s red=[%d..%d] st=%s ir=[%d..%d] st=%s mad=%.2f",
+                    greenStatus, redMin, redMax, redStatus, irMin, irMax, irStatus,
+                    diffN == 0 ? 0.0 : (double) absDiffSum / diffN);
+        }
+    }
+
+    /** The whole periodic line; the first fields keep the wording of earlier logs. */
+    static String formatStats(int n, int min, int max, long sum, int bad, long lastRealAgoMs,
+                              Window w) {
+        return String.format(java.util.Locale.ROOT,
+                "stats: n=%d min=%d max=%d mean=%.1f adc abnormal=%d/%d (last real %d ms ago)%s",
+                n, min, max, (double) sum / n, bad, n, lastRealAgoMs, w.format());
+    }
 
     private BpAdapter() {}
 
@@ -86,6 +180,7 @@ public final class BpAdapter {
         running.set(true);
         everReal.set(false);
         synchronized (DELIVERY_LOCK) { resetStats(); }
+        PpgWireDump.arm(WIRE_DUMP_POINTS);
         Context ctx = appContext();
         log("start: sink=" + listener + " ctx=" + ctx);
         if (ctx == null) {
@@ -111,6 +206,7 @@ public final class BpAdapter {
         if (sensorType != TYPE_BP) return;
         log("stop");
         running.set(false);
+        PpgWireDump.disarm();
         stopKeepalive();
         stopTracker();
         sink = null;
@@ -157,7 +253,9 @@ public final class BpAdapter {
 
     static final class Conn implements PpgTracker.Listener {
         @Override public void onArmed() {
-            log("tracker armed");
+            PpgTracker t = tracker;
+            log("tracker armed: " + (t == null ? null : t.trackerType()) + " ["
+                    + ServiceProtocol.PPG_TYPE_GREEN + "]");
         }
 
         @Override public void onUnsupported() {
@@ -193,14 +291,13 @@ public final class BpAdapter {
                 if (adc < statMin) statMin = adc;
                 if (adc > statMax) statMax = adc;
                 statSum += adc;
+                win.add(points[i]);
                 deliver(adc);
             }
             statBatches++;
             if (statBatches % 100 == 0 && statN > 0) {
-                log(String.format("stats: n=%d min=%d max=%d mean=%.1f adc abnormal=%d/%d"
-                                + " (last real %d ms ago)",
-                        statN, statMin, statMax, (double) statSum / statN, statBad, statN,
-                        lastRealMs == 0L ? -1L : SystemClock.elapsedRealtime() - lastRealMs));
+                log(formatStats(statN, statMin, statMax, statSum, statBad,
+                        lastRealMs == 0L ? -1L : SystemClock.elapsedRealtime() - lastRealMs, win));
                 resetStats();
             }
         }
@@ -263,6 +360,7 @@ public final class BpAdapter {
         statMin = Integer.MAX_VALUE;
         statMax = Integer.MIN_VALUE;
         statSum = 0;
+        win.reset();
     }
 
     static Context appContext() {
