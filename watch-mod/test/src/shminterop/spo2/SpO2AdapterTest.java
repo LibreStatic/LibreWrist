@@ -1065,6 +1065,27 @@ public final class SpO2AdapterTest {
             check(joinedJournal().contains("(safety bound)"), "safety-bound reclaim journaled");
             check(liveTracker() != null, "the safety-bound reclaim restarts a tracker");
 
+            // Safety bound with a session that never released: its tracker is stopped too, so it
+            // gives back the service key the reclaimed recording tracker waits for. A normal
+            // release does not run the hook.
+            final int[] releases = {0};
+            Runnable release = new Runnable() {
+                @Override public void run() { releases[0]++; }
+            };
+            SpO2Adapter.tickSkewMs = 0L;
+            SpO2Adapter.yieldPpg("blood pressure", release);
+            SpO2Adapter.reclaimPpg("blood pressure");
+            eq(0, releases[0], "a normal release does not run the release hook");
+            SpO2Adapter.yieldPpg("blood pressure", release);
+            SpO2Adapter.tickSkewMs = SpO2Adapter.YIELD_MAX_MS + 10_000L;
+            SpO2Adapter.tick();
+            check(!SpO2Adapter.isPpgYielded(), "safety bound reclaims again");
+            eq(1, releases[0], "the safety bound runs the release hook once");
+            check(liveTracker() != null, "the recording re-arms after the release hook");
+            SpO2Adapter.tickSkewMs = SpO2Adapter.YIELD_MAX_MS * 2 + 20_000L;
+            SpO2Adapter.tick();
+            eq(1, releases[0], "the hook is not kept after the reclaim");
+
             // Stop/start of the night while yielded: the new night waits for the release.
             SpO2Adapter.tickSkewMs = 0L;
             SpO2Adapter.unregister(l, 49);

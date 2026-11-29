@@ -202,6 +202,13 @@ public final class SpO2Adapter {
     /** elapsedRealtime (watchdog clock) of the yield, or -1. Under LOCK. */
     private static long yieldedSinceMs = -1L;
     private static String yieldedTo = "";
+    /**
+     * Given by the adapter the tracker was yielded to: stops its PPG tracker when the safety bound
+     * takes the hardware back. That tracker holds the service key it shares with ours on
+     * PPG_ON_DEMAND until it is stopped, so without this the reclaimed tracker would wait for it
+     * (TrackerKeyGate). Null when none. Under LOCK.
+     */
+    private static Runnable yieldRelease;
     /** SDK_POLICY_ERRORs since the last PPG batch; written on binder threads. */
     private static final AtomicInteger policyErrors = new AtomicInteger();
     /** Test hook: added to the clock the watchdog reads, to step through the backoff. */
@@ -701,10 +708,20 @@ public final class SpO2Adapter {
      * that span. Safe to call when nothing is recording.
      */
     public static void yieldPpg(String who) {
+        yieldPpg(who, null);
+    }
+
+    /**
+     * {@link #yieldPpg(String)}, with {@code release} run when the safety bound
+     * ({@link #YIELD_MAX_MS}) takes the hardware back without a {@link #reclaimPpg}: it must stop
+     * the other adapter's PPG tracker, and must not call back into this class.
+     */
+    public static void yieldPpg(String who, Runnable release) {
         synchronized (LOCK) {
             if (yielded) return;
             yielded = true;
             yieldedTo = who == null ? "another adapter" : who;
+            yieldRelease = release;
             yieldedSinceMs = SystemClock.elapsedRealtime() + tickSkewMs;
             if (!recording) return;
             log("PPG tracker yielded to " + yieldedTo);
@@ -717,15 +734,26 @@ public final class SpO2Adapter {
     public static void reclaimPpg(String who) {
         synchronized (LOCK) {
             if (!yielded) return;
-            reclaimLocked("released by " + (who == null ? yieldedTo : who));
+            reclaimLocked("released by " + (who == null ? yieldedTo : who), false);
         }
     }
 
-    private static void reclaimLocked(String why) {
+    private static void reclaimLocked(String why, boolean forced) {
         yielded = false;
         yieldedSinceMs = -1L;
         String to = yieldedTo;
         yieldedTo = "";
+        Runnable release = yieldRelease;
+        yieldRelease = null;
+        if (forced && release != null) {
+            // The other adapter never released the hardware: stop its tracker, so it gives back
+            // the service key before ours arms.
+            try {
+                release.run();
+            } catch (Throwable t) {
+                log("stopping the PPG tracker of " + to + " failed: " + t);
+            }
+        }
         if (!recording) return;
         // The new tracker starts with the preferred types of this moment, which already covers a
         // PPG_CONTINUOUS rejection that requested a re-arm before the yield.
@@ -983,7 +1011,7 @@ public final class SpO2Adapter {
                 return;
             }
             if (yielded && e - yieldedSinceMs > YIELD_MAX_MS) {
-                reclaimLocked("not released after " + YIELD_MAX_MS / 60000L + " min (safety bound)");
+                reclaimLocked("not released after " + YIELD_MAX_MS / 60000L + " min (safety bound)", true);
             }
             long ref = Math.max(lastBatchMs, lastArmMs);
             int policy = policyErrors.get();

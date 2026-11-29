@@ -117,9 +117,21 @@ public final class BpAdapter {
         reclaimSpo2();
     }
 
+    /**
+     * Run by SpO2Adapter when its safety bound takes the PPG hardware back from a BP session that
+     * never stopped: stops our tracker, so it gives back the PPG_ON_DEMAND key the recording's
+     * tracker waits for. Does not call back into SpO2Adapter.
+     */
+    static final Runnable RELEASE_FOR_SPO2 = new Runnable() {
+        @Override public void run() {
+            log("PPG tracker taken back by the apnea recording (safety bound); stopping ours");
+            stopTracker();
+        }
+    };
+
     static void yieldSpo2() {
         try {
-            SpO2Adapter.yieldPpg(SPO2_YIELD_NAME);
+            SpO2Adapter.yieldPpg(SPO2_YIELD_NAME, RELEASE_FOR_SPO2);
         } catch (Throwable t) {
             log("SpO2 yield failed: " + t);
         }

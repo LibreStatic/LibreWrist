@@ -230,7 +230,9 @@ With `PPG_CONTINUOUS` the trackers differ, but both still drive the same optical
 `BpAdapter.stop` calls `reclaimPpg`. While yielded, the recording stops its tracker, the watchdog
 does not re-arm it, and a recording that starts meanwhile arms it only when it is released. The
 night keeps its stored seconds; the BP span has no samples, like any other gap. If BP never
-releases it, the watchdog takes it back after `YIELD_MAX_MS` (5 min). The journal records
+releases it, the watchdog takes it back after `YIELD_MAX_MS` (5 min) and also stops the BP
+tracker (BP hands `SpO2Adapter.yieldPpg` a release hook for this). Otherwise the BP tracker would
+keep the shared service key and the reclaimed tracker would wait for it (see below). The journal records
 `PPG tracker yielded to …` and `PPG tracker reclaimed from … (released by … | not released after
 5 min (safety bound))`.
 
