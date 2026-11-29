@@ -80,11 +80,12 @@ jobs:
       # The runner image ships these SDK packages, so the sdkmanager setup (which also downloads its own
       # command-line tools whenever the image has another version) only runs when one is missing. They
       # are not cached: the image's directories are root-owned, so restoring over them always failed.
+      # android-31 is the app's minSdk: :engine:test compiles the engine against it (API guard).
       - name: Check the Android SDK packages
         id: sdk
         run: |
           missing=false
-          for pkg in platforms/android-36 platforms/android-37.0 build-tools/36.0.0 build-tools/37.0.0; do
+          for pkg in platforms/android-31 platforms/android-36 platforms/android-37.0 build-tools/36.0.0 build-tools/37.0.0; do
             if [ ! -f "$ANDROID_HOME/$pkg/source.properties" ]; then
               echo "Missing from the runner image: $pkg"
               missing=true
@@ -95,7 +96,7 @@ jobs:
       - if: steps.sdk.outputs.missing == 'true'
         uses: android-actions/setup-android@v3
         with:
-          packages: "platform-tools platforms;android-36 platforms;android-37.0 build-tools;36.0.0 build-tools;37.0.0"
+          packages: "platform-tools platforms;android-31 platforms;android-36 platforms;android-37.0 build-tools;36.0.0 build-tools;37.0.0"
 
       # Caches the Gradle user home between runs: dependencies, the wrapper distribution, artifact
       # transforms, compiled build scripts and the local build cache (task outputs reused by later

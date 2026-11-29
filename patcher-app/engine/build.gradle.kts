@@ -19,11 +19,47 @@ dependencies {
     testImplementation(libs.junit4)
 }
 
+// Android API guard. The engine runs inside the app, whose minSdk is 31, but as a pure JVM module it
+// is compiled against the JDK, and the app's lint does not apply NewApi to it. So a JDK method that
+// Android 12 lacks compiles fine and only fails on the device (issue #41: InputStream.readNBytes(int)
+// is API 33). This compilation builds the main sources a second time against the API 31 android.jar
+// instead of the JDK, so such a call is an unresolved reference. It produces nothing that ships.
+val engineMinSdk = 31
+val androidSdkDir: Provider<String> = providers.environmentVariable("ANDROID_HOME")
+    .orElse(providers.environmentVariable("ANDROID_SDK_ROOT"))
+    .orElse(providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.map { text ->
+        text.lines().map { it.trim() }.firstOrNull { it.startsWith("sdk.dir=") }?.substringAfter("=").orEmpty()
+    })
+val minSdkAndroidJar: Provider<File> = run {
+    val platform = "platforms/android-$engineMinSdk/android.jar" // a local: the lambda must not capture the script
+    androidSdkDir.map { File(it, platform) }
+}
+
+val androidApiCheck = kotlin.target.compilations.create("androidApiCheck") {
+    defaultSourceSet.kotlin.srcDir("src/main/kotlin")
+    compileTaskProvider.configure {
+        compilerOptions.freeCompilerArgs.add("-no-jdk")
+        // Locals, so the action captures no script object (configuration cache).
+        val jar = minSdkAndroidJar
+        val missing = "install the SDK package \"platforms;android-$engineMinSdk\""
+        doFirst { check(jar.get().isFile) { "missing ${jar.get()}: $missing" } }
+    }
+}
+configurations.named("androidApiCheckImplementation") {
+    extendsFrom(configurations.getByName("api"), configurations.getByName("implementation"))
+}
+dependencies {
+    "androidApiCheckCompileOnly"(files(minSdkAndroidJar))
+}
+tasks.named("check") { dependsOn(androidApiCheck.compileTaskProvider) }
+
 // Environment variables of the opt-in equivalence oracle (see OracleTest); forwarded to the test
 // JVM through Gradle so that the daemon's own environment does not matter.
 val oracleVariables = listOf("SHM_ORACLE_APKS", "SHM_ORACLE_WORK", "SHM_ORACLE_ONLY", "SHM_ORACLE_KEEP")
 
 tasks.test {
+    // CI runs :engine:test, not check: keep the API guard on that path.
+    dependsOn(androidApiCheck.compileTaskProvider)
     // Heap for the equivalence oracle, which handles whole APKs; the Gradle daemon stays small.
     maxHeapSize = System.getenv("SHM_TEST_HEAP") ?: "3g"
     systemProperty("shm.repoRoot", rootProject.projectDir.parentFile.absolutePath)
