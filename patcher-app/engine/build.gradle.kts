@@ -1,3 +1,6 @@
+import java.io.StringReader
+import java.util.Properties
+
 // Pure JVM patch engine: interprets catalogue/catalogue.json on APK binaries. It runs both on the
 // host (tests, equivalence oracle) and inside the Android app, so it must stay Android-compatible:
 // no AWT, no javax.xml transformers, nothing above the Java 17 API level that API 31 lacks.
@@ -27,8 +30,10 @@ dependencies {
 val engineMinSdk = 31
 val androidSdkDir: Provider<String> = providers.environmentVariable("ANDROID_HOME")
     .orElse(providers.environmentVariable("ANDROID_SDK_ROOT"))
+    // Parsed as properties, so an escaped path (Android Studio writes `C\:\\...` on Windows) decodes
+    // to the same directory the Android build uses.
     .orElse(providers.fileContents(rootProject.layout.projectDirectory.file("local.properties")).asText.map { text ->
-        text.lines().map { it.trim() }.firstOrNull { it.startsWith("sdk.dir=") }?.substringAfter("=").orEmpty()
+        Properties().apply { load(StringReader(text)) }.getProperty("sdk.dir").orEmpty()
     })
 val minSdkAndroidJar: Provider<File> = run {
     val platform = "platforms/android-$engineMinSdk/android.jar" // a local: the lambda must not capture the script
