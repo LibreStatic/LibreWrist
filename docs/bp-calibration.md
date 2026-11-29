@@ -217,6 +217,18 @@ The BP consumer reads **only** `getGreenRaw()`; every other Bundle key is never 
 for the `adc abnormal=n/N` log line and feeds anyway — mirroring the stock path, which delivers frames
 regardless of the `accuracy` flag. [V both sessions]
 
+#### 1.4.1 Diagnostic log fields (issue #42)
+
+Every 100 batches `BpAdapter` logs `stats: n= min= max= mean= adc abnormal=x/y (last real N ms ago)`
+and, appended to it, `gstat={status:count,...}` (distinct green status values in the window, at most 6,
+the rest counted as `other`), `red=[min..max] st={..}`, `ir=[min..max] st={..}` and `mad=` (mean absolute
+sample-to-sample difference of green: small for noise, larger for a pulsatile signal). The `tracker armed`
+line names the tracker type and the requested channels (e.g. `tracker armed: PPG_ON_DEMAND [GREEN]`).
+For the first 300 data points after each start the hsdk parser also logs, with tag `PpgWire`, the
+decoded wire values of every position (`[k] i=<int> f=<float> l=<long>`, or `skip:<class>` for an
+unknown element), including the long field the normal parse discards, so the real wire layout can be
+compared with the documented one. This is diagnostics only: the samples fed to SHM are unchanged.
+
 ### 1.5 The residual: physical hub AFE gain — cross-reference a hard blocker
 
 Software exposes only raw counts on both channels; the **analog front-end (AFE) gain / optical-to-code
