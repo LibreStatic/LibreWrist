@@ -541,6 +541,9 @@ the problem and tap **Export .txt**. Attach the file to the issue.
   - :hourglass_flowing_sand: **Blocked with "This app may request access to sensitive data".** In some countries Play Protect blocks apps installed outside the store that declare an accessibility service, and LibreWrist declares one for its optional interactive guide. Confirmed. Since 0.11.1 each release also carries `openshm-patcher-noguide-….apk`, the same app without the guide and without an accessibility service. An affected user still needs to report that it installs.
   - :mag: **Blocked with "Harmful app blocked".** Play Protect flags the release files since 0.10.10. Confirmed on a clean device. The flag is tied to the published files, not to anything the app does on the phone, and its cause is not known. The build without the guide does not address it, and it is not yet known whether that file gets the same flag.
   - **Workaround:** install the APK from a PC over ADB with **Verify apps over USB** turned off in Developer options; Play Protect stays on for everything else.
+- :construction: **The patcher does not work on Android 12** ([#41](https://github.com/LibreStatic/LibreWrist/issues/41))
+  - **Cause:** the patcher calls an Android method that only exists from Android 13 on. The tests run on Android 13 and newer, so they did not catch it. Confirmed on a Xiaomi phone with MIUI 13 (Android 12).
+  - **Status:** a fix is in progress.
 
 [↑ Back to contents](#contents)
 
