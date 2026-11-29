@@ -135,8 +135,8 @@ second is less than 6 hours old (`RESUME_MS`) the night is resumed instead. GET_
 seconds inside the requested window, so keeping older seconds never pollutes an answer; clearing
 only bounds the file, and a new night always starts more than 6 h after the last recorded second
 of the previous one. A brief awakening (AWAKE, GET_DATA, unregister, then SLEEPING again) therefore
-keeps the earlier part of the night. Do not run it together with the BP flow: on a watch that
-falls back to it, both use the same `PPG_ON_DEMAND` tracker of the service.
+keeps the earlier part of the night. BP measurements take the sensor over meanwhile (see
+*Sharing the PPG tracker with blood pressure* below).
 
 Battery: the red and IR LEDs run all night while recording. What differs between the two tracker
 types is the CPU. `PPG_ON_DEMAND` makes one binder call per sample (100 per second) and the sensor
@@ -209,6 +209,34 @@ that listener is still registered, nothing is recording and the listener has sen
 SET_OPERATION_MODE, GET_VERSION nor GET_DATA since registering, the adapter starts recording tied
 to it and logs `start: no SET_OPERATION_MODE <n> s after register; recording anyway`. The version
 detector (GET_VERSION within about 2 s, then unregister) never triggers it.
+
+### Sharing the PPG tracker with blood pressure
+
+`BpAdapter` uses `PPG_ON_DEMAND` from the same appId, with only `GREEN` selected. When the
+recording uses the same tracker type (before 0.11.3, and still on the `PPG_ON_DEMAND` fallback),
+the two cannot run side by side, because the Health Tracking service keeps one tracker per appId
+and tracker type ([protocol](health-tracking-protocol.md), codes 1 and 3):
+
+- BP's `createTracker` replaces the recording's tracker while the sensor is already streaming with
+  RED/IR, so BP gets batches whose green channel is all zeros (`BpAdapter: stats: ... min=0 max=0
+  ... adc abnormal=100/100`);
+- the recording's watchdog then sees no batches, re-arms, and its `unsetEventListener` detaches
+  BP's listener. BP gets nothing at all after that, SHM's drain logs `isReadBufferInvalid` every
+  10 ms and the calibration screen freezes (seen at ~40 % on a Galaxy Watch7, One UI 8 Watch,
+  issue #44).
+
+With `PPG_CONTINUOUS` the trackers differ, but both still drive the same optical sensor. So
+`BpAdapter.start` calls `SpO2Adapter.yieldPpg("blood pressure")` before arming its tracker and
+`BpAdapter.stop` calls `reclaimPpg`. While yielded, the recording stops its tracker, the watchdog
+does not re-arm it, and a recording that starts meanwhile arms it only when it is released. The
+night keeps its stored seconds; the BP span has no samples, like any other gap. If BP never
+releases it, the watchdog takes it back after `YIELD_MAX_MS` (5 min). The journal records
+`PPG tracker yielded to …` and `PPG tracker reclaimed from … (released by … | not released after
+5 min (safety bound))`.
+
+`PpgTracker.stop` waits (up to 2 s) for an arm already in flight, so no registration of the old
+tracker commits after it returns and its cleanup cannot detach the listener of the tracker that
+takes the same key next.
 
 ### GET_DATA coverage log
 
@@ -317,7 +345,7 @@ Things that get in the way of a run:
 `watch-mod/test/run-tests.sh` covers the estimator (known R, every gate,
 bucketing, gap), the synthetic night, the answer chunking and the store, the
 adapter flow with doubles (including the 6 h resume, auto-resume, fallback start, orientation
-check, wake lock and coverage), the driver
+check, wake lock, coverage and the PPG hand-over to BP), the driver
 logic and the red/IR parsing. The host tool `shminterop.spo2.Spo2CsvCheck <probe.csv>` runs the
 estimator with the adapter's orientation over a probe CSV, to compare with
 `analyze.py --swap`.

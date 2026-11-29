@@ -134,6 +134,12 @@ public final class SpO2Adapter {
     static final long POLICY_BACKOFF_MAX_MS = 15L * 60L * 1000L;
     static final long WATCHDOG_TICK_MS = 5000L;
     static final long FLUSH_MS = 60000L;
+    /**
+     * Safety bound: the PPG tracker is taken back this long after {@link #yieldPpg} even if the
+     * other user never called {@link #reclaimPpg} (a BP calibration round or measurement lasts
+     * well under a minute).
+     */
+    static final long YIELD_MAX_MS = 5L * 60L * 1000L;
 
     private static final Object LOCK = new Object();
     private static final Object FEED_LOCK = new Object();
@@ -185,6 +191,17 @@ public final class SpO2Adapter {
     private static int checkSeen;
     private static boolean checkPassed = true;
     private static long lastArmMs;
+    /**
+     * True while another adapter (BP) owns the PPG hardware. On the PPG_ON_DEMAND fallback both
+     * use the same tracker of this app, of which the service keeps one per appId and tracker type:
+     * BP would replace ours (and get our RED/IR LED setup, i.e. a green channel of zeros), and our
+     * unsetEventListener on a re-arm would detach theirs. On PPG_CONTINUOUS the trackers differ,
+     * but both drive the same optical sensor, so the recording still steps aside. Under LOCK.
+     */
+    private static boolean yielded;
+    /** elapsedRealtime (watchdog clock) of the yield, or -1. Under LOCK. */
+    private static long yieldedSinceMs = -1L;
+    private static String yieldedTo = "";
     /** SDK_POLICY_ERRORs since the last PPG batch; written on binder threads. */
     private static final AtomicInteger policyErrors = new AtomicInteger();
     /** Test hook: added to the clock the watchdog reads, to step through the backoff. */
@@ -665,8 +682,64 @@ public final class SpO2Adapter {
             lastBatchMs = 0L;
             lastArmMs = e;
             lastFlushMs = e;
-            startTracker(ctx);
+            if (yielded) {
+                log("start: PPG tracker yielded to " + yieldedTo + "; arming it when released");
+                note("recording start: PPG tracker in use by " + yieldedTo + ", arming it when released");
+            } else {
+                startTracker(ctx);
+            }
             startWatchdog();
+        }
+    }
+
+    // ------------------------------------------------------------- PPG sharing
+
+    /**
+     * Hands the PPG hardware to another adapter of this app (BP calibration or measurement) until
+     * {@link #reclaimPpg}. Stops our tracker if a night is recording and keeps the watchdog from
+     * re-arming it meanwhile; the night keeps its stored seconds and simply has no samples for
+     * that span. Safe to call when nothing is recording.
+     */
+    public static void yieldPpg(String who) {
+        synchronized (LOCK) {
+            if (yielded) return;
+            yielded = true;
+            yieldedTo = who == null ? "another adapter" : who;
+            yieldedSinceMs = SystemClock.elapsedRealtime() + tickSkewMs;
+            if (!recording) return;
+            log("PPG tracker yielded to " + yieldedTo);
+            note("PPG tracker yielded to " + yieldedTo);
+            stopTracker();
+        }
+    }
+
+    /** Takes the PPG hardware back after {@link #yieldPpg}; re-arms the tracker if a night is recording. */
+    public static void reclaimPpg(String who) {
+        synchronized (LOCK) {
+            if (!yielded) return;
+            reclaimLocked("released by " + (who == null ? yieldedTo : who));
+        }
+    }
+
+    private static void reclaimLocked(String why) {
+        yielded = false;
+        yieldedSinceMs = -1L;
+        String to = yieldedTo;
+        yieldedTo = "";
+        if (!recording) return;
+        // The new tracker starts with the preferred types of this moment, which already covers a
+        // PPG_CONTINUOUS rejection that requested a re-arm before the yield.
+        rearmRequested = false;
+        log("PPG tracker reclaimed from " + to + " (" + why + ")");
+        note("PPG tracker reclaimed from " + to + " (" + why + ")");
+        lastArmMs = SystemClock.elapsedRealtime() + tickSkewMs;
+        holdWakeLock(ARM_WAKE_LOCK_MS);
+        startTracker(appContext());
+    }
+
+    static boolean isPpgYielded() {
+        synchronized (LOCK) {
+            return yielded;
         }
     }
 
@@ -905,10 +978,15 @@ public final class SpO2Adapter {
                 stopRecording();
                 return;
             }
+            if (yielded && e - yieldedSinceMs > YIELD_MAX_MS) {
+                reclaimLocked("not released after " + YIELD_MAX_MS / 60000L + " min (safety bound)");
+            }
             long ref = Math.max(lastBatchMs, lastArmMs);
             int policy = policyErrors.get();
             long delay = rearmDelayMs(policy);
-            if (rearmRequested) {
+            if (yielded) {
+                // The tracker belongs to the other adapter: no re-arm until it is released.
+            } else if (rearmRequested) {
                 rearmRequested = false;
                 stopTracker();
                 lastArmMs = e;
@@ -1106,6 +1184,9 @@ public final class SpO2Adapter {
             continuousRejected = false;
             rearmRequested = false;
             tickSkewMs = 0L;
+            yielded = false;
+            yieldedSinceMs = -1L;
+            yieldedTo = "";
             listeners.clear();
             commanded.clear();
             autoResumeChecked = false;

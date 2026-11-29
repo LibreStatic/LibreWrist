@@ -21,10 +21,18 @@ public class PpgTracker {
         void onConnectionEnded();
     }
 
+    /** Every tracker the code under test created, oldest first (tests read it). */
+    public static final java.util.List<PpgTracker> instances =
+            new java.util.concurrent.CopyOnWriteArrayList<PpgTracker>();
+
+    public volatile boolean started, stopped;
+
     public PpgTracker(Context context, Listener listener) {
+        instances.add(this);
     }
 
     public PpgTracker(Context context, java.util.List<String> channels, Listener listener) {
+        instances.add(this);
     }
 
     /** Test hook: what {@link #trackerType()} answers, and the preferred types of the last instance. */
@@ -35,6 +43,7 @@ public class PpgTracker {
     public PpgTracker(Context context, java.util.List<String> channels,
                       java.util.List<String> preferredTypes, Listener listener) {
         lastPreferred = preferredTypes;
+        instances.add(this);
     }
 
     public String trackerType() {
@@ -43,8 +52,10 @@ public class PpgTracker {
 
     public void start() {
         starts++;
+        started = true;
     }
 
     public void stop() {
+        stopped = true;
     }
 }
