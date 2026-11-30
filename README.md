@@ -545,6 +545,10 @@ the problem and tap **Export .txt**. Attach the file to the issue.
   - **Cause:** the patch engine called a Java method that only exists from Android 13 on, and only the Samsung Health+ build reaches it. The tests run on Android 13 and newer, so they did not catch it. Confirmed on a Xiaomi phone with MIUI 13 (Android 12).
   - **Status:** fixed in 0.11.7, and the build now also checks the engine against Android 12. An affected user still needs to report that the build works.
   - **Workaround (before 0.11.7):** leave Samsung Health+ out; the other apps still build.
+- :construction: **The setup never notices Health Platform developer mode on One UI Watch 9** ([#50](https://github.com/LibreStatic/LibreWrist/issues/50))
+  - **Cause:** Health Platform 1.8 (One UI Watch 9) shows developer mode as a window with On and Off choices. The patcher only recognises the older "[Dev mode]" label, so the setup step keeps waiting even when the mode is on.
+  - **Status:** confirmed on a Galaxy Watch Ultra 2. Since 0.11.10 the device log records the Health Platform version and its settings screen when the mode is not seen, so the new layout can be supported.
+  - **Workaround:** turn developer mode on on the watch (choose **On**), then tap **Skip for now** on that step.
 
 [↑ Back to contents](#contents)
 

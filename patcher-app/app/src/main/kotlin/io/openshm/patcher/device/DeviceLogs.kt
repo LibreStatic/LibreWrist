@@ -180,8 +180,8 @@ object DeviceLogs {
         val watch = LogDevice.Watch
         val phone = LogDevice.Phone
         val runnerFor = mapOf(
-            watch to newRunner(watch, WatchLogSource(WatchLink.get(app)), bufferFor(watch, app)!!),
-            phone to newRunner(phone, PhoneLogSource(app), bufferFor(phone, app)!!),
+            watch to newRunner(watch, WatchLogSource(WatchLink.get(app)), bufferFor(watch, app)!!, app.packageName),
+            phone to newRunner(phone, PhoneLogSource(app), bufferFor(phone, app)!!, app.packageName),
         )
         synchronized(lock) { runners.putAll(runnerFor) }
         try {
@@ -218,9 +218,13 @@ object DeviceLogs {
         }
     }
 
-    private fun newRunner(device: LogDevice, source: DeviceLogSource, buffer: LogBuffer) = DeviceLogRunner(
+    private fun newRunner(device: LogDevice, source: DeviceLogSource, buffer: LogBuffer, ownPackage: String) = DeviceLogRunner(
         source = source,
-        targets = { PackageTargets.of(AppCatalogue.current, device, SetupSession.state.value.packagePrefix) },
+        targets = {
+            val targets = PackageTargets.of(AppCatalogue.current, device, SetupSession.state.value.packagePrefix)
+            // The patcher's own log (its diagnostics, e.g. tag DevMode) belongs in the phone section too.
+            if (device == LogDevice.Phone) PackageTargets(targets.exact + ownPackage, targets.templates) else targets
+        },
         sink = buffer,
         readJournal = device == LogDevice.Watch,
         listener = object : RunnerListener {

@@ -353,7 +353,7 @@
     <string name="devmode_step_settings">在手錶上開啟**設定**。</string>
     <string name="devmode_step_apps">前往**應用程式**。</string>
     <string name="devmode_step_health_platform">選擇 **Health Platform**。</string>
-    <string name="devmode_step_tap">反覆輕觸標題，直到出現 **[Dev mode]**。</string>
+    <string name="devmode_step_tap">反覆點按標題，直到出現 **[Dev mode]**。在較新的手錶上會改為開啟 **開發人員模式** 視窗：請選擇 **開啟**。</string>
     <string name="devmode_open_settings">在手錶上開啟 Health Platform 設定</string>
     <string name="devmode_waiting">正在等待開發人員模式</string>
     <string name="devmode_detected">開發人員模式已開啟</string>
@@ -363,9 +363,9 @@
     <string name="devmode_skip">暫時略過</string>
     <string name="devmode_watch_unreachable">無法連線到手錶，正在重試</string>
     <string name="devmode_look_title">請看手錶</string>
-    <string name="devmode_look_message">手錶上已開啟 Health Platform 設定。反覆輕觸標題，直到出現 [Dev mode]。這個畫面會自動偵測。</string>
+    <string name="devmode_look_message">手錶上已開啟 Health Platform 設定。反覆點按標題，直到出現 [Dev mode]，或開啟「開發人員模式」視窗：然後選擇「開啟」。在大多數手錶上，此畫面會自動偵測到。</string>
     <string name="devmode_not_yet_title">無法自動開啟</string>
-    <string name="devmode_not_yet_message">手錶上的 Health Platform 設定中沒有出現 [Dev mode]。請解鎖手錶後再試一次，或自己連續輕觸標題 10 次。</string>
+    <string name="devmode_not_yet_message">手錶上的 Health Platform 設定中沒有出現 [Dev mode]。請解鎖手錶後重試，或自己連續點按標題 10 次。如果手錶顯示開發人員模式已開啟，但此畫面沒有偵測到，請點按「暫時略過」。</string>
     <string name="devmode_unreachable_title">無法連線到手錶</string>
     <string name="devmode_unreachable_message">請確認手錶已開機、與這支手機連線到同一個 Wi-Fi，且無線偵錯仍為開啟狀態。</string>
     <string name="devmode_success_title">開發人員模式已開啟</string>

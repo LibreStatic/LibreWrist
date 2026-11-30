@@ -353,7 +353,7 @@
     <string name="devmode_step_settings">워치에서 **설정**을 엽니다.</string>
     <string name="devmode_step_apps">**앱**으로 이동합니다.</string>
     <string name="devmode_step_health_platform">**Health Platform**을 선택합니다.</string>
-    <string name="devmode_step_tap">**[Dev mode]**가 나타날 때까지 제목을 계속 탭합니다.</string>
+    <string name="devmode_step_tap">**[Dev mode]**가 나타날 때까지 제목을 계속 탭하세요. 최신 워치에서는 대신 **개발자 모드** 창이 열립니다. **켬**을 선택하세요.</string>
     <string name="devmode_open_settings">워치에서 Health Platform 설정 열기</string>
     <string name="devmode_waiting">개발자 모드를 기다리는 중</string>
     <string name="devmode_detected">개발자 모드가 켜져 있습니다</string>
@@ -363,9 +363,9 @@
     <string name="devmode_skip">나중에 하기</string>
     <string name="devmode_watch_unreachable">워치에 연결할 수 없어 다시 시도하는 중</string>
     <string name="devmode_look_title">워치를 확인하세요</string>
-    <string name="devmode_look_message">워치에서 Health Platform 설정이 열렸습니다. [Dev mode]가 나타날 때까지 제목을 계속 탭하세요. 이 화면이 자동으로 감지합니다.</string>
+    <string name="devmode_look_message">워치에서 Health Platform 설정이 열려 있습니다. [Dev mode]가 나타나거나 개발자 모드 창이 열릴 때까지 제목을 계속 탭한 다음 켬을 선택하세요. 대부분의 워치에서는 이 화면이 자동으로 감지합니다.</string>
     <string name="devmode_not_yet_title">자동으로 켜지 못했습니다</string>
-    <string name="devmode_not_yet_message">워치의 Health Platform 설정에 [Dev mode]가 나타나지 않았습니다. 워치 잠금을 해제하고 다시 시도하거나 직접 제목을 연속으로 10번 탭하세요.</string>
+    <string name="devmode_not_yet_message">워치의 Health Platform 설정에 [Dev mode]가 나타나지 않았습니다. 워치 잠금을 해제하고 다시 시도하거나 제목을 직접 10번 연속으로 탭하세요. 워치에 개발자 모드가 켬으로 표시되는데 이 화면이 감지하지 못하면 나중에 하기를 탭하세요.</string>
     <string name="devmode_unreachable_title">워치에 연결할 수 없음</string>
     <string name="devmode_unreachable_message">워치가 켜져 있고 이 휴대전화와 같은 Wi-Fi에 연결되어 있으며 무선 디버깅이 아직 켜져 있는지 확인하세요.</string>
     <string name="devmode_success_title">개발자 모드가 켜졌습니다</string>

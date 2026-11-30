@@ -388,7 +388,7 @@
     <string name="devmode_step_settings">افتح **الإعدادات** على الساعة.</string>
     <string name="devmode_step_apps">انتقل إلى **التطبيقات**.</string>
     <string name="devmode_step_health_platform">اختر **Health Platform**.</string>
-    <string name="devmode_step_tap">اضغط على العنوان مرارًا حتى تظهر **[Dev mode]**.</string>
+    <string name="devmode_step_tap">انقر على العنوان مرارًا وتكرارًا حتى يظهر **[Dev mode]**. في الساعات الأحدث تُفتح بدلًا من ذلك نافذة **وضع المطور**: اختر **تشغيل**.</string>
     <string name="devmode_open_settings">فتح إعدادات Health Platform على الساعة</string>
     <string name="devmode_waiting">في انتظار وضع المطور</string>
     <string name="devmode_detected">وضع المطور مفعّل</string>
@@ -398,9 +398,9 @@
     <string name="devmode_skip">تخطَّ الآن</string>
     <string name="devmode_watch_unreachable">تعذّر الوصول إلى الساعة، جارٍ إعادة المحاولة</string>
     <string name="devmode_look_title">انظر إلى ساعتك</string>
-    <string name="devmode_look_message">فُتحت إعدادات Health Platform على الساعة. انقر على العنوان مرارًا حتى يظهر [Dev mode]. ستكتشف هذه الشاشة ذلك تلقائيًا.</string>
+    <string name="devmode_look_message">إعدادات Health Platform مفتوحة على الساعة. انقر على العنوان مرارًا وتكرارًا حتى يظهر [Dev mode] أو تُفتح نافذة وضع المطور: ثم اختر تشغيل. تلاحظ هذه الشاشة ذلك تلقائيًا في معظم الساعات.</string>
     <string name="devmode_not_yet_title">تعذّر التفعيل تلقائيًا</string>
-    <string name="devmode_not_yet_message">لم يظهر [Dev mode] في إعدادات Health Platform على الساعة. افتح قفل الساعة وحاول مرة أخرى، أو انقر بنفسك على العنوان 10 مرات متتالية.</string>
+    <string name="devmode_not_yet_message">لم يظهر [Dev mode] في إعدادات Health Platform على الساعة. افتح قفل الساعة وحاول مرة أخرى، أو انقر على العنوان 10 مرات متتالية بنفسك. إذا عرضت الساعة وضع المطور على أنه مفعّل ولم تلاحظ هذه الشاشة ذلك، فانقر على تخطَّ الآن.</string>
     <string name="devmode_unreachable_title">تعذّر الوصول إلى الساعة</string>
     <string name="devmode_unreachable_message">تأكد من أن الساعة تعمل، وأنها على شبكة Wi-Fi نفسها التي يستخدمها هذا الهاتف، وأن تصحيح الأخطاء اللاسلكي ما زال مفعّلًا.</string>
     <string name="devmode_success_title">وضع المطوّر مفعّل</string>

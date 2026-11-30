@@ -541,6 +541,10 @@ A clean client defines its own error reporting; these codes have no meaning to t
   absent, since the taps toggle). It does not use UI Automator: ending a UI Automator session
   re-applies the user rotation, and on a watch worn with the button on the right that flips the
   screen upside down after every dump.
+- Health Platform 1.8.00.07 (One UI Watch 9) shows a "Developer mode" window with On/Off choices
+  instead. The patcher does not detect it yet. When it does not see the mode, it logs the Health
+  Platform version and the settings screen's views (tag `DevMode`, part of the exported logs) so the
+  layout can be added.
 - On change the service sends a package-scoped broadcast to itself,
   `com.samsung.android.service.health.intent.action.SETTINGS_CHANGED_DEV_MODE`, with boolean extra
   `is_enabled`. Other apps cannot receive it, so a client cannot observe the flag directly. The only

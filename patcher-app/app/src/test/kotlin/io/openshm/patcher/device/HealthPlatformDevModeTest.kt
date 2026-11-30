@@ -78,6 +78,68 @@ class HealthPlatformDevModeTest {
         assertNull(screen.titleCenter)
     }
 
+    @Test
+    fun versionNameIsTheFirstVersionNameLine() {
+        val out = "Packages:\n  Package [com.samsung.android.service.health] (1):\n    versionCode=180000700\n" +
+            "    versionName=1.8.00.07\n    splits=[base]\n    versionName=9.9\n"
+        assertEquals("1.8.00.07", HealthPlatformDevMode.parseVersionName(out))
+    }
+
+    @Test
+    fun versionNameMissingIsNull() {
+        assertNull(HealthPlatformDevMode.parseVersionName("Unable to find package: x\n"))
+        assertNull(HealthPlatformDevMode.parseVersionName("    versionName=\n"))
+        assertNull(HealthPlatformDevMode.parseVersionName(""))
+    }
+
+    @Test
+    fun describeListsOnlyTheHealthPlatformViews() {
+        val lines = HealthPlatformDevMode.describeSettingsScreen(TOP_ON, platform)
+        assertEquals(
+            listOf(
+                "0 V FrameLayout android:id/content 0,0-450,450",
+                "1 V TextView app:id/title 102,0-347,87",
+                "1 V TextView app:id/dev_mode_subtitle 170,87-279,117",
+                "1 V TextView app:id/current_version 46,348-408,385",
+            ),
+            lines,
+        )
+    }
+
+    @Test
+    fun describeShowsHiddenViewsAndMissingIdsAndAbsoluteBounds() {
+        val dump = "  ACTIVITY com.samsung.android.service.health/.Main 2 pid=3\n" +
+            "    View Hierarchy:\n" +
+            "        android.widget.FrameLayout{d V.E...... ........ 10,20-460,470 #1020002 android:id/content}\n" +
+            "          android.widget.LinearLayout{e GFE...... ........ 5,6-50,60}\n" +
+            "            androidx.appcompat.widget.AppCompatRadioButton{f I.ED..... ........ 1,2-3,4 #7f0a0001 app:id/on}\n"
+        assertEquals(
+            listOf(
+                "0 V FrameLayout android:id/content 10,20-460,470",
+                "1 G LinearLayout - 15,26-60,80",
+                "2 I AppCompatRadioButton app:id/on 16,28-18,30",
+            ),
+            HealthPlatformDevMode.describeSettingsScreen(dump, platform),
+        )
+    }
+
+    @Test
+    fun describeIgnoresOtherActivitiesAndEmptyInput() {
+        assertTrue(HealthPlatformDevMode.describeSettingsScreen(OTHER_ACTIVITY, platform).isEmpty())
+        assertTrue(HealthPlatformDevMode.describeSettingsScreen("", platform).isEmpty())
+    }
+
+    @Test
+    fun describeIsCappedWithAMoreEntry() {
+        val max = HealthPlatformDevMode.MAX_DESCRIBED_VIEWS
+        val dump = "  ACTIVITY com.samsung.android.service.health/.Main 2 pid=3\n" +
+            "        android.widget.FrameLayout{d V.E...... ........ 0,0-450,450 #1020002 android:id/content}\n" +
+            (1..(max + 4)).joinToString("") { "          android.widget.TextView{e V.ED..... ........ 0,0-1,1 #7f0a0001 app:id/v$it}\n" }
+        val lines = HealthPlatformDevMode.describeSettingsScreen(dump, platform)
+        assertEquals(max + 1, lines.size)
+        assertEquals("\u2026 5 more", lines.last())
+    }
+
     private companion object {
         const val SUBTITLE_LINE = "          android.widget.TextView{54b4675 V.ED..... ........ 170,87-279,117 #7f0a0098 app:id/dev_mode_subtitle}\n"
         const val OTHER_ACTIVITY = "TASK 1 id=2\n" +

@@ -360,7 +360,7 @@
     <string name="devmode_step_settings">Öffne die **Einstellungen** auf der Uhr.</string>
     <string name="devmode_step_apps">Gehe zu **Apps**.</string>
     <string name="devmode_step_health_platform">Wähle **Health Platform**.</string>
-    <string name="devmode_step_tap">Tippe immer wieder auf den Titel, bis **[Dev mode]** erscheint.</string>
+    <string name="devmode_step_tap">Tippe immer wieder auf den Titel, bis **[Dev mode]** erscheint. Auf neueren Uhren öffnet sich stattdessen ein Fenster **Entwicklermodus**: Wähle **Ein**.</string>
     <string name="devmode_open_settings">Health-Platform-Einstellungen auf der Uhr öffnen</string>
     <string name="devmode_waiting">Warte auf den Entwicklermodus</string>
     <string name="devmode_detected">Entwicklermodus ist aktiviert</string>
@@ -370,9 +370,9 @@
     <string name="devmode_skip">Vorerst überspringen</string>
     <string name="devmode_watch_unreachable">Uhr nicht erreichbar, neuer Versuch</string>
     <string name="devmode_look_title">Schau auf deine Uhr</string>
-    <string name="devmode_look_message">Die Health-Platform-Einstellungen sind auf der Uhr geöffnet. Tippe immer wieder auf den Titel, bis [Dev mode] erscheint. Dieser Bildschirm erkennt es von selbst.</string>
+    <string name="devmode_look_message">Die Health-Platform-Einstellungen sind auf der Uhr geöffnet. Tippe immer wieder auf den Titel, bis [Dev mode] erscheint oder sich ein Fenster „Entwicklermodus“ öffnet: Wähle dann „Ein“. Dieser Bildschirm erkennt es auf den meisten Uhren von selbst.</string>
     <string name="devmode_not_yet_title">Automatisches Aktivieren fehlgeschlagen</string>
-    <string name="devmode_not_yet_message">[Dev mode] ist in den Health-Platform-Einstellungen auf der Uhr nicht erschienen. Entsperre die Uhr und versuche es erneut, oder tippe selbst 10-mal hintereinander auf den Titel.</string>
+    <string name="devmode_not_yet_message">[Dev mode] ist in den Health-Platform-Einstellungen auf der Uhr nicht erschienen. Entsperre die Uhr und versuche es erneut oder tippe selbst 10-mal hintereinander auf den Titel. Zeigt die Uhr den Entwicklermodus als „Ein“, aber dieser Bildschirm erkennt es nicht, tippe auf „Vorerst überspringen“.</string>
     <string name="devmode_unreachable_title">Uhr nicht erreichbar</string>
     <string name="devmode_unreachable_message">Prüfe, ob die Uhr eingeschaltet ist, im selben WLAN wie dieses Smartphone, und ob Debugging über WLAN noch aktiv ist.</string>
     <string name="devmode_success_title">Der Entwicklermodus ist aktiv</string>

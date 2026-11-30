@@ -353,7 +353,7 @@
     <string name="devmode_step_settings">ウォッチで**設定**を開きます。</string>
     <string name="devmode_step_apps">**アプリ**に進みます。</string>
     <string name="devmode_step_health_platform">**Health Platform**を選びます。</string>
-    <string name="devmode_step_tap">**[Dev mode]** と表示されるまで、タイトルを何度もタップします。</string>
+    <string name="devmode_step_tap">**[Dev mode]** が表示されるまで、タイトルを何度もタップしてください。新しいウォッチでは、代わりに **開発者モード** のウィンドウが開きます。**オン** を選んでください。</string>
     <string name="devmode_open_settings">ウォッチでHealth Platformの設定を開く</string>
     <string name="devmode_waiting">開発者モードを待っています</string>
     <string name="devmode_detected">開発者モードがオンです</string>
@@ -363,9 +363,9 @@
     <string name="devmode_skip">今はスキップ</string>
     <string name="devmode_watch_unreachable">ウォッチに接続できません。再試行しています</string>
     <string name="devmode_look_title">ウォッチを見てください</string>
-    <string name="devmode_look_message">ウォッチで Health Platform の設定が開きました。[Dev mode] が表示されるまでタイトルを何度もタップしてください。この画面が自動で検出します。</string>
+    <string name="devmode_look_message">ウォッチで Health Platform の設定が開いています。[Dev mode] が表示されるか、開発者モードのウィンドウが開くまで、タイトルを何度もタップし、開いたら「オン」を選んでください。ほとんどのウォッチでは、この画面が自動で検出します。</string>
     <string name="devmode_not_yet_title">自動でオンにできませんでした</string>
-    <string name="devmode_not_yet_message">ウォッチの Health Platform 設定に [Dev mode] が表示されませんでした。ウォッチのロックを解除してもう一度お試しいただくか、ご自身でタイトルを続けて 10 回タップしてください。</string>
+    <string name="devmode_not_yet_message">ウォッチの Health Platform の設定に [Dev mode] が表示されませんでした。ウォッチのロックを解除してやり直すか、タイトルを自分で 10 回続けてタップしてください。ウォッチで開発者モードがオンと表示されているのにこの画面が検出しない場合は、「今はスキップ」をタップしてください。</string>
     <string name="devmode_unreachable_title">ウォッチに接続できません</string>
     <string name="devmode_unreachable_message">ウォッチの電源が入っていて、このスマートフォンと同じ Wi-Fi に接続され、ワイヤレスデバッグがオンのままか確認してください。</string>
     <string name="devmode_success_title">開発者モードがオンです</string>

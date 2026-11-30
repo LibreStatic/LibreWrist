@@ -51,8 +51,21 @@ class HealthPlatformDevMode(private val platform: HealthPlatform, private val cl
      * dump: ending a UI Automator session "restores" the user rotation, and on a watch worn with the
      * button on the right that flips the screen upside down each time.
      */
-    suspend fun readScreen(): SettingsScreen =
-        parseSettingsScreen(client().shell("dumpsys activity top", DUMP_TIMEOUT_MS).stdout, platform)
+    suspend fun readScreen(): SettingsScreen {
+        val dump = client().shell("dumpsys activity top", DUMP_TIMEOUT_MS).stdout
+        lastDump = dump
+        return parseSettingsScreen(dump, platform)
+    }
+
+    /** The raw `dumpsys activity top` text of the last [readScreen], for diagnostics. */
+    private var lastDump: String = ""
+
+    /** Compact description of the views on the last screen read (see [describeSettingsScreen]). */
+    fun lastScreenDescription(): List<String> = describeSettingsScreen(lastDump, platform)
+
+    /** The Health Platform's `versionName`, or null when it cannot be read. */
+    suspend fun platformVersion(): String? =
+        parseVersionName(client().shell("dumpsys package ${platform.packageName}", DUMP_TIMEOUT_MS).stdout)
 
     /**
      * Turns developer mode on: opens the settings, and only if the mode is not shown already, taps
@@ -105,6 +118,32 @@ class HealthPlatformDevMode(private val platform: HealthPlatform, private val cl
         internal fun parseSettingsScreen(dumpsysTop: String, platform: HealthPlatform): SettingsScreen {
             var shown = false
             var title: Pair<Int, Int>? = null
+            forEachView(dumpsysTop, platform) { v ->
+                when (v.id) {
+                    platform.devModeViewId -> if (v.visible) shown = true
+                    platform.titleViewId -> if (v.visible) title = (v.left + v.right) / 2 to (v.top + v.bottom) / 2
+                    else -> {}
+                }
+            }
+            return SettingsScreen(shown, title)
+        }
+
+        /** One view line of the Health Platform activity, with absolute bounds and its nesting level. */
+        private class ViewLine(
+            val depth: Int,
+            val visibility: String,
+            val className: String,
+            val id: String,
+            val left: Int,
+            val top: Int,
+            val right: Int,
+            val bottom: Int,
+        ) {
+            val visible get() = visibility == "V"
+        }
+
+        /** Walks the views in the Health Platform `  ACTIVITY ` section of `dumpsys activity top`. */
+        private inline fun forEachView(dumpsysTop: String, platform: HealthPlatform, action: (ViewLine) -> Unit) {
             var inActivity = false
             val parents = ArrayList<Triple<Int, Int, Int>>() // indent, absolute left, absolute top
             for (line in dumpsysTop.lineSequence()) {
@@ -122,15 +161,35 @@ class HealthPlatformDevMode(private val platform: HealthPlatform, private val cl
                 val top = baseY + m.groupValues[4].toInt()
                 val right = baseX + m.groupValues[5].toInt()
                 val bottom = baseY + m.groupValues[6].toInt()
-                val visible = m.groupValues[2] == "V"
-                when (m.groupValues[7]) {
-                    platform.devModeViewId -> if (visible) shown = true
-                    platform.titleViewId -> if (visible) title = (left + right) / 2 to (top + bottom) / 2
-                    else -> {}
-                }
+                val cls = line.trim().substringBefore('{').substringAfterLast('.')
+                action(ViewLine(parents.size, m.groupValues[2], cls, m.groupValues[7], left, top, right, bottom))
                 parents += Triple(indent, left, top)
             }
-            return SettingsScreen(shown, title)
         }
+
+        /** Maximum entries [describeSettingsScreen] returns before the "more" entry. */
+        internal const val MAX_DESCRIBED_VIEWS = 80
+
+        /**
+         * One compact entry per view of the Health Platform activity, `"<depth> <V|I|G> <Class> <id or -> l,t-r,b"`
+         * (absolute bounds), capped at [MAX_DESCRIBED_VIEWS] with a final "... N more" entry. For logs: it shows
+         * what a Health Platform version's settings screen looks like.
+         */
+        internal fun describeSettingsScreen(dumpsysTop: String, platform: HealthPlatform): List<String> {
+            val all = ArrayList<String>()
+            forEachView(dumpsysTop, platform) { v ->
+                val id = v.id.ifEmpty { "-" }
+                all += "${v.depth} ${v.visibility} ${v.className} $id ${v.left},${v.top}-${v.right},${v.bottom}"
+            }
+            if (all.size <= MAX_DESCRIBED_VIEWS) return all
+            val more = all.size - MAX_DESCRIBED_VIEWS
+            return all.take(MAX_DESCRIBED_VIEWS) + "\u2026 $more more"
+        }
+
+        /** The first `versionName=` value in `dumpsys package` output, or null. */
+        internal fun parseVersionName(dumpsys: String): String? =
+            dumpsys.lineSequence().firstNotNullOfOrNull { line ->
+                line.trim().takeIf { it.startsWith("versionName=") }?.substringAfter('=')?.trim()?.ifEmpty { null }
+            }
     }
 }
