@@ -359,7 +359,7 @@
     <string name="devmode_step_settings">Saatte **Ayarlar**\'ı açın.</string>
     <string name="devmode_step_apps">**Uygulamalar**\'a gidin.</string>
     <string name="devmode_step_health_platform">**Health Platform**\'u seçin.</string>
-    <string name="devmode_step_tap">**[Dev mode]** görünene kadar başlığa art arda dokunun.</string>
+    <string name="devmode_step_tap">**[Dev mode]** görünene kadar başlığa defalarca dokunun. Daha yeni saatlerde bunun yerine bir **Geliştirici modu** penceresi açılır: **Açık**\'ı seçin.</string>
     <string name="devmode_open_settings">Saatte Health Platform ayarlarını aç</string>
     <string name="devmode_waiting">Geliştirici modu bekleniyor</string>
     <string name="devmode_detected">Geliştirici modu açık</string>
@@ -369,9 +369,9 @@
     <string name="devmode_skip">Şimdilik atla</string>
     <string name="devmode_watch_unreachable">Saate ulaşılamıyor, yeniden deneniyor</string>
     <string name="devmode_look_title">Saatinize bakın</string>
-    <string name="devmode_look_message">Saatte Health Platform ayarları açıldı. [Dev mode] görünene kadar başlığa tekrar tekrar dokunun. Bu ekran bunu kendiliğinden fark eder.</string>
+    <string name="devmode_look_message">Health Platform ayarları saatte açık. [Dev mode] görünene veya bir Geliştirici modu penceresi açılana kadar başlığa defalarca dokunun: ardından Açık\'ı seçin. Bu ekran çoğu saatte bunu kendisi fark eder.</string>
     <string name="devmode_not_yet_title">Kendiliğinden açılamadı</string>
-    <string name="devmode_not_yet_message">Saatteki Health Platform ayarlarında [Dev mode] görünmedi. Saatin kilidini açıp yeniden deneyin ya da başlığa art arda 10 kez kendiniz dokunun.</string>
+    <string name="devmode_not_yet_message">[Dev mode], saatteki Health Platform ayarlarında görünmedi. Saatin kilidini açıp yeniden deneyin ya da başlığa art arda 10 kez kendiniz dokunun. Saat Geliştirici modunu Açık gösteriyor ama bu ekran bunu fark etmiyorsa Şimdilik atla\'ya dokunun.</string>
     <string name="devmode_unreachable_title">Saate ulaşılamıyor</string>
     <string name="devmode_unreachable_message">Saatin açık olduğunu, bu telefonla aynı Wi-Fi ağında olduğunu ve kablosuz hata ayıklamanın hâlâ açık olduğunu kontrol edin.</string>
     <string name="devmode_success_title">Geliştirici modu açık</string>

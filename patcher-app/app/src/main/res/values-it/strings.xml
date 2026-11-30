@@ -361,7 +361,7 @@
     <string name="devmode_step_settings">Apri **Impostazioni** sull\'orologio.</string>
     <string name="devmode_step_apps">Vai su **App**.</string>
     <string name="devmode_step_health_platform">Scegli **Health Platform**.</string>
-    <string name="devmode_step_tap">Tocca ripetutamente il titolo finché non compare **[Dev mode]**.</string>
+    <string name="devmode_step_tap">Tocca il titolo ripetutamente finché non compare **[Dev mode]**. Sugli orologi più recenti si apre invece una finestra **Modalità sviluppatore**: scegli **On**.</string>
     <string name="devmode_open_settings">Apri le impostazioni di Health Platform sull\'orologio</string>
     <string name="devmode_waiting">In attesa della modalità sviluppatore</string>
     <string name="devmode_detected">La modalità sviluppatore è attiva</string>
@@ -371,9 +371,9 @@
     <string name="devmode_skip">Salta per ora</string>
     <string name="devmode_watch_unreachable">Orologio non raggiungibile, nuovo tentativo</string>
     <string name="devmode_look_title">Guarda l\'orologio</string>
-    <string name="devmode_look_message">Le impostazioni di Health Platform sono aperte sull\'orologio. Tocca il titolo più volte finché compare [Dev mode]. Questa schermata lo rileva da sola.</string>
+    <string name="devmode_look_message">Le impostazioni di Health Platform sono aperte sull\'orologio. Tocca il titolo ripetutamente finché non compare [Dev mode] o si apre una finestra Modalità sviluppatore: poi scegli On. Questa schermata lo rileva da sola sulla maggior parte degli orologi.</string>
     <string name="devmode_not_yet_title">Impossibile attivarla da sola</string>
-    <string name="devmode_not_yet_message">[Dev mode] non è comparso nelle impostazioni di Health Platform sull\'orologio. Sblocca l\'orologio e riprova, oppure tocca tu il titolo 10 volte di seguito.</string>
+    <string name="devmode_not_yet_message">[Dev mode] non è comparso nelle impostazioni di Health Platform sull\'orologio. Sblocca l\'orologio e riprova, oppure tocca tu stesso il titolo 10 volte di fila. Se l\'orologio mostra la Modalità sviluppatore su On ma questa schermata non lo rileva, tocca Salta per ora.</string>
     <string name="devmode_unreachable_title">Orologio non raggiungibile</string>
     <string name="devmode_unreachable_message">Controlla che l\'orologio sia acceso, sulla stessa rete Wi-Fi di questo telefono, e che il debug wireless sia ancora attivo.</string>
     <string name="devmode_success_title">La modalità sviluppatore è attiva</string>

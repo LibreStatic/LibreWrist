@@ -353,7 +353,7 @@
     <string name="devmode_step_settings">Buka **Pengaturan** di jam.</string>
     <string name="devmode_step_apps">Buka **Aplikasi**.</string>
     <string name="devmode_step_health_platform">Pilih **Health Platform**.</string>
-    <string name="devmode_step_tap">Ketuk judulnya berulang kali sampai **[Dev mode]** muncul.</string>
+    <string name="devmode_step_tap">Ketuk judul berulang kali sampai **[Dev mode]** muncul. Di jam tangan yang lebih baru, jendela **Mode pengembang** terbuka sebagai gantinya: pilih **Aktif**.</string>
     <string name="devmode_open_settings">Buka setelan Health Platform di jam</string>
     <string name="devmode_waiting">Menunggu mode pengembang</string>
     <string name="devmode_detected">Mode pengembang aktif</string>
@@ -363,9 +363,9 @@
     <string name="devmode_skip">Lewati dulu</string>
     <string name="devmode_watch_unreachable">Jam tidak terjangkau, mencoba lagi</string>
     <string name="devmode_look_title">Lihat jam Anda</string>
-    <string name="devmode_look_message">Setelan Health Platform terbuka di jam. Ketuk judulnya berulang kali sampai [Dev mode] muncul. Layar ini akan mendeteksinya sendiri.</string>
+    <string name="devmode_look_message">Pengaturan Health Platform terbuka di jam tangan. Ketuk judul berulang kali sampai [Dev mode] muncul, atau sampai jendela Mode pengembang terbuka: lalu pilih Aktif. Layar ini mengenalinya sendiri di sebagian besar jam tangan.</string>
     <string name="devmode_not_yet_title">Tidak bisa mengaktifkan sendiri</string>
-    <string name="devmode_not_yet_message">[Dev mode] tidak muncul di setelan Health Platform pada jam. Buka kunci jam dan coba lagi, atau ketuk sendiri judulnya 10 kali berturut-turut.</string>
+    <string name="devmode_not_yet_message">[Dev mode] tidak muncul di pengaturan Health Platform pada jam tangan. Buka kunci jam tangan lalu coba lagi, atau ketuk judul 10 kali berturut-turut sendiri. Jika jam tangan menampilkan Mode pengembang sebagai Aktif tetapi layar ini tidak mengenalinya, ketuk Lewati dulu.</string>
     <string name="devmode_unreachable_title">Jam tidak terjangkau</string>
     <string name="devmode_unreachable_message">Pastikan jam menyala, berada di Wi-Fi yang sama dengan ponsel ini, dan proses debug nirkabel masih aktif.</string>
     <string name="devmode_success_title">Mode developer aktif</string>

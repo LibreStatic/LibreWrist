@@ -39,6 +39,13 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
 
     private var watcher: Job? = null
 
+    // Diagnostics for Health Platform layouts the detection does not know (docs/health-tracking-protocol.md §8).
+    private var versionLogged = false
+    private var hpVersion: String? = null
+    private var lastLoggedIds: Set<String>? = null
+    private var pollDumps = 0
+    private var enableDumps = 0
+
     /** What was in front on the watch before Enable opened the Health Platform settings, until Continue. */
     private var returnTo: String? = null
 
@@ -107,7 +114,51 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun poll(): Boolean = watchLock.withLock {
-        probe.settingsInFront() && probe.readScreen().devModeShown
+        val inFront = probe.settingsInFront()
+        logPlatformVersionOnce()
+        if (!inFront) return@withLock false
+        val shown = probe.readScreen().devModeShown
+        if (!shown) logUnseenScreenOnPoll()
+        shown
+    }
+
+    /** Logs the Health Platform version the first time the watch answers; one attempt per ViewModel. Call with [watchLock] held. */
+    private suspend fun logPlatformVersionOnce() {
+        if (versionLogged) return
+        versionLogged = true
+        try {
+            hpVersion = probe.platformVersion()
+            Log.i(TAG, "Health Platform version: ${hpVersion ?: "unknown"}")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.i(TAG, "Health Platform version read failed: ${e.javaClass.simpleName}: ${e.message}")
+        }
+    }
+
+    /** A poll saw the settings in front without the mode: logs the screen when its views changed, at most [MAX_POLL_DUMPS] times. */
+    private fun logUnseenScreenOnPoll() {
+        if (pollDumps >= MAX_POLL_DUMPS) return
+        val lines = probe.lastScreenDescription()
+        val ids = lines.map { it.split(' ').getOrNull(3) ?: "-" }.toSet()
+        if (ids == lastLoggedIds) return
+        lastLoggedIds = ids
+        pollDumps++
+        logScreen("dev mode not seen on the Health Platform screen (hp ${hpVersion ?: "unknown"}):", lines)
+    }
+
+    /** After Enable failed: logs the screen, at most [MAX_ENABLE_DUMPS] times. Call with [watchLock] held or after it. */
+    private fun logScreenAfterEnable(why: String) {
+        if (enableDumps >= MAX_ENABLE_DUMPS) return
+        enableDumps++
+        logScreen("enable: $why, Health Platform screen (hp ${hpVersion ?: "unknown"}):", probe.lastScreenDescription())
+    }
+
+    /** One header line, then the lines in chunks that stay well under logcat's per-line limit. */
+    private fun logScreen(header: String, lines: List<String>) {
+        Log.i(TAG, header)
+        if (lines.isEmpty()) Log.i(TAG, "  (no views read)")
+        lines.chunked(LOG_CHUNK_LINES).forEach { Log.i(TAG, it.joinToString("\n")) }
     }
 
     private suspend fun open() {
@@ -128,12 +179,14 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
             if (watchLock.withLock { rememberFront(); probe.enable() }) {
                 onDetected()
             } else {
+                logScreenAfterEnable("dev mode not seen after the taps")
                 _state.update { it.copy(notice = DevModeNotice.NotYet) }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: HealthPlatformDevMode.TitleNotFound) {
             Log.i(TAG, "enable: ${e.message}")
+            logScreenAfterEnable("title not found")
             _state.update { it.copy(notice = DevModeNotice.NotYet) }
         } catch (e: Exception) {
             Log.i(TAG, "enable failed: ${e.javaClass.simpleName}: ${e.message}")
@@ -168,5 +221,8 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         const val TAG = "DevMode"
         const val POLL_MS = 1_500L
         const val RETRY_MS = 5_000L
+        const val MAX_POLL_DUMPS = 5
+        const val MAX_ENABLE_DUMPS = 3
+        const val LOG_CHUNK_LINES = 20
     }
 }

@@ -360,7 +360,7 @@
     <string name="devmode_step_settings">Open **Instellingen** op het horloge.</string>
     <string name="devmode_step_apps">Ga naar **Apps**.</string>
     <string name="devmode_step_health_platform">Kies **Health Platform**.</string>
-    <string name="devmode_step_tap">Tik steeds opnieuw op de titel tot **[Dev mode]** verschijnt.</string>
+    <string name="devmode_step_tap">Tik steeds opnieuw op de titel tot **[Dev mode]** verschijnt. Op nieuwere horloges opent in plaats daarvan een venster **Ontwikkelaarsmodus**: kies **Aan**.</string>
     <string name="devmode_open_settings">Instellingen van Health Platform op het horloge openen</string>
     <string name="devmode_waiting">Wachten op ontwikkelaarsmodus</string>
     <string name="devmode_detected">Ontwikkelaarsmodus staat aan</string>
@@ -370,9 +370,9 @@
     <string name="devmode_skip">Nu overslaan</string>
     <string name="devmode_watch_unreachable">Horloge niet bereikbaar, opnieuw proberen</string>
     <string name="devmode_look_title">Kijk op je horloge</string>
-    <string name="devmode_look_message">De Health Platform-instellingen staan open op het horloge. Tik steeds opnieuw op de titel tot [Dev mode] verschijnt. Dit scherm merkt het vanzelf.</string>
+    <string name="devmode_look_message">De Health Platform-instellingen zijn geopend op het horloge. Tik steeds opnieuw op de titel tot [Dev mode] verschijnt of er een venster Ontwikkelaarsmodus opent: kies dan Aan. Dit scherm merkt het op de meeste horloges zelf op.</string>
     <string name="devmode_not_yet_title">Kon het niet zelf aanzetten</string>
-    <string name="devmode_not_yet_message">[Dev mode] verscheen niet in de Health Platform-instellingen op het horloge. Ontgrendel het horloge en probeer het opnieuw, of tik zelf 10 keer achter elkaar op de titel.</string>
+    <string name="devmode_not_yet_message">[Dev mode] verscheen niet in de Health Platform-instellingen op het horloge. Ontgrendel het horloge en probeer het opnieuw, of tik zelf 10 keer achter elkaar op de titel. Toont het horloge Ontwikkelaarsmodus als Aan maar merkt dit scherm het niet op, tik dan op Nu overslaan.</string>
     <string name="devmode_unreachable_title">Horloge niet bereikbaar</string>
     <string name="devmode_unreachable_message">Controleer of het horloge aan staat, op hetzelfde Wi-Fi-netwerk als deze telefoon, en of draadloze foutopsporing nog aan staat.</string>
     <string name="devmode_success_title">Ontwikkelaarsmodus staat aan</string>

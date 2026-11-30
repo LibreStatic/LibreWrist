@@ -479,7 +479,7 @@
     <string name="devmode_step_settings">V hodinkách otevřete **Nastavení**.</string>
     <string name="devmode_step_apps">Přejděte do **Aplikací**.</string>
     <string name="devmode_step_health_platform">Vyberte **Health Platform**.</string>
-    <string name="devmode_step_tap">Klepejte opakovaně na název, dokud se nezobrazí **[Dev mode]**.</string>
+    <string name="devmode_step_tap">Klepejte opakovaně na název, dokud se nezobrazí **[Dev mode]**. U novějších hodinek se místo toho otevře okno **Režim vývojáře**: vyberte **Zapnuto**.</string>
     <string name="devmode_open_settings">Otevřít nastavení Health Platform v hodinkách</string>
     <string name="devmode_waiting">Čekám na režim vývojáře</string>
     <string name="devmode_detected">Režim vývojáře je zapnutý</string>
@@ -489,9 +489,9 @@
     <string name="devmode_skip">Zatím přeskočit</string>
     <string name="devmode_watch_unreachable">Hodinky nejsou dostupné, zkouším znovu</string>
     <string name="devmode_look_title">Podívejte se na hodinky</string>
-    <string name="devmode_look_message">V hodinkách je otevřené nastavení Health Platform. Klepejte opakovaně na název, dokud se nezobrazí [Dev mode]. Tato obrazovka si toho všimne sama.</string>
+    <string name="devmode_look_message">V hodinkách je otevřené nastavení Health Platform. Klepejte opakovaně na název, dokud se nezobrazí [Dev mode] nebo se neotevře okno Režim vývojáře: pak vyberte Zapnuto. Na většině hodinek si toho tato obrazovka všimne sama.</string>
     <string name="devmode_not_yet_title">Samo se to zapnout nepodařilo</string>
-    <string name="devmode_not_yet_message">[Dev mode] se v nastavení Health Platform v hodinkách nezobrazil. Odemkněte hodinky a zkuste to znovu, nebo na název sami 10krát po sobě klepněte.</string>
+    <string name="devmode_not_yet_message">[Dev mode] se v nastavení Health Platform v hodinkách nezobrazil. Odemkněte hodinky a zkuste to znovu, nebo na název sami 10krát po sobě klepněte. Pokud hodinky ukazují Režim vývojáře jako zapnutý, ale tato obrazovka to nezjistí, klepněte na Zatím přeskočit.</string>
     <string name="devmode_unreachable_title">Hodinky nejsou dostupné</string>
     <string name="devmode_unreachable_message">Zkontrolujte, že jsou hodinky zapnuté, ve stejné Wi-Fi jako tento telefon a že je stále zapnuté Bezdrátové ladění.</string>
     <string name="devmode_success_title">Režim vývojáře je zapnutý</string>

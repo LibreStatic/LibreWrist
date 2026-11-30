@@ -360,7 +360,7 @@
     <string name="devmode_step_settings">घड़ी पर **सेटिंग** खोलें।</string>
     <string name="devmode_step_apps">**ऐप** में जाएँ।</string>
     <string name="devmode_step_health_platform">**Health Platform** चुनें।</string>
-    <string name="devmode_step_tap">शीर्षक पर बार-बार टैप करें, जब तक **[Dev mode]** न दिखे।</string>
+    <string name="devmode_step_tap">**[Dev mode]** दिखाई देने तक शीर्षक पर बार-बार टैप करें। नई वॉच पर इसके बजाय **डेवलपर मोड** विंडो खुलती है: **चालू** चुनें।</string>
     <string name="devmode_open_settings">घड़ी पर Health Platform सेटिंग खोलें</string>
     <string name="devmode_waiting">डेवलपर मोड की प्रतीक्षा</string>
     <string name="devmode_detected">डेवलपर मोड चालू है</string>
@@ -370,9 +370,9 @@
     <string name="devmode_skip">अभी छोड़ें</string>
     <string name="devmode_watch_unreachable">घड़ी तक नहीं पहुँच पा रहे, फिर से कोशिश कर रहे हैं</string>
     <string name="devmode_look_title">अपनी घड़ी देखें</string>
-    <string name="devmode_look_message">घड़ी पर Health Platform सेटिंग खुल गई हैं। [Dev mode] दिखने तक शीर्षक पर बार-बार टैप करें। यह स्क्रीन इसे अपने-आप पहचान लेगी।</string>
+    <string name="devmode_look_message">वॉच पर Health Platform सेटिंग्स खुली हैं। [Dev mode] दिखाई देने तक या डेवलपर मोड विंडो खुलने तक शीर्षक पर बार-बार टैप करें: फिर चालू चुनें। ज़्यादातर वॉच पर यह स्क्रीन इसे अपने आप पहचान लेती है।</string>
     <string name="devmode_not_yet_title">अपने-आप चालू नहीं हो सका</string>
-    <string name="devmode_not_yet_message">घड़ी पर Health Platform सेटिंग में [Dev mode] नहीं दिखा। घड़ी अनलॉक करके फिर कोशिश करें, या खुद शीर्षक पर लगातार 10 बार टैप करें।</string>
+    <string name="devmode_not_yet_message">वॉच की Health Platform सेटिंग्स में [Dev mode] दिखाई नहीं दिया। वॉच अनलॉक करके दोबारा कोशिश करें, या खुद शीर्षक पर लगातार 10 बार टैप करें। अगर वॉच डेवलपर मोड को चालू दिखा रही है पर यह स्क्रीन उसे नहीं पहचानती, तो अभी छोड़ें पर टैप करें।</string>
     <string name="devmode_unreachable_title">घड़ी तक नहीं पहुँच पा रहे</string>
     <string name="devmode_unreachable_message">जाँचें कि घड़ी चालू है, इस फ़ोन वाले ही Wi-Fi पर है, और वायरलेस डीबगिंग अब भी चालू है।</string>
     <string name="devmode_success_title">डेवलपर मोड चालू है</string>

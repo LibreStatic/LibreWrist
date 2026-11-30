@@ -361,7 +361,7 @@
     <string name="devmode_step_settings">Abra **Configurações** no relógio.</string>
     <string name="devmode_step_apps">Vá em **Apps**.</string>
     <string name="devmode_step_health_platform">Escolha **Health Platform**.</string>
-    <string name="devmode_step_tap">Toque no título várias vezes até aparecer **[Dev mode]**.</string>
+    <string name="devmode_step_tap">Toque no título repetidamente até aparecer **[Dev mode]**. Em relógios mais novos, abre-se uma janela **Modo de desenvolvedor**: escolha **Ativado**.</string>
     <string name="devmode_open_settings">Abrir as configurações do Health Platform no relógio</string>
     <string name="devmode_waiting">Aguardando o modo de desenvolvedor</string>
     <string name="devmode_detected">O modo de desenvolvedor está ativado</string>
@@ -371,9 +371,9 @@
     <string name="devmode_skip">Pular por enquanto</string>
     <string name="devmode_watch_unreachable">Não é possível alcançar o relógio, tentando novamente</string>
     <string name="devmode_look_title">Olhe para o relógio</string>
-    <string name="devmode_look_message">As configurações do Health Platform estão abertas no relógio. Toque no título repetidamente até aparecer [Dev mode]. Esta tela detecta isso sozinha.</string>
+    <string name="devmode_look_message">As configurações do Health Platform estão abertas no relógio. Toque no título repetidamente até aparecer [Dev mode] ou até abrir uma janela de Modo de desenvolvedor: então escolha Ativado. Esta tela percebe isso sozinha na maioria dos relógios.</string>
     <string name="devmode_not_yet_title">Não foi possível ativar sozinho</string>
-    <string name="devmode_not_yet_message">[Dev mode] não apareceu nas configurações do Health Platform no relógio. Desbloqueie o relógio e tente de novo, ou toque você mesmo no título 10 vezes seguidas.</string>
+    <string name="devmode_not_yet_message">[Dev mode] não apareceu nas configurações do Health Platform no relógio. Desbloqueie o relógio e tente de novo, ou toque você mesmo no título 10 vezes seguidas. Se o relógio mostrar o Modo de desenvolvedor como Ativado mas esta tela não perceber, toque em Pular por enquanto.</string>
     <string name="devmode_unreachable_title">Não é possível alcançar o relógio</string>
     <string name="devmode_unreachable_message">Verifique se o relógio está ligado, no mesmo Wi-Fi deste celular, e se a depuração por Wi-Fi continua ativada.</string>
     <string name="devmode_success_title">O modo de desenvolvedor está ativado</string>

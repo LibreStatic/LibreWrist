@@ -374,7 +374,7 @@
     <string name="devmode_step_settings">Otwórz **Ustawienia** na zegarku.</string>
     <string name="devmode_step_apps">Przejdź do **Aplikacji**.</string>
     <string name="devmode_step_health_platform">Wybierz **Health Platform**.</string>
-    <string name="devmode_step_tap">Dotykaj tytułu, aż pojawi się **[Dev mode]**.</string>
+    <string name="devmode_step_tap">Dotykaj tytułu, aż pojawi się **[Dev mode]**. Na nowszych zegarkach zamiast tego otwiera się okno **Tryb programisty**: wybierz **Wł.**</string>
     <string name="devmode_open_settings">Otwórz ustawienia Health Platform na zegarku</string>
     <string name="devmode_waiting">Oczekiwanie na tryb programisty</string>
     <string name="devmode_detected">Tryb programisty jest włączony</string>
@@ -384,9 +384,9 @@
     <string name="devmode_skip">Pomiń na razie</string>
     <string name="devmode_watch_unreachable">Brak połączenia z zegarkiem, ponawiam</string>
     <string name="devmode_look_title">Spójrz na zegarek</string>
-    <string name="devmode_look_message">Ustawienia Health Platform są otwarte na zegarku. Dotykaj tytułu raz za razem, aż pojawi się [Dev mode]. Ten ekran wykryje to sam.</string>
+    <string name="devmode_look_message">Ustawienia Health Platform są otwarte na zegarku. Dotykaj tytułu raz za razem, aż pojawi się [Dev mode] lub otworzy się okno Trybu programisty: wtedy wybierz Wł. Na większości zegarków ten ekran wykryje to sam.</string>
     <string name="devmode_not_yet_title">Nie udało się włączyć automatycznie</string>
-    <string name="devmode_not_yet_message">[Dev mode] nie pojawił się w ustawieniach Health Platform na zegarku. Odblokuj zegarek i spróbuj ponownie albo sam dotknij tytułu 10 razy z rzędu.</string>
+    <string name="devmode_not_yet_message">[Dev mode] nie pojawił się w ustawieniach Health Platform na zegarku. Odblokuj zegarek i spróbuj ponownie albo sam dotknij tytułu 10 razy z rzędu. Jeśli zegarek pokazuje Tryb programisty jako włączony, a ten ekran tego nie wykrywa, dotknij Pomiń na razie.</string>
     <string name="devmode_unreachable_title">Brak połączenia z zegarkiem</string>
     <string name="devmode_unreachable_message">Sprawdź, czy zegarek jest włączony, w tej samej sieci Wi-Fi co ten telefon, i czy debugowanie bezprzewodowe nadal jest włączone.</string>
     <string name="devmode_success_title">Tryb programisty jest włączony</string>
