@@ -283,8 +283,8 @@ object DeviceLogs {
         val phone = LogDevice.Phone
         val includeHealth = _state.value.includeHealth
         val runnerFor = mapOf(
-            watch to newRunner(watch, WatchLogSource(WatchLink.get(app)), bufferFor(watch, app)!!, includeHealth),
-            phone to newRunner(phone, PhoneLogSource(app), bufferFor(phone, app)!!, includeHealth),
+            watch to newRunner(watch, WatchLogSource(WatchLink.get(app)), bufferFor(watch, app)!!, includeHealth, app.packageName),
+            phone to newRunner(phone, PhoneLogSource(app), bufferFor(phone, app)!!, includeHealth, app.packageName),
         )
         synchronized(lock) { runners.putAll(runnerFor) }
         try {
@@ -326,9 +326,13 @@ object DeviceLogs {
         }
     }
 
-    private fun newRunner(device: LogDevice, source: DeviceLogSource, buffer: LogBuffer, includeHealth: Boolean) = DeviceLogRunner(
+    private fun newRunner(device: LogDevice, source: DeviceLogSource, buffer: LogBuffer, includeHealth: Boolean, ownPackage: String) = DeviceLogRunner(
         source = source,
-        targets = { PackageTargets.of(AppCatalogue.current, device, SetupSession.state.value.packagePrefix) },
+        targets = {
+            val targets = PackageTargets.of(AppCatalogue.current, device, SetupSession.state.value.packagePrefix)
+            // The patcher's own log (its diagnostics, e.g. tag DevMode) belongs in the phone section too.
+            if (device == LogDevice.Phone) PackageTargets(targets.exact + ownPackage, targets.templates) else targets
+        },
         // Without health data the night journal is not read and known health lines never reach the file.
         sink = if (includeHealth) buffer else HealthLineFilter.filtering(buffer),
         readJournal = device == LogDevice.Watch && includeHealth,
