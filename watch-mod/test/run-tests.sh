@@ -17,7 +17,7 @@ H=../src/shminterop/hsdk
 javac --release 11 -nowarn -encoding UTF-8 -d "$OUT/classes" \
   $H/WireReader.java $H/WireWriter.java $H/WireFormatException.java $H/HealthError.java \
   $H/AccelSample.java $H/AccelBatch.java \
-  $H/EcgSample.java $H/EcgBatch.java $H/PpgSample.java $H/PpgBatch.java $H/ServiceProtocol.java $H/TrackerKeyGate.java \
+  $H/EcgSample.java $H/EcgBatch.java $H/PpgSample.java $H/PpgBatch.java $H/PpgWireDump.java $H/ServiceProtocol.java $H/TrackerKeyGate.java \
   ../src/shminterop/watch/UnregisterMethod.java \
   ../src/shminterop/watch/HrSensorAttributeFactory.java \
   ../src/shminterop/watch/ForegroundRequired.java \
