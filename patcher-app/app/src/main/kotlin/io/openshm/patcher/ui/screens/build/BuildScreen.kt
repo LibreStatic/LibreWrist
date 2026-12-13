@@ -114,6 +114,8 @@ data class BuildUiState(
     /** A cancel was asked for and the build is still winding down. */
     val cancelRequested: Boolean = false,
     val currentApp: CurrentApp? = null,
+    /** The build stopped before creating a first signing key: an earlier key may be in the Google account. */
+    val keyCheckBlocked: Boolean = false,
 ) {
     /** True while one of the last two apps is being built: time for the reassuring messages. */
     val almostDone: Boolean get() = running && currentApp != null && currentApp.total - (currentApp.number - 1) <= 2
@@ -136,6 +138,9 @@ sealed interface BuildEvent {
 
     /** The user leaves a cancelled build behind. */
     data object Dismiss : BuildEvent
+
+    /** After a blocked key check: the user chose to create a new signing key. */
+    data object CreateNewKey : BuildEvent
 }
 
 /** A random index in [0, size) that differs from [current] (when there is more than one). */
@@ -154,8 +159,14 @@ fun BuildScreen(
     onEvent: (BuildEvent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the signing key screen to import a backup (after a blocked key check). */
+    onImportKey: () -> Unit = {},
 ) {
     var confirmCancel by rememberSaveable { mutableStateOf(false) }
+    var confirmNewKey by rememberSaveable { mutableStateOf(false) }
+    if (confirmNewKey) {
+        NewKeyDialog(onConfirm = { confirmNewKey = false; onEvent(BuildEvent.CreateNewKey) }, onDismiss = { confirmNewKey = false })
+    }
     HapticWhen(state.failed, HapticFeedbackType.Reject)
     StepScreenScaffold(
         step = SetupStep.Build,
@@ -164,6 +175,9 @@ fun BuildScreen(
         modifier = modifier,
         footer = {
             when {
+                state.failed && state.keyCheckBlocked -> {
+                    KeyCheckBlockedFooter(onRetry = { onEvent(BuildEvent.Retry) }, onImport = onImportKey, onNewKey = { confirmNewKey = true })
+                }
                 state.failed -> {
                     Text(
                         stringResource(R.string.build_error_title) + (state.error?.let { ": $it" } ?: ""),

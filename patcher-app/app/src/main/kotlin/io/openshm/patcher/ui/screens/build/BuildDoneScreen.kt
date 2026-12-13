@@ -71,6 +71,8 @@ data class BuildDoneUiState(
     val outputs: List<BuiltOutput> = emptyList(),
     val patchCount: Int = 0,
     val backup: KeyBackupStatus = KeyBackupStatus.Hidden,
+    /** The optional Google account copy: a one-time question or notice, see [CloudPrompt]. */
+    val cloud: CloudPrompt = CloudPrompt.Hidden,
 )
 
 /** The automatic signing key backup as the done screen shows it. */
@@ -103,6 +105,7 @@ fun BuildDoneScreen(
     onBackUpKey: () -> Unit = {},
     onSaveBackup: () -> Unit = {},
     onSaveWithPassword: suspend (CharArray, CharArray) -> Boolean = { _, _ -> false },
+    cloudActions: CloudPromptActions = CloudPromptActions(),
 ) {
     HapticOnce(HapticFeedbackType.Confirm)
     val colors = MaterialTheme.colorScheme
@@ -122,7 +125,7 @@ fun BuildDoneScreen(
                     CenteredPane(Modifier.weight(1f), spacing = 16.dp, horizontalAlignment = Alignment.CenterHorizontally) {
                         Hero(state, compact = true)
                     }
-                    CenteredPane(Modifier.weight(1f), spacing = 16.dp) { Details(state, onBackUpKey, onSaveBackup, onSaveWithPassword) }
+                    CenteredPane(Modifier.weight(1f), spacing = 16.dp) { Details(state, onBackUpKey, onSaveBackup, onSaveWithPassword, cloudActions) }
                 }
             } else {
                 Column(
@@ -131,7 +134,7 @@ fun BuildDoneScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Hero(state, compact = false)
-                    Details(state, onBackUpKey, onSaveBackup, onSaveWithPassword)
+                    Details(state, onBackUpKey, onSaveBackup, onSaveWithPassword, cloudActions)
                 }
             }
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp)) {
@@ -175,6 +178,7 @@ private fun ColumnScope.Details(
     onBackUpKey: () -> Unit,
     onSaveBackup: () -> Unit,
     onSaveWithPassword: suspend (CharArray, CharArray) -> Boolean,
+    cloudActions: CloudPromptActions,
 ) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth(), verticalArrangement = GroupedSpacing) {
@@ -208,6 +212,7 @@ private fun ColumnScope.Details(
     }
     NoteRow(Icons.Rounded.Link, stringResource(R.string.build_done_link_note))
     KeyBackupCard(state.backup, onBackUpKey, onSaveBackup, onSaveWithPassword)
+    CloudPromptCard(state.cloud, cloudActions, onManage = onBackUpKey)
 }
 
 /** Status of the automatic signing key backup; when it failed, asks for the manual one (losing the key means installed apps can only be reinstalled). */

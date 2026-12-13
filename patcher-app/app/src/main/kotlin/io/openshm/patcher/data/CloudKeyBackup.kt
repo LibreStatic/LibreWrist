@@ -48,6 +48,8 @@ class CloudKey(val p12: ByteArray, val password: CharArray, val certificateSha25
 }
 
 sealed interface CloudSaveResult {
+    /** The user has not allowed the Google account copy ([KeyBackupRecord.cloudChoice]); nothing was read or written. */
+    data object NotAllowed : CloudSaveResult
     data object NoKey : CloudSaveResult
     data object AlreadySaved : CloudSaveResult
     /** [cloud] is false when the copy stays on this phone (no screen lock, so no end-to-end encryption). */
@@ -61,14 +63,25 @@ sealed interface CloudSaveResult {
 sealed interface CloudRestoreResult {
     data object KeyExists : CloudRestoreResult
     data class Restored(val sha256: String) : CloudRestoreResult
+
+    /** The vault answered and holds no copy. */
     data object NotFound : CloudRestoreResult
+
+    /** The vault could not be used (no or outdated Play services, or no answer in time). */
     data object Unavailable : CloudRestoreResult
+
+    /** A copy may exist but could not be read or checked. */
     data object Failed : CloudRestoreResult
 }
 
 /**
  * An optional extra copy of the signing key in the Google account (Block Store). Everything here is
  * best effort: when the vault is missing or fails, callers carry on with the normal file backup.
+ *
+ * Consent: [save] uploads only when [KeyBackupRecord.cloudChoice] is [CloudChoice.Allowed]. Reading the
+ * user's own earlier copy ([restoreIfNoKey], [load]) needs no choice: it creates no new copy. A copy that
+ * holds another key is never replaced without an explicit user action ([save] with `replaceForeign`, or
+ * [deleteAll]), and a copy that cannot be read counts as "maybe another key", never as "absent".
  *
  * Payload (a fresh random password plus the PKCS#12 that password protects):
  * `[int32 BE password length][password, US-ASCII][PKCS#12 bytes]`. It is cut into chunks of at most
@@ -95,6 +108,7 @@ class CloudKeyBackup(
      * holds. Otherwise a stored key that is neither this one nor this app's last upload is not overwritten.
      */
     suspend fun save(replaceForeign: Boolean = false): CloudSaveResult {
+        if (record.cloudChoice != CloudChoice.Allowed) return CloudSaveResult.NotAllowed
         val sha = try {
             withContext(io) { if (store.exists()) store.certificateSha256() else null }
         } catch (e: IOException) {
@@ -105,7 +119,12 @@ class CloudKeyBackup(
         if (record.cloudSha256 == sha) return CloudSaveResult.AlreadySaved
         if (!guarded { vault.available() }.orFalse()) return CloudSaveResult.Unavailable
         if (!replaceForeign) {
-            val stored = storedCertificateSha256()
+            val stored = when (val read = read()) {
+                is Read.Found -> read.key.let { it.wipe(); it.certificateSha256 }
+                // An unreadable copy could be another key: never written over without the user asking.
+                Read.Error -> return CloudSaveResult.Unavailable
+                Read.Absent, Read.Corrupt -> null
+            }
             if (stored != null && stored != sha && stored != record.cloudSha256) return CloudSaveResult.Differs
         }
 
@@ -151,34 +170,63 @@ class CloudKeyBackup(
         }
     }
 
+    /** True when the vault can be used now (Play services answers). Reads nothing. */
+    suspend fun available(): Boolean = guarded { vault.available() }.orFalse()
+
     /** The stored key, or null when there is none or the stored data is incomplete or inconsistent. */
-    suspend fun load(): CloudKey? {
-        if (!guarded { vault.available() }.orFalse()) return null
-        val read = guarded { vault.retrieve(listOf(META_KEY)) } ?: return null
-        val metaBytes = read[META_KEY]
+    suspend fun load(): CloudKey? = (read() as? Read.Found)?.key
+
+    /** What reading the vault found; [Read.Error] is a vault that did not answer, so a copy may exist. */
+    private sealed interface Read {
+        class Found(val key: CloudKey) : Read
+        data object Absent : Read
+        /** Entries exist but do not form a valid copy. */
+        data object Corrupt : Read
+        data object Error : Read
+    }
+
+    private suspend fun read(): Read {
+        if (!guarded { vault.available() }.orFalse()) return Read.Error
+        val read = guarded { vault.retrieve(listOf(META_KEY)) } ?: return Read.Error
+        val metaBytes = read[META_KEY] ?: return Read.Absent
         var payload: ByteArray? = null
         try {
-            val meta = parseMeta(metaBytes ?: return null) ?: return null
-            val chunks = guarded { vault.retrieve((0 until meta.chunkCount).map(::chunkKey)) } ?: return null
+            val meta = parseMeta(metaBytes) ?: return Read.Corrupt
+            val chunks = guarded { vault.retrieve((0 until meta.chunkCount).map(::chunkKey)) } ?: return Read.Error
             try {
                 payload = ByteArray(meta.payloadLength)
                 var offset = 0
                 for (i in 0 until meta.chunkCount) {
-                    val chunk = chunks[chunkKey(i)] ?: return null
-                    if (chunk.size > CHUNK_BYTES || offset + chunk.size > payload.size) return null
+                    val chunk = chunks[chunkKey(i)] ?: return Read.Corrupt
+                    if (chunk.size > CHUNK_BYTES || offset + chunk.size > payload.size) return Read.Corrupt
                     chunk.copyInto(payload, offset)
                     offset += chunk.size
                 }
-                if (offset != payload.size) return null
+                if (offset != payload.size) return Read.Corrupt
             } finally {
                 chunks.values.forEach { it.fill(0) }
             }
-            if (!MessageDigest.isEqual(MessageDigest.getInstance("SHA-256").digest(payload), meta.payloadSha256)) return null
-            return parsePayload(payload, meta.certificateSha256)
+            if (!MessageDigest.isEqual(MessageDigest.getInstance("SHA-256").digest(payload), meta.payloadSha256)) return Read.Corrupt
+            return parsePayload(payload, meta.certificateSha256)?.let { Read.Found(it) } ?: Read.Corrupt
         } finally {
-            metaBytes?.fill(0)
+            metaBytes.fill(0)
             payload?.fill(0)
         }
+    }
+
+    /**
+     * Deletes the copy from the vault (the commit entry first, so a half-done delete leaves nothing
+     * readable). Only ever called on an explicit user action. True when the vault confirmed it.
+     */
+    suspend fun deleteAll(): Boolean {
+        if (!guarded { vault.available() }.orFalse()) return false
+        val done = guarded {
+            vault.delete(listOf(META_KEY))
+            vault.delete((0 until MAX_CHUNKS).map(::chunkKey))
+            true
+        } == true
+        if (done) record.cloudSha256 = null
+        return done
     }
 
     /** The certificate digest of the stored key, or null when none can be read. */
@@ -196,7 +244,12 @@ class CloudKeyBackup(
             return CloudRestoreResult.Failed
         }
         if (!guarded { vault.available() }.orFalse()) return CloudRestoreResult.Unavailable
-        val key = load() ?: return CloudRestoreResult.NotFound
+        val key = when (val read = read()) {
+            is Read.Found -> read.key
+            Read.Absent -> return CloudRestoreResult.NotFound
+            Read.Error -> return CloudRestoreResult.Unavailable
+            Read.Corrupt -> return CloudRestoreResult.Failed
+        }
         try {
             return try {
                 withContext(io) {
@@ -206,6 +259,8 @@ class CloudKeyBackup(
                     if (store.certificateSha256() != key.certificateSha256) return@withContext CloudRestoreResult.Failed
                     record.sha256 = key.certificateSha256
                     record.cloudSha256 = key.certificateSha256
+                    // The copy exists because an earlier install was allowed to make it; an explicit answer stays.
+                    if (record.cloudChoice == CloudChoice.Unasked) record.cloudChoice = CloudChoice.Allowed
                     CloudRestoreResult.Restored(key.certificateSha256)
                 }
             } catch (e: CancellationException) {
@@ -322,6 +377,20 @@ class BlockstoreKeyVault(context: Context) : KeyVault {
         addOnCanceledListener { c.cancel() }
     }
 }
+
+/**
+ * True when Google Play services is installed, even if it is outdated or not answering: then a copy of the
+ * key may exist that this app cannot reach right now. Never throws.
+ */
+fun playServicesInstalled(context: Context): Boolean =
+    try {
+        when (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context.applicationContext)) {
+            ConnectionResult.SERVICE_MISSING, ConnectionResult.SERVICE_INVALID -> false
+            else -> true
+        }
+    } catch (e: Throwable) {
+        false
+    }
 
 /** The Block Store backed [CloudKeyBackup] for the app's key. */
 fun cloudKeyBackup(context: Context, record: KeyBackupRecord = PrefsExportedCertRecord(context)): CloudKeyBackup =

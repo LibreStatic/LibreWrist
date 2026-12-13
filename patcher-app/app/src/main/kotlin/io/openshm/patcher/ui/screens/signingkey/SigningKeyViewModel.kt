@@ -42,6 +42,8 @@ class SigningKeyViewModel(application: Application) : AndroidViewModel(applicati
         when (event) {
             SigningKeyEvent.ConfirmImport -> viewModelScope.launch { presenter.confirmImport() }
             SigningKeyEvent.RestoreFromCloud -> viewModelScope.launch { presenter.restoreFromCloud() }
+            is SigningKeyEvent.SetCloudCopy -> viewModelScope.launch { presenter.setCloudCopy(event.enabled) }
+            SigningKeyEvent.ConfirmDeleteCloudCopy -> viewModelScope.launch { presenter.deleteCloudCopy() }
             is SigningKeyEvent.SubmitImport -> viewModelScope.launch { presenter.submitImport(event.password, event.savedCredentialId) }
             else -> presenter.onEvent(event)
         }
