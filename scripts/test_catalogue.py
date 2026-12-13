@@ -556,6 +556,18 @@ class PrivilegeDiff(unittest.TestCase):
         self.assertIn('grant alarm-fork: new permission(name=android.permission.CAMERA)', text)
         self.assertIn('widened from app alarm to the whole output', text)
 
+    def test_stock_apps_newly_disabled_or_made_required(self):
+        self.new['stockAppsToDisable'].append({'device': 'watch', 'package': 'com.example.stock',
+                                               'optional': True, 'reason': 'x'})
+        opt = next((st for st in self.new['stockAppsToDisable'] if st.get('optional')
+                    and st['package'] != 'com.example.stock'), None)
+        if opt is not None:
+            opt['optional'] = False
+        text = self.diff()
+        self.assertIn('stock app watch com.example.stock: newly disabled (optional)', text)
+        if opt is not None:
+            self.assertIn(f'stock app {opt["device"]} {opt["package"]}: disabling now required', text)
+
     def test_new_app_output_and_required_app(self):
         self.new['apps'].append({'id': 'extra', 'outputs': ['extra-out'], 'optional': True, 'icon': 'swap'})
         self.new['outputs'].append({'id': 'extra-out', 'device': 'watch', 'package': '${PKG_PREFIX}.x',

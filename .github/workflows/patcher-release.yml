@@ -133,7 +133,15 @@ jobs:
       # The tests run before the signing key exists on the runner, so no test code or test
       # dependency can read it. A failing test fails the job before anything is built or published.
       - name: Test
-        run: patcher-app/gradlew --no-daemon :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest
+        run: |
+          shm-bridge/watch/test/run-tests.sh
+          shm-bridge/phone/test/run-tests.sh
+          watch-mod/test/run-tests.sh
+          python3 -m unittest discover -s scripts -p 'test_*.py'
+          python3 -m unittest discover -s superpatcher -p 'test_*.py'
+          python3 scripts/catalogue.py check
+          python3 scripts/catalogue.py verify
+          patcher-app/gradlew --no-daemon :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest
 
       - name: Restore the signing key
         env:

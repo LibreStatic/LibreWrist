@@ -2,7 +2,6 @@ application allowBackup=true
 exported activity io.openshm.patcher.MainActivity permission=- actions=android.intent.action.MAIN
 exported receiver androidx.profileinstaller.ProfileInstallReceiver permission=android.permission.DUMP actions=androidx.profileinstaller.action.BENCHMARK_OPERATION,androidx.profileinstaller.action.INSTALL_PROFILE,androidx.profileinstaller.action.SAVE_PROFILE,androidx.profileinstaller.action.SKIP_FILE
 exported service com.google.android.gms.auth.api.signin.RevocationBoundService permission=com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION
-exported service io.openshm.patcher.device.guide.GuideAccessibilityService permission=android.permission.BIND_ACCESSIBILITY_SERVICE actions=android.accessibilityservice.AccessibilityService
 permission ${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION protection=signature
 uses-permission ${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
 uses-permission android.permission.ACCESS_NETWORK_STATE

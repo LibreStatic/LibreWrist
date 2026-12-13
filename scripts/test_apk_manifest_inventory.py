@@ -318,9 +318,10 @@ class CommittedBaselines(unittest.TestCase):
             self.assertEqual(lines, sorted(lines), name)
             self.assertNotIn('io.openshm.patcher.DYNAMIC', text, name)
 
-    def test_noguide_declares_no_accessibility_service(self):
-        self.assertNotIn('accessibility', self.read('noguide').lower())
-        self.assertIn('BIND_ACCESSIBILITY_SERVICE', self.read('regular'))
+    def test_no_app_variant_declares_an_accessibility_service(self):
+        # Removed from both variants in 0.12.0: no build reads other apps' screens.
+        for name in ('regular', 'noguide'):
+            self.assertNotIn('accessibility', self.read(name).lower(), name)
 
     def test_app_baselines_drop_the_implied_legacy_permissions(self):
         for name in ('regular', 'noguide'):

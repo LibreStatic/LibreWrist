@@ -204,6 +204,14 @@ def privilege_diff(old, new):
             lines.append(f'pattern {pid}: now on by default')
         if prev is not None and prev.get('optional') and not p['optional']:
             lines.append(f'pattern {pid}: now required (users can no longer switch it off)')
+    old_stock = {(st.get('device'), st.get('package')): st for st in old.get('stockAppsToDisable') or ()}
+    for st in new.get('stockAppsToDisable') or ():
+        prev = old_stock.get((st.get('device'), st.get('package')))
+        if prev is None:
+            lines.append(f'stock app {st["device"]} {st["package"]}: newly disabled'
+                         f' ({"optional" if st.get("optional") else "required"})')
+        elif prev.get('optional') and not st.get('optional'):
+            lines.append(f'stock app {st["device"]} {st["package"]}: disabling now required')
     old_perms = _manifest_permissions(old)
     for (tag, name), pid in _manifest_permissions(new).items():
         if (tag, name) not in old_perms:

@@ -44,6 +44,9 @@ jobs:
       - name: Watch bridge tests
         run: shm-bridge/watch/test/run-tests.sh
 
+      - name: Phone bridge tests
+        run: shm-bridge/phone/test/run-tests.sh
+
       - name: watch-mod tests
         run: watch-mod/test/run-tests.sh
 
