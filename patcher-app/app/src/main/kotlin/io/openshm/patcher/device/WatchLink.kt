@@ -541,7 +541,8 @@ open class WatchLink(
 
         /** Model, serial and form factor (build characteristics, then the watch feature) in one round trip, one value per line. */
         internal const val VERIFY_COMMAND =
-            "getprop ro.product.model; getprop ro.serialno; getprop ro.build.characteristics; pm has-feature android.hardware.type.watch"
+            // `pm has-feature` exits 1 when the feature is missing; `; true` keeps the whole answer readable.
+            "getprop ro.product.model; getprop ro.serialno; getprop ro.build.characteristics; pm has-feature android.hardware.type.watch; true"
         private const val VERIFY_TIMEOUT_MS = 10_000L
 
         @Volatile
