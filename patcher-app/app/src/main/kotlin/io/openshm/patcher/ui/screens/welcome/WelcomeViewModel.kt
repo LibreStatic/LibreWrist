@@ -40,7 +40,7 @@ internal fun buildChanges(prefix: String, profile: WatchProfile, skippedApps: Se
         DeviceChanges(
             device = device,
             apps = outputs.filter { it.device == device }.map { out ->
-                AppChange(out.id, out.label, out.packageName(prefix), catalogue.grants[out.id].orEmpty(), out.purpose, catalogue.appOf(out.id)?.icon.orEmpty())
+                AppChange(out.id, out.label, out.packageName(prefix), catalogue.grantsFor(out.id, skippedApps), out.purpose, catalogue.appOf(out.id)?.icon.orEmpty())
             },
             disables = catalogue.stockAppsToDisable.filter { it.device == device },
         )
@@ -125,7 +125,15 @@ class WelcomeViewModel(application: Application) : AndroidViewModel(application)
                 } else {
                     Automation.setFreeRun(event.on)
                 }
-            is WelcomeEvent.SetUninstallMismatch -> Automation.setUninstallMismatch(event.on)
+            is WelcomeEvent.SetUninstallMismatch ->
+                // It removes apps with their data: turning it on always asks first.
+                if (event.on) _state.update { it.copy(uninstallWarning = true) } else Automation.setUninstallMismatch(false)
+            WelcomeEvent.ConfirmUninstallMismatch -> {
+                Automation.setUninstallMismatch(true)
+                _state.update { it.copy(uninstallWarning = false) }
+            }
+            WelcomeEvent.CancelUninstallMismatch -> _state.update { it.copy(uninstallWarning = false) }
+            is WelcomeEvent.AnswerUnattendedQuestion -> Automation.answerUnattendedQuestion(event.keepOn)
             is WelcomeEvent.ShowHelp -> _state.update { it.copy(help = event.help) }
             WelcomeEvent.HideHelp -> _state.update { it.copy(help = null) }
             is WelcomeEvent.ConfirmFreeRun -> {

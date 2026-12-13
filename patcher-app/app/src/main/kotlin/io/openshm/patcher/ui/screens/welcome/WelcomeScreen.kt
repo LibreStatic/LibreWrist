@@ -82,6 +82,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.openshm.patcher.R
+import io.openshm.patcher.ui.screens.install.GrantPlanStatus
+import io.openshm.patcher.ui.screens.install.affectsWholeDevice
+import io.openshm.patcher.ui.screens.install.grantKey
+import io.openshm.patcher.ui.screens.install.relaxesSafeguard
 import io.openshm.patcher.data.AutomationState
 import io.openshm.patcher.data.Device
 import io.openshm.patcher.data.Grant
@@ -103,6 +107,18 @@ data class AppChange(
     val purpose: String = "",
     /** The catalogue `apps` icon symbol of the app this output belongs to. */
     val icon: String = "",
+    /** Review only: the installed version name, when known. */
+    val installedVersion: String? = null,
+    /** Review only: the version name of the build, when known. */
+    val newVersion: String? = null,
+    /** Review only: whether the app is installed (null: unknown, as on the watch before the run). */
+    val installed: Boolean? = null,
+    /** Review only: the status of each grant by `grantKey`; empty in the informational sheet. */
+    val grantStatus: Map<String, GrantPlanStatus> = emptyMap(),
+    /** Review only: the grants (by `grantKey`) the last confirmation did not cover. */
+    val newGrants: Set<String> = emptySet(),
+    /** Review only: the app itself was not part of the last confirmation. */
+    val isNew: Boolean = false,
 )
 
 /** What the build changes on one device, from the verified catalogue. */
@@ -128,6 +144,8 @@ data class WelcomeUiState(
      * end to end once the official apps were fetched by hand (and again after the list changes).
      */
     val appsNotice: Boolean = false,
+    /** The warning shown before the destructive "uninstall on signature conflict" switch is turned on. */
+    val uninstallWarning: Boolean = false,
 )
 
 sealed interface WelcomeEvent {
@@ -147,6 +165,13 @@ sealed interface WelcomeEvent {
     data class ConfirmFreeRun(val dontShowAgain: Boolean) : WelcomeEvent
     data object CancelFreeRun : WelcomeEvent
     data object AcknowledgeAppsNotice : WelcomeEvent
+
+    /** The destructive uninstall switch: the user confirmed (or cancelled) turning it on. */
+    data object ConfirmUninstallMismatch : WelcomeEvent
+    data object CancelUninstallMismatch : WelcomeEvent
+
+    /** The one-time question about the unattended mode an older version stored as on. */
+    data class AnswerUnattendedQuestion(val keepOn: Boolean) : WelcomeEvent
 }
 
 @Composable
@@ -374,21 +399,31 @@ private fun ChangesSheet(changes: List<DeviceChanges>, onDismiss: () -> Unit) {
     }
 }
 
-/** The sheet's content: per device, each new app with what it is for and what it is allowed to do. */
+/**
+ * The sheet's content: per device, each new app with what it is for and what it is allowed to do. The
+ * review screen reuses it with its own [title] and [intro], the versions and grant statuses filled in
+ * [AppChange], and its extra sections in [trailing].
+ */
 @Composable
-internal fun ChangesContent(changes: List<DeviceChanges>, modifier: Modifier = Modifier) {
+internal fun ChangesContent(
+    changes: List<DeviceChanges>,
+    modifier: Modifier = Modifier,
+    title: String = stringResource(R.string.changes_title),
+    intro: String = stringResource(R.string.changes_intro_review),
+    trailing: @Composable () -> Unit = {},
+) {
     var technical by rememberSaveable { mutableStateOf(true) }
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
-            stringResource(R.string.changes_title),
+            title,
             style = MaterialTheme.typography.headlineSmallEmphasized,
             modifier = Modifier.padding(horizontal = 8.dp).semantics { heading() },
         )
         Text(
-            stringResource(R.string.changes_intro),
+            intro,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 8.dp),
@@ -405,6 +440,7 @@ internal fun ChangesContent(changes: List<DeviceChanges>, modifier: Modifier = M
             Switch(technical, onCheckedChange = null)
         }
         changes.filter { it.apps.isNotEmpty() || it.disables.isNotEmpty() }.forEach { DeviceSection(it, technical) }
+        trailing()
     }
 }
 
@@ -447,8 +483,14 @@ private fun AppCard(app: AppChange, technical: Boolean) {
                     Icon(appIcon(app.icon), contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(app.label, style = MaterialTheme.typography.titleMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(app.label, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f, fill = false))
+                        if (app.isNew) Badge(stringResource(R.string.review_new_chip))
+                    }
                     app.purpose.takeIf { it.isNotEmpty() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    versionLine(app)?.let {
                         Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     if (technical) PackageId(app.packageName, maxLines = 2)
@@ -461,14 +503,29 @@ private fun AppCard(app: AppChange, technical: Boolean) {
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
-                app.grants.forEach { GrantRow(it, technical) }
+                app.grants.forEach { grant ->
+                    val key = grantKey(grant)
+                    GrantRow(grant, technical, app.grantStatus[key], key in app.newGrants)
+                }
             }
         }
     }
 }
 
+/** "Update: 1.2 → 1.3", "New install: version 1.3" or "Version 1.3" (installed state unknown); null without a version. */
 @Composable
-private fun GrantRow(grant: Grant, technical: Boolean) {
+private fun versionLine(app: AppChange): String? {
+    val new = app.newVersion ?: return null
+    val old = app.installedVersion
+    return when {
+        app.installed == false -> stringResource(R.string.review_version_install, new)
+        old != null && old != new -> stringResource(R.string.review_version_update, old, new)
+        else -> stringResource(R.string.review_version, new)
+    }
+}
+
+@Composable
+private fun GrantRow(grant: Grant, technical: Boolean, status: GrantPlanStatus? = null, isNew: Boolean = false) {
     val title = grantTitle(grant)
     Row(Modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Icon(
@@ -481,6 +538,22 @@ private fun GrantRow(grant: Grant, technical: Boolean) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(title), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f, fill = false))
                 if (grant.optional) OptionalBadge()
+                if (isNew) Badge(stringResource(R.string.review_new_chip))
+            }
+            if (affectsWholeDevice(grant)) Badge(stringResource(R.string.review_badge_whole_watch), warning = true)
+            if (relaxesSafeguard(grant)) Badge(stringResource(R.string.review_badge_safeguard), warning = true)
+            status?.let {
+                Text(
+                    stringResource(
+                        when (it) {
+                            GrantPlanStatus.New -> R.string.review_grant_new
+                            GrantPlanStatus.AlreadyGranted -> R.string.review_grant_granted
+                            GrantPlanStatus.TurnedOffByUser -> R.string.review_grant_revoked
+                        },
+                    ),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
             val reason = grant.why
             if (reason != null) {
@@ -489,6 +562,21 @@ private fun GrantRow(grant: Grant, technical: Boolean) {
             if (technical || reason == null) PackageId(grantTechnicalName(grant), maxLines = 2)
         }
     }
+}
+
+/** A small label next to a title; [warning] uses the error tones for side effects worth noticing. */
+@Composable
+private fun Badge(text: String, warning: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        text,
+        style = MaterialTheme.typography.labelSmall,
+        color = if (warning) colors.onErrorContainer else colors.onSecondaryContainer,
+        modifier = Modifier
+            .padding(vertical = 2.dp)
+            .background(if (warning) colors.errorContainer else colors.secondaryContainer, RoundedCornerShape(8.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
 }
 
 @Composable

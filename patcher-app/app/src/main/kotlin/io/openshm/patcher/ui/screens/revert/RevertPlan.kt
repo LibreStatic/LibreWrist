@@ -32,6 +32,9 @@ enum class Presence {
 
     /** The probe failed for this entry; the run checks it again before acting. */
     Unknown,
+
+    /** An app with one of our package names that another key signed: listed, never touched. */
+    Foreign,
 }
 
 /** One thing the revert may undo on one device. [pkg] is the package name, or the setting key for the setting actions. */
@@ -43,6 +46,13 @@ data class RevertItem(
     val presence: Presence = Presence.Present,
     /** The catalogue output the package belongs to; null for the stock app, the secure setting and the exemption. */
     val outputId: String? = null,
+    /**
+     * LibreWrist has no record of making this change (a stock app that is off, a setting away from its
+     * default): it is only undone when the user includes it.
+     */
+    val askFirst: Boolean = false,
+    /** For [RevertAction.RestoreSetting]: the value recorded before the setup changed it, or null for the catalogue default. */
+    val restoreTo: String? = null,
 ) {
     /** Identifies the item across probes and progress updates (the presence is not part of it). */
     val key: String get() = "${device.name}:${action.name}:$pkg"

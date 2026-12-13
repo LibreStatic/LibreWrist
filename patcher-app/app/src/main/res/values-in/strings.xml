@@ -70,7 +70,6 @@
     <string name="automation_apps_notice_title">Pertama, aplikasi resmi</string>
     <string name="automation_apps_notice_body">Mode tanpa pengawasan baru bisa berjalan dari awal sampai akhir &lt;b&gt;setelah Anda mengunduh aplikasi yang akan di-patch untuk pertama kali&lt;/b&gt;. LibreWrist tidak mengunduhnya sendiri: di langkah “Siapkan aplikasi resmi” Anda mengunduh setiap aplikasi atau memilih file yang sudah Anda miliki. Jika Anda belum punya APK-nya, atau daftar aplikasinya berubah (misalnya dengan versi baru), mode tanpa pengawasan &lt;b&gt;berhenti di langkah itu sampai Anda mengunduhnya&lt;/b&gt;, lalu melanjutkan sendiri.</string>
     <string name="changes_title">Apa yang akan berubah</string>
-    <string name="changes_intro">Setiap aplikasi yang dipasang, gunanya, dan apa yang boleh dilakukannya. Tidak ada yang dihapus tanpa menanyakannya kepada Anda terlebih dahulu, dan semuanya bisa diurungkan.</string>
     <string name="changes_on_phone">Di ponsel ini</string>
     <string name="changes_on_watch">Di jam tangan Anda</string>
     <string name="changes_allowed_to">Aplikasi ini boleh</string>
@@ -280,11 +279,9 @@
     <string name="install_phone_title">Pasang di ponsel ini</string>
     <string name="install_phone_intro">Android meminta Anda mengonfirmasi setiap pemasangan. Akses yang dibutuhkan aplikasi diperiksa sesudahnya; Anda dapat mengaktifkan yang belum ada di **Setelan**.</string>
     <string name="leftover_removing_title">Menghapus salinan lama</string>
-    <string name="leftover_removing_body">Android akan meminta Anda mengonfirmasi setiap pencopotan. Salinan lama bridge bersaing dengan yang sekarang untuk tautan ke jam; salinan lama Samsung Health+ adalah duplikat dari yang sekarang.</string>
     <string name="leftover_kept_title">Salinan lama dipertahankan</string>
     <string name="leftover_kept_body">Salinan ini dapat mengganggu tautan ke jam atau muncul dua kali di peluncur. Anda dapat mencopotnya nanti dari pengaturan aplikasi Android.</string>
     <string name="leftover_remove_action">Hapus salinan lama</string>
-    <string name="leftover_found_body">Penyiapan sebelumnya meninggalkan aplikasi ini dengan nama paket yang berbeda. Salinan lama bridge bersaing dengan yang sekarang untuk tautan ke jam; salinan lama Samsung Health+ adalah duplikat dari yang sekarang, yang mendapat data yang sama dari akun Samsung Anda. Android meminta Anda mengonfirmasi setiap pencopotan.</string>
     <string name="leftover_found_title">Salinan lama dari penyiapan sebelumnya</string>
     <string name="install_phone_note">Izin, tampilkan di atas aplikasi lain, akses notifikasi, penggunaan baterai tanpa batasan, dan setelan terbatas Anda aktifkan sendiri. Setelah itu, kembali ke layar ini dan semuanya akan diperiksa lagi.</string>
     <string name="bridge_open_body">Di beberapa ponsel, bridge tetap berhenti sampai Anda membukanya sekali. Setelah itu, kembali ke layar ini dan semuanya akan diperiksa lagi.</string>
@@ -697,7 +694,6 @@
     <string name="revert_action_enable">Aktifkan kembali</string>
     <string name="revert_action_restore">Pulihkan</string>
     <string name="revert_setting_label">Setelan Always-on display</string>
-    <string name="revert_setting_note">Versi patcher sebelumnya mematikannya; setelan ini akan diaktifkan kembali.</string>
     <string name="revert_exemption_label">Pengecualian akses sensor</string>
     <string name="revert_exemption_note">Entri kami di daftar pengecualian API tersembunyi pada jam akan dihapus; entri dari aplikasi lain tetap ada.</string>
     <string name="revert_enable_note">Penyiapan menonaktifkannya; akan diaktifkan kembali.</string>
@@ -719,8 +715,6 @@
     <string name="revert_result_cancelled">Dibatalkan oleh Anda</string>
     <string name="revert_result_failed">Gagal: %1$s</string>
     <string name="revert_result_watch">Jam tidak terjangkau</string>
-    <string name="revert_done_complete_title">Semuanya sudah diurungkan</string>
-    <string name="revert_done_complete_body">Aplikasi sudah tidak ada di ponsel dan jam Anda, dan setelan kembali seperti semula.</string>
     <string name="revert_done_partial_title">Beberapa perubahan masih ada</string>
     <string name="revert_done_partial_body">Tidak semuanya dapat diurungkan. Perbaiki yang tercantum, lalu periksa lagi; informasi penyiapan disimpan agar Anda dapat menyelesaikannya.</string>
     <string name="revert_title_watch">Pulihkan jam tangan</string>
@@ -733,7 +727,6 @@
     <string name="revert_confirm_action_watch">Pulihkan</string>
     <string name="revert_start_app">Hapus</string>
     <string name="revert_done_scoped_title">Dipulihkan</string>
-    <string name="revert_done_watch_body">Aplikasi sudah tidak ada di jam tangan Anda dan pengaturannya kembali seperti semula. Ponsel Anda tetap seperti semula.</string>
     <string name="revert_done_app_body">%1$s telah dihapus. Pengaturan Anda yang lain tetap seperti semula.</string>
     <string name="revert_check_again">Periksa lagi</string>
     <string name="revert_manual_title">Masih harus dilakukan manual</string>

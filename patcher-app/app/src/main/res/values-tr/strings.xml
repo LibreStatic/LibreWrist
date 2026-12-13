@@ -70,7 +70,6 @@
     <string name="automation_apps_notice_title">Önce resmi uygulamalar</string>
     <string name="automation_apps_notice_body">Gözetimsiz mod baştan sona ancak &lt;b&gt;yamalanacak uygulamaları bir kez indirdikten sonra&lt;/b&gt; ilerleyebilir. LibreWrist bunları kendisi indirmez: “Resmi uygulamaları edinin” adımında her birini indirir ya da elinizdeki bir dosyayı seçersiniz. APK\'lar henüz sizde yoksa veya uygulama listesi değişirse (örneğin yeni bir sürümle), gözetimsiz mod &lt;b&gt;siz indirene kadar o adımda durur&lt;/b&gt;, sonra kendi kendine devam eder.</string>
     <string name="changes_title">Neler değişecek</string>
-    <string name="changes_intro">Kurulan her uygulama, ne işe yaradığı ve neler yapmasına izin verildiği. Size sormadan hiçbir şey silinmez ve hepsi geri alınabilir.</string>
     <string name="changes_on_phone">Bu telefonda</string>
     <string name="changes_on_watch">Saatinizde</string>
     <string name="changes_allowed_to">İzin verilenler</string>
@@ -286,11 +285,9 @@
     <string name="install_phone_title">Bu telefona kur</string>
     <string name="install_phone_intro">Android her kurulumu onaylamanızı ister. Uygulamaların ihtiyaç duyduğu erişimler sonra denetlenir; eksik olanları **Ayarlar**\'dan siz açarsınız.</string>
     <string name="leftover_removing_title">Eski kopyalar kaldırılıyor</string>
-    <string name="leftover_removing_body">Android her kaldırmayı onaylamanızı isteyecek. Köprünün eski kopyaları, saatle bağlantı için güncel olanla yarışır; eski bir Samsung Health+ kopyası güncel olanın kopyasıdır.</string>
     <string name="leftover_kept_title">Eski kopyalar korundu</string>
     <string name="leftover_kept_body">Saat bağlantısını bozabilir veya başlatıcıda iki kez görünebilirler. Daha sonra Android\'in uygulama ayarlarından kaldırabilirsiniz.</string>
     <string name="leftover_remove_action">Eski kopyaları kaldır</string>
-    <string name="leftover_found_body">Önceki bir kurulum bu uygulamaları farklı bir paket adıyla bıraktı. Köprünün eski kopyaları, saatle bağlantı için güncel olanla yarışır; eski bir Samsung Health+ kopyası, aynı verileri Samsung hesabınızdan alan güncel olanın kopyasıdır. Android her kaldırmayı onaylamanızı ister.</string>
     <string name="leftover_found_title">Önceki kurulumdan eski kopyalar</string>
     <string name="install_phone_note">İzinleri, diğer uygulamaların üzerinde göstermeyi, bildirim erişimini, kısıtlamasız pil kullanımını ve kısıtlanmış ayarları siz açarsınız. Ardından bu ekrana dönün, yeniden kontrol edilir.</string>
     <string name="bridge_open_body">Bazı telefonlarda köprü, siz bir kez açana kadar durmuş kalır. Ardından bu ekrana dönün, yeniden kontrol edilir.</string>
@@ -705,7 +702,6 @@
     <string name="revert_action_enable">Yeniden aç</string>
     <string name="revert_action_restore">Geri yükle</string>
     <string name="revert_setting_label">Her zaman açık ekran ayarı</string>
-    <string name="revert_setting_note">Yama aracının önceki bir sürümü bunu kapattı; yeniden açılacak.</string>
     <string name="revert_exemption_label">Sensör erişimi istisnası</string>
     <string name="revert_exemption_note">Saatin gizli API istisna listesindeki girdimiz kaldırılacak; diğer uygulamaların girdileri kalır.</string>
     <string name="revert_enable_note">Kurulum onu kapattı; yeniden açılacak.</string>
@@ -727,8 +723,6 @@
     <string name="revert_result_cancelled">Sizin tarafınızdan iptal edildi</string>
     <string name="revert_result_failed">Başarısız: %1$s</string>
     <string name="revert_result_watch">Saate ulaşılamadı</string>
-    <string name="revert_done_complete_title">Her şey geri alındı</string>
-    <string name="revert_done_complete_body">Uygulamalar telefonunuzdan ve saatinizden kalktı, ayarlar eski haline döndü.</string>
     <string name="revert_done_partial_title">Bazı değişiklikler hâlâ yerinde</string>
     <string name="revert_done_partial_body">Her şey geri alınamadı. Listelenenleri düzeltip yeniden denetleyin; kurulum bilgileri korunur, böylece tamamlayabilirsiniz.</string>
     <string name="revert_title_watch">Saati geri yükle</string>
@@ -741,7 +735,6 @@
     <string name="revert_confirm_action_watch">Geri yükle</string>
     <string name="revert_start_app">Kaldır</string>
     <string name="revert_done_scoped_title">Geri yüklendi</string>
-    <string name="revert_done_watch_body">Uygulamalar saatinizden kalktı ve ayarları eski haline döndü. Telefonunuz olduğu gibi kalır.</string>
     <string name="revert_done_app_body">%1$s kaldırıldı. Kurulumunuzun geri kalanı olduğu gibi kalır.</string>
     <string name="revert_check_again">Yeniden denetle</string>
     <string name="revert_manual_title">Elle yapılacaklar</string>

@@ -5,6 +5,10 @@ import io.openshm.patcher.adb.GrantReadback
 import io.openshm.patcher.data.Device
 import io.openshm.patcher.data.LoadedCatalogue
 import io.openshm.patcher.data.OutputApp
+import io.openshm.patcher.data.SetupJournalState
+import io.openshm.patcher.data.SignerRecord
+import io.openshm.patcher.ui.screens.install.SignerMatch
+import io.openshm.patcher.ui.screens.install.signerMatch
 import io.openshm.patcher.data.StockApp
 import io.openshm.patcher.device.PackageKind
 import io.openshm.patcher.device.PhoneInstaller
@@ -31,7 +35,7 @@ sealed interface WatchReach {
 /** What the probe found: the entries to show and whether the watch answered. */
 data class RevertProbe(val items: List<RevertItem>, val watch: WatchReach)
 
-enum class SkipReason { NotInstalled, SystemApp, NothingToDo }
+enum class SkipReason { NotInstalled, SystemApp, NothingToDo, NotOurs }
 
 /** How one step ended. A user cancelling the phone's removal prompt is [Cancelled], an outcome, not an error. */
 sealed interface StepOutcome {
@@ -60,7 +64,12 @@ data class RevertReport(val outcomes: Map<String, StepOutcome>, val watchCovered
  * Finds what the setup left on each device and undoes it, against the [PhoneInstaller] and
  * [WatchDevice] interfaces. Nothing is thrown out of [probe] or [run]: every exception becomes a
  * per-step outcome (or marks the watch as unreachable), and only cancellation propagates.
- * System packages are never removed, and neither is [ownPackage].
+ * System packages are never removed, and neither is [ownPackage] nor a package another key signed.
+ *
+ * [journal] says what the setup itself changed: a stock app is only turned back on without asking when
+ * the setup turned it off, and a setting is only put back to the value recorded before the setup changed
+ * it. Without a record the entry is offered with [RevertItem.askFirst] (the user includes it or not).
+ * [ownSigner] (our current key) and the signers in [journal] decide whether a package is ours.
  */
 class RevertRunner(
     private val phone: PhoneInstaller,
@@ -70,6 +79,8 @@ class RevertRunner(
     private val ownPackage: String,
     private val scope: RevertScope = RevertScope.All,
     private val log: (String) -> Unit = {},
+    private val journal: SetupJournalState = SetupJournalState(),
+    private val ownSigner: SignerRecord? = null,
 ) {
     private val outputs: List<OutputApp> = catalogue.outputs
     private val stockApps: List<StockApp> = catalogue.stockAppsToDisable
@@ -126,7 +137,7 @@ class RevertRunner(
         val items = ArrayList<RevertItem>()
         for (c in candidates.filter { it.device == Device.Phone }) {
             val presence = when (val r = guarded { phone.packageKind(c.pkg) }) {
-                is Call.Ok -> presenceOf(r.value)
+                is Call.Ok -> presenceWithSigner(Device.Phone, c.pkg, presenceOf(r.value))
                 else -> Presence.Unknown
             }
             items += RevertItem(Device.Phone, c.label, c.pkg, RevertAction.Uninstall, presence, c.outputId)
@@ -145,7 +156,7 @@ class RevertRunner(
         val items = ArrayList<RevertItem>()
         for (c in candidates) {
             val presence = when (val r = guarded { watch.packageKind(c.pkg) }) {
-                is Call.Ok -> presenceOf(r.value)
+                is Call.Ok -> presenceWithSigner(Device.Watch, c.pkg, presenceOf(r.value))
                 is Call.Unreachable -> return null
                 is Call.Error -> Presence.Unknown
             }
@@ -158,9 +169,12 @@ class RevertRunner(
                 is Call.Unreachable -> return null
                 is Call.Error -> false
             }
+            // Off before the setup looked: the user's choice, left alone. No record at all (older setups): ask.
+            if (journal.stockOffBefore(Device.Watch, stock.packageName) && !journal.stockDisabledByUs(Device.Watch, stock.packageName)) continue
             items += RevertItem(
                 Device.Watch, stock.label, stock.packageName, RevertAction.Enable,
                 if (disabled) Presence.Present else Presence.Absent,
+                askFirst = !journal.stockDisabledByUs(Device.Watch, stock.packageName),
             )
         }
         for (setting in settings) {
@@ -169,9 +183,19 @@ class RevertRunner(
                 is Call.Unreachable -> return null
                 is Call.Error -> null
             }
+            // Only the value recorded before the setup changed it is put back without asking; otherwise the
+            // user may have chosen the current value, so the catalogue default is only offered.
+            val previous = journal.previousSetting(Device.Watch, setting.key)
+            val differs = when (previous) {
+                null -> current != null && current != setting.default
+                "" -> false // it was unset before; secure settings are not deleted
+                else -> current != previous
+            }
             items += RevertItem(
                 Device.Watch, setting.key, setting.key, RevertAction.RestoreSetting,
-                if (current != null && current != setting.default) Presence.Present else Presence.Absent,
+                if (differs) Presence.Present else Presence.Absent,
+                askFirst = previous == null,
+                restoreTo = previous,
             )
         }
         for ((key, entries) in exemptions) {
@@ -183,6 +207,38 @@ class RevertRunner(
             items += RevertItem(Device.Watch, key, key, RevertAction.RemoveExemption, presence)
         }
         return items
+    }
+
+    /**
+     * Whether our key signed [pkg] on [device]: compared with our current key and the signer the journal
+     * recorded for it. An unreadable signer is not a mismatch (the phone still asks before each removal;
+     * on the watch this keeps today's behaviour for setups made before the signer was recorded).
+     */
+    private suspend fun signer(device: Device, pkg: String): SignerMatch {
+        val recorded = journal.signer(device, pkg)
+        return if (device == Device.Phone) {
+            val expected = setOfNotNull(ownSigner?.sha256, recorded?.sha256)
+            when (val r = guarded { phone.signingCertificates(pkg) }) {
+                is Call.Ok -> signerMatch(r.value, expected)
+                else -> SignerMatch.Unknown
+            }
+        } else {
+            val expected = setOfNotNull(ownSigner?.short, recorded?.short)
+            when (val r = guarded { watch.signatureHashes(pkg) }) {
+                is Call.Ok -> signerMatch(r.value, expected)
+                is Call.Unreachable -> throw Down(r.cause)
+                is Call.Error -> SignerMatch.Unknown
+            }
+        }
+    }
+
+    private suspend fun presenceWithSigner(device: Device, pkg: String, presence: Presence): Presence {
+        if (presence != Presence.Present) return presence
+        return try {
+            if (signer(device, pkg) == SignerMatch.Foreign) Presence.Foreign else presence
+        } catch (e: Down) {
+            Presence.Unknown
+        }
     }
 
     private fun presenceOf(kind: PackageKind) = when (kind) {
@@ -258,6 +314,8 @@ class RevertRunner(
             PackageKind.System -> return StepOutcome.Skipped(SkipReason.SystemApp)
             PackageKind.User -> Unit
         }
+        // Checked again right before acting: a copy another key signed is never removed.
+        if (signer(item.device, item.pkg) == SignerMatch.Foreign) return StepOutcome.Skipped(SkipReason.NotOurs)
         if (onWatch) dropCompanionAssociations(item.pkg)
         return when (val result = guarded { if (onWatch) watch.uninstall(item.pkg) else phone.uninstall(item.pkg) }.get()) {
             UninstallResult.Success -> StepOutcome.Done
@@ -296,9 +354,12 @@ class RevertRunner(
 
     private suspend fun restore(item: RevertItem): StepOutcome {
         val setting = settings.firstOrNull { it.key == item.pkg } ?: return StepOutcome.Skipped(SkipReason.NothingToDo)
+        val target = item.restoreTo ?: setting.default
+        // An empty recorded value means the setting was unset before; secure settings are not deleted.
+        if (target.isEmpty()) return StepOutcome.Skipped(SkipReason.NothingToDo)
         val current = guarded { watch.secureSetting(setting.key) }.get()
-        if (current == null || current == setting.default) return StepOutcome.Skipped(SkipReason.NothingToDo)
-        guarded { watch.putSecureSetting(setting.key, setting.default) }.get()
+        if (current == target || (item.restoreTo == null && current == null)) return StepOutcome.Skipped(SkipReason.NothingToDo)
+        guarded { watch.putSecureSetting(setting.key, target) }.get()
         return StepOutcome.Done
     }
 

@@ -98,6 +98,10 @@ import io.openshm.patcher.ui.screens.home.HomeEvent
 import io.openshm.patcher.ui.screens.home.HomeScreen
 import io.openshm.patcher.ui.screens.home.HomeViewModel
 import io.openshm.patcher.ui.screens.install.InstallPhoneScreen
+import io.openshm.patcher.ui.screens.install.InstallReviewScreen
+import io.openshm.patcher.ui.screens.install.ReviewViewModel
+import io.openshm.patcher.ui.screens.install.runConsentItems
+import io.openshm.patcher.data.InstallConsent
 import io.openshm.patcher.ui.screens.install.InstallPhoneViewModel
 import io.openshm.patcher.ui.screens.install.InstallWatchViewModel
 import io.openshm.patcher.ui.screens.install.WatchInstallScreen
@@ -150,6 +154,9 @@ fun PatcherNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
 ) {
+    // The stored confirmation decides whether the review step is passed over.
+    val appContext = LocalContext.current.applicationContext
+    remember { InstallConsent.attach(io.openshm.patcher.data.PrefsConsent(appContext)) }
     fun go(target: Route, leaving: Route? = null) = navController.navigate(target.path) {
         // A step that is walked once leaves no entry: Back from the next one skips it. The phone's own ADB
         // pairing, and the build: a finished build forwards at once, so Back onto it would bounce forward again.
@@ -166,7 +173,8 @@ fun PatcherNavHost(
         val devMode = catalogue.platform.healthPlatform.requiredBy
         return StepSkips.routes + rebuildSkippedRoutes(catalogue.outputs, scope, devMode, catalogue.stockAppsToDisable) +
             automationSkippedRoutes(Automation.state.value.unattended) +
-            selectionSkippedRoutes(session.outputIds, devMode, catalogue.stockAppsToDisable)
+            selectionSkippedRoutes(session.outputIds, devMode, catalogue.stockAppsToDisable) +
+            reviewSkippedRoutes(InstallConsent.covers(runConsentItems()))
     }
     // A run of skipped steps right after the current one, announced before it is passed over. The
     // welcome screen announces its own run (together with the watch check), so it never lands here.
@@ -429,6 +437,20 @@ fun PatcherNavHost(
                     onSaveBackup = { activity?.let { a -> scope.launch { backupVm.run(a, force = true) } } },
                 )
             }
+            composable(Route.Review.path) {
+                val vm: ReviewViewModel = viewModel()
+                val state by vm.state.collectAsStateWithLifecycle()
+                InstallReviewScreen(
+                    state,
+                    onConfirm = {
+                        vm.confirm()
+                        // Opened from an install screen (its "Review the changes"): go back to it.
+                        val from = navController.previousBackStackEntry?.destination?.route
+                        if (from == Route.InstallPhone.path || from == Route.WatchInstall.path) back() else next(Route.Review)
+                    },
+                    onBack = back,
+                )
+            }
             composable(Route.InstallPhone.path) {
                 val vm: InstallPhoneViewModel = viewModel()
                 val state by vm.state.collectAsStateWithLifecycle()
@@ -447,12 +469,16 @@ fun PatcherNavHost(
                     },
                     onContinue = { next(Route.InstallPhone) },
                     onBack = back,
+                    onReview = { navController.navigate(Route.Review.path) },
                 )
             }
             composable(Route.WatchInstall.path) {
                 val vm: InstallWatchViewModel = viewModel()
                 val state by vm.state.collectAsStateWithLifecycle()
-                WatchInstallScreen(state, vm::onEvent, onContinue = { next(Route.WatchInstall) }, onBack = back)
+                WatchInstallScreen(
+                    state, vm::onEvent, onContinue = { next(Route.WatchInstall) }, onBack = back,
+                    onReview = { navController.navigate(Route.Review.path) },
+                )
             }
             composable(Route.DevMode.path) {
                 val vm: DevModeViewModel = viewModel()

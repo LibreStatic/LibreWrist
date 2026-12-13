@@ -8,7 +8,12 @@ import androidx.lifecycle.viewModelScope
 import io.openshm.patcher.build.BuildStorage
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.Device
+import io.openshm.patcher.data.InstallConsent
+import io.openshm.patcher.data.PrefsAppliedGrants
+import io.openshm.patcher.data.PrefsConsent
+import io.openshm.patcher.data.PrefsSetupJournal
 import io.openshm.patcher.data.SetupSession
+import io.openshm.patcher.data.ownSigner
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.WatchAwake
 import io.openshm.patcher.device.LaunchRequest
@@ -51,15 +56,23 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
 
     private val phone = SessionPhoneInstaller(application) { outgoing.trySend(LaunchRequest(it)) }
     private val keepAlive = WatchKeepAlive.get(application)
-    private val runner = RevertRunner(
-        phone = phone,
-        watch = WatchLink.get(application).let { AdbWatchDevice(it, WatchAwake.forWatch(application, it)) },
-        catalogue = AppCatalogue.current,
-        storedPrefix = SetupSession.state.value.packagePrefix,
-        ownPackage = application.packageName,
-        scope = scope,
-        log = { Log.i(TAG, it) },
-    )
+    private val journal = PrefsSetupJournal.get(application)
+    private val applied = PrefsAppliedGrants(application)
+
+    // Built off the main thread on first use (the probe): reading our signer opens the key store.
+    private val runner by lazy {
+        RevertRunner(
+            phone = phone,
+            watch = WatchLink.get(application).let { AdbWatchDevice(it, WatchAwake.forWatch(application, it)) },
+            catalogue = AppCatalogue.current,
+            storedPrefix = SetupSession.state.value.packagePrefix,
+            ownPackage = application.packageName,
+            scope = scope,
+            log = { Log.i(TAG, it) },
+            journal = journal.read(),
+            ownSigner = ownSigner(application),
+        )
+    }
 
     private var skipWatch = false
     private var cleaned = false
@@ -113,12 +126,16 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
     private fun start() {
         val current = _state.value
         if (current.phase != RevertPhase.Review || current.rows.isEmpty()) return
-        val items = current.rows.map { it.item }
+        // Entries LibreWrist has no record of changing run only when the user included them.
+        val items = current.rows.filter { it.included }.map { it.item }
         val covered = current.watch == WatchStatus.Reached || current.watch == WatchStatus.NotNeeded
         reduce(RevertEvent.Start)
         viewModelScope.launch(Dispatchers.IO) {
             val report = try {
-                runner.run(items, covered) { item, outcome -> reduce(RevertEvent.Step(item.key, outcome)) }
+                runner.run(items, covered) { item, outcome ->
+                    if (outcome == StepOutcome.Done) recordUndone(item)
+                    reduce(RevertEvent.Step(item.key, outcome))
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -127,6 +144,18 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
                 RevertReport(emptyMap(), watchCovered = false)
             }
             reduce(RevertEvent.Finished(report))
+        }
+    }
+
+    /** Keeps the journal and the applied grants in step with what the run undid. */
+    private fun recordUndone(item: RevertItem) {
+        when (item.action) {
+            RevertAction.Uninstall -> {
+                journal.removed(item.device, item.pkg)
+                item.outputId?.let { applied.forget(it) }
+            }
+            RevertAction.Enable -> journal.stockEnabled(item.device, item.pkg)
+            RevertAction.RestoreSetting, RevertAction.RemoveExemption -> Unit
         }
     }
 
@@ -195,6 +224,11 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
         cleaned = true
         SetupSession.update { it.copy(prefixLocked = false, restoredOutputs = emptySet()) }
         clearStored(builds = true)
+        // Nothing of the setup is left to remember: the next one is reviewed and recorded from scratch.
+        journal.clear()
+        InstallConsent.attach(PrefsConsent(getApplication<Application>()))
+        InstallConsent.clear()
+        AppCatalogue.current.outputs.forEach { applied.forget(it.id) }
         _state.update { it.copy(setupForgotten = true) }
     }
 

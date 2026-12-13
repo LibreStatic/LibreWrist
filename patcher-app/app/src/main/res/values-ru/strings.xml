@@ -73,7 +73,6 @@
     <string name="automation_apps_notice_title">Сначала официальные приложения</string>
     <string name="automation_apps_notice_body">Автономный режим может пройти от начала до конца &lt;b&gt;только после того, как вы впервые скачаете приложения для изменения&lt;/b&gt;. LibreWrist не скачивает их сам: на шаге «Получите официальные приложения» вы скачиваете каждое или выбираете файл, который у вас уже есть. Если APK у вас ещё нет или список приложений изменился (например, с новой версией), автономный режим &lt;b&gt;останавливается на этом шаге, пока вы их не скачаете&lt;/b&gt;, а затем продолжает сам.</string>
     <string name="changes_title">Что изменится</string>
-    <string name="changes_intro">Каждое устанавливаемое приложение, для чего оно нужно и что ему разрешено. Ничего не удаляется без вашего согласия, и всё можно отменить.</string>
     <string name="changes_on_phone">На этом телефоне</string>
     <string name="changes_on_watch">На часах</string>
     <string name="changes_allowed_to">Ему разрешено</string>
@@ -301,11 +300,9 @@
     <string name="install_phone_title">Установка на этот телефон</string>
     <string name="install_phone_intro">Android просит подтвердить каждую установку. Нужные приложениям доступы проверяются потом; недостающие вы включаете в **настройках**.</string>
     <string name="leftover_removing_title">Удаление старых копий</string>
-    <string name="leftover_removing_body">Android попросит подтвердить каждое удаление. Старые копии моста конкурируют с текущей за связь с часами; старая копия Samsung Health+ дублирует текущую.</string>
     <string name="leftover_kept_title">Старые копии оставлены</string>
     <string name="leftover_kept_body">Они могут мешать связи с часами или дважды отображаться в лаунчере. Позже их можно удалить в настройках приложений Android.</string>
     <string name="leftover_remove_action">Удалить старые копии</string>
-    <string name="leftover_found_body">Прежняя настройка оставила эти приложения под другим именем пакета. Старые копии моста конкурируют с текущей за связь с часами; старая копия Samsung Health+ дублирует текущую, которая получает те же данные из вашего аккаунта Samsung. Android попросит подтвердить каждое удаление.</string>
     <string name="leftover_found_title">Старые копии прежней настройки</string>
     <string name="install_phone_note">Разрешения, показ поверх других приложений, доступ к уведомлениям, использование батареи без ограничений и ограниченные настройки включаете вы. Вернитесь потом на этот экран, и он проверит всё снова.</string>
     <string name="bridge_open_body">На некоторых телефонах мост остаётся остановленным, пока вы не откроете его один раз. Вернитесь потом на этот экран, и он проверит всё снова.</string>
@@ -724,7 +721,6 @@
     <string name="revert_action_enable">Включить снова</string>
     <string name="revert_action_restore">Восстановить</string>
     <string name="revert_setting_label">Настройка всегда включённого экрана</string>
-    <string name="revert_setting_note">Её отключила одна из прошлых версий патчера; она будет снова включена.</string>
     <string name="revert_exemption_label">Исключение для доступа к датчикам</string>
     <string name="revert_exemption_note">Наша запись в списке исключений скрытых API на часах будет удалена; записи других приложений останутся.</string>
     <string name="revert_enable_note">Её выключила настройка; будет включена снова.</string>
@@ -746,8 +742,6 @@
     <string name="revert_result_cancelled">Отменено вами</string>
     <string name="revert_result_failed">Ошибка: %1$s</string>
     <string name="revert_result_watch">Часы недоступны</string>
-    <string name="revert_done_complete_title">Всё отменено</string>
-    <string name="revert_done_complete_body">Приложений больше нет на телефоне и часах, а настройки вернулись к прежним.</string>
     <string name="revert_done_partial_title">Некоторые изменения остались</string>
     <string name="revert_done_partial_body">Отменить удалось не всё. Устраните указанные причины и проверьте снова; данные настройки сохранены, чтобы вы могли закончить.</string>
     <string name="revert_title_watch">Восстановить часы</string>
@@ -760,7 +754,6 @@
     <string name="revert_confirm_action_watch">Восстановить</string>
     <string name="revert_start_app">Удалить</string>
     <string name="revert_done_scoped_title">Восстановлено</string>
-    <string name="revert_done_watch_body">Приложений на часах больше нет, а их настройки вернулись в прежнее состояние. Телефон остаётся как есть.</string>
     <string name="revert_done_app_body">%1$s удалено. Остальная настройка остаётся как есть.</string>
     <string name="revert_check_again">Проверить снова</string>
     <string name="revert_manual_title">Осталось сделать вручную</string>

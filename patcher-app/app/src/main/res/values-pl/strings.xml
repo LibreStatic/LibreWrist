@@ -73,7 +73,6 @@
     <string name="automation_apps_notice_title">Najpierw oficjalne aplikacje</string>
     <string name="automation_apps_notice_body">Tryb bez nadzoru może przejść od początku do końca &lt;b&gt;dopiero po pierwszym pobraniu aplikacji do załatania&lt;/b&gt;. LibreWrist nie pobiera ich sam: w kroku „Pobierz oficjalne aplikacje” pobierasz każdą z nich albo wybierasz plik, który już masz. Jeśli nie masz jeszcze plików APK albo zmieni się lista aplikacji (na przykład z nową wersją), tryb bez nadzoru &lt;b&gt;zatrzymuje się na tym kroku, dopóki ich nie pobierzesz&lt;/b&gt;, a potem działa dalej sam.</string>
     <string name="changes_title">Co się zmieni</string>
-    <string name="changes_intro">Każda instalowana aplikacja, do czego służy i co może robić. Nic nie jest usuwane bez wcześniejszego zapytania Cię, a wszystko można cofnąć.</string>
     <string name="changes_on_phone">Na tym telefonie</string>
     <string name="changes_on_watch">Na zegarku</string>
     <string name="changes_allowed_to">Ma pozwolenie na</string>
@@ -301,11 +300,9 @@
     <string name="install_phone_title">Instalacja na tym telefonie</string>
     <string name="install_phone_intro">Android prosi o potwierdzenie każdej instalacji. Potrzebne aplikacjom uprawnienia są sprawdzane potem; brakujące włączasz w **Ustawieniach**.</string>
     <string name="leftover_removing_title">Usuwanie starych kopii</string>
-    <string name="leftover_removing_body">Android poprosi o potwierdzenie każdego odinstalowania. Stare kopie mostka konkurują z obecną o połączenie z zegarkiem; stara kopia Samsung Health+ jest duplikatem obecnej.</string>
     <string name="leftover_kept_title">Stare kopie zachowane</string>
     <string name="leftover_kept_body">Mogą zakłócać połączenie z zegarkiem lub pojawiać się dwa razy w launcherze. Możesz je odinstalować później w ustawieniach aplikacji Androida.</string>
     <string name="leftover_remove_action">Usuń stare kopie</string>
-    <string name="leftover_found_body">Wcześniejsza konfiguracja zostawiła te aplikacje pod inną nazwą pakietu. Stare kopie mostka konkurują z obecną o połączenie z zegarkiem; stara kopia Samsung Health+ jest duplikatem obecnej, która otrzymuje te same dane z Twojego konta Samsung. Android prosi o potwierdzenie każdego odinstalowania.</string>
     <string name="leftover_found_title">Stare kopie z wcześniejszej konfiguracji</string>
     <string name="install_phone_note">Uprawnienia, wyświetlanie nad innymi aplikacjami, dostęp do powiadomień, nieograniczone użycie baterii i ustawienia z ograniczeniami włączasz samodzielnie. Potem wróć do tego ekranu, a sprawdzi je ponownie.</string>
     <string name="bridge_open_body">Na niektórych telefonach mostek pozostaje zatrzymany, dopóki nie otworzysz go raz. Potem wróć do tego ekranu, a sprawdzi to ponownie.</string>
@@ -724,7 +721,6 @@
     <string name="revert_action_enable">Włącz ponownie</string>
     <string name="revert_action_restore">Przywróć</string>
     <string name="revert_setting_label">Ustawienie Always On Display</string>
-    <string name="revert_setting_note">Wcześniejsza wersja patchera je wyłączyła; zostanie włączone ponownie.</string>
     <string name="revert_exemption_label">Wyjątek dostępu do czujników</string>
     <string name="revert_exemption_note">Nasz wpis na liście wyjątków ukrytych API zegarka zostanie usunięty; wpisy innych aplikacji pozostaną.</string>
     <string name="revert_enable_note">Konfiguracja je wyłączyła; zostanie włączone ponownie.</string>
@@ -746,8 +742,6 @@
     <string name="revert_result_cancelled">Anulowano przez Ciebie</string>
     <string name="revert_result_failed">Niepowodzenie: %1$s</string>
     <string name="revert_result_watch">Nie połączono z zegarkiem</string>
-    <string name="revert_done_complete_title">Wszystko cofnięte</string>
-    <string name="revert_done_complete_body">Aplikacji nie ma już na telefonie ani na zegarku, a ustawienia wróciły do poprzednich.</string>
     <string name="revert_done_partial_title">Niektóre zmiany nadal obowiązują</string>
     <string name="revert_done_partial_body">Nie udało się cofnąć wszystkiego. Usuń wymienione przyczyny i sprawdź ponownie; dane konfiguracji zostają zachowane, abyś mógł dokończyć.</string>
     <string name="revert_title_watch">Przywróć zegarek</string>
@@ -760,7 +754,6 @@
     <string name="revert_confirm_action_watch">Przywróć</string>
     <string name="revert_start_app">Usuń</string>
     <string name="revert_done_scoped_title">Przywrócono</string>
-    <string name="revert_done_watch_body">Aplikacje zniknęły z zegarka, a jego ustawienia wróciły do poprzedniego stanu. Telefon pozostaje bez zmian.</string>
     <string name="revert_done_app_body">Aplikacja %1$s została usunięta. Reszta konfiguracji pozostaje bez zmian.</string>
     <string name="revert_check_again">Sprawdź ponownie</string>
     <string name="revert_manual_title">Do zrobienia ręcznie</string>

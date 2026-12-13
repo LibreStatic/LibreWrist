@@ -139,6 +139,19 @@ class LoadedCatalogue(val engine: Catalogue, val locales: List<Locale>) {
     /** Grants per output id (`catalogue.json` `grants`); applied after each install. */
     val grants: Map<String, List<Grant>> = engine.grants.mapValues { (_, list) -> list.map(::mapGrant) }
 
+    /**
+     * The grants of [outputId] this setup applies for the user's choice [skippedApps]: a grant tagged
+     * `forApp` is left out while that app is skipped, directly or because it requires a skipped app
+     * ([effectiveSkipped]). Install, Welcome and the self-test use this; the revert keeps the full [grants]
+     * map, so it also cleans up what an earlier selection applied.
+     */
+    fun grantsFor(outputId: String, skippedApps: Set<String>): List<Grant> {
+        val all = grants[outputId].orEmpty()
+        if (all.none { it.engine?.forApp != null }) return all
+        val skipped = effectiveSkipped(skippedApps)
+        return all.filter { g -> g.engine?.forApp?.let { it !in skipped } ?: true }
+    }
+
     val stockAppsToDisable: List<StockApp> = engine.stockAppsToDisable.map { stock ->
         StockApp(
             device = device(stock.device),

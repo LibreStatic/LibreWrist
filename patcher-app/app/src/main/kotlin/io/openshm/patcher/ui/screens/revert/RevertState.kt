@@ -9,8 +9,11 @@ enum class RevertPhase { Probing, Review, Running, Done }
 /** How the watch stands in this run; [NotNeeded] when the scope is a phone app only. */
 enum class WatchStatus { Reached, Unreachable, Skipped, NotNeeded }
 
-/** One entry the revert acts on, with its outcome once it ran. */
-data class RevertRow(val item: RevertItem, val outcome: StepOutcome? = null)
+/**
+ * One entry the revert acts on, with its outcome once it ran. [included] is false for an entry the user
+ * did not choose to undo ([RevertItem.askFirst] ones start out excluded); the run leaves it alone.
+ */
+data class RevertRow(val item: RevertItem, val outcome: StepOutcome? = null, val included: Boolean = !item.askFirst)
 
 /** What happened to the patcher's own uninstall request, when it did not remove the app. */
 sealed interface SelfUninstallResult {
@@ -28,6 +31,8 @@ data class RevertUiState(
     val notInstalled: List<RevertItem> = emptyList(),
     /** System apps with one of our package names: never touched. */
     val systemApps: List<RevertItem> = emptyList(),
+    /** Apps with one of our package names that another key signed: never touched. */
+    val foreignApps: List<RevertItem> = emptyList(),
     val watch: WatchStatus = WatchStatus.Reached,
     @StringRes val watchErrorRes: Int? = null,
     /** The "are you sure" dialog of the revert. */
@@ -54,6 +59,9 @@ sealed interface RevertEvent {
     data object Reprobe : RevertEvent
     data object SkipWatch : RevertEvent
     data object AskRevert : RevertEvent
+
+    /** Include or leave out an entry LibreWrist has no record of changing. */
+    data class ToggleRow(val key: String) : RevertEvent
     data object DismissRevert : RevertEvent
     data object Start : RevertEvent
     data class Step(val key: String, val outcome: StepOutcome) : RevertEvent
@@ -79,6 +87,7 @@ internal fun RevertUiState.reduce(event: RevertEvent): RevertUiState = when (eve
             rows = rows,
             notInstalled = items.filter { it.presence == Presence.Absent && it.action == RevertAction.Uninstall },
             systemApps = items.filter { it.presence == Presence.System },
+            foreignApps = items.filter { it.presence == Presence.Foreign },
             watch = status,
             watchErrorRes = event.watchErrorRes.takeIf { status == WatchStatus.Unreachable },
             confirming = false,
@@ -92,9 +101,13 @@ internal fun RevertUiState.reduce(event: RevertEvent): RevertUiState = when (eve
         rows = rows.filter { it.item.device != Device.Watch },
     ).finishIfNothingToDo()
     RevertEvent.AskRevert -> if (canRevert) copy(confirming = true) else this
+    is RevertEvent.ToggleRow -> if (phase != RevertPhase.Review) this else copy(
+        rows = rows.map { if (it.item.key == event.key && it.item.askFirst) it.copy(included = !it.included) else it },
+    )
     RevertEvent.DismissRevert -> copy(confirming = false)
+    // Only what the user included runs; what was left out drops from the list.
     RevertEvent.Start -> if (phase == RevertPhase.Review) {
-        copy(phase = RevertPhase.Running, confirming = false, rows = rows.map { it.copy(outcome = null) })
+        copy(phase = RevertPhase.Running, confirming = false, rows = rows.filter { it.included }.map { it.copy(outcome = null) })
     } else this
     is RevertEvent.Step -> copy(rows = rows.map { if (it.item.key == event.key) it.copy(outcome = event.outcome) else it })
     is RevertEvent.Finished -> copy(

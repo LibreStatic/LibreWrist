@@ -70,7 +70,6 @@
     <string name="automation_apps_notice_title">まず公式アプリを</string>
     <string name="automation_apps_notice_body">無人モードで最初から最後まで進めるのは、&lt;b&gt;パッチを当てるアプリを一度ダウンロードした後&lt;/b&gt;です。LibreWrist が自動でダウンロードすることはありません。「公式アプリを用意する」のステップで、各アプリをダウンロードするか、手元のファイルを選んでください。APK をまだ持っていない場合や、アプリの一覧が変わった場合（新しいバージョンなど）、無人モードは&lt;b&gt;ダウンロードが終わるまでそのステップで止まり&lt;/b&gt;、その後は自動で進みます。</string>
     <string name="changes_title">変更される内容</string>
-    <string name="changes_intro">インストールされるすべてのアプリと、その用途、許可される操作を表示します。事前の確認なしに消去されるものはなく、すべて元に戻せます。</string>
     <string name="changes_on_phone">このスマートフォン</string>
     <string name="changes_on_watch">ウォッチ</string>
     <string name="changes_allowed_to">許可される操作</string>
@@ -280,11 +279,9 @@
     <string name="install_phone_title">このスマートフォンにインストール</string>
     <string name="install_phone_intro">Androidがインストールごとに確認を求めます。アプリに必要なアクセス権はその後で確認されます。不足しているものは**設定**でオンにしてください。</string>
     <string name="leftover_removing_title">古いコピーを削除しています</string>
-    <string name="leftover_removing_body">Androidがアンインストールのたびに確認を求めます。古いブリッジのコピーは、ウォッチとの接続を現在のブリッジと取り合います。古いSamsung Health+のコピーは現在のものと重複しています。</string>
     <string name="leftover_kept_title">古いコピーを残しました</string>
     <string name="leftover_kept_body">ウォッチとの接続の妨げになったり、ランチャーに二重に表示されたりする可能性があります。後でAndroidのアプリ設定からアンインストールできます。</string>
     <string name="leftover_remove_action">古いコピーを削除</string>
-    <string name="leftover_found_body">以前のセットアップが、別のパッケージ名でこれらのアプリを残しています。古いブリッジのコピーは、ウォッチとの接続を現在のブリッジと取り合います。古いSamsung Health+のコピーは現在のものと重複しており、現在のものはSamsungアカウントから同じデータを取得します。Androidがアンインストールのたびに確認を求めます。</string>
     <string name="leftover_found_title">以前のセットアップの古いコピー</string>
     <string name="install_phone_note">権限、他のアプリの上に重ねて表示、通知へのアクセス、バッテリー使用量の制限なし、制限付き設定は、ご自身でオンにしてください。その後この画面に戻ると、再確認されます。</string>
     <string name="bridge_open_body">一部のスマートフォンでは、ブリッジは一度開くまで止まったままです。その後この画面に戻ると、再確認されます。</string>
@@ -697,7 +694,6 @@
     <string name="revert_action_enable">再び有効にする</string>
     <string name="revert_action_restore">復元</string>
     <string name="revert_setting_label">常時表示の設定</string>
-    <string name="revert_setting_note">以前のバージョンのパッチャーがオフにしました。オンに戻します。</string>
     <string name="revert_exemption_label">センサーアクセスの例外</string>
     <string name="revert_exemption_note">ウォッチの非公開API例外リストからLibreWristの項目を削除します。他のアプリの項目はそのまま残ります。</string>
     <string name="revert_enable_note">セットアップでオフにされました。オンに戻します。</string>
@@ -719,8 +715,6 @@
     <string name="revert_result_cancelled">ユーザーが中止しました</string>
     <string name="revert_result_failed">失敗: %1$s</string>
     <string name="revert_result_watch">ウォッチに接続できませんでした</string>
-    <string name="revert_done_complete_title">すべて元に戻しました</string>
-    <string name="revert_done_complete_body">アプリはスマートフォンとウォッチから削除され、設定も元の状態に戻りました。</string>
     <string name="revert_done_partial_title">一部の変更が残っています</string>
     <string name="revert_done_partial_body">すべてを元に戻せませんでした。表示された内容を解決して、もう一度確認してください。セットアップの情報は保持されているので、続きから完了できます。</string>
     <string name="revert_title_watch">ウォッチを復元</string>
@@ -733,7 +727,6 @@
     <string name="revert_confirm_action_watch">復元</string>
     <string name="revert_start_app">削除</string>
     <string name="revert_done_scoped_title">復元しました</string>
-    <string name="revert_done_watch_body">アプリはウォッチから削除され、設定も元に戻りました。スマートフォンはそのままです。</string>
     <string name="revert_done_app_body">%1$s を削除しました。ほかのセットアップはそのままです。</string>
     <string name="revert_check_again">もう一度確認</string>
     <string name="revert_manual_title">手動で行うこと</string>

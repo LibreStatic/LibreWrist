@@ -43,10 +43,12 @@ internal fun SelfAdbState.toPhase(): SelfAdbPhase? = when (this) {
  * other, and keeps the grant rows in step with what the system says. Plain code over
  * [PhoneInstaller] and [PhoneGrants] so it runs in JVM tests; [InstallPhoneViewModel] wraps it.
  *
- * Nothing is uninstalled unless the user confirms [reinstall] for a package whose copy another key
- * signed (never a system app, never a package outside the build). A run can be started again after a stop: installed items are not
- * sent again. Grants that only the user can change are not waited for: the run ends once every
- * package is installed, and [refresh] updates the rows when the screen is shown again.
+ * Nothing is uninstalled unless the user confirms it: [reinstall] for a package whose copy another key
+ * signed (never a system app, never a package outside the build), and [removeLeftoversOnly] for copies of
+ * an earlier prefix that our key signed (never part of a run). A run can be started again after a stop:
+ * installed items are not sent again. Grants that only the user can change are not waited for: the run
+ * ends once every package is installed, and [refresh] updates the rows when the screen is shown again. A
+ * grant [applied] lists that reads as off was turned off by the user and is never applied again by itself.
  */
 internal class PhoneInstallRunner(
     installer: PhoneInstaller,
@@ -68,6 +70,10 @@ internal class PhoneInstallRunner(
     private val bridgeServiceRunning: (String) -> Boolean = { true },
     /** Pause between status reads after [startBridge] sent the START broadcast, while the service boots. */
     private val bridgeStatusPollMs: Long = BRIDGE_STATUS_POLL_MS,
+    /** The grants each output got from earlier runs (see [reconcileGrants]). */
+    private val applied: io.openshm.patcher.data.AppliedGrantStore = io.openshm.patcher.data.MemoryAppliedGrants(),
+    /** Whether our key signed an installed package; only [SignerMatch.Ours] leftovers are offered for removal. */
+    private val signerCheck: (String) -> SignerMatch = { SignerMatch.Unknown },
 ) {
     private val platformInstaller = installer
 
@@ -90,7 +96,7 @@ internal class PhoneInstallRunner(
         state.update {
             it.copy(
                 running = true, errorRes = null, errorDetail = null, adbInstallRestricted = false, needsUnknownSources = false, conflict = null, confirmingReinstall = false,
-                removingLeftovers = emptyList(), leftoversKept = emptyList(), bridgeNeedsOpen = false,
+                removingLeftovers = emptyList(), leftoversKept = emptyList(), bridgeNeedsOpen = false, confirmingLeftovers = false,
             )
         }
         try {
@@ -108,7 +114,7 @@ internal class PhoneInstallRunner(
             return
         }
         val files = resolveBuildFiles(state, build(), prefix()) ?: return
-        removeLeftovers(state)
+        // Copies of an earlier prefix are not removed here: that is its own action, after its own confirmation.
         for (index in state.value.items.indices) {
             val item = state.value.items[index]
             if (item.status == CheckStatus.Passed) continue
@@ -118,42 +124,50 @@ internal class PhoneInstallRunner(
     }
 
     /**
-     * The packages [removeLeftovers] would remove: copies of a `singleCopy` output under an earlier
-     * prefix (found through the notification listeners and launcher apps the phone shows us), user
-     * apps only. System packages are never returned. Failures are only logged.
+     * Copies of a `singleCopy` output under an earlier prefix (found through the notification listeners
+     * and launcher apps the phone shows us), user apps only, split by signer: only the ones our key signed
+     * may be removed. System packages are never returned. Failures are only logged. Reads go to the
+     * platform installer, whatever installs.
      */
-    private fun findLeftovers(): List<String> {
-        if (outputs.isEmpty()) return emptyList()
+    private fun findLeftovers(): LeftoverScan {
+        if (outputs.isEmpty()) return LeftoverScan()
         val found = try {
-            LeftoverBridges.find(outputs, Device.Phone, prefix(), installer.ownCandidatePackages(), setOf(ownPackage))
+            LeftoverBridges.find(outputs, Device.Phone, prefix(), platformInstaller.ownCandidatePackages(), setOf(ownPackage))
         } catch (e: RuntimeException) {
             log("leftover copies not listed: ${e.javaClass.simpleName}")
-            return emptyList()
+            return LeftoverScan()
         }
-        return found.filter {
+        val user = found.filter {
             try {
-                installer.packageKind(it) == PackageKind.User
+                platformInstaller.packageKind(it) == PackageKind.User
             } catch (e: RuntimeException) {
                 log("leftover copy $it not checked: ${e.javaClass.simpleName}")
                 false
             }
         }
+        return splitBySigner(user) { pkg ->
+            try {
+                signerCheck(pkg)
+            } catch (e: RuntimeException) {
+                SignerMatch.Unknown
+            }
+        }
     }
 
     /**
-     * Removes the bridge and Samsung Health+ copies an earlier prefix left on the phone. The system
-     * may ask the user to confirm each one. System packages are never touched. Failures are only
-     * logged, never fail the run.
+     * Removes the bridge and Samsung Health+ copies an earlier prefix left on the phone and our key signed,
+     * through the platform installer, so Android asks the user to confirm each one. System packages and
+     * packages another key signed are never touched. Failures are only logged.
      */
     private suspend fun removeLeftovers(state: MutableStateFlow<InstallUiState>) {
-        val leftovers = findLeftovers()
+        val leftovers = findLeftovers().ours
         if (leftovers.isEmpty()) return
         // Shown before the system's confirmation appears, so the user knows what it is about.
         state.update { it.copy(removingLeftovers = leftovers) }
         try {
             for (pkg in leftovers) {
                 try {
-                    when (val result = installer.uninstall(pkg)) {
+                    when (val result = platformInstaller.uninstall(pkg)) {
                         UninstallResult.Success -> log("removed leftover copy $pkg")
                         is UninstallResult.Failure -> {
                             log("leftover copy $pkg not removed: ${result.message}")
@@ -173,9 +187,9 @@ internal class PhoneInstallRunner(
         }
     }
 
-    /** Removes only the leftovers (the "Remove old copies" action), then re-reads the state. */
+    /** Removes only the leftovers (the confirmed "Remove old copies" action), then re-reads the state. */
     suspend fun removeLeftoversOnly(state: MutableStateFlow<InstallUiState>) {
-        state.update { it.copy(running = true, leftoversKept = emptyList()) }
+        state.update { it.copy(running = true, leftoversKept = emptyList(), confirmingLeftovers = false) }
         try {
             removeLeftovers(state)
         } finally {
@@ -212,6 +226,8 @@ internal class PhoneInstallRunner(
             // Left from an earlier run (the screen was recreated): same version and key, nothing to send.
             return markInstalled(state, index)
         }
+        // A fresh install starts without grants: what earlier runs applied went with the old copy.
+        forgetGrantsIfMissing(item)
         val result = try {
             installer.install(file, item.packageName) { fraction ->
                 state.update { it.updateItem(index) { i -> i.copy(progress = fraction.coerceIn(0f, 1f)) } }
@@ -247,6 +263,7 @@ internal class PhoneInstallRunner(
      */
     suspend fun reinstall(state: MutableStateFlow<InstallUiState>) {
         state.update { it.copy(running = true) }
+        val conflictOutput = state.value.conflict?.outputId
         val removed = try {
             uninstallConflict(
                 state,
@@ -258,7 +275,20 @@ internal class PhoneInstallRunner(
         } finally {
             state.update { it.copy(running = false) }
         }
-        if (removed) run(state)
+        if (removed) {
+            // The removed copy took its grants along: none of them counts as turned off by the user.
+            conflictOutput?.let { applied.forget(it) }
+            run(state)
+        }
+    }
+
+    private fun forgetGrantsIfMissing(item: InstallItem) {
+        val missing = try {
+            platformInstaller.packageKind(item.packageName) == PackageKind.Missing
+        } catch (e: RuntimeException) {
+            false
+        }
+        if (missing) applied.forget(item.outputId)
     }
 
     private fun markInstalled(state: MutableStateFlow<InstallUiState>, index: Int): Boolean {
@@ -296,13 +326,16 @@ internal class PhoneInstallRunner(
         state.update { current ->
             if (!clearRunning && current.running) return@update current
             val items = current.items.map { item ->
-                if (item.status == CheckStatus.Passed) item.copy(grants = grants.refresh(item.packageName, item.grants)) else item
+                if (item.status == CheckStatus.Passed) {
+                    item.copy(grants = reconcileGrants(item.outputId, grants.refresh(item.packageName, item.grants), applied))
+                } else item
             }
             val allowed = current.needsUnknownSources && installer.canInstallPackages()
             current.copy(
                 running = if (clearRunning) false else current.running,
                 items = items,
-                leftoversFound = leftovers,
+                leftoversFound = leftovers.ours,
+                leftoversForeign = leftovers.foreign,
                 needsUnknownSources = current.needsUnknownSources && !allowed,
                 errorRes = if (allowed) null else current.errorRes,
                 errorDetail = if (allowed) null else current.errorDetail,

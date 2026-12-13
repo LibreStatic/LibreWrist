@@ -8,6 +8,8 @@ import io.openshm.patcher.adb.CompanionAssociation
 import io.openshm.patcher.adb.CompanionCommands
 import io.openshm.patcher.adb.Grant as AdbGrant
 import io.openshm.patcher.adb.GrantApplier
+import io.openshm.patcher.adb.GrantCheck
+import io.openshm.patcher.adb.GrantChecker
 import io.openshm.patcher.adb.GrantReadback
 import io.openshm.patcher.adb.GrantReport
 import io.openshm.patcher.adb.GrantTarget
@@ -103,6 +105,19 @@ interface WatchDevice {
 
     /** True when [pkg] is on the watch's Doze allow-list, null when that cannot be read. */
     suspend fun isDozeExempt(pkg: String): Boolean? = null
+
+    /**
+     * Reads back [grants] of [pkg] (the self-test's [GrantChecker]), in order; null when this device cannot
+     * read them. The install reads them before applying, so granted ones are not sent again and ones the
+     * user turned off stay off.
+     */
+    suspend fun checkGrants(pkg: String, grants: List<AdbGrant>): List<GrantCheck>? = null
+
+    /**
+     * The short signer digests `dumpsys package` prints for [pkg] (see `parseSignatureHashes`), or null
+     * when they cannot be read. Only a package whose digest matches our key is ever removed as a leftover.
+     */
+    suspend fun signatureHashes(pkg: String): Set<String>? = null
 }
 
 class AdbWatchDevice(private val link: WatchLink, private val awake: WatchAwake? = null) : WatchDevice {
@@ -215,6 +230,15 @@ class AdbWatchDevice(private val link: WatchLink, private val awake: WatchAwake?
         link.client().shell(command).requireSuccess(command)
     }
 
+    override suspend fun checkGrants(pkg: String, grants: List<AdbGrant>): List<GrantCheck> =
+        GrantChecker(link.client()).check(pkg, grants)
+
+    override suspend fun signatureHashes(pkg: String): Set<String>? {
+        require(pkg.matches(PACKAGE)) { "Not a valid package name" }
+        val out = link.client().shell("dumpsys package $pkg")
+        return if (out.isSuccess) io.openshm.patcher.ui.screens.install.parseSignatureHashes(out.stdout, pkg) else null
+    }
+
     override suspend fun isDozeExempt(pkg: String): Boolean? {
         val out = link.client().shell("dumpsys deviceidle whitelist")
         return if (out.isSuccess) GrantReadback.deviceIdleWhitelisted(out.stdout, pkg) else null
@@ -228,6 +252,7 @@ class AdbWatchDevice(private val link: WatchLink, private val awake: WatchAwake?
     private companion object {
         val SETTING_KEY = Regex("[A-Za-z0-9_]+")
         val SETTING_VALUE = Regex("[A-Za-z0-9_.-]+")
+        val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
         const val HASH_TIMEOUT_MS = 60_000L
     }
 }

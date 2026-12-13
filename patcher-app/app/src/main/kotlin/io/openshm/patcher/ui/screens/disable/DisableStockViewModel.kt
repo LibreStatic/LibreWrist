@@ -7,6 +7,8 @@ import io.openshm.patcher.R
 import io.openshm.patcher.adb.AdbException
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.Device
+import io.openshm.patcher.data.PrefsSetupJournal
+import io.openshm.patcher.data.SetupJournal
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.WatchDevice
 import io.openshm.patcher.device.WatchLink
@@ -35,13 +37,18 @@ private fun DisableStockUiState.setOutcome(packageName: String, outcome: StockOu
  * is marked so and unselected, so the screen does not offer to turn it off again. A watch that
  * cannot be reached leaves the list as it was; the disable run reports that itself.
  */
-internal suspend fun probeStockApps(device: WatchDevice, state: MutableStateFlow<DisableStockUiState>) {
+internal suspend fun probeStockApps(
+    device: WatchDevice,
+    state: MutableStateFlow<DisableStockUiState>,
+    journal: SetupJournal? = null,
+) {
     for (choice in state.value.choices) {
         val pkg = choice.app.packageName
         val found = try {
             when {
                 !device.isInstalled(pkg) -> StockOutcome.NotInstalled
-                device.isDisabled(pkg) -> StockOutcome.AlreadyOff
+                // Off before the setup did anything: recorded, so the revert never turns it back on by itself.
+                device.isDisabled(pkg) -> StockOutcome.AlreadyOff.also { journal?.stockAlreadyOff(Device.Watch, pkg) }
                 else -> continue
             }
         } catch (e: AdbException.CommandFailed) {
@@ -62,7 +69,11 @@ internal suspend fun probeStockApps(device: WatchDevice, state: MutableStateFlow
  * there is marked and skipped. Nothing is uninstalled. Sets [DisableStockUiState.done] only when
  * every selected app ended up off or absent.
  */
-internal suspend fun disableSelected(device: WatchDevice, state: MutableStateFlow<DisableStockUiState>) {
+internal suspend fun disableSelected(
+    device: WatchDevice,
+    state: MutableStateFlow<DisableStockUiState>,
+    journal: SetupJournal? = null,
+) {
     state.update { it.copy(running = true, done = false, errorRes = null) }
     var failures = 0
     try {
@@ -71,7 +82,10 @@ internal suspend fun disableSelected(device: WatchDevice, state: MutableStateFlo
             state.update { it.setOutcome(pkg, StockOutcome.Running) }
             try {
                 if (device.isInstalled(pkg)) {
+                    val wasOff = device.isDisabled(pkg)
                     device.disable(pkg)
+                    // Only what the setup itself turned off is turned back on by the revert.
+                    if (wasOff) journal?.stockAlreadyOff(Device.Watch, pkg) else journal?.stockDisabled(Device.Watch, pkg)
                     state.update { it.setOutcome(pkg, StockOutcome.Disabled) }
                 } else {
                     state.update { it.setOutcome(pkg, StockOutcome.NotInstalled) }
@@ -102,16 +116,17 @@ class DisableStockViewModel(application: Application) : AndroidViewModel(applica
     val state: StateFlow<DisableStockUiState> = _state.asStateFlow()
 
     private val device = AdbWatchDevice(WatchLink.get(application))
+    private val journal = PrefsSetupJournal.get(application)
 
     init {
-        viewModelScope.launch(Dispatchers.IO) { probeStockApps(device, _state) }
+        viewModelScope.launch(Dispatchers.IO) { probeStockApps(device, _state, journal) }
     }
 
     fun onEvent(event: DisableStockEvent) {
         val s = _state.value
         if (event is DisableStockEvent.Disable && (s.running || s.selectedCount == 0)) return
         _state.update { it.reduce(event) }
-        if (event is DisableStockEvent.Disable) viewModelScope.launch(Dispatchers.IO) { disableSelected(device, _state) }
+        if (event is DisableStockEvent.Disable) viewModelScope.launch(Dispatchers.IO) { disableSelected(device, _state, journal) }
     }
 
     /** The screen moved on. */
