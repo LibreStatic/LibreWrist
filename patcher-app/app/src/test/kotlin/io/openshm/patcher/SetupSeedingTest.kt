@@ -152,5 +152,12 @@ class SetupSeedingTest {
         assertEquals(allApps - "health-monitor", fresh.skipped)
         assertEquals(allApps - "health-monitor", fresh.fresh)
         assertEquals(allApps, fresh.known)
+        // alarm requires bridge: a setup that already has alarm keeps it, so a "new" bridge is not switched off
+        // (it would silently drop alarm); a setup that skipped alarm gets bridge off as usual.
+        val kept = seedNewApps(emptySet(), setOf("health-monitor", "alarm"), existingUser = true, catalogue = engine)
+        assertFalse("bridge" in kept.skipped)
+        assertFalse("alarm" in real.effectiveSkipped(kept.skipped))
+        val dropped = seedNewApps(setOf("alarm"), setOf("health-monitor", "alarm"), existingUser = true, catalogue = engine)
+        assertTrue("bridge" in dropped.skipped)
     }
 }

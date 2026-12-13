@@ -82,8 +82,19 @@ internal data class AppSeed(val skipped: Set<String>, val known: Set<String>, va
 internal fun seedNewApps(storedSkipped: Set<String>?, known: Set<String>?, existingUser: Boolean, catalogue: Catalogue): AppSeed {
     val all = catalogue.apps.map { it.id }.toSet()
     val seen = known ?: if (existingUser) LEGACY_KNOWN_APPS else all
-    val fresh = catalogue.apps.filter { it.optional && it.id !in seen }.map { it.id }.toSet()
-    return AppSeed(storedSkipped.orEmpty() + fresh, seen + all, fresh)
+    val candidates = catalogue.apps.filter { it.optional && it.id !in seen }.map { it.id }.toSet()
+    // A new app that an app the user already has (directly or transitively) requires is not switched off:
+    // that would silently drop the existing app. It is still never applied unseen: the Home update offer
+    // lists new apps and the install review asks again because the plan gained an app and its grants.
+    val skippedBefore = storedSkipped.orEmpty()
+    val requiresOf = catalogue.apps.associate { it.id to it.requires.toSet() }
+    val neededByKept = HashSet<String>()
+    val queue = ArrayDeque(all.filter { it in seen && it !in skippedBefore })
+    while (queue.isNotEmpty()) {
+        for (r in requiresOf[queue.removeFirst()].orEmpty()) if (neededByKept.add(r)) queue.add(r)
+    }
+    val fresh = candidates - neededByKept
+    return AppSeed(skippedBefore + fresh, seen + all, fresh)
 }
 
 /**
