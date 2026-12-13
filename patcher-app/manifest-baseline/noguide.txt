@@ -1,0 +1,21 @@
+application allowBackup=true
+exported activity io.openshm.patcher.MainActivity permission=- actions=android.intent.action.MAIN
+exported receiver androidx.profileinstaller.ProfileInstallReceiver permission=android.permission.DUMP actions=androidx.profileinstaller.action.BENCHMARK_OPERATION,androidx.profileinstaller.action.INSTALL_PROFILE,androidx.profileinstaller.action.SAVE_PROFILE,androidx.profileinstaller.action.SKIP_FILE
+exported service com.google.android.gms.auth.api.signin.RevocationBoundService permission=com.google.android.gms.auth.api.signin.permission.REVOCATION_NOTIFICATION
+permission ${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION protection=signature
+uses-permission ${applicationId}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION
+uses-permission android.permission.ACCESS_NETWORK_STATE
+uses-permission android.permission.ACCESS_WIFI_STATE
+uses-permission android.permission.BLUETOOTH_CONNECT
+uses-permission android.permission.CHANGE_WIFI_MULTICAST_STATE
+uses-permission android.permission.FOREGROUND_SERVICE
+uses-permission android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+uses-permission android.permission.INTERNET
+uses-permission android.permission.POST_NOTIFICATIONS
+uses-permission android.permission.RECEIVE_BOOT_COMPLETED
+uses-permission android.permission.REQUEST_DELETE_PACKAGES
+uses-permission android.permission.REQUEST_INSTALL_PACKAGES
+uses-permission android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION
+uses-permission android.permission.USE_BIOMETRIC
+uses-permission android.permission.USE_FINGERPRINT
+uses-permission android.permission.WAKE_LOCK

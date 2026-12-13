@@ -61,6 +61,57 @@ code injected into vendor APKs still uses the `shminterop` placeholder.
 false. The release workflow publishes both APKs under one `versionName` and tag.
 To render a screen without an emulator (Compose Driver, dev-only, needs a JDK 21+): `JAVA_HOME=<jdk21+> patcher-app/tools/compose-driver/compose-driver.sh start WelcomeDriver`, then `tree` (semantics) and `shot <name>`, then `stop`; see `patcher-app/tools/compose-driver/README.md`.
 
+## CI and supply chain
+
+- `.github/workflows/ci.yml` runs on pull requests and on pushes to every branch except `main`, with a
+  read-only token and no secrets: the device-free suites above, `scripts/catalogue.py check` and
+  `verify`, `:engine:test :adb:testDebugUnitTest :app:testDebugUnitTest`, `:app:assembleDebug` for both
+  variants, and the manifest inventory check. `patcher-release.yml` runs the same Gradle tests before
+  it builds a release.
+- Workflow rules: `permissions: contents: read` at workflow level and write access only in the job
+  that needs it (the release `publish` job, which runs no build code); `persist-credentials: false` on
+  every checkout; every action pinned to a full commit SHA with a `# vX.Y.Z` comment (resolve a tag
+  with `gh api repos/<owner>/<repo>/git/ref/tags/<tag>`, and dereference annotated tags). The release
+  APKs are built with `--no-build-cache`, and the signing certificate is enforced fail-closed (repo
+  variable `PATCHER_CERT_SHA256`, defaulting to the LibreStatic certificate in the workflow).
+- Manifest inventory: `scripts/apk_manifest_inventory.py` lists requested/declared permissions
+  (with `maxSdkVersion`) and exported components with their guarding permissions, and compares them
+  with `patcher-app/manifest-baseline/{regular,noguide,bridge-phone,bridge-watch}.txt`. A change that
+  adds a permission or exports a component must update the baseline in the same commit. Regenerate
+  the app baselines from the release manifest (not the debug APK, which carries debug-only preview
+  activities), once per variant because both variants share the output path:
+  ```bash
+  patcher-app/gradlew :app:processReleaseManifestForPackage        # then again with -PnoGuide -> noguide.txt
+  M=patcher-app/app/build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml
+  python3 scripts/apk_manifest_inventory.py dump "$M" > patcher-app/manifest-baseline/regular.txt
+  O=patcher-app/app/build/intermediates/ownCode/owncode/apps
+  python3 scripts/apk_manifest_inventory.py dump "$O/shm-bridge-phone.apk" > patcher-app/manifest-baseline/bridge-phone.txt
+  python3 scripts/apk_manifest_inventory.py dump "$O/shm-bridge-watch.apk" > patcher-app/manifest-baseline/bridge-watch.txt
+  ```
+- `patcher-app/gradlew` refuses to run without a well-formed `distributionSha256Sum`;
+  `scripts/fetch_deps.sh` always rejects a download whose SHA-256 does not match.
+- Gradle dependency verification (`patcher-app/gradle/verification-metadata.xml`, SHA-256): every
+  dependency change (new library, version bump, AGP/Kotlin update) regenerates it and the diff is
+  reviewed with the change, together with the `THIRD_PARTY.md` row. Regenerate over the CI and release
+  task sets so AGP's lazily resolved configurations (aapt2, lint, R8) are covered; each run updates the
+  same file:
+  ```bash
+  cd patcher-app
+  ./gradlew --write-verification-metadata sha256 :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest \
+    :app:assembleDebug :app:assembleRelease :app:processReleaseManifestForPackage :app:lintVitalRelease
+  ./gradlew --write-verification-metadata sha256 -PnoGuide :app:assembleDebug :app:assembleRelease
+  ./gradlew --write-verification-metadata sha256 :adb:assembleDebugAndroidTest
+  ./gradlew --write-verification-metadata sha256 -Popenshm.composeDriver help   # dev-only render harness
+  ```
+  Then add `<trusted-artifacts>` entries for `.*-javadoc[.]jar` and `.*-sources[.]jar` so IDE syncs
+  keep working, and check that a normal build passes with the file in place.
+- Residual risks, accepted for now: release signing still happens inside Gradle (AGP `signingConfig`),
+  so every Gradle plugin and library loaded by the release build runs while the key is on the runner
+  (tests run before the key is restored, and the key is deleted right after the last build); moving
+  signing to a separate `apksigner` step is the next step if that changes. No build provenance
+  attestation (`actions/attest-build-provenance`) and no Dependabot: both are optional GitHub
+  services the project chose not to add; pinned SHAs are updated by hand.
+
 ## Versioning (for `patcher-app/`)
 
 - Every uploaded build has a `versionName` that no earlier upload used. This applies to every Play track (internal, closed, open, production) and to GitHub releases. Two builds from different releases are never allowed the same name, not even a rebuild, a hotfix or a re-upload after a rejected or broken build. The default and `-PnoGuide` APKs of one release share that release's name. A new `versionCode` alone is not enough. Before uploading, check the release list for the name. If the name is already taken, bump the version again.

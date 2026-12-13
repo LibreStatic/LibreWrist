@@ -75,6 +75,7 @@ the bridge texts into the same 88 locales as the call notice.
 - [Repository layout](#repository-layout)
 - [Building on a PC](#building-on-a-pc)
   - [Building the patcher app](#building-the-patcher-app)
+  - [Verifying a release](#verifying-a-release)
 - [Tests](#tests)
 - [Scope](#scope)
 - [Licence](#licence)
@@ -610,6 +611,19 @@ LibreStatic release key. `-PnoGuide` (or `PATCHER_NO_GUIDE=1`) builds the varian
 interactive guide (package `io.openshm.patcher.noguide`, no accessibility service); the workflow
 publishes both.
 
+### Verifying a release
+
+Every release lists the SHA-256 of both APKs in `SHA256SUMS`. Both APKs are signed with the
+LibreStatic release key, whose certificate SHA-256 digest is:
+
+```
+db369d992e2c3bc29fa2e0b7441e0d9cb9ddef1c9031afac8376a0a605b136bd
+```
+
+Check a downloaded APK with `sha256sum -c SHA256SUMS --ignore-missing` and
+`apksigner verify --print-certs <apk>`. The release workflow refuses to publish APKs signed with
+any other certificate, and the app only accepts self-updates signed like the installed copy.
+
 [↑ Back to contents](#contents)
 
 ## Tests
@@ -619,8 +633,16 @@ python3 -m unittest discover -s superpatcher -p 'test_*.py'
 python3 -m unittest discover -s scripts -p 'test_*.py'
 shm-bridge/watch/test/run-tests.sh
 watch-mod/test/run-tests.sh
-JAVA_HOME=/path/to/jdk17 patcher-app/gradlew :engine:test :app:testDebugUnitTest
+python3 scripts/catalogue.py check && python3 scripts/catalogue.py verify
+JAVA_HOME=/path/to/jdk17 patcher-app/gradlew :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest
 ```
+
+`.github/workflows/ci.yml` runs all of these on every pull request and on pushes to branches other
+than `main`, plus a debug build of both variants and a check of the permissions and exported
+components of the release manifests and the bridge APKs against `patcher-app/manifest-baseline/`
+(`scripts/apk_manifest_inventory.py`). It uses no secrets. The release workflow runs the same Gradle
+tests before it builds. Supply-chain rules and the remaining risks are listed in
+[AGENTS.md](AGENTS.md#ci-and-supply-chain).
 
 [↑ Back to contents](#contents)
 
