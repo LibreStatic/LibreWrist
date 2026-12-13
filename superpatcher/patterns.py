@@ -112,13 +112,18 @@ def _profile_families(profile):
     return fams if isinstance(fams, dict) else {}
 
 
-def _validate_grant(where, g):
+# Grant keys besides the kind fields. "forApp" names the optional app whose feature needs the
+# grant: the grant is applied only while that app is selected.
+_GRANT_META_KEYS = frozenset({'kind', 'optional', 'note', 'why', 'forApp'})
+
+
+def _validate_grant(where, g, optional_apps=frozenset()):
     if not isinstance(g, dict) or not isinstance(g.get('kind'), str) or \
             g['kind'] not in _GRANT_KINDS:
         return [f'{where}: "kind" must be one of {sorted(_GRANT_KINDS)}']
     fields = _GRANT_KINDS[g['kind']]
     out = []
-    unknown = set(g) - {'kind', 'optional', 'note', 'why'} - set(fields)
+    unknown = set(g) - _GRANT_META_KEYS - set(fields)
     if unknown:
         out.append(f'{where}: unknown fields {sorted(unknown)} for kind {g["kind"]!r}')
     for name, rx in fields.items():
@@ -131,6 +136,8 @@ def _validate_grant(where, g):
         out.append(f'{where}: note must be a single-line string of 1..300 characters')
     if 'why' in g and not (isinstance(g['why'], str) and _STRING_KEY_RE.fullmatch(g['why'])):
         out.append(f'{where}: why must be a key of the strings table')
+    if 'forApp' in g and not (isinstance(g['forApp'], str) and g['forApp'] in optional_apps):
+        out.append(f'{where}: forApp must be the id of an optional app')
     return out
 
 
@@ -297,8 +304,8 @@ def _validate_install(cat, input_targets, profiles, input_packages=None):
             continue
         seen = []
         for i, g in enumerate(lst):
-            problems.extend(_validate_grant(f'{where}[{i}]', g))
-            key = json.dumps({k: v for k, v in g.items() if k not in ('optional', 'note', 'why')},
+            problems.extend(_validate_grant(f'{where}[{i}]', g, optional_apps))
+            key = json.dumps({k: v for k, v in g.items() if k not in ('optional', 'note', 'why', 'forApp')},
                              sort_keys=True) if isinstance(g, dict) else None
             if key is not None and key in seen:
                 problems.append(f'{where}[{i}]: duplicate grant')

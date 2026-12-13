@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android's backup routes (cloud backup and device-to-device transfer) carry only setup.xml: the
+  package prefix and the app/patch selection. A new phone needs the same prefix (together with the
+  signing key, which has its own user-chosen copies) to keep updating the apps already installed on
+  the watch. Nothing else leaves the phone this way: ADB keys and device records, consent choices,
+  logs and downloaded vendor APKs are tied to this phone, and the signing key is never in a backup.
+  With an <include>, everything not listed is excluded. See docs/privacy.md.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="setup.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="setup.xml" />
+    </device-transfer>
+</data-extraction-rules>

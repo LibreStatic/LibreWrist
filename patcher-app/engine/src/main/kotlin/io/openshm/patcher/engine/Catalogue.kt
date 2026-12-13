@@ -76,6 +76,11 @@ data class Grant(
     val kind: String, val fields: Map<String, String>, val optional: Boolean, val note: String?,
     /** Key in [Catalogue.strings] explaining the grant, or null. */
     val why: String? = null,
+    /**
+     * Id of the optional app (`apps[].id`) whose feature needs this grant, or null when the output itself needs
+     * it. A grant with [forApp] is applied only while that app is selected.
+     */
+    val forApp: String? = null,
 )
 
 data class StockApp(
@@ -205,6 +210,9 @@ class Catalogue private constructor(
             "globalSetting" to mapOf("key" to SETTING_KEY_RE, "value" to GLOBAL_SETTING_VALUE_RE),
         )
 
+        /** Grant keys that are not kind fields; they never take part in the duplicate check. */
+        private val GRANT_META_KEYS = setOf("kind", "optional", "note", "why", "forApp")
+
         private val PLACEHOLDER = Regex("\\$\\{([^\\}]*)\\}")
 
         /** Package prefix substitutions for `${PKG_PREFIX}` / `${PKG_PATH}`. */
@@ -286,14 +294,14 @@ class Catalogue private constructor(
         private fun profileFamilies(profile: Any?): Map<*, *> =
             (profile as? Map<*, *>)?.get("families") as? Map<*, *> ?: emptyMap<Any?, Any?>()
 
-        private fun validateGrant(where: String, g: Any?): List<String> {
+        private fun validateGrant(where: String, g: Any?, optionalApps: Set<String>): List<String> {
             val kind = (g as? Map<*, *>)?.get("kind")
             if (g !is Map<*, *> || kind !is String || kind !in GRANT_KINDS) {
                 return listOf("$where: \"kind\" must be one of ${GRANT_KINDS.keys.sorted()}")
             }
             val fields = GRANT_KINDS.getValue(kind)
             val out = ArrayList<String>()
-            val unknown = g.keys.map { it as String }.toSet() - setOf("kind", "optional", "note", "why") - fields.keys
+            val unknown = g.keys.map { it as String }.toSet() - GRANT_META_KEYS - fields.keys
             if (unknown.isNotEmpty()) out.add("$where: unknown fields ${unknown.sorted()} for kind '$kind'")
             for ((name, rx) in fields) {
                 val v = g[name]
@@ -305,6 +313,9 @@ class Catalogue private constructor(
             }
             if ("why" in g && !(g["why"] is String && STRING_KEY_RE.matches(g["why"] as String))) {
                 out.add("$where: why must be a key of the strings table")
+            }
+            if ("forApp" in g && !(g["forApp"] is String && g["forApp"] in optionalApps)) {
+                out.add("$where: forApp must be the id of an optional app")
             }
             return out
         }
@@ -448,9 +459,9 @@ class Catalogue private constructor(
                 }
                 val seen = ArrayList<String?>()
                 for ((i, g) in lst.withIndex()) {
-                    problems.addAll(validateGrant("$where[$i]", g))
+                    problems.addAll(validateGrant("$where[$i]", g, optionalApps))
                     val key = (g as? Map<*, *>)?.let { m ->
-                        m.entries.filter { it.key != "optional" && it.key != "note" && it.key != "why" }
+                        m.entries.filter { it.key == "kind" || it.key !in GRANT_META_KEYS }
                             .sortedBy { it.key as String }.joinToString(",") { "${it.key}=${it.value}" }
                     }
                     if (key != null && key in seen) problems.add("$where[$i]: duplicate grant")
@@ -922,8 +933,8 @@ class Catalogue private constructor(
             val grants = (cat["grants"] as Map<String, List<Map<String, Any?>>>).mapValues { (_, l) ->
                 l.map { g ->
                     Grant(g["kind"] as String,
-                        g.filterKeys { it != "kind" && it != "optional" && it != "note" && it != "why" }.mapValues { it.value as String },
-                        g["optional"] as Boolean? ?: false, g["note"] as String?, g["why"] as String?)
+                        g.filterKeys { it !in GRANT_META_KEYS }.mapValues { it.value as String },
+                        g["optional"] as Boolean? ?: false, g["note"] as String?, g["why"] as String?, g["forApp"] as String?)
                 }
             }
             val stock = (cat["stockAppsToDisable"] as List<Map<String, Any?>>).map {
