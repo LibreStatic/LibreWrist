@@ -73,11 +73,16 @@ again with a new key.** You also need the same package prefix.
 
 - **Reinstall on the same phone or a new phone:** before the first build creates a key, LibreWrist
   reads your Google account copy (if there is one) and restores it. Reading your own copy creates no
-  new copy and needs no extra consent; if your choice was never asked, it becomes "allowed", because
-  the copy exists only since an earlier install was allowed to make it.
+  new copy and needs no extra consent. If your choice was never asked on this install, it becomes
+  "allowed" (the copy already exists and holds this very key), and the next done screen and the
+  Signing key screen say once that the key came back from your Google account copy, with **Keep**
+  and a way to delete it. This notice does not claim the copy was made without asking: that wording
+  is only for copies an earlier version made before the choice existed.
 - **If the Google account cannot be checked** (Google Play services is installed but outdated, not
   answering, or the copy cannot be read), the build stops and offers **Try again**, **Import a
-  backup** or **Create a new key** (after a warning). A new key is never created silently while an
+  backup** or **Create a new key**. The message itself warns that apps built with another key cannot
+  be updated with a new one, so tapping **Create a new key** is the one confirmation; no second
+  dialog follows. A new key is never created silently while an
   earlier one might be waiting. Without Google Play services, or when the account answers that it has
   no copy, the first build creates the key as before.
 - **From a file:** **Signing key → Import a key** with the backup file and its password (or the saved
@@ -97,18 +102,23 @@ records nothing.
   time, up to 4 hours in total. The screen and an ongoing notification show the time left, and
   **Stop** (in either place) ends it at once.
 - It reads, over Wireless debugging, what the patched apps log on your watch and on this phone, plus
-  the system lines that name them. The files stay in the app's cache. They are deleted automatically
-  24 hours after the recording stopped, or at once with **Delete logs**.
+  the system lines that name them. The files stay in the app's cache. When a recording stops, a
+  one-shot background job (Android JobScheduler, kept across reboots) is scheduled for 24 hours later
+  and deletes them even if LibreWrist is not opened again. Android may run it somewhat later than
+  that (for example in Doze), and the same check also runs at app start and when the screen opens.
+  **Delete logs** removes them at once.
 - **Health data is left out by default.** Unless you turn on **Include health data** before
   starting, the night journal of the SpO2 adapter is not read and the health lines our own code writes
-  (ECG statistics, heart rate per measurement, SpO2 night windows and events) are dropped before they
-  reach the file. Vendor apps may log health values in their own words, which LibreWrist cannot
+  (ECG statistics and heart rate per measurement; SpO2 night windows, events, signal statistics and
+  red/IR ratio; blood pressure PPG statistics; the irregular heart rhythm adapter's raw PPG samples
+  and window statistics) are dropped before they reach the file. Vendor apps may log health values in their own words, which LibreWrist cannot
   recognise, so check the preview before you share.
 - **Export** first shows a review: line counts, a preview of the first and last lines exactly as they
   will be saved, **Hide personal details** (on by default) and, when the recording kept health data,
   **Include health data**. Hiding personal details replaces your package prefix, IP and MAC
   addresses, certificate fingerprints, serial numbers, e-mail addresses, codes and PINs,
-  notification titles and texts, and long tokens. The device model and Android version stay. The file
+  notification titles and texts, Bluetooth device names in the bridge's link and status lines
+  (they often contain your name), and long tokens. The device model and Android version stay. The file
   is saved only where you choose, through the system file picker.
 
 The self-test **Share report** shows the report first, with **Hide package prefix** on by default,
