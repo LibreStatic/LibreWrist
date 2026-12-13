@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Зберегти копію й в обліковому записі Google?</string>
+    <string name="privacy_cloud_ask_body">Зашифрована копія в обліковому записі Google поверне ключ після перевстановлення або на новому телефоні. Вона має наскрізне шифрування, якщо на цьому телефоні є блокування екрана. Видалити її можна пізніше в розділі «Ключ підпису».</string>
+    <string name="privacy_cloud_ask_keep">Зберегти копію</string>
+    <string name="privacy_cloud_ask_no">Ні, дякую</string>
+    <string name="privacy_cloud_manage">Керувати</string>
+    <string name="privacy_cloud_notice">Попередні версії без запиту зберігали копію вашого ключа в обліковому записі Google. Вона досі там і оновлюється. Її можна залишити або видалити.</string>
+    <string name="privacy_cloud_notice_keep">Залишити</string>
+    <string name="privacy_cloud_switch">Копія в обліковому записі Google</string>
+    <string name="privacy_cloud_state_saved">Збережено, наскрізне шифрування</string>
+    <string name="privacy_cloud_state_pending">Увімкнено. Копію буде збережено, щойно відповідять сервіси Google Play.</string>
+    <string name="privacy_cloud_state_off">Вимкнено. Нічого не завантажується.</string>
+    <string name="privacy_cloud_state_off_stored">Вимкнено. Попередня копія ще зберігається.</string>
+    <string name="privacy_cloud_state_differs">У вашому обліковому записі Google зберігається копія іншого ключа. Її залишено без змін.</string>
+    <string name="privacy_cloud_delete">Видалити копію</string>
+    <string name="privacy_cloud_off_title">Видалити копію з облікового запису Google?</string>
+    <string name="privacy_cloud_off_body">Більше нічого не завантажується, а збережену копію видаляється. Ключ залишається на цьому телефоні. Після перевстановлення або на новому телефоні знадобиться одна з інших резервних копій.</string>
+    <string name="privacy_cloud_off_other_key">Збережена копія належить іншому ключу, а не ключу на цьому телефоні. Її видалення може стерти єдину копію цього ключа, і підписані ним застосунки більше не можна буде оновити.</string>
+    <string name="privacy_cloud_off_confirm">Видалити</string>
+    <string name="privacy_cloud_deleted">Копію видалено з облікового запису Google</string>
+    <string name="privacy_cloud_delete_failed">Зараз не вдалося видалити копію. Більше нічого не завантажується; спробуйте пізніше.</string>
+    <string name="privacy_key_check_title">Не вдалося перевірити, чи є в обліковому записі Google збережений ключ</string>
+    <string name="privacy_key_check_body">Якщо ви вже користувалися LibreWrist, вашим застосункам для оновлення потрібен той самий ключ. Спробуйте ще раз або імпортуйте резервну копію. Створюйте новий ключ, лише якщо робите це вперше.</string>
+    <string name="privacy_key_check_import">Імпортувати резервну копію</string>
+    <string name="privacy_key_check_new">Створити новий ключ</string>
+    <string name="privacy_key_check_new_confirm">Застосунки, зібрані раніше з іншим ключем, не можна оновити з новим. Спершу їх довелося б видалити, а разом із ними і їхні дані. Усе одно створити новий ключ?</string>
+    <string name="privacy_logs_intro_body">Записує те, що пропатчені застосунки пишуть у журнал на годиннику й на цьому телефоні, для звіту про помилку. Журнали залишаються на цьому телефоні, нічого не надсилається. Запис сам зупиняється через 30 хвилин, а журнали видаляються через 24 години після його завершення.</string>
+    <string name="privacy_logs_include_health">Включати дані про здоров’я</string>
+    <string name="privacy_logs_include_health_hint">Додає дані про пульс, ЕКГ і кисень у крові, які пише в журнал власний код LibreWrist. Застосунки виробника можуть писати показники здоров’я, які LibreWrist не розпізнає.</string>
+    <string name="privacy_logs_start">Почати запис</string>
+    <string name="privacy_logs_recording_left">Запис · залишилося %1$s</string>
+    <string name="privacy_logs_extend">+30 хв</string>
+    <string name="privacy_logs_timed_out">Останній запис зупинився після закінчення часу.</string>
+    <string name="privacy_logs_delete">Видалити журнали</string>
+    <string name="privacy_logs_deleted">Журнали видалено</string>
+    <string name="privacy_export_title">Перевірте перед збереженням</string>
+    <string name="privacy_export_counts">Рядків із годинника: %1$d · рядків із телефона: %2$d</string>
+    <string name="privacy_export_redact">Приховати особисті дані</string>
+    <string name="privacy_export_redact_hint">Замінює префікс пакета, мережеві адреси й адреси пристроїв, серійні номери, адреси ел. пошти, коди й тексти сповіщень. Модель пристрою та версія Android залишаються.</string>
+    <string name="privacy_export_save">Зберегти .txt…</string>
+    <string name="privacy_report_title">Перевірте звіт</string>
+    <string name="privacy_report_hide_prefix">Приховати префікс пакета</string>
+    <string name="privacy_report_hint">Цей текст буде надіслано. Нічого не надсилається, доки ви не виберете застосунок.</string>
+    <string name="privacy_settings_catalogue_check">Перевіряти оновлення каталогу патчів</string>
+    <string name="privacy_settings_catalogue_hint">Раз на день головний екран запитує в репозиторії GitHub цього проєкту новіший підписаний каталог патчів. Перевірка з меню головного екрана працює й тоді, коли це вимкнено.</string>
+</resources>

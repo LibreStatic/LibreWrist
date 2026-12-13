@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Сохранить копию и в аккаунте Google?</string>
+    <string name="privacy_cloud_ask_body">Зашифрованная копия в аккаунте Google вернёт ключ после переустановки или на новом телефоне. Она защищена сквозным шифрованием, если на этом телефоне есть блокировка экрана. Удалить её можно позже в разделе «Ключ подписи».</string>
+    <string name="privacy_cloud_ask_keep">Сохранить копию</string>
+    <string name="privacy_cloud_ask_no">Нет, спасибо</string>
+    <string name="privacy_cloud_manage">Управлять</string>
+    <string name="privacy_cloud_notice">Прежние версии без спроса хранили копию вашего ключа в аккаунте Google. Она всё ещё там и обновляется. Её можно оставить или удалить.</string>
+    <string name="privacy_cloud_notice_keep">Оставить</string>
+    <string name="privacy_cloud_switch">Копия в аккаунте Google</string>
+    <string name="privacy_cloud_state_saved">Сохранена, сквозное шифрование</string>
+    <string name="privacy_cloud_state_pending">Включено. Копия сохранится, как только ответят сервисы Google Play.</string>
+    <string name="privacy_cloud_state_off">Выключено. Ничего не загружается.</string>
+    <string name="privacy_cloud_state_off_stored">Выключено. Прежняя копия всё ещё хранится.</string>
+    <string name="privacy_cloud_state_differs">В вашем аккаунте Google хранится копия другого ключа. Она остаётся как есть.</string>
+    <string name="privacy_cloud_delete">Удалить копию</string>
+    <string name="privacy_cloud_off_title">Удалить копию из аккаунта Google?</string>
+    <string name="privacy_cloud_off_body">Больше ничего не загружается, а сохранённая копия удаляется. Ключ остаётся на этом телефоне. После переустановки или на новом телефоне понадобится одна из других резервных копий.</string>
+    <string name="privacy_cloud_off_other_key">Сохранённая копия относится к другому ключу, а не к ключу на этом телефоне. Её удаление может стереть единственную копию этого ключа, и подписанные им приложения больше нельзя будет обновить.</string>
+    <string name="privacy_cloud_off_confirm">Удалить</string>
+    <string name="privacy_cloud_deleted">Копия удалена из аккаунта Google</string>
+    <string name="privacy_cloud_delete_failed">Сейчас не удалось удалить копию. Больше ничего не загружается; повторите попытку позже.</string>
+    <string name="privacy_key_check_title">Не удалось проверить, есть ли в аккаунте Google сохранённый ключ</string>
+    <string name="privacy_key_check_body">Если вы уже пользовались LibreWrist, вашим приложениям для обновления нужен тот же ключ. Повторите попытку или импортируйте резервную копию. Создавайте новый ключ, только если делаете это впервые.</string>
+    <string name="privacy_key_check_import">Импортировать резервную копию</string>
+    <string name="privacy_key_check_new">Создать новый ключ</string>
+    <string name="privacy_key_check_new_confirm">Приложения, собранные раньше с другим ключом, нельзя обновить с новым. Их сначала пришлось бы удалить, а вместе с ними и их данные. Всё равно создать новый ключ?</string>
+    <string name="privacy_logs_intro_body">Записывает то, что пропатченные приложения пишут в журнал на часах и на этом телефоне, для отчёта об ошибке. Журналы остаются на этом телефоне, ничего не отправляется. Запись сама останавливается через 30 минут, а журналы удаляются через 24 часа после её окончания.</string>
+    <string name="privacy_logs_include_health">Включать данные о здоровье</string>
+    <string name="privacy_logs_include_health_hint">Добавляет сведения о пульсе, ЭКГ и кислороде в крови, которые пишет в журнал собственный код LibreWrist. Приложения производителя могут писать показатели здоровья, которые LibreWrist не распознаёт.</string>
+    <string name="privacy_logs_start">Начать запись</string>
+    <string name="privacy_logs_recording_left">Запись · осталось %1$s</string>
+    <string name="privacy_logs_extend">+30 мин</string>
+    <string name="privacy_logs_timed_out">Последняя запись остановилась по истечении времени.</string>
+    <string name="privacy_logs_delete">Удалить журналы</string>
+    <string name="privacy_logs_deleted">Журналы удалены</string>
+    <string name="privacy_export_title">Проверьте перед сохранением</string>
+    <string name="privacy_export_counts">Строк с часов: %1$d · строк с телефона: %2$d</string>
+    <string name="privacy_export_redact">Скрыть личные данные</string>
+    <string name="privacy_export_redact_hint">Заменяет префикс пакета, сетевые адреса и адреса устройств, серийные номера, адреса эл. почты, коды и тексты уведомлений. Модель устройства и версия Android остаются.</string>
+    <string name="privacy_export_save">Сохранить .txt…</string>
+    <string name="privacy_report_title">Проверьте отчёт</string>
+    <string name="privacy_report_hide_prefix">Скрыть префикс пакета</string>
+    <string name="privacy_report_hint">Этот текст будет отправлен. Ничего не отправляется, пока вы не выберете приложение.</string>
+    <string name="privacy_settings_catalogue_check">Проверять обновления каталога патчей</string>
+    <string name="privacy_settings_catalogue_hint">Раз в день главный экран запрашивает в репозитории GitHub этого проекта более новый подписанный каталог патчей. Проверка из меню главного экрана работает и при выключенном переключателе.</string>
+</resources>

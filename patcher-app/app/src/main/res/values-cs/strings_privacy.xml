@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Ponechat také kopii ve vašem účtu Google?</string>
+    <string name="privacy_cloud_ask_body">Šifrovaná kopie ve vašem účtu Google vrátí klíč po přeinstalaci nebo na novém telefonu. Je šifrovaná end-to-end, pokud má tento telefon zámek obrazovky. Později ji můžete smazat v sekci Podpisový klíč.</string>
+    <string name="privacy_cloud_ask_keep">Ponechat kopii</string>
+    <string name="privacy_cloud_ask_no">Ne, děkuji</string>
+    <string name="privacy_cloud_manage">Spravovat</string>
+    <string name="privacy_cloud_notice">Dřívější verze bez ptaní ukládaly kopii vašeho klíče do účtu Google. Stále tam je a je aktualizována. Můžete ji ponechat, nebo smazat.</string>
+    <string name="privacy_cloud_notice_keep">Ponechat</string>
+    <string name="privacy_cloud_switch">Kopie ve vašem účtu Google</string>
+    <string name="privacy_cloud_state_saved">Uloženo, šifrováno end-to-end</string>
+    <string name="privacy_cloud_state_pending">Zapnuto. Uloží se, jakmile odpoví Služby Google Play.</string>
+    <string name="privacy_cloud_state_off">Vypnuto. Nic se nenahrává.</string>
+    <string name="privacy_cloud_state_off_stored">Vypnuto. Starší kopie je stále uložena.</string>
+    <string name="privacy_cloud_state_differs">Váš účet Google obsahuje kopii jiného klíče. Zůstává beze změny.</string>
+    <string name="privacy_cloud_delete">Smazat kopii</string>
+    <string name="privacy_cloud_off_title">Smazat kopii z účtu Google?</string>
+    <string name="privacy_cloud_off_body">Už se nic nenahrává a uložená kopie se smaže. Klíč zůstane v tomto telefonu. Po přeinstalaci nebo na novém telefonu byste potřebovali jinou ze svých záloh.</string>
+    <string name="privacy_cloud_off_other_key">Uložená kopie patří jinému klíči než tomu v tomto telefonu. Jejím smazáním můžete odstranit jedinou kopii toho klíče a aplikace jím podepsané by už nešlo aktualizovat.</string>
+    <string name="privacy_cloud_off_confirm">Smazat</string>
+    <string name="privacy_cloud_deleted">Kopie smazána z účtu Google</string>
+    <string name="privacy_cloud_delete_failed">Kopii se teď nepodařilo smazat. Už se nic nenahrává; zkuste to později.</string>
+    <string name="privacy_key_check_title">Nepodařilo se zjistit, zda je ve vašem účtu Google uložený klíč</string>
+    <string name="privacy_key_check_body">Pokud jste už LibreWrist používali, vaše aplikace potřebují k aktualizaci stejný klíč. Zkuste to znovu nebo importujte zálohu. Nový klíč vytvořte, jen pokud začínáte poprvé.</string>
+    <string name="privacy_key_check_import">Importovat zálohu</string>
+    <string name="privacy_key_check_new">Vytvořit nový klíč</string>
+    <string name="privacy_key_check_new_confirm">Aplikace sestavené dříve s jiným klíčem nelze aktualizovat novým. Nejdřív by se musely odinstalovat, čímž se smažou jejich data. Přesto vytvořit nový klíč?</string>
+    <string name="privacy_logs_intro_body">Zaznamenává, co upravené aplikace zapisují do protokolu v hodinkách a v tomto telefonu, pro hlášení chyby. Protokoly zůstávají v tomto telefonu a nic se neodesílá. Záznam se sám zastaví po 30 minutách a protokoly se smažou 24 hodin po jeho skončení.</string>
+    <string name="privacy_logs_include_health">Zahrnout zdravotní údaje</string>
+    <string name="privacy_logs_include_health_hint">Přidá údaje o tepu, EKG a okysličení krve, které zapisuje vlastní kód LibreWrist. Aplikace výrobce mohou zapisovat zdravotní hodnoty, které LibreWrist nerozpozná.</string>
+    <string name="privacy_logs_start">Spustit záznam</string>
+    <string name="privacy_logs_recording_left">Záznam · zbývá %1$s</string>
+    <string name="privacy_logs_extend">+30 min</string>
+    <string name="privacy_logs_timed_out">Poslední záznam se zastavil po vypršení času.</string>
+    <string name="privacy_logs_delete">Smazat protokoly</string>
+    <string name="privacy_logs_deleted">Protokoly smazány</string>
+    <string name="privacy_export_title">Zkontrolujte před uložením</string>
+    <string name="privacy_export_counts">Řádky z hodinek: %1$d · řádky z telefonu: %2$d</string>
+    <string name="privacy_export_redact">Skrýt osobní údaje</string>
+    <string name="privacy_export_redact_hint">Nahradí prefix balíčku, síťové adresy a adresy zařízení, sériová čísla, e-mailové adresy, kódy a texty oznámení. Model zařízení a verze Androidu zůstanou.</string>
+    <string name="privacy_export_save">Uložit .txt…</string>
+    <string name="privacy_report_title">Zkontrolujte zprávu</string>
+    <string name="privacy_report_hide_prefix">Skrýt prefix balíčku</string>
+    <string name="privacy_report_hint">Tento text bude sdílen. Nic se neodešle, dokud nevyberete aplikaci.</string>
+    <string name="privacy_settings_catalogue_check">Kontrolovat aktualizace katalogu oprav</string>
+    <string name="privacy_settings_catalogue_hint">Jednou denně se domovská obrazovka zeptá repozitáře GitHub tohoto projektu na novější podepsaný katalog oprav. Kontrola z nabídky domovské obrazovky funguje, i když je toto vypnuto.</string>
+</resources>
