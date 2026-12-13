@@ -9,6 +9,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
 import io.openshm.patcher.data.AppCatalogue
+import io.openshm.patcher.device.DebugSetupState
+import io.openshm.patcher.ui.screens.install.LocalDebugSetupState
 import io.openshm.patcher.ui.theme.LocalReducedMotion
 import io.openshm.patcher.ui.theme.PatcherTheme
 
@@ -39,7 +41,11 @@ internal fun PreviewHost(mode: ColorMode, content: @Composable () -> Unit) {
     // Same root as PatcherApp: a Surface, so text without an explicit color gets the theme's content color.
     PatcherTheme(dynamicColor = mode == ColorMode.Dynamic) {
         // Previews and drivers stay still: endless animations would never let a test clock go idle.
-        CompositionLocalProvider(LocalReducedMotion provides true) {
+        // Fixed phone settings, so the setup guide shows the same step everywhere: Wireless debugging still off.
+        CompositionLocalProvider(
+            LocalReducedMotion provides true,
+            LocalDebugSetupState provides DebugSetupState(debuggingBlocked = false, developerOptions = true, adbWifi = false),
+        ) {
             Surface(color = MaterialTheme.colorScheme.surface, content = content)
         }
     }

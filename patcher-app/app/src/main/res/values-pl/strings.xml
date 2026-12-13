@@ -49,8 +49,6 @@
     <string name="welcome_promise_undo">Każdą zmianę można cofnąć, a oryginalne aplikacje nigdy nie są odinstalowywane.</string>
     <string name="welcome_get_started">Zaczynamy</string>
     <string name="welcome_what_changes">Co zmieni się na moich urządzeniach?</string>
-    <string name="automation_guide_title">Interaktywny przewodnik</string>
-    <string name="automation_guide_help">Tic, mały zegarek, pojawia się na ekranach Ustawień Androida, do których kieruje cię LibreWrist. Mówi, co dotknąć, i sam wykonuje proste dotknięcia; potwierdzenia bezpieczeństwa i wszystko, co usuwa dane, zostają po twojej stronie. Potrzebuje usługi ułatwień dostępu, której używa tylko na tych ekranach.</string>
     <string name="automation_unattended_title">Tryb bez nadzoru</string>
     <string name="automation_unattended_help">W trybie bez nadzoru LibreWrist wykonuje przez ADB wszystko, co da się zautomatyzować (instalację, nadawanie uprawnień, włączanie opcji), na telefonie i na zegarku, i nie idzie dalej bez połączenia ADB z oboma. Między krokami czeka kilka sekund (domyślnie 5, do zmiany w Ustawieniach): jeśli dotkniesz ekranu lub go przewiniesz, gdy pasek na przycisku się wypełnia, wstrzyma się, a ty kontynuujesz ręcznie; kolejne kroki znów przechodzą same.</string>
     <string name="settings_advance_wait">Czas oczekiwania między krokami</string>

@@ -49,8 +49,6 @@
     <string name="welcome_promise_undo">Každou změnu lze vrátit zpět a původní aplikace se nikdy neodinstalují.</string>
     <string name="welcome_get_started">Začít</string>
     <string name="welcome_what_changes">Co se na mých zařízeních změní?</string>
-    <string name="automation_guide_title">Interaktivní průvodce</string>
-    <string name="automation_guide_help">Tic, malé hodinky, se objeví na obrazovkách nastavení Androidu, na které vás LibreWrist pošle. Řekne vám, na co klepnout, a jednoduchá klepnutí provede sám. Bezpečnostní potvrzení a vše, co maže data, zůstává na vás. Potřebuje službu usnadnění, kterou používá jen na těchto obrazovkách.</string>
     <string name="automation_unattended_title">Režim bez dohledu</string>
     <string name="automation_unattended_help">V režimu bez dohledu LibreWrist provede přes ADB vše, co lze automatizovat (instalaci, udělení oprávnění, zapnutí voleb), na telefonu i na hodinkách a bez ADB připojení k oběma zařízením nepokračuje. Mezi kroky počká několik sekund (výchozí jsou 5, lze změnit v Nastavení): pokud se během plnění pruhu na tlačítku dotknete obrazovky nebo na ní posunete obsah, pozastaví se a pokračujete ručně. Další kroky pak znovu běží samy.</string>
     <string name="settings_advance_wait">Čekání mezi kroky</string>

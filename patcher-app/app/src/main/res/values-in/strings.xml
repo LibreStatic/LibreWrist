@@ -49,8 +49,6 @@
     <string name="welcome_promise_undo">Setiap perubahan bisa diurungkan, dan aplikasi asli tidak pernah dicopot.</string>
     <string name="welcome_get_started">Mulai</string>
     <string name="welcome_what_changes">Apa yang akan berubah di perangkat saya?</string>
-    <string name="automation_guide_title">Panduan interaktif</string>
-    <string name="automation_guide_help">Tic, jam tangan kecil, muncul di layar Setelan Android yang dibuka LibreWrist untuk Anda. Tic memberi tahu apa yang perlu diketuk dan melakukan ketukan sederhana sendiri; konfirmasi keamanan dan apa pun yang menghapus data tetap Anda yang melakukan. Tic memerlukan layanan aksesibilitas, yang hanya digunakan di layar tersebut.</string>
     <string name="automation_unattended_title">Mode tanpa pengawasan</string>
     <string name="automation_unattended_help">Dalam mode tanpa pengawasan, LibreWrist melakukan lewat ADB semua yang bisa diotomatisasi (memasang, memberi izin, mengaktifkan opsi) di ponsel dan jam tangan, dan tidak melanjutkan tanpa koneksi ADB ke keduanya. Di antara langkah, ia menunggu beberapa detik (default 5, dapat diatur di Pengaturan): jika Anda menyentuh atau menggulir layar saat bilah pada tombol terisi, ia berhenti sejenak dan Anda melanjutkan secara manual; langkah berikutnya kembali maju sendiri.</string>
     <string name="settings_advance_wait">Jeda antar langkah</string>

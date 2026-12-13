@@ -530,7 +530,7 @@ private fun SelfAdbSection(state: InstallUiState, onEvent: (InstallEvent) -> Uni
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (installed && !state.done && !state.running) {
-                SelfAdbGuide()
+                SetupGuide(null)
                 ActionRow {
                     OutlinedAction(stringResource(R.string.phone_adb_action), { onEvent(InstallEvent.GrantWithAdb) }, Icons.Rounded.Wifi)
                     OpenWirelessDebuggingAction(onEvent)
@@ -541,7 +541,7 @@ private fun SelfAdbSection(state: InstallUiState, onEvent: (InstallEvent) -> Uni
         // While the code is asked for, the field comes first and the guide stays below it.
         val askingForCode = phase == SelfAdbPhase.WaitingForCode || phase == SelfAdbPhase.WrongCode
         val guided = askingForCode || phase == SelfAdbPhase.Reconnecting || phase == SelfAdbPhase.WaitingForService
-        if (guided && !askingForCode) SelfAdbGuide()
+        if (guided && !askingForCode) SetupGuide(phase)
         SelfAdbProgress(
             phase,
             onSubmitCode = { onEvent(InstallEvent.SubmitPairingCode(it)) },
@@ -549,7 +549,7 @@ private fun SelfAdbSection(state: InstallUiState, onEvent: (InstallEvent) -> Uni
             onCancel = { onEvent(InstallEvent.CancelAdb) },
         )
         if (guided) {
-            if (askingForCode) SelfAdbGuide()
+            if (askingForCode) SetupGuide(phase)
             OpenWirelessDebuggingAction(onEvent)
         }
     }

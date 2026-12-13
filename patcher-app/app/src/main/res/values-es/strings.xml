@@ -49,8 +49,6 @@
     <string name="welcome_promise_undo">Todos los cambios se pueden deshacer, y las apps originales nunca se desinstalan.</string>
     <string name="welcome_get_started">Comenzar</string>
     <string name="welcome_what_changes">¿Qué cambiará en mis dispositivos?</string>
-    <string name="automation_guide_title">Guía interactiva</string>
-    <string name="automation_guide_help">Tic, un relojito, aparece en las pantallas de Ajustes de Android a las que te manda LibreWrist. Te dice qué tocar y hace él mismo los toques sencillos; las confirmaciones de seguridad y lo que borra datos quedan en tus manos. Necesita el servicio de accesibilidad, que solo usa en esas pantallas.</string>
     <string name="automation_unattended_title">Modo desatendido</string>
     <string name="automation_unattended_help">En modo desatendido LibreWrist hace por ADB todo lo que se puede automatizar (instalar, dar permisos, activar opciones) en el teléfono y en el reloj, y no avanza sin conexión ADB con ambos. Entre paso y paso espera unos segundos (5 por defecto, ajustable en Ajustes): si tocas o desplazas la pantalla mientras se llena la barra del botón, se pausa y continúas tú; los pasos siguientes vuelven a avanzar solos.</string>
     <string name="settings_advance_wait">Espera entre pasos</string>

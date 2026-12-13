@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.IBinder
-import android.os.SystemClock
 import android.util.Log
 import io.openshm.patcher.MainActivity
 import io.openshm.patcher.R
@@ -20,7 +19,6 @@ import io.openshm.patcher.adb.LibAdbBackend
 import io.openshm.patcher.adb.SelfAdbPairingNotifier
 import io.openshm.patcher.adb.SelfAdbState
 import io.openshm.patcher.adb.SelfAdbTexts
-import io.openshm.patcher.device.guide.GuideSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +40,7 @@ class SelfAdbService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
     private var notifier: SelfAdbPairingNotifier? = null
+    private var settingsWatch: AutoCloseable? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -55,7 +54,9 @@ class SelfAdbService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val fresh = SelfAdbPairingNotifier(this, LibAdbBackend(AdbKeyStore.forContext(this)), scope, texts())
+        val fresh = SelfAdbPairingNotifier(
+            this, LibAdbBackend(AdbKeyStore.forContext(this)), scope, texts(), contentIntent = openAppIntent(),
+        )
         try {
             fresh.start()
         } catch (e: AdbException.Notifications) {
@@ -66,6 +67,10 @@ class SelfAdbService : Service() {
         }
         notifier = fresh
         SelfAdbController.setCodeSink { fresh.session.submitCode(it) }
+        // The next step in the status notification, again whenever Developer options or Wireless debugging is switched.
+        val hint = { fresh.setStepHint(SetupProbe.notificationHint(SetupProbe.read(this), SelfAdbController.state.value.phase, ::getString)) }
+        hint()
+        settingsWatch = SetupProbe.observe(this, hint)
         job = scope.launch {
             val follow = launch {
                 val returnAfterPairing = ReturnAfterPairing()
@@ -104,9 +109,6 @@ class SelfAdbService : Service() {
 
     /** The user paired (or turned Wireless debugging on) in Settings: show the app again. Best effort. */
     private suspend fun bringAppToFront(client: AdbClient) {
-        // Tic just read the code out loud: let that be read before the app covers it.
-        val hold = GuideSession.holdReturnUntil - SystemClock.uptimeMillis()
-        if (hold > 0) delay(hold)
         try {
             val result = client.shell(ReturnAfterPairing.command(packageName, MainActivity::class.java.name), FRONT_TIMEOUT_MS)
             Log.i(LOG_TAG, "app brought to front, exit=${result.exitCode}")
@@ -125,6 +127,8 @@ class SelfAdbService : Service() {
 
     private fun releaseNotifier() {
         SelfAdbController.setCodeSink(null)
+        settingsWatch?.close()
+        settingsWatch = null
         notifier?.stop() // also closes the connection
         notifier = null
     }
@@ -139,8 +143,11 @@ class SelfAdbService : Service() {
         .setSmallIcon(android.R.drawable.stat_notify_sync)
         .setContentTitle(getString(R.string.selfadb_service_title))
         .setOngoing(true)
-        .setContentIntent(PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+        .setContentIntent(openAppIntent())
         .build()
+
+    private fun openAppIntent(): PendingIntent =
+        PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
 
     private fun texts() = SelfAdbTexts(
         channelName = getString(R.string.selfadb_channel),
@@ -156,6 +163,8 @@ class SelfAdbService : Service() {
         connected = getString(R.string.selfadb_connected),
         ambiguous = getString(R.string.selfadb_ambiguous),
         failed = getString(R.string.selfadb_failed),
+        backToApp = getString(R.string.setup_back_to_app),
+        nextStep = getString(R.string.setup_step_heading),
     )
 
     companion object {

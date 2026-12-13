@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Pokazuj wskazówki Tica</string>
+    <string name="setup_tips_help">Tic, mały zegarek, wyjaśnia następny krok konfiguracji na ekranach LibreWrist. Pojawia się tylko w tej aplikacji: niczego nie czyta ani nie dotyka na innych ekranach.</string>
+    <string name="setup_step_heading">Następny krok</string>
+    <string name="setup_progress_cd">Krok %1$d z %2$d</string>
+    <string name="setup_step_blocked">Ten telefon nie zezwala na funkcje debugowania (blokuje je profil służbowy lub ograniczenie), więc LibreWrist nie może się z nim połączyć w ten sposób.</string>
+    <string name="setup_step_unlock">Opcje programisty są jeszcze ukryte. Otwórz **Informacje o telefonie** i kliknij 7 razy **Numer kompilacji** (w telefonach Samsung jest w **Informacjach o oprogramowaniu**). Android może poprosić o PIN. Potem wróć tutaj.</string>
+    <string name="setup_step_unlock_action">Otwórz Informacje o telefonie</string>
+    <string name="setup_step_turn_on">Otwórz **Opcje programisty** › **Debugowanie bezprzewodowe** i włącz je. Jeśli Android zapyta o tę sieć Wi-Fi, zezwól tylko wtedy, gdy to Twoja sieć.</string>
+    <string name="setup_step_pair">W **Debugowaniu bezprzewodowym** kliknij **Sparuj urządzenie za pomocą kodu parowania**.</string>
+    <string name="setup_step_code">Wpisz sześciocyfrowy kod z ekranu parowania w powiadomieniu LibreWrist albo tutaj.</string>
+    <string name="setup_step_connected">Połączono z tym telefonem.</string>
+    <string name="setup_back_to_app">Wróć do LibreWrist</string>
+</resources>
