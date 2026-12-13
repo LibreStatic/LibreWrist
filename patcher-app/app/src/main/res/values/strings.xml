@@ -682,8 +682,6 @@
     <string name="device_logs_empty">No log lines yet. Lines from the patched apps appear here as they are logged.</string>
     <string name="device_logs_export">Export .txt</string>
     <string name="device_logs_stop">Stop recording</string>
-    <string name="device_logs_resume">Resume recording</string>
-    <string name="device_logs_clear">Clear</string>
     <string name="device_logs_exported">Logs exported</string>
     <string name="device_logs_export_failed">Could not export the logs</string>
     <string name="device_logs_sheet_watch_title">Watch not connected</string>

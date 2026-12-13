@@ -671,8 +671,6 @@
     <string name="device_logs_empty">아직 로그 줄이 없습니다. 패치된 앱의 로그가 기록되는 대로 여기에 표시됩니다.</string>
     <string name="device_logs_export">.txt로 내보내기</string>
     <string name="device_logs_stop">기록 중지</string>
-    <string name="device_logs_resume">기록 다시 시작</string>
-    <string name="device_logs_clear">지우기</string>
     <string name="device_logs_exported">로그를 내보냈습니다</string>
     <string name="device_logs_export_failed">로그를 내보내지 못했습니다</string>
     <string name="device_logs_sheet_watch_title">워치가 연결되지 않음</string>

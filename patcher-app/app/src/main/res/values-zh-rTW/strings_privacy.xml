@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">不用了</string>
     <string name="privacy_cloud_manage">管理</string>
     <string name="privacy_cloud_notice">先前的版本在未詢問的情況下將你的金鑰副本存放在 Google 帳戶中。它仍在那裡並保持更新。你可以保留或刪除它。</string>
+    <string name="privacy_cloud_notice_restored">你的金鑰已從 Google 帳戶中的副本還原。副本會保留在那裡並保持更新。你可以保留或刪除它。</string>
     <string name="privacy_cloud_notice_keep">保留</string>
     <string name="privacy_cloud_switch">Google 帳戶中的副本</string>
     <string name="privacy_cloud_state_saved">已儲存，端對端加密</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">已從 Google 帳戶刪除副本</string>
     <string name="privacy_cloud_delete_failed">目前無法刪除副本。之後不再上傳任何內容；請稍後再試。</string>
     <string name="privacy_key_check_title">無法檢查 Google 帳戶中是否存有金鑰</string>
-    <string name="privacy_key_check_body">如果你以前用過 LibreWrist，你的應用程式需要同一把金鑰才能更新。請再試一次，或匯入備份。只有第一次使用時才建立新金鑰。</string>
+    <string name="privacy_key_check_body">如果你以前用過 LibreWrist，你的應用程式需要同一把金鑰才能更新。請再試一次，或匯入備份。只有第一次使用時才建立新金鑰。以其他金鑰建置的應用程式無法用新金鑰更新。</string>
     <string name="privacy_key_check_import">匯入備份</string>
     <string name="privacy_key_check_new">建立新金鑰</string>
-    <string name="privacy_key_check_new_confirm">先前以另一把金鑰建置的應用程式無法用新金鑰更新。必須先解除安裝，這會刪除其資料。仍要建立新金鑰嗎？</string>
     <string name="privacy_logs_intro_body">記錄已修補的應用程式在手錶和這支手機上寫入的記錄，用於提交錯誤回報。記錄會留在這支手機上，不會傳送任何內容。記錄會在 30 分鐘後自動停止，並在停止 24 小時後刪除。</string>
     <string name="privacy_logs_include_health">包含健康資料</string>
     <string name="privacy_logs_include_health_hint">加入 LibreWrist 本身程式碼記錄的心率、心電圖和血氧詳細資料。製造商的應用程式可能會記錄 LibreWrist 無法辨識的健康數值。</string>

@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">Non merci</string>
     <string name="privacy_cloud_manage">Gérer</string>
     <string name="privacy_cloud_notice">Les versions précédentes gardaient une copie de votre clé dans votre compte Google sans demander. Elle y est toujours et reste à jour. Vous pouvez la garder ou la supprimer.</string>
+    <string name="privacy_cloud_notice_restored">Votre clé a été récupérée depuis la copie de votre compte Google. La copie y reste et est tenue à jour. Vous pouvez la garder ou la supprimer.</string>
     <string name="privacy_cloud_notice_keep">Garder</string>
     <string name="privacy_cloud_switch">Copie dans votre compte Google</string>
     <string name="privacy_cloud_state_saved">Enregistrée, chiffrée de bout en bout</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">Copie supprimée de votre compte Google</string>
     <string name="privacy_cloud_delete_failed">La copie n’a pas pu être supprimée pour le moment. Plus rien n’est envoyé ; réessayez plus tard.</string>
     <string name="privacy_key_check_title">Impossible de vérifier si votre compte Google contient une clé enregistrée</string>
-    <string name="privacy_key_check_body">Si vous avez déjà utilisé LibreWrist, vos applis ont besoin de la même clé pour se mettre à jour. Réessayez ou importez une sauvegarde. Ne créez une nouvelle clé que s’il s’agit de votre première fois.</string>
+    <string name="privacy_key_check_body">Si vous avez déjà utilisé LibreWrist, vos applis ont besoin de la même clé pour se mettre à jour. Réessayez ou importez une sauvegarde. Ne créez une nouvelle clé que s’il s’agit de votre première fois. Les applis créées avec une autre clé ne peuvent pas être mises à jour avec une nouvelle.</string>
     <string name="privacy_key_check_import">Importer une sauvegarde</string>
     <string name="privacy_key_check_new">Créer une nouvelle clé</string>
-    <string name="privacy_key_check_new_confirm">Les applis créées auparavant avec une autre clé ne peuvent pas être mises à jour avec une nouvelle. Il faudrait d’abord les désinstaller, ce qui efface leurs données. Créer quand même une nouvelle clé ?</string>
     <string name="privacy_logs_intro_body">Enregistre ce que les applis patchées consignent sur la montre et sur ce téléphone, pour un rapport de bug. Les journaux restent sur ce téléphone et rien n’est envoyé. L’enregistrement s’arrête seul au bout de 30 minutes et les journaux sont supprimés 24 heures après la fin.</string>
     <string name="privacy_logs_include_health">Inclure les données de santé</string>
     <string name="privacy_logs_include_health_hint">Ajoute les détails de fréquence cardiaque, d’ECG et d’oxygène sanguin que consigne le code propre à LibreWrist. Les applis du fabricant peuvent consigner des valeurs de santé que LibreWrist ne sait pas reconnaître.</string>

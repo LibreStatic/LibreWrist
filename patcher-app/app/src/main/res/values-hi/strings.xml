@@ -680,8 +680,6 @@
     <string name="device_logs_empty">अभी कोई लॉग पंक्ति नहीं है। पैच किए गए ऐप की पंक्तियाँ दर्ज होते ही यहाँ दिखेंगी।</string>
     <string name="device_logs_export">.txt एक्सपोर्ट करें</string>
     <string name="device_logs_stop">रिकॉर्डिंग रोकें</string>
-    <string name="device_logs_resume">रिकॉर्डिंग फिर शुरू करें</string>
-    <string name="device_logs_clear">साफ़ करें</string>
     <string name="device_logs_exported">लॉग एक्सपोर्ट हो गए</string>
     <string name="device_logs_export_failed">लॉग एक्सपोर्ट नहीं हो सके</string>
     <string name="device_logs_sheet_watch_title">घड़ी कनेक्ट नहीं है</string>

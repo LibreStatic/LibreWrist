@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">Nee, bedankt</string>
     <string name="privacy_cloud_manage">Beheren</string>
     <string name="privacy_cloud_notice">Eerdere versies bewaarden zonder te vragen een kopie van je sleutel in je Google-account. Die staat er nog en wordt bijgewerkt. Je kunt hem houden of verwijderen.</string>
+    <string name="privacy_cloud_notice_restored">Je sleutel is teruggezet vanuit de kopie in je Google-account. De kopie blijft daar en wordt bijgewerkt. Je kunt hem houden of verwijderen.</string>
     <string name="privacy_cloud_notice_keep">Houden</string>
     <string name="privacy_cloud_switch">Kopie in je Google-account</string>
     <string name="privacy_cloud_state_saved">Opgeslagen, end-to-end versleuteld</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">Kopie verwijderd uit je Google-account</string>
     <string name="privacy_cloud_delete_failed">De kopie kon nu niet worden verwijderd. Er wordt niets meer geüpload; probeer het later opnieuw.</string>
     <string name="privacy_key_check_title">Je Google-account kon niet worden gecontroleerd op een opgeslagen sleutel</string>
-    <string name="privacy_key_check_body">Als je LibreWrist al eerder hebt gebruikt, hebben je apps dezelfde sleutel nodig om bij te werken. Probeer het opnieuw of importeer een back-up. Maak alleen een nieuwe sleutel als dit de eerste keer is.</string>
+    <string name="privacy_key_check_body">Als je LibreWrist al eerder hebt gebruikt, hebben je apps dezelfde sleutel nodig om bij te werken. Probeer het opnieuw of importeer een back-up. Maak alleen een nieuwe sleutel als dit de eerste keer is. Apps die met een andere sleutel zijn gebouwd, kunnen niet met een nieuwe worden bijgewerkt.</string>
     <string name="privacy_key_check_import">Back-up importeren</string>
     <string name="privacy_key_check_new">Nieuwe sleutel maken</string>
-    <string name="privacy_key_check_new_confirm">Apps die eerder met een andere sleutel zijn gemaakt, kunnen niet met een nieuwe worden bijgewerkt. Ze moeten dan eerst worden verwijderd, waarbij hun gegevens verloren gaan. Toch een nieuwe sleutel maken?</string>
     <string name="privacy_logs_intro_body">Neemt op wat de gepatchte apps loggen op het horloge en op deze telefoon, voor een foutmelding. De logs blijven op deze telefoon en er wordt niets verstuurd. De opname stopt vanzelf na 30 minuten en de logs worden 24 uur na het stoppen verwijderd.</string>
     <string name="privacy_logs_include_health">Gezondheidsgegevens meenemen</string>
     <string name="privacy_logs_include_health_hint">Voegt de gegevens over hartslag, ECG en zuurstof in het bloed toe die de eigen code van LibreWrist logt. Apps van de fabrikant kunnen gezondheidswaarden loggen die LibreWrist niet herkent.</string>

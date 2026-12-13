@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">Hayır, teşekkürler</string>
     <string name="privacy_cloud_manage">Yönet</string>
     <string name="privacy_cloud_notice">Önceki sürümler, sormadan anahtarınızın bir kopyasını Google hesabınızda sakladı. Kopya hâlâ orada ve güncel tutuluyor. Saklayabilir veya silebilirsiniz.</string>
+    <string name="privacy_cloud_notice_restored">Anahtarınız Google hesabınızdaki kopyadan geri yüklendi. Kopya orada kalıyor ve güncel tutuluyor. Saklayabilir veya silebilirsiniz.</string>
     <string name="privacy_cloud_notice_keep">Sakla</string>
     <string name="privacy_cloud_switch">Google hesabınızdaki kopya</string>
     <string name="privacy_cloud_state_saved">Kaydedildi, uçtan uca şifreli</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">Kopya Google hesabınızdan silindi</string>
     <string name="privacy_cloud_delete_failed">Kopya şu anda silinemedi. Artık hiçbir şey yüklenmiyor; daha sonra tekrar deneyin.</string>
     <string name="privacy_key_check_title">Google hesabınızda kayıtlı bir anahtar olup olmadığı kontrol edilemedi</string>
-    <string name="privacy_key_check_body">LibreWrist’i daha önce kullandıysanız, uygulamalarınızın güncellenmesi için aynı anahtar gerekir. Tekrar deneyin veya bir yedeği içe aktarın. Yeni anahtarı yalnızca ilk kez kullanıyorsanız oluşturun.</string>
+    <string name="privacy_key_check_body">LibreWrist’i daha önce kullandıysanız, uygulamalarınızın güncellenmesi için aynı anahtar gerekir. Tekrar deneyin veya bir yedeği içe aktarın. Yeni anahtarı yalnızca ilk kez kullanıyorsanız oluşturun. Başka bir anahtarla oluşturulan uygulamalar yeni bir anahtarla güncellenemez.</string>
     <string name="privacy_key_check_import">Yedeği içe aktar</string>
     <string name="privacy_key_check_new">Yeni anahtar oluştur</string>
-    <string name="privacy_key_check_new_confirm">Daha önce başka bir anahtarla oluşturulan uygulamalar yeni bir anahtarla güncellenemez. Önce kaldırılmaları gerekir, bu da verilerini siler. Yine de yeni anahtar oluşturulsun mu?</string>
     <string name="privacy_logs_intro_body">Hata raporu için, yamalı uygulamaların saatte ve bu telefonda günlüğe yazdıklarını kaydeder. Günlükler bu telefonda kalır ve hiçbir şey gönderilmez. Kayıt 30 dakika sonra kendiliğinden durur ve günlükler durduktan 24 saat sonra silinir.</string>
     <string name="privacy_logs_include_health">Sağlık verilerini dahil et</string>
     <string name="privacy_logs_include_health_hint">LibreWrist’in kendi kodunun günlüğe yazdığı nabız, EKG ve kan oksijeni ayrıntılarını ekler. Üretici uygulamaları, LibreWrist’in tanıyamadığı sağlık değerlerini günlüğe yazabilir.</string>

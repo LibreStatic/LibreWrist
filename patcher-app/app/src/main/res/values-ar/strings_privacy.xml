@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">لا، شكرًا</string>
     <string name="privacy_cloud_manage">إدارة</string>
     <string name="privacy_cloud_notice">كانت الإصدارات السابقة تحتفظ بنسخة من مفتاحك في حسابك على Google دون سؤالك. وما زالت هناك وتُحدَّث. يمكنك الاحتفاظ بها أو حذفها.</string>
+    <string name="privacy_cloud_notice_restored">استُعيد مفتاحك من النسخة الموجودة في حسابك على Google. تبقى النسخة هناك وتُحدَّث. يمكنك الاحتفاظ بها أو حذفها.</string>
     <string name="privacy_cloud_notice_keep">الاحتفاظ</string>
     <string name="privacy_cloud_switch">نسخة في حسابك على Google</string>
     <string name="privacy_cloud_state_saved">محفوظة ومشفّرة تشفيرًا تامًا بين الطرفين</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">حُذفت النسخة من حسابك على Google</string>
     <string name="privacy_cloud_delete_failed">تعذّر حذف النسخة الآن. لن يُرفع أي شيء بعد الآن؛ حاول مرة أخرى لاحقًا.</string>
     <string name="privacy_key_check_title">تعذّر التحقق من وجود مفتاح محفوظ في حسابك على Google</string>
-    <string name="privacy_key_check_body">إذا كنت قد استخدمت LibreWrist من قبل، فإن تطبيقاتك تحتاج إلى المفتاح نفسه لتتحدّث. حاول مرة أخرى أو استورد نسخة احتياطية. أنشئ مفتاحًا جديدًا فقط إذا كانت هذه أول مرة.</string>
+    <string name="privacy_key_check_body">إذا كنت قد استخدمت LibreWrist من قبل، فإن تطبيقاتك تحتاج إلى المفتاح نفسه لتتحدّث. حاول مرة أخرى أو استورد نسخة احتياطية. أنشئ مفتاحًا جديدًا فقط إذا كانت هذه أول مرة. لا يمكن تحديث التطبيقات المبنية بمفتاح آخر بمفتاح جديد.</string>
     <string name="privacy_key_check_import">استيراد نسخة احتياطية</string>
     <string name="privacy_key_check_new">إنشاء مفتاح جديد</string>
-    <string name="privacy_key_check_new_confirm">لا يمكن تحديث التطبيقات التي أُنشئت سابقًا بمفتاح آخر باستخدام مفتاح جديد. سيلزم إلغاء تثبيتها أولًا، وهذا يحذف بياناتها. هل تريد إنشاء مفتاح جديد رغم ذلك؟</string>
     <string name="privacy_logs_intro_body">يسجّل ما تكتبه التطبيقات المعدّلة في السجلات على الساعة وعلى هذا الهاتف، من أجل تقرير خطأ. تبقى السجلات على هذا الهاتف ولا يُرسل أي شيء. يتوقف التسجيل تلقائيًا بعد 30 دقيقة، وتُحذف السجلات بعد 24 ساعة من توقفه.</string>
     <string name="privacy_logs_include_health">تضمين البيانات الصحية</string>
     <string name="privacy_logs_include_health_hint">يضيف تفاصيل نبض القلب وتخطيط القلب وأكسجين الدم التي يسجّلها رمز LibreWrist نفسه. قد تسجّل تطبيقات الشركة المصنّعة قيمًا صحية لا يستطيع LibreWrist التعرّف عليها.</string>

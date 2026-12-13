@@ -680,8 +680,6 @@
     <string name="device_logs_empty">Noch keine Protokollzeilen. Zeilen der gepatchten Apps erscheinen hier, sobald sie protokolliert werden.</string>
     <string name="device_logs_export">.txt exportieren</string>
     <string name="device_logs_stop">Aufzeichnung beenden</string>
-    <string name="device_logs_resume">Aufzeichnung fortsetzen</string>
-    <string name="device_logs_clear">Leeren</string>
     <string name="device_logs_exported">Protokolle exportiert</string>
     <string name="device_logs_export_failed">Die Protokolle konnten nicht exportiert werden</string>
     <string name="device_logs_sheet_watch_title">Uhr nicht verbunden</string>

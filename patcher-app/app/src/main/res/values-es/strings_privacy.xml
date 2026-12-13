@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">No, gracias</string>
     <string name="privacy_cloud_manage">Gestionar</string>
     <string name="privacy_cloud_notice">Las versiones anteriores guardaban una copia de tu clave en tu cuenta de Google sin preguntar. Sigue ahí y se mantiene al día. Puedes conservarla o borrarla.</string>
+    <string name="privacy_cloud_notice_restored">Tu clave se recuperó de la copia de tu cuenta de Google. La copia sigue ahí y se mantiene al día. Puedes conservarla o borrarla.</string>
     <string name="privacy_cloud_notice_keep">Conservar</string>
     <string name="privacy_cloud_switch">Copia en tu cuenta de Google</string>
     <string name="privacy_cloud_state_saved">Guardada, cifrada de extremo a extremo</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">Copia borrada de tu cuenta de Google</string>
     <string name="privacy_cloud_delete_failed">Ahora no se pudo borrar la copia. No se sube nada más; inténtalo más tarde.</string>
     <string name="privacy_key_check_title">No se pudo comprobar si tu cuenta de Google tiene una clave guardada</string>
-    <string name="privacy_key_check_body">Si ya usaste LibreWrist, tus apps necesitan la misma clave para actualizarse. Vuelve a intentarlo o importa una copia de seguridad. Crea una clave nueva solo si es la primera vez.</string>
+    <string name="privacy_key_check_body">Si ya usaste LibreWrist, tus apps necesitan la misma clave para actualizarse. Vuelve a intentarlo o importa una copia de seguridad. Crea una clave nueva solo si es la primera vez. Las apps creadas con otra clave no se pueden actualizar con una nueva.</string>
     <string name="privacy_key_check_import">Importar una copia de seguridad</string>
     <string name="privacy_key_check_new">Crear una clave nueva</string>
-    <string name="privacy_key_check_new_confirm">Las apps creadas antes con otra clave no se pueden actualizar con una nueva. Habría que desinstalarlas primero, lo que borra sus datos. ¿Crear una clave nueva de todos modos?</string>
     <string name="privacy_logs_intro_body">Graba lo que registran las apps parcheadas en el reloj y en este teléfono, para un informe de errores. Los registros se quedan en este teléfono y no se envía nada. La grabación se detiene sola a los 30 minutos y los registros se borran 24 horas después de que termine.</string>
     <string name="privacy_logs_include_health">Incluir datos de salud</string>
     <string name="privacy_logs_include_health_hint">Añade los datos de frecuencia cardiaca, ECG y oxígeno en sangre que registra el código propio de LibreWrist. Las apps del fabricante pueden registrar valores de salud que LibreWrist no reconoce.</string>

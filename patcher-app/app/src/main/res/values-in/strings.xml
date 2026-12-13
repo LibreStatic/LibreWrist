@@ -671,8 +671,6 @@
     <string name="device_logs_empty">Belum ada baris log. Baris dari aplikasi yang dipatch akan muncul di sini saat dicatat.</string>
     <string name="device_logs_export">Ekspor .txt</string>
     <string name="device_logs_stop">Hentikan perekaman</string>
-    <string name="device_logs_resume">Lanjutkan perekaman</string>
-    <string name="device_logs_clear">Hapus</string>
     <string name="device_logs_exported">Log diekspor</string>
     <string name="device_logs_export_failed">Tidak dapat mengekspor log</string>
     <string name="device_logs_sheet_watch_title">Jam tangan tidak terhubung</string>

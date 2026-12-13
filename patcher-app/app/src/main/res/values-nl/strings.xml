@@ -680,8 +680,6 @@
     <string name="device_logs_empty">Nog geen logregels. Regels van de gepatchte apps verschijnen hier zodra ze worden gelogd.</string>
     <string name="device_logs_export">.txt exporteren</string>
     <string name="device_logs_stop">Opname stoppen</string>
-    <string name="device_logs_resume">Opname hervatten</string>
-    <string name="device_logs_clear">Wissen</string>
     <string name="device_logs_exported">Logs geëxporteerd</string>
     <string name="device_logs_export_failed">De logs konden niet worden geëxporteerd</string>
     <string name="device_logs_sheet_watch_title">Horloge niet verbonden</string>

@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">Nie, dziękuję</string>
     <string name="privacy_cloud_manage">Zarządzaj</string>
     <string name="privacy_cloud_notice">Wcześniejsze wersje bez pytania przechowywały kopię Twojego klucza na koncie Google. Nadal tam jest i jest aktualizowana. Możesz ją zachować lub usunąć.</string>
+    <string name="privacy_cloud_notice_restored">Twój klucz został przywrócony z kopii na koncie Google. Kopia nadal tam jest i jest aktualizowana. Możesz ją zachować lub usunąć.</string>
     <string name="privacy_cloud_notice_keep">Zachowaj</string>
     <string name="privacy_cloud_switch">Kopia na koncie Google</string>
     <string name="privacy_cloud_state_saved">Zapisana, szyfrowana end-to-end</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">Kopia usunięta z konta Google</string>
     <string name="privacy_cloud_delete_failed">Nie udało się teraz usunąć kopii. Nic więcej nie jest wysyłane; spróbuj ponownie później.</string>
     <string name="privacy_key_check_title">Nie udało się sprawdzić, czy na koncie Google jest zapisany klucz</string>
-    <string name="privacy_key_check_body">Jeśli już używałeś LibreWrist, Twoje aplikacje potrzebują tego samego klucza do aktualizacji. Spróbuj ponownie lub zaimportuj kopię zapasową. Utwórz nowy klucz tylko wtedy, gdy robisz to pierwszy raz.</string>
+    <string name="privacy_key_check_body">Jeśli już używałeś LibreWrist, Twoje aplikacje potrzebują tego samego klucza do aktualizacji. Spróbuj ponownie lub zaimportuj kopię zapasową. Utwórz nowy klucz tylko wtedy, gdy robisz to pierwszy raz. Aplikacji zbudowanych innym kluczem nie można zaktualizować nowym kluczem.</string>
     <string name="privacy_key_check_import">Importuj kopię zapasową</string>
     <string name="privacy_key_check_new">Utwórz nowy klucz</string>
-    <string name="privacy_key_check_new_confirm">Aplikacji zbudowanych wcześniej innym kluczem nie da się zaktualizować nowym. Trzeba by je najpierw odinstalować, co usuwa ich dane. Mimo to utworzyć nowy klucz?</string>
     <string name="privacy_logs_intro_body">Nagrywa to, co poprawione aplikacje zapisują w dziennikach na zegarku i na tym telefonie, do zgłoszenia błędu. Dzienniki zostają na tym telefonie i nic nie jest wysyłane. Nagrywanie zatrzymuje się samo po 30 minutach, a dzienniki są usuwane 24 godziny po jego zakończeniu.</string>
     <string name="privacy_logs_include_health">Uwzględnij dane o zdrowiu</string>
     <string name="privacy_logs_include_health_hint">Dodaje szczegóły tętna, EKG i natlenienia krwi, które zapisuje własny kod LibreWrist. Aplikacje producenta mogą zapisywać wartości zdrowotne, których LibreWrist nie rozpozna.</string>

@@ -698,8 +698,6 @@
     <string name="device_logs_empty">Рядків журналу поки немає. Рядки пропатчених застосунків з\'являться тут у міру запису.</string>
     <string name="device_logs_export">Експорт .txt</string>
     <string name="device_logs_stop">Зупинити запис</string>
-    <string name="device_logs_resume">Відновити запис</string>
-    <string name="device_logs_clear">Очистити</string>
     <string name="device_logs_exported">Журнали експортовано</string>
     <string name="device_logs_export_failed">Не вдалося експортувати журнали</string>
     <string name="device_logs_sheet_watch_title">Годинник не підключено</string>

@@ -681,8 +681,6 @@
     <string name="device_logs_empty">Ancora nessuna riga di log. Le righe delle app modificate appariranno qui man mano che vengono registrate.</string>
     <string name="device_logs_export">Esporta .txt</string>
     <string name="device_logs_stop">Ferma registrazione</string>
-    <string name="device_logs_resume">Riprendi registrazione</string>
-    <string name="device_logs_clear">Svuota</string>
     <string name="device_logs_exported">Log esportati</string>
     <string name="device_logs_export_failed">Impossibile esportare i log</string>
     <string name="device_logs_sheet_watch_title">Orologio non connesso</string>

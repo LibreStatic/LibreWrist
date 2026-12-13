@@ -698,8 +698,6 @@
     <string name="device_logs_empty">Zatím žádné řádky protokolu. Řádky z upravených aplikací se zde zobrazí, jakmile se zapíšou.</string>
     <string name="device_logs_export">Exportovat .txt</string>
     <string name="device_logs_stop">Zastavit záznam</string>
-    <string name="device_logs_resume">Pokračovat v záznamu</string>
-    <string name="device_logs_clear">Vymazat</string>
     <string name="device_logs_exported">Protokoly exportovány</string>
     <string name="device_logs_export_failed">Protokoly se nepodařilo exportovat</string>
     <string name="device_logs_sheet_watch_title">Hodinky nejsou připojené</string>
