@@ -76,6 +76,12 @@ public final class BridgeHub {
 
     public boolean isLinked() { FrameMux m = mux; return m != null && !m.isClosed(); }
 
+    /** Closes the live session, if any (the link loop reconnects in the current mode). */
+    void closeSession(String reason) {
+        FrameMux m = mux;
+        if (m != null) m.close(reason);
+    }
+
     // ------------------------------------------------------------------ mux events
 
     void onSessionOpen(FrameMux m) {

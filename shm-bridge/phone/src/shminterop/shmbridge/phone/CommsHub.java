@@ -29,6 +29,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 import shminterop.shmbridge.common.Hello;
 import shminterop.shmbridge.common.LinkPolicy;
+import shminterop.shmbridge.common.LinkStatus;
 
 /**
  * Phone side of the {@code /__bridge__/} channel (docs/bridge-comms-protocol.md).
@@ -60,6 +61,8 @@ final class CommsHub implements BridgeLink.Listener {
     static final String DEFAULT_CAPS = "alarm";
 
     private static volatile CommsHub instance;
+    /** Live link facts for {@link StatusProvider} (exists without a hub). */
+    static final LinkStatus LINK = new LinkStatus(LinkPolicy.ROLE_WATCH);
 
     static CommsHub get(Context ctx) {
         CommsHub h = instance;
@@ -145,6 +148,13 @@ final class CommsHub implements BridgeLink.Listener {
 
     void start() {
         link.start();
+    }
+
+    /** The pinned watch changed (associate / revoke): the live session closes and the link starts
+     *  over in the new mode. */
+    void onAssociationChanged() {
+        Log.i(TAG, "association changed: restarting the link");
+        link.restart();
     }
 
     // ---------------------------------------------------------------- link

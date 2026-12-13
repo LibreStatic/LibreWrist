@@ -9,6 +9,7 @@ import android.content.Context;
 import java.util.UUID;
 
 import shminterop.shmbridge.common.LinkPolicy;
+import shminterop.shmbridge.common.LinkStatus;
 
 /**
  * Direct RFCOMM session to the phone, driven by {@link FrameMux}: the {@code /__bridge__/}
@@ -29,6 +30,9 @@ public final class RfcommLink {
     public static volatile String status = "stopped";
     /** True while the process is kept alive by the companion binding instead of BridgeService. */
     static volatile boolean companion;
+
+    /** Live link facts for {@link LinkInfoProvider}. */
+    static final LinkStatus LINK = new LinkStatus(LinkPolicy.ROLE_PHONE);
 
     private static final String PREFS = "link";
     private static final String K_PHONE_MAC = "phone_mac";
@@ -160,7 +164,22 @@ public final class RfcommLink {
         }
     }
 
+    /** The pinned phone changed (associate / revoke): the live session closes and the loop starts
+     *  over in the new mode. */
+    static void onAssociationChanged(Context ctx) {
+        android.util.Log.i(BridgeHub.TAG, "association changed: restarting the link");
+        BridgeHub.get(ctx).closeSession("association changed");
+        synchronized (WAKE) { WAKE.notifyAll(); }  // cut a backoff sleep short
+    }
+
+    private static final Object WAKE = new Object();
+
+    /** Backoff sleep; {@link #onAssociationChanged} ends it early. */
     private static void sleep(long ms) {
-        try { Thread.sleep(ms); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        try {
+            synchronized (WAKE) { WAKE.wait(ms); }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }

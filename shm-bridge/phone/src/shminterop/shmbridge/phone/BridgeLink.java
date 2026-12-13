@@ -157,6 +157,12 @@ final class BridgeLink {
         worker.start();
     }
 
+    /** Closes the current session (or the pending listen) so the loop starts over; keeps running. */
+    void restart() {
+        transport.abort();
+        closeSocket();
+    }
+
     synchronized void stop() {
         running = false;
         transport.abort();

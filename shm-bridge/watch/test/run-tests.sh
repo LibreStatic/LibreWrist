@@ -19,7 +19,8 @@ javac --release 11 -nowarn -encoding UTF-8 -d "$OUT/classes" \
 
 FAILED=0
 for t in shminterop.shmbridge.watch.FrameMuxTest \
-         shminterop.shmbridge.common.LinkPolicyTest; do
+         shminterop.shmbridge.common.LinkPolicyTest \
+         shminterop.shmbridge.common.AssociationTest; do
   java -Xmx512m -cp "$OUT/classes" "$t" || FAILED=1
 done
 exit "$FAILED"
