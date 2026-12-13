@@ -11,10 +11,13 @@ import org.w3c.dom.Element
  * Every translation must match the English strings: the same names, the same format arguments
  * (`%1$s`, `%d`, ...) in every string and plural item, no untranslatable string translated, and no
  * unescaped apostrophe (aapt rejects it at build time only in some cases; it silently cuts text in
- * others).
+ * others). Covers the guide build's own strings (`src/guide/res`) too, in every locale of the app.
  */
 class TranslationsTest {
     private val res = File("src/main/res")
+
+    /** The main resources and the guide build's; both are translated into the locales of the main ones. */
+    private val roots = listOf(res, File("src/guide/res"))
 
     private class Strings(val strings: Map<String, String>, val plurals: Map<String, Map<String, String>>, val fixed: Set<String>)
 
@@ -53,9 +56,14 @@ class TranslationsTest {
 
     /** Every base `values/strings*.xml`, found by glob so split files are covered without listing them. */
     private fun baseFiles(): List<File> =
-        File(res, "values").listFiles().orEmpty()
-            .filter { it.isFile && it.name.startsWith("strings") && it.name.endsWith(".xml") }
-            .sortedBy { it.name }
+        roots.flatMap { root ->
+            File(root, "values").listFiles().orEmpty()
+                .filter { it.isFile && it.name.startsWith("strings") && it.name.endsWith(".xml") }
+                .sortedBy { it.name }
+        }
+
+    /** [base] in the locale directory named like [locale], under [base]'s own resource root. */
+    private fun translation(base: File, locale: File): File = File(File(base.parentFile.parentFile, locale.name), base.name)
 
     /** Locale directories: the `values-*` ones that carry a `strings.xml` (so `values-night` is not one). */
     private fun localeDirs(): List<File> =
@@ -65,11 +73,11 @@ class TranslationsTest {
 
     /** Every translated file, which must exist for each base file in each locale. */
     private fun translations(): List<File> =
-        baseFiles().flatMap { base -> localeDirs().map { File(it, base.name) } }.filter { it.exists() }
+        baseFiles().flatMap { base -> localeDirs().map { translation(base, it) } }.filter { it.exists() }
 
     @Test fun everyBaseFileHasAllTranslations() {
         val missing = baseFiles().flatMap { base ->
-            localeDirs().filter { !File(it, base.name).exists() }.map { "${it.name}/${base.name} is missing" }
+            localeDirs().filter { !translation(base, it).exists() }.map { "${translation(base, it).path} is missing" }
         }
         if (missing.isNotEmpty()) fail(missing.joinToString("\n"))
     }
@@ -79,7 +87,7 @@ class TranslationsTest {
         for (base in baseFiles()) {
             val english = load(base)
             for (dir in localeDirs()) {
-                val file = File(dir, base.name)
+                val file = translation(base, dir)
                 if (!file.exists()) continue
                 checkTranslation(english, load(file), "${dir.name.removePrefix("values-")}/${base.name}", problems)
             }

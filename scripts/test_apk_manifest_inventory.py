@@ -303,7 +303,10 @@ class Commands(unittest.TestCase):
 
 
 class CommittedBaselines(unittest.TestCase):
-    NAMES = ('regular', 'noguide', 'bridge-phone', 'bridge-watch')
+    NAMES = ('regular', 'noguide', 'guide', 'bridge-phone', 'bridge-watch')
+    GUIDE_SERVICE = ('exported service io.openshm.patcher.device.guide.GuideAccessibilityService '
+                     'permission=android.permission.BIND_ACCESSIBILITY_SERVICE '
+                     'actions=android.accessibilityservice.AccessibilityService')
 
     def read(self, name):
         with open(os.path.join(BASELINES, f'{name}.txt'), encoding='utf-8') as f:
@@ -318,13 +321,24 @@ class CommittedBaselines(unittest.TestCase):
             self.assertEqual(lines, sorted(lines), name)
             self.assertNotIn('io.openshm.patcher.DYNAMIC', text, name)
 
-    def test_no_app_variant_declares_an_accessibility_service(self):
-        # Removed from both variants in 0.12.0: no build reads other apps' screens.
+    def test_regular_and_noguide_declare_no_accessibility_service(self):
+        # The default and .noguide builds never declare one (since 0.12.0): they read no other app's screen.
         for name in ('regular', 'noguide'):
             self.assertNotIn('accessibility', self.read(name).lower(), name)
 
+    def test_guide_declares_exactly_the_tic_service(self):
+        # The opt-in .guide build (-Pguide) declares Tic's service and nothing else about accessibility.
+        lines = [line for line in self.read('guide').splitlines() if 'accessibility' in line.lower()]
+        self.assertEqual([self.GUIDE_SERVICE], lines)
+
+    def test_guide_differs_from_regular_only_by_the_tic_service(self):
+        regular = set(self.read('regular').splitlines())
+        guide = set(self.read('guide').splitlines())
+        self.assertEqual({self.GUIDE_SERVICE}, guide - regular)
+        self.assertEqual(set(), regular - guide)
+
     def test_app_baselines_drop_the_implied_legacy_permissions(self):
-        for name in ('regular', 'noguide'):
+        for name in ('regular', 'noguide', 'guide'):
             text = self.read(name)
             requested = {line.split()[1] for line in text.splitlines() if line.startswith('uses-permission')}
             for perm in ('READ_PHONE_STATE', 'READ_EXTERNAL_STORAGE', 'WRITE_EXTERNAL_STORAGE'):

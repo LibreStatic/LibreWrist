@@ -19,7 +19,7 @@ usage() {
 Usage: patcher-app/tools/compose-driver/compose-driver.sh <command> [args]
 
 Server
-  list                          List renderable previews (app/src/debug/**/*DriverPreviews.kt)
+  list                          List renderable previews (app/src/{debug,guideDebug}/**/*DriverPreviews.kt)
   start <composable> [opts]     Build and serve a composable; returns once it is ready
         --dark                  Night mode (Robolectric qualifier night)
         --qualifiers <q>        Robolectric qualifiers layered on the default, e.g. w360dp-h640dp
@@ -77,7 +77,8 @@ request() {
     echo
 }
 
-# Lists "fully.qualified.FileKt.Function" for every zero-argument preview in debug source sets.
+# Lists "fully.qualified.FileKt.Function" for every zero-argument preview in debug source sets
+# (src/guideDebug ones only render with COMPOSE_DRIVER_GRADLE_ARGS=-Pguide).
 previews() {
     local file pkg cls
     while IFS= read -r file; do
@@ -86,7 +87,7 @@ previews() {
         sed -n 's/^fun \([A-Za-z0-9_]*\)().*/\1/p' "$file" | while IFS= read -r fn; do
             echo "$pkg.$cls.$fn"
         done
-    done < <(find "$ROOT/app/src/debug" -name "*DriverPreviews.kt" 2>/dev/null | sort)
+    done < <(find "$ROOT/app/src/debug" "$ROOT/app/src/guideDebug" -name "*DriverPreviews.kt" 2>/dev/null | sort)
 }
 
 resolve() {
