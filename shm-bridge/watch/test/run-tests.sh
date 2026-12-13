@@ -7,8 +7,17 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 
-OUT="${MUX_TEST_OUT:-${WORK_DIR:-$HOME/.cache/shm-interop}/bridge-watch-test}"
-rm -rf "$OUT"
+# A private directory per run (concurrent runs must not delete each other's classes), removed
+# on exit; MUX_TEST_OUT names a directory to keep instead.
+if [[ -n "${MUX_TEST_OUT:-}" ]]; then
+  OUT="$MUX_TEST_OUT"
+  mkdir -p "$OUT"
+else
+  BASE="${WORK_DIR:-$HOME/.cache/shm-interop}"
+  mkdir -p "$BASE"
+  OUT="$(mktemp -d "$BASE/bridge-watch-test.XXXXXX")"
+  trap 'rm -rf "$OUT"' EXIT
+fi
 mkdir -p "$OUT/classes"
 
 COMMON=../../common

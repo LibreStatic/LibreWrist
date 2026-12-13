@@ -74,7 +74,7 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
             log = { Log.i(TAG, it) },
             journal = journal.read(),
             ownSigner = ownSigner(application),
-            phoneBridge = { authority -> ContentResolverPhoneBridge(application, authority) },
+            phoneBridge = { authority -> ContentResolverPhoneBridge.forAuthority(application, authority) },
         )
     }
 

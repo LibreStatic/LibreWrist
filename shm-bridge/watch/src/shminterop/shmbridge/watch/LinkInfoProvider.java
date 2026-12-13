@@ -36,8 +36,10 @@ import shminterop.shmbridge.common.Provisioning;
  */
 public class LinkInfoProvider extends ContentProvider {
 
-    static final String[] COLUMNS = {"phone_mac", "companion", "status",
-            "proto", "link_proto", "auth", "update", "peer_app", "id_spki", "id_fp", "peer_fp", "transport"};
+    /** {@code status} (free text) comes last, so nothing in it can pass for a later column. */
+    static final String[] COLUMNS = {"phone_mac", "companion",
+            "proto", "link_proto", "auth", "update", "peer_app", "id_spki", "id_fp", "peer_fp", "transport",
+            "status"};
 
     @Override public boolean onCreate() { return true; }
 
@@ -59,7 +61,6 @@ public class LinkInfoProvider extends ContentProvider {
         c.addRow(new Object[] {
                 RfcommLink.phoneMac(getContext()),
                 RfcommLink.companion ? 1 : 0,
-                RfcommLink.status,
                 LinkStatus.PROTO,
                 ls.linkProto(),
                 ls.auth(store.state()),
@@ -68,7 +69,8 @@ public class LinkInfoProvider extends ContentProvider {
                 own == null ? "" : PeerKeys.encode(own),
                 own == null ? "" : PeerKeys.fingerprint(own),
                 store.peerFp(),
-                ls.transport()});
+                ls.transport(),
+                LinkStatus.plainText(RfcommLink.status)});
         return c;
     }
 

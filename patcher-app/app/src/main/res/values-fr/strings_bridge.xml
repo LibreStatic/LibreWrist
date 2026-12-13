@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">Le téléphone et la montre n’ont pas pu établir leur liaison sécurisée. Réinstallez sur la montre pour les associer à nouveau.</string>
     <string name="bridge_selftest_update_watch">Le pont de la montre n’est pas à jour et la liaison n’est pas sécurisée. Réinstallez sur la montre pour le mettre à jour.</string>
     <string name="bridge_selftest_legacy">La liaison fonctionne mais n’est pas encore sécurisée. Réinstallez sur la montre pour la sécuriser.</string>
+    <string name="bridge_link_notice_half_linked">La montre est maintenant associée au téléphone, mais le pont du téléphone ne l’a pas encore acceptée, ils ne peuvent donc pas se connecter. Refaites cette étape pour terminer l’association.</string>
+    <string name="bridge_selftest_half_linked">Le pont du téléphone utilise encore l’ancienne liaison et n’est pas connecté à la montre. Réinstallez sur la montre pour les associer de façon sécurisée.</string>
 </resources>

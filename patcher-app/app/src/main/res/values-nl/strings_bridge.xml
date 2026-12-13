@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">De telefoon en het horloge konden hun beveiligde verbinding niet opzetten. Installeer opnieuw op het horloge om ze weer te koppelen.</string>
     <string name="bridge_selftest_update_watch">De horlogebridge is verouderd en de verbinding is niet beveiligd. Installeer opnieuw op het horloge om hem bij te werken.</string>
     <string name="bridge_selftest_legacy">De verbinding werkt, maar is nog niet beveiligd. Installeer opnieuw op het horloge om hem te beveiligen.</string>
+    <string name="bridge_link_notice_half_linked">Het horloge is nu aan de telefoon gekoppeld, maar de telefoonbridge heeft het horloge nog niet geaccepteerd, dus ze kunnen geen verbinding maken. Herhaal deze stap om het koppelen af te ronden.</string>
+    <string name="bridge_selftest_half_linked">De telefoonbridge gebruikt nog de oude verbinding en is niet met het horloge verbonden. Installeer opnieuw op het horloge om ze beveiligd te koppelen.</string>
 </resources>

@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">手機和手錶無法建立受保護的連線。請在手錶上重新安裝以重新連結。</string>
     <string name="bridge_selftest_update_watch">手錶橋接程式版本過舊，連線未受保護。請在手錶上重新安裝以更新它。</string>
     <string name="bridge_selftest_legacy">連線可以使用，但尚未受保護。請在手錶上重新安裝以保護連線。</string>
+    <string name="bridge_link_notice_half_linked">手錶現已與手機連結，但手機橋接程式尚未接受手錶，因此無法連線。請重複此步驟以完成連結。</string>
+    <string name="bridge_selftest_half_linked">手機橋接程式仍在使用舊連線，且未連線到手錶。請在手錶上重新安裝，以受保護的方式連結它們。</string>
 </resources>

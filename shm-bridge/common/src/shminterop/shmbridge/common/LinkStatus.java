@@ -98,6 +98,38 @@ public final class LinkStatus {
         }
     }
 
+    /** Longest device label kept in the status text. */
+    static final int LABEL_MAX = 40;
+
+    /**
+     * A Bluetooth device name as plain text for the status column and logs: letters, digits, space
+     * and {@code - _ . '} only (everything else, notably {@code = ,} and control characters, becomes
+     * {@code _}), at most {@link #LABEL_MAX} characters. The remote device chooses its name, and the
+     * patcher parses the status row as text.
+     */
+    public static String deviceLabel(String name) {
+        if (name == null || name.isEmpty()) return "?";
+        StringBuilder b = new StringBuilder(Math.min(name.length(), LABEL_MAX));
+        for (int i = 0; i < name.length() && b.length() < LABEL_MAX; ) {
+            int cp = name.codePointAt(i);
+            i += Character.charCount(cp);
+            boolean ok = Character.isLetterOrDigit(cp) || cp == ' ' || cp == '-' || cp == '_' || cp == '.' || cp == '\'';
+            b.append(ok ? new String(Character.toChars(cp)) : "_");
+        }
+        return b.toString();
+    }
+
+    /** Free text for a provider column: {@code =}, line breaks and control characters become {@code _}. */
+    public static String plainText(String text) {
+        if (text == null) return "";
+        StringBuilder b = new StringBuilder(text.length());
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            b.append(ch == '=' || Character.isISOControl(ch) ? '_' : ch);
+        }
+        return b.toString();
+    }
+
     /** Role of the bridge that needs an update, or "". Only a legacy session can tell: its peer's
      *  hello carries no {@code proto} 2 (kept until the next session or association change). */
     public String update() {

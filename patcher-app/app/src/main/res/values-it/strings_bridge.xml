@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">Il telefono e l’orologio non sono riusciti a stabilire il collegamento protetto. Installa di nuovo sull’orologio per collegarli.</string>
     <string name="bridge_selftest_update_watch">Il bridge dell’orologio non è aggiornato e il collegamento non è protetto. Installa di nuovo sull’orologio per aggiornarlo.</string>
     <string name="bridge_selftest_legacy">Il collegamento funziona ma non è ancora protetto. Installa di nuovo sull’orologio per proteggerlo.</string>
+    <string name="bridge_link_notice_half_linked">L’orologio ora è collegato al telefono, ma il bridge del telefono non l’ha ancora accettato, quindi non possono connettersi. Ripeti questo passaggio per completare il collegamento.</string>
+    <string name="bridge_selftest_half_linked">Il bridge del telefono usa ancora il vecchio collegamento e non è connesso all’orologio. Installa di nuovo sull’orologio per collegarli in modo protetto.</string>
 </resources>

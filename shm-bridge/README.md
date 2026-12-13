@@ -243,6 +243,13 @@ public key (`id_spki`, base64url of the SubjectPublicKeyInfo DER, 122 characters
 Leaving `legacy` (an association or a revoke) is permanent for that install. Changing the pinned
 key restarts the link at once.
 
+"Updated from protocol 1" is decided once, at the first run of the v2 code, from the install
+timestamps (`firstInstallTime != lastUpdateTime`), because nothing inside the app survives a data
+clear. So clearing the bridge's app data on an install that was ever updated, or updating a fresh v2
+install before it ever ran, starts again in `legacy` instead of `unassociated`. Both need the owner
+(or adb) on the device, the legacy link keeps the authorization checks, and running the patcher's
+watch step links the pair again and ends legacy mode for good.
+
 **Transport.** The phone listens on `5f1c2a8e-7d43-4b0e-a9c6-3e2d8b71f405` (secure RFCOMM) and
 `c3a94e17-0b6d-4f28-8e5a-91d7f2b6a3c8` (insecure RFCOMM); the watch tries the secure one first. TLS is
 mandatory on both: the insecure UUID only covers bonds where secure RFCOMM fails. TLS 1.3 only, phone
@@ -265,13 +272,18 @@ peer's `id_spki`; validated as a P-256 point, rejected if it is the bridge's own
 `revoke` and `identity`; the result bundle has `ok`, `error`, `peer_fp`, `id_spki`, `id_fp` and
 `changed`. The watch provider takes calls from the shell, root or the bridge itself; the phone one
 from the bridge itself, the shell, root or the patcher certificate (not every STATUS holder). The
-patcher's watch step does this in order (watch first, each write read back) and its revert revokes
-both sides before uninstalling. By hand:
+patcher's watch step does this in order (watch first, each write read back, the phone retried) and
+its revert revokes both sides before uninstalling. It takes the watch key only from the `identity`
+call, never from the query row (whose `status` text includes Bluetooth device names; the watch
+reduces those to plain characters and puts `status` last), checks every key against its
+fingerprint, and talks to the phone provider only after checking that it belongs to the phone
+bridge package and is signed with the setup's key. By hand:
 
 ```sh
 # phone identity (as the shell; the status query itself needs the STATUS permission)
 adb -s $PHONE shell content call --uri content://$P.status --method identity
-adb -s $WATCH shell content query --uri content://$W.link       # id_spki, id_fp, peer_fp, auth
+adb -s $WATCH shell content query --uri content://$W.link       # auth, peer_fp, ...; free-text status last
+adb -s $WATCH shell content call --uri content://$W.link --method identity   # the watch key to pin
 adb -s $WATCH shell content call --uri content://$W.link --method associate --arg <phone id_spki>
 adb -s $PHONE shell content call --uri content://$P.status --method associate --arg <watch id_spki>
 # undo (each side goes to "unassociated", it does not return to the legacy link)
@@ -312,6 +324,14 @@ provision).
 - The insecure RFCOMM fallback has no Bluetooth-level encryption; TLS still authenticates and
   encrypts it, but connection metadata (timing, sizes) is visible.
 - Notification ids are opaque per install, but timing and frame sizes are not padded.
+- Clearing a bridge's data (or updating a v2 install before its first run) returns it to `legacy`
+  until it is linked again (see "States").
+- If the phone refuses the watch key after the watch took the phone's, the watch no longer uses the
+  legacy link and the pair stays disconnected until the watch step runs again (the patcher says so,
+  and the self-test offers that step).
+- A keystore error that is not clearly permanent fails the connection attempt and keeps the key;
+  only an entry the keystore reports as corrupted or gone (or of the wrong kind) is replaced, which
+  needs a new link from the patcher.
 
 ## Alarm Fork (`shminterop.shmbridge.alarm`)
 

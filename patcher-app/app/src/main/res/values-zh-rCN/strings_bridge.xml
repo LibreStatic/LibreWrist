@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">手机和手表无法建立受保护的连接。请在手表上重新安装以重新关联。</string>
     <string name="bridge_selftest_update_watch">手表桥接程序版本过旧，连接未受保护。请在手表上重新安装以更新它。</string>
     <string name="bridge_selftest_legacy">连接可以使用，但尚未受保护。请在手表上重新安装以保护连接。</string>
+    <string name="bridge_link_notice_half_linked">手表现已与手机关联，但手机桥接程序尚未接受手表，因此无法连接。请重复此步骤以完成关联。</string>
+    <string name="bridge_selftest_half_linked">手机桥接程序仍在使用旧连接，且未连接到手表。请在手表上重新安装，以受保护的方式关联它们。</string>
 </resources>

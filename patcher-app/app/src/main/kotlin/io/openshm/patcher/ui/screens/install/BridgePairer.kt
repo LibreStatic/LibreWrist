@@ -2,6 +2,8 @@ package io.openshm.patcher.ui.screens.install
 
 import androidx.annotation.StringRes
 import io.openshm.patcher.R
+import io.openshm.patcher.adb.BridgeIdentity
+import io.openshm.patcher.adb.BridgeLinkCommands
 import io.openshm.patcher.adb.BridgeLinkInfo
 import io.openshm.patcher.device.WatchDevice
 import io.openshm.patcher.ui.screens.selftest.BridgeStatus
@@ -15,6 +17,13 @@ interface PhoneBridgeLink {
 
     /** Blocking provisioning call (`associate` with the watch key, `revoke`); null when the bridge refused or has no such call. */
     fun call(method: String, arg: String?): Map<String, String>?
+
+    /**
+     * Why the app behind the authority is not the phone bridge this setup built (another package,
+     * or not signed with the user's key), or null when it is. Nothing is read from or written to a
+     * provider that fails this.
+     */
+    fun untrustedReason(): String? = null
 }
 
 /** How linking the two bridges ended. */
@@ -40,6 +49,12 @@ sealed interface BridgePairing {
     /** Not attempted: no phone bridge in this setup. */
     data object Skipped : BridgePairing
 
+    /**
+     * The watch now pins the phone, but the phone bridge did not take the watch key. The two cannot
+     * connect until the watch step runs again (it skips the watch and retries the phone).
+     */
+    data class PhoneNotLinked(val reason: String) : BridgePairing
+
     data class Failed(val reason: String) : BridgePairing
 }
 
@@ -51,6 +66,7 @@ internal fun BridgePairing.noticeRes(): Int? = when (this) {
     BridgePairing.UpdatePhone -> R.string.bridge_link_notice_update_phone
     BridgePairing.UpdateWatch -> R.string.bridge_link_notice_update_watch
     BridgePairing.PhoneUnavailable -> R.string.bridge_link_notice_phone_missing
+    is BridgePairing.PhoneNotLinked -> R.string.bridge_link_notice_half_linked
     is BridgePairing.Failed -> R.string.bridge_link_notice_failed
 }
 
@@ -61,9 +77,16 @@ internal fun BridgePairing.noticeRes(): Int? = when (this) {
  * [CompanionLinker] (which waits for the phone address the watch records after an authenticated
  * session).
  *
+ * - Keys come from typed sources only: the watch key from its `identity` call (never from the
+ *   status row, whose free text a Bluetooth device name can influence), the phone key from the
+ *   status columns of a provider verified to be our phone bridge ([PhoneBridgeLink.untrustedReason]).
+ *   Each key must match its fingerprint before it is pinned.
  * - Idempotent: when both sides already pin each other nothing is written (updates do not re-link).
- * - The watch is written first (ADB is the less reliable channel; a failure leaves the phone as it
- *   was), then the phone. Each write is read back.
+ * - The watch is written first (ADB is the less reliable channel: if it fails, neither side
+ *   changed), then the phone, retried [PHONE_TRIES] times. Each write is read back.
+ * - Writing the watch ends its legacy link for good (there is no way back to protocol 1), so a
+ *   phone that still refuses leaves the pair unable to connect: that is [BridgePairing.PhoneNotLinked],
+ *   and running the watch step again finishes it.
  * - Then it waits up to [MAX_WAIT_MS] for both sides to report an authenticated link.
  * - A bridge without the protocol 2 status columns is reported as "update needed", never linked.
  *
@@ -88,14 +111,15 @@ internal class BridgePairer(
 
     private suspend fun pairOrThrow(watchPkg: String): BridgePairing {
         val phone = phone ?: return BridgePairing.Skipped
+        phone.untrustedReason()?.let { return BridgePairing.Failed("phone bridge not trusted: $it") }
         val w = watch.bridgeLinkInfo(watchPkg) ?: return BridgePairing.Failed("watch bridge link facts unreadable")
         if (w.proto < PROTO) return BridgePairing.UpdateWatch
         val p = phone.status() as? BridgeStatus.Reading ?: return BridgePairing.PhoneUnavailable
         if (p.proto < PROTO) return BridgePairing.UpdatePhone
-        if (w.idSpki.isEmpty() || w.idFp.isEmpty()) return BridgePairing.Failed("watch bridge has no identity key")
-        if (p.idSpki.isEmpty() || p.idFp.isEmpty()) return BridgePairing.Failed("phone bridge has no identity key")
-        if (w.peerFp == p.idFp && p.peerFp == w.idFp) {
-            log("bridge link: already linked (phone ${short(p.idFp)}, watch ${short(w.idFp)}; auth ${p.auth}/${w.auth})")
+        val watchId = watch.bridgeIdentity(watchPkg) ?: return BridgePairing.Failed("watch bridge identity unreadable")
+        if (!BridgeLinkCommands.matches(p.idSpki, p.idFp)) return BridgePairing.Failed("phone bridge has no valid identity key")
+        if (w.peerFp == p.idFp && p.peerFp == watchId.fp) {
+            log("bridge link: already linked (phone ${short(p.idFp)}, watch ${short(watchId.fp)}; auth ${p.auth}/${w.auth})")
             return BridgePairing.AlreadyLinked
         }
         if (w.peerFp != p.idFp) {
@@ -104,14 +128,29 @@ internal class BridgePairer(
             if (!ok || back?.peerFp != p.idFp) return BridgePairing.Failed("the watch bridge did not take the phone key")
             log("bridge link: watch now pins phone ${short(p.idFp)}")
         }
-        if (p.peerFp != w.idFp) {
-            val r = phone.call(ASSOCIATE, w.idSpki)
-            if (r?.get("ok") != "true") return BridgePairing.Failed("the phone bridge did not take the watch key (${r?.get("error") ?: "refused"})")
-            val back = phone.status() as? BridgeStatus.Reading
-            if (back?.peerFp != w.idFp) return BridgePairing.Failed("the phone bridge did not keep the watch key")
-            log("bridge link: phone now pins watch ${short(w.idFp)}")
+        if (p.peerFp != watchId.fp) {
+            associatePhone(phone, watchId)?.let { return BridgePairing.PhoneNotLinked(it) }
+            log("bridge link: phone now pins watch ${short(watchId.fp)}")
         }
         return if (waitForSecureLink(watchPkg)) BridgePairing.Linked else BridgePairing.Pending
+    }
+
+    /** Pins [watchId] on the phone, retrying; null when it took and kept it, else why not. */
+    private suspend fun associatePhone(phone: PhoneBridgeLink, watchId: BridgeIdentity): String? {
+        var why = "refused"
+        repeat(PHONE_TRIES) { attempt ->
+            if (attempt > 0) pause(PHONE_RETRY_MS)
+            val r = phone.call(ASSOCIATE, watchId.spki)
+            if (r?.get("ok") != "true") {
+                why = "the phone bridge did not take the watch key (${r?.get("error") ?: "refused"})"
+            } else if ((phone.status() as? BridgeStatus.Reading)?.peerFp != watchId.fp) {
+                why = "the phone bridge did not keep the watch key"
+            } else {
+                return null
+            }
+            log("bridge link: phone attempt ${attempt + 1}/$PHONE_TRIES: $why")
+        }
+        return why
     }
 
     private suspend fun waitForSecureLink(watchPkg: String): Boolean {
@@ -141,5 +180,7 @@ internal class BridgePairer(
         const val AUTH_OK = "ok"
         const val POLL_MS = 2_000L
         const val MAX_WAIT_MS = 30_000L
+        const val PHONE_TRIES = 3
+        const val PHONE_RETRY_MS = 1_000L
     }
 }

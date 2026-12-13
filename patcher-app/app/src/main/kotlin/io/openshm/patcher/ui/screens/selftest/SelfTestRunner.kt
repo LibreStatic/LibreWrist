@@ -162,6 +162,7 @@ private fun IOException.isLinkFailure(): Boolean =
         this is AdbException.PairingRequired || this is AdbException.AuthenticationRejected || this is AdbException.Timeout
 private const val AUTH_UNASSOCIATED = "unassociated"
 private const val AUTH_LEGACY = "legacy"
+private const val AUTH_ASSOCIATED = "associated"
 private const val AUTH_PEER_MISMATCH = "peer_mismatch"
 private const val AUTH_HANDSHAKE_FAILED = "handshake_failed"
 private const val SECTION_PHONE = 0
@@ -402,6 +403,13 @@ internal class SelfTestRunner(
                 status.auth == AUTH_UNASSOCIATED -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_unlinked), SelfTestFix.InstallWatch)
                 status.auth == AUTH_PEER_MISMATCH -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_peer_changed), SelfTestFix.InstallWatch)
                 status.auth == AUTH_HANDSHAKE_FAILED -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_handshake), SelfTestFix.InstallWatch)
+                // Half-linked: the phone still waits on the legacy link while the watch, which pins the
+                // phone already, only dials the secure one. Running the watch step again finishes it.
+                !status.linkUp && status.auth == AUTH_LEGACY ->
+                    Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_half_linked), SelfTestFix.InstallWatch)
+                // Pinned but not connected: out of range, or the watch does not pin this phone (yet).
+                !status.linkUp && status.auth == AUTH_ASSOCIATED ->
+                    Outcome(CheckStatus.Failed, text(R.string.selftest_detail_bridge_link_down), SelfTestFix.InstallWatch)
                 !status.linkUp -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_bridge_link_down))
                 !status.hello -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_bridge_no_hello))
                 status.auth == AUTH_LEGACY && status.update == "watch" ->

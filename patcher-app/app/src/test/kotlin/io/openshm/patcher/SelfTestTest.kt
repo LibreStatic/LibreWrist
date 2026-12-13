@@ -427,6 +427,9 @@ class SelfTestRunnerTest {
             reading(auth = "handshake_failed", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_handshake, SelfTestFix.InstallWatch),
             reading(auth = "legacy", update = "watch") to Triple(CheckStatus.Warning, R.string.bridge_selftest_update_watch, SelfTestFix.InstallWatch),
             reading(auth = "legacy") to Triple(CheckStatus.Warning, R.string.bridge_selftest_legacy, SelfTestFix.InstallWatch),
+            // Half-linked (the watch pins the phone, the phone kept its legacy link) and pinned-but-down.
+            reading(auth = "legacy", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_half_linked, SelfTestFix.InstallWatch),
+            reading(auth = "associated", linkUp = false) to Triple(CheckStatus.Failed, R.string.selftest_detail_bridge_link_down, SelfTestFix.InstallWatch),
         )
         for ((status, expected) in cases) {
             world.bridgeStatus = status

@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">Telefon i zegarek nie mogły nawiązać bezpiecznego połączenia. Zainstaluj ponownie na zegarku, aby znowu je powiązać.</string>
     <string name="bridge_selftest_update_watch">Mostek na zegarku jest nieaktualny, a połączenie nie jest zabezpieczone. Zainstaluj ponownie na zegarku, aby go zaktualizować.</string>
     <string name="bridge_selftest_legacy">Połączenie działa, ale nie jest jeszcze zabezpieczone. Zainstaluj ponownie na zegarku, aby je zabezpieczyć.</string>
+    <string name="bridge_link_notice_half_linked">Zegarek jest już powiązany z telefonem, ale mostek na telefonie jeszcze go nie zaakceptował, więc nie mogą się połączyć. Powtórz ten krok, aby dokończyć powiązanie.</string>
+    <string name="bridge_selftest_half_linked">Mostek na telefonie nadal używa starego połączenia i nie jest połączony z zegarkiem. Zainstaluj ponownie na zegarku, aby bezpiecznie je powiązać.</string>
 </resources>
