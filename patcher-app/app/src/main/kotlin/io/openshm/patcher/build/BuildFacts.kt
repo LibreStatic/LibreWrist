@@ -20,10 +20,9 @@ fun grantFact(grant: io.openshm.patcher.engine.Grant): String =
  * The grants of output [outputId] for the user's choice [skippedApps]: every grant without `forApp`, plus
  * those whose `forApp` app is selected (not skipped, also not through `requires`).
  */
-internal fun factGrants(catalogue: LoadedCatalogue, outputId: String, skippedApps: Set<String>): List<io.openshm.patcher.engine.Grant> {
-    val skipped = catalogue.effectiveSkipped(skippedApps)
-    return catalogue.engine.grants[outputId].orEmpty().filter { it.forApp == null || it.forApp !in skipped }
-}
+internal fun factGrants(catalogue: LoadedCatalogue, outputId: String, skippedApps: Set<String>): List<io.openshm.patcher.engine.Grant> =
+    // Same rule as the install (LoadedCatalogue.grantsFor), so the update offer lists what the install applies.
+    catalogue.grantsFor(outputId, skippedApps).mapNotNull { it.engine }
 
 /**
  * What a build depended on, recorded next to it so a later catalogue can be compared without keeping
