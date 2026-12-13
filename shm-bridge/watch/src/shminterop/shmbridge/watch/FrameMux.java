@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.function.IntSupplier;
 
 /**
  * Frame codec and session loop of the {@code /__bridge__/} channel over the RFCOMM session
@@ -26,7 +27,7 @@ import java.nio.charset.StandardCharsets;
  *   than {@link #ANSWER_MIN_GAP_MS} before. The period is long on purpose: every frame from the
  *   phone wakes the watch CPU, and a seconds-scale keepalive kept it awake most of the night. A
  *   lost link is reported by the Bluetooth stack (the socket closes), not by the keepalive.</li>
- *   <li>If the RFCOMM dies or desynchronizes (len &lt; 2, len &gt; 16 MB or pathLen &gt; len-2) the
+ *   <li>If the RFCOMM dies or desynchronizes (len &lt; 2, len over the session limit or pathLen &gt; len-2) the
  *   session is closed. There are no read timeouts on the RFCOMM: a healthy session is never cut
  *   by silence.</li>
  * </ul>
@@ -35,7 +36,8 @@ public final class FrameMux {
 
     public static final String BRIDGE_PREFIX = "/__bridge__/";
     private static final byte[] BRIDGE_PREFIX_BYTES = BRIDGE_PREFIX.getBytes(StandardCharsets.UTF_8);
-    /** Desync ceiling: a larger len is not a real frame but garbage in the stream. */
+    /** Desync ceiling of the codec: a larger len is not a real frame but garbage in the stream.
+     *  A session applies its own, much smaller limit ({@link #maxFrame(int)}). */
     public static final int MAX_FRAME = 16 * 1024 * 1024;
 
     // ------------------------------------------------------------------ interfaces
@@ -87,11 +89,23 @@ public final class FrameMux {
 
     /** Reads a complete frame; {@code null} on clean EOF between frames. */
     public static Frame readFrame(DataInputStream in) throws IOException {
+        return readFrame(in, MAX_FRAME);
+    }
+
+    /** Reads a complete frame of at most {@code limit} bytes (len field); nothing larger is allocated. */
+    public static Frame readFrame(DataInputStream in, final int limit) throws IOException {
+        return readFrame(in, new IntSupplier() {
+            @Override public int getAsInt() { return limit; }
+        });
+    }
+
+    /** As {@link #readFrame(DataInputStream, int)}, with the limit read once the length is known. */
+    static Frame readFrame(DataInputStream in, IntSupplier limit) throws IOException {
         int b0 = in.read();
         if (b0 < 0) return null;
         int len = (b0 << 24) | (in.readUnsignedByte() << 16)
                 | (in.readUnsignedByte() << 8) | in.readUnsignedByte();
-        if (len < 2 || len > MAX_FRAME) throw new DesyncException("len=" + len);
+        if (len < 2 || len > Math.min(limit.getAsInt(), MAX_FRAME)) throw new DesyncException("len=" + len);
         byte[] raw = new byte[4 + len];
         raw[0] = (byte) (len >>> 24);
         raw[1] = (byte) (len >>> 16);
@@ -140,6 +154,8 @@ public final class FrameMux {
     private final Logger logger;
 
     private volatile long heartbeatMs = HEARTBEAT_MS;
+    /** Largest frame this session accepts (len field); the link lowers it before the peer's hello. */
+    private volatile int maxFrame = MAX_FRAME;
     /** Wall clock (it keeps counting while the CPU is suspended); replaceable in tests. */
     private volatile Clock clock = SYSTEM_CLOCK;
 
@@ -173,6 +189,18 @@ public final class FrameMux {
         return this;
     }
 
+    private final IntSupplier currentLimit = new IntSupplier() {
+        @Override public int getAsInt() { return maxFrame; }
+    };
+
+    /** Frame size limit of this session; applies to the next frame whose length is read. */
+    public FrameMux maxFrame(int limit) {
+        this.maxFrame = limit;
+        return this;
+    }
+
+    public int maxFrame() { return maxFrame; }
+
     public boolean isClosed() { return closed; }
 
     /** Blocks until the RFCOMM session ends; always closes the session on exit. */
@@ -187,7 +215,7 @@ public final class FrameMux {
         try {
             DataInputStream in = new DataInputStream(new BufferedInputStream(remoteIn, 16384));
             while (!closed) {
-                Frame f = readFrame(in);
+                Frame f = readFrame(in, currentLimit);
                 if (f == null) break;
                 answerIfDue(f);
                 if (f.isBridge()) {

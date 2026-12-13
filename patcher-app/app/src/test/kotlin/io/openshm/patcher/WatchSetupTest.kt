@@ -31,6 +31,8 @@ import io.openshm.patcher.ui.screens.install.GrantRow
 import io.openshm.patcher.ui.screens.install.InstallItem
 import io.openshm.patcher.ui.screens.install.InstallUiState
 import io.openshm.patcher.ui.screens.install.WatchInstallRunner
+import io.openshm.patcher.ui.screens.install.PhoneBridgeLink
+import io.openshm.patcher.ui.screens.selftest.BridgeStatus
 import io.openshm.patcher.ui.screens.watchpair.WatchPairEvent
 import io.openshm.patcher.ui.screens.watchpair.WATCH_GUIDE_STEPS
 import io.openshm.patcher.ui.screens.watchpair.WatchPairUiState
@@ -572,6 +574,30 @@ class WatchInstallRunnerTest {
         assertNull(s.value.errorRes)
         assertEquals(1, device.started.size)
         assertEquals(1, logged.size)
+    }
+
+    @Test
+    fun theBridgesArePairedBeforeTheCompanionLinkAndAFailureOnlyLeavesANote() {
+        val device = FakeDevice().apply { macs = listOf(mac) }
+        val phone = object : PhoneBridgeLink {
+            override fun status(): BridgeStatus = BridgeStatus.Reading(serviceRunning = true, linkUp = false, hello = false, proto = 2)
+            override fun call(method: String, arg: String?): Map<String, String>? = error("not reached")
+        }
+        val s = state(item("bridge-watch"))
+        val runner = WatchInstallRunner(device, { built("bridge-watch") }, { prefix }, { locked++ }, { logged += it }, { pauses += it }, phoneBridge = { phone })
+        runBlocking { runner.run(s) }
+        assertTrue(s.value.done)
+        assertNull(s.value.errorRes)
+        // This fake watch has no protocol 2 status: linking fails, the companion link still runs.
+        assertEquals(R.string.bridge_link_notice_failed, s.value.bridgeNotice)
+        assertTrue(logged.first().startsWith("bridge link:"))
+        assertTrue(device.companionCalls.any { it.startsWith("associate:") })
+    }
+
+    @Test
+    fun aWatchOnlySetupShowsNoBridgeNote() {
+        val s = bridgeRun(FakeDevice().apply { macs = listOf(mac) })
+        assertNull(s.value.bridgeNotice)
     }
 
     @Test

@@ -3,6 +3,8 @@ package io.openshm.patcher.device
 import io.openshm.patcher.adb.AdbException
 import io.openshm.patcher.adb.AdbInstaller
 import io.openshm.patcher.adb.ApkSource
+import io.openshm.patcher.adb.BridgeLinkCommands
+import io.openshm.patcher.adb.BridgeLinkInfo
 import io.openshm.patcher.adb.BridgeStart
 import io.openshm.patcher.adb.CompanionAssociation
 import io.openshm.patcher.adb.CompanionCommands
@@ -118,6 +120,19 @@ interface WatchDevice {
      * when they cannot be read. Only a package whose digest matches our key is ever removed as a leftover.
      */
     suspend fun signatureHashes(pkg: String): Set<String>? = null
+
+    /** The watch bridge's link facts (identity key, pin, link state), or null when its provider does not answer. */
+    suspend fun bridgeLinkInfo(pkg: String): BridgeLinkInfo? = null
+
+    /** Pins the phone bridge's public key [phoneKey] (base64url) on the watch bridge [pkg]; true when it answered ok. */
+    suspend fun associateBridgePeer(pkg: String, phoneKey: String): Boolean {
+        throw UnsupportedOperationException("associateBridgePeer is not supported")
+    }
+
+    /** Makes the watch bridge [pkg] forget its phone; true when it answered ok. */
+    suspend fun revokeBridgePeer(pkg: String): Boolean {
+        throw UnsupportedOperationException("revokeBridgePeer is not supported")
+    }
 }
 
 /** [WatchDevice] over ADB. [link] is normally the flow's [WatchLeaseHolder]: the connection exists only for its lease. */
@@ -243,6 +258,21 @@ class AdbWatchDevice(private val link: WatchClientSource, private val awake: Wat
     override suspend fun isDozeExempt(pkg: String): Boolean? {
         val out = link.client().shell("dumpsys deviceidle whitelist")
         return if (out.isSuccess) GrantReadback.deviceIdleWhitelisted(out.stdout, pkg) else null
+    }
+
+    override suspend fun bridgeLinkInfo(pkg: String): BridgeLinkInfo? {
+        val out = link.client().shell(CompanionCommands.linkInfoCommand(pkg))
+        return if (out.isSuccess) BridgeLinkCommands.parseLinkInfo(out.stdout) else null
+    }
+
+    override suspend fun associateBridgePeer(pkg: String, phoneKey: String): Boolean {
+        val out = link.client().shell(BridgeLinkCommands.associateCommand(pkg, phoneKey))
+        return out.isSuccess && BridgeLinkCommands.callSucceeded(out.stdout)
+    }
+
+    override suspend fun revokeBridgePeer(pkg: String): Boolean {
+        val out = link.client().shell(BridgeLinkCommands.revokeCommand(pkg))
+        return out.isSuccess && BridgeLinkCommands.callSucceeded(out.stdout)
     }
 
     private fun requireSettingKey(key: String): String {

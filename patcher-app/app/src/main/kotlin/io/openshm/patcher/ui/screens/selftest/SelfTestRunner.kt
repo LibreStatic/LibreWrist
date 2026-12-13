@@ -56,7 +56,28 @@ interface FileHasher {
 
 /** What the bridge's status provider answered. */
 sealed interface BridgeStatus {
-    data class Reading(val serviceRunning: Boolean, val linkUp: Boolean, val hello: Boolean) : BridgeStatus
+    /**
+     * The protocol 2 fields default to what a protocol 1 bridge (no such columns) means: [proto] 1
+     * (needs an update before it can be linked securely), no identity, nothing pinned.
+     */
+    data class Reading(
+        val serviceRunning: Boolean,
+        val linkUp: Boolean,
+        val hello: Boolean,
+        val proto: Int = 1,
+        val linkProto: Int = 0,
+        /** `unassociated` | `legacy` | `associated` | `ok` | `peer_mismatch` | `handshake_failed`; "" on protocol 1. */
+        val auth: String = "",
+        /** "" or the bridge that needs an update (`watch` on the phone's status). */
+        val update: String = "",
+        val peerApp: Int = -1,
+        /** The bridge's public identity key (base64url P-256 SPKI) and its SHA-256 fingerprint. */
+        val idSpki: String = "",
+        val idFp: String = "",
+        /** Fingerprint of the key the bridge pins (its peer), "" when none. */
+        val peerFp: String = "",
+        val transport: String = "",
+    ) : BridgeStatus
 
     /** No provider answers on the authority: the bridge is not installed or not visible. */
     data object ProviderMissing : BridgeStatus
@@ -139,6 +160,10 @@ internal fun outputOfWatchGrantsRow(rowId: String): String? = rowId.removePrefix
 private fun IOException.isLinkFailure(): Boolean =
     this !is AdbException || this is AdbException.ConnectionFailed || this is AdbException.Discovery ||
         this is AdbException.PairingRequired || this is AdbException.AuthenticationRejected || this is AdbException.Timeout
+private const val AUTH_UNASSOCIATED = "unassociated"
+private const val AUTH_LEGACY = "legacy"
+private const val AUTH_PEER_MISMATCH = "peer_mismatch"
+private const val AUTH_HANDSHAKE_FAILED = "handshake_failed"
 private const val SECTION_PHONE = 0
 private const val SECTION_WATCH = 1
 private const val SECTION_LINK = 2
@@ -372,8 +397,16 @@ internal class SelfTestRunner(
             BridgeStatus.Denied -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_bridge_denied), SelfTestFix.Build)
             is BridgeStatus.Reading -> when {
                 !status.serviceRunning -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_bridge_not_running), SelfTestFix.InstallPhone)
+                // Secure link (protocol 2): what keeps the bridges from talking comes first.
+                status.proto < 2 -> Outcome(CheckStatus.Warning, text(R.string.bridge_selftest_update_phone), SelfTestFix.InstallPhone)
+                status.auth == AUTH_UNASSOCIATED -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_unlinked), SelfTestFix.InstallWatch)
+                status.auth == AUTH_PEER_MISMATCH -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_peer_changed), SelfTestFix.InstallWatch)
+                status.auth == AUTH_HANDSHAKE_FAILED -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_handshake), SelfTestFix.InstallWatch)
                 !status.linkUp -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_bridge_link_down))
                 !status.hello -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_bridge_no_hello))
+                status.auth == AUTH_LEGACY && status.update == "watch" ->
+                    Outcome(CheckStatus.Warning, text(R.string.bridge_selftest_update_watch), SelfTestFix.InstallWatch)
+                status.auth == AUTH_LEGACY -> Outcome(CheckStatus.Warning, text(R.string.bridge_selftest_legacy), SelfTestFix.InstallWatch)
                 else -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_bridge_ok))
             }
         }

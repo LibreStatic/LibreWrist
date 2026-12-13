@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bridge_link_notice_pending">手机和手表现已相互关联，但尚未连接。请保持蓝牙开启并让手表靠近手机；连接建立后，自检会显示出来。</string>
+    <string name="bridge_link_notice_update_phone">手机桥接程序版本过旧，因此无法保护它与手表的连接。请在手机上重新安装以更新它，然后重复此步骤。</string>
+    <string name="bridge_link_notice_update_watch">手表桥接程序版本过旧，因此无法保护它与手机的连接。请重复此步骤以更新它。</string>
+    <string name="bridge_link_notice_phone_missing">无法访问手机桥接程序，因此手表未与其关联。请先完成手机上的安装，然后重复此步骤。</string>
+    <string name="bridge_link_notice_failed">无法关联手机和手表的桥接程序。在此之前，闹钟和通知可能无法送达手表。请重复此步骤；如果问题持续出现，自检可以提供帮助。</string>
+    <string name="bridge_selftest_update_phone">手机桥接程序版本过旧，它与手表的连接未受保护。请在手机上重新安装以更新它。</string>
+    <string name="bridge_selftest_unlinked">手机和手表的桥接程序尚未关联。请在手表上重新安装以关联它们。</string>
+    <string name="bridge_selftest_peer_changed">手表桥接程序已被重新安装或替换，因此手机不再识别它。请在手表上重新安装以重新关联。</string>
+    <string name="bridge_selftest_handshake">手机和手表无法建立受保护的连接。请在手表上重新安装以重新关联。</string>
+    <string name="bridge_selftest_update_watch">手表桥接程序版本过旧，连接未受保护。请在手表上重新安装以更新它。</string>
+    <string name="bridge_selftest_legacy">连接可以使用，但尚未受保护。请在手表上重新安装以保护连接。</string>
+</resources>

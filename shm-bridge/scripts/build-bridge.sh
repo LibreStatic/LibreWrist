@@ -25,6 +25,8 @@ build_one() { # $1 = dir (watch|phone) $2 = minSdk $3 = targetSdk $4 = out apk
   rm -rf "$b"; mkdir -p "$b/classes" "$b/dex"
   # Sources (src, res, manifest) with the prefix applied.
   python3 "$SHM_ROOT/scripts/lib/stage_prefix.py" "$HERE/$dir" "$b/stage" >/dev/null
+  # Classes shared by both bridges (link policy, identity, TLS): shm-bridge/common/src.
+  python3 "$SHM_ROOT/scripts/lib/stage_prefix.py" "$HERE/common" "$b/common" >/dev/null
   if [ "$dir" = "phone" ] && [ -n "$PATCHER_CERT" ]; then
     # StatusProvider's read permission: `signature` -> `signature|knownSigner` + knownCerts, so the
     # patcher app (signed with a different key) can read it. knownSigner is ignored below API 31
@@ -48,7 +50,7 @@ open(path, 'w', encoding='utf-8').write(s)
 PYEOF
   fi
   javac --release 11 -nowarn -encoding UTF-8 -classpath "$PLATFORM_JAR" -d "$b/classes" \
-    $(find "$b/stage/src" -name '*.java')
+    $(find "$b/stage/src" "$b/common/src" -name '*.java')
   (cd "$b/classes" && jar cf "$b/classes.jar" .)
   local dexinputs=("$b/classes.jar")
   "$BT/d8" --release --lib "$PLATFORM_JAR" --min-api "$minsdk" --output "$b/dex" "${dexinputs[@]}"

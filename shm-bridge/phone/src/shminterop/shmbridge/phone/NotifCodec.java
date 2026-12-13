@@ -25,14 +25,12 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.util.Locale;
 import java.util.regex.Pattern;
 
 /**
  * Translation StatusBarNotification → {@code /__bridge__/notif/*} messages and
  * {@code /__bridge__/alarm/ring}. Nothing here is logged: the bodies only travel over
- * the link (docs/bridge-comms-protocol.md §Privacy).
+ * the link (docs/architecture.md, Privacy).
  */
 final class NotifCodec {
 
@@ -48,16 +46,35 @@ final class NotifCodec {
     static final Pattern DECLINE = Pattern.compile(
             "decline|reject|rechaz|colgar|cortar|finalizar|end call|hang", Pattern.CASE_INSENSITIVE);
 
-    /** Stable id from the contract: SHA-1 of the StatusBarNotification key, 16 hex. */
-    static String idOf(String key) {
-        try {
-            byte[] h = MessageDigest.getInstance("SHA-1").digest(key.getBytes(StandardCharsets.UTF_8));
-            StringBuilder sb = new StringBuilder(16);
-            for (int i = 0; i < 8; i++) sb.append(String.format(Locale.ROOT, "%02x", h[i]));
-            return sb.toString();
-        } catch (Exception e) {
-            return Integer.toHexString(key.hashCode());
+    /** Per-install salt of the notification ids (prefs {@code comms}, key {@code id_salt}). */
+    private static volatile byte[] salt;
+
+    /** Loads (or creates and stores) the per-install id salt. Called by the hub before any id is made. */
+    static synchronized void initSalt(Context ctx) {
+        if (salt != null) return;
+        android.content.SharedPreferences sp = CommsHub.prefs(ctx);
+        String b64 = sp.getString("id_salt", null);
+        byte[] s = null;
+        if (b64 != null) {
+            try { s = Base64.decode(b64, Base64.NO_WRAP); } catch (IllegalArgumentException ignored) {}
         }
+        if (s == null || s.length < 16) {
+            s = PhoneGate.newSalt();
+            sp.edit().putString("id_salt", Base64.encodeToString(s, Base64.NO_WRAP)).commit();
+        }
+        salt = s;
+    }
+
+    /** Stable id of a StatusBarNotification key: salted HMAC, 16 hex (see {@link PhoneGate#notifId}). */
+    static String idOf(String key) {
+        byte[] s = salt;
+        if (s == null) {
+            synchronized (NotifCodec.class) {
+                if (salt == null) salt = PhoneGate.newSalt();  // not initialized: an in-memory salt
+                s = salt;
+            }
+        }
+        return PhoneGate.notifId(s, key);
     }
 
     /** Contract filter: own package, ongoing (except call), group summaries,

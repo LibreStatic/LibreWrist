@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Linking the phone and watch bridges (install watch step) and the self-test bridge row. -->
+    <string name="bridge_link_notice_pending">The phone and the watch are now linked to each other but have not connected yet. Keep Bluetooth on and the watch near the phone; the self-test shows when the link is up.</string>
+    <string name="bridge_link_notice_update_phone">The phone bridge is out of date, so its link to the watch could not be secured. Install on the phone again to update it, then repeat this step.</string>
+    <string name="bridge_link_notice_update_watch">The watch bridge is out of date, so its link to the phone could not be secured. Repeat this step to update it.</string>
+    <string name="bridge_link_notice_phone_missing">The phone bridge could not be reached, so the watch was not linked to it. Finish installing on the phone, then repeat this step.</string>
+    <string name="bridge_link_notice_failed">The phone and watch bridges could not be linked. Alarms and notifications may not reach the watch until they are. Repeat this step; the self-test can help if it keeps happening.</string>
+    <string name="bridge_selftest_update_phone">The phone bridge is out of date and its link to the watch is not secured. Install on the phone again to update it.</string>
+    <string name="bridge_selftest_unlinked">The phone and watch bridges are not linked yet. Install on the watch again to link them.</string>
+    <string name="bridge_selftest_peer_changed">The watch bridge was reinstalled or replaced, so the phone no longer recognizes it. Install on the watch again to link them.</string>
+    <string name="bridge_selftest_handshake">The phone and the watch could not set up their secure link. Install on the watch again to link them.</string>
+    <string name="bridge_selftest_update_watch">The watch bridge is out of date and the link is not secured. Install on the watch again to update it.</string>
+    <string name="bridge_selftest_legacy">The link works but is not secured yet. Install on the watch again to secure it.</string>
+</resources>

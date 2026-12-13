@@ -93,7 +93,7 @@ public class BridgeActionReceiver extends BroadcastReceiver {
                 if ("local/call-pulled".equals(path)) { CallMirror.onPulled(c); break; }
                 if (!path.startsWith(FrameMux.BRIDGE_PREFIX)) path = FrameMux.BRIDGE_PREFIX + path;
                 Log.i(BridgeHub.TAG, "DEBUG_SEND " + path + " (link=" + hub.isLinked() + ")");
-                hub.send(path, json == null ? "{}" : json);
+                hub.sendDebug(path, json == null ? "{}" : json);
                 break;
             }
             case ACTION_DEBUG_RECV: {
