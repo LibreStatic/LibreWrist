@@ -22,6 +22,12 @@ added to a build file. Build-only and test-only tools are listed separately.
 | Google Play services Block Store | `com.google.android.gms:play-services-auth-blockstore` 16.4.0 | Android SDK / Play services terms (not Apache-2.0) | `:app`; optional extra copy of the signing key in the Google account (end-to-end encrypted cloud backup). Used only when Google Play services is present; every failure falls back to the normal file backup |
 | Lifecycle (runtime and ViewModel for Compose) | `androidx.lifecycle:lifecycle-runtime-compose`, `lifecycle-viewmodel-compose` | Apache-2.0 | `:app` |
 | Activity Compose, Core KTX | `androidx.activity:activity-compose`, `androidx.core:core-ktx` | Apache-2.0 | `:app` |
+| kotlinx.coroutines | `org.jetbrains.kotlinx:kotlinx-coroutines-core`, `kotlinx-coroutines-android` 1.9.0 (Maven Central) | Apache-2.0 | `:adb` (declared directly); reaches `:app` through `:adb` and the AndroidX libraries |
+| kotlinx.serialization core | `org.jetbrains.kotlinx:kotlinx-serialization-core` 1.7.3 | Apache-2.0 | transitive of the AndroidX libraries |
+| Google Play services client libraries pulled by the Credential Manager provider | `com.google.android.gms:play-services-auth` 21.1.1, `play-services-auth-api-phone` 18.0.2, `play-services-auth-base` 18.0.10, `play-services-base` 18.5.0, `play-services-basement` 18.4.0, `play-services-fido` 21.0.0, `play-services-identity-credentials` 16.0.0-alpha02, `play-services-tasks` 18.2.0 | Android SDK / Play services terms (not Apache-2.0) | transitive of `credentials-play-services-auth` and `play-services-auth-blockstore` |
+| Sign in with Google ID library | `com.google.android.libraries.identity.googleid:googleid` 1.1.0 | Android SDK / Play services terms (not Apache-2.0) | transitive of `credentials-play-services-auth` |
+| Other AndroidX libraries pulled transitively | `androidx.biometric:biometric` 1.1.0 (adds `USE_BIOMETRIC` / `USE_FINGERPRINT` to the manifest), `androidx.appcompat:appcompat` 1.2.0, `androidx.fragment:fragment` 1.5.7, `androidx.window:window` 1.5.0, and the rest of the AndroidX graph resolved by the Compose BOM | Apache-2.0 | transitive of Credential Manager and Compose |
+| Annotation artifacts | `com.google.errorprone:error_prone_annotations` 2.11.0, `com.google.j2objc:j2objc-annotations` 1.3, `org.jspecify:jspecify` 1.0.0 | Apache-2.0 | transitive (no runtime code) |
 
 Note: libadb-android states that its spake2 dependency is LGPL. It is linked dynamically as a
 separate library, which keeps the app's own licence choice open; the exact licence text of each
@@ -61,4 +67,9 @@ text when a version changes. No jar is committed to this repository.
 | Compose UI Test manifest (debug builds with the driver enabled only) | `androidx.compose.ui:ui-test-manifest` | Apache-2.0 |
 | Compose tooling and tooling-preview (`@Preview`, debug builds only) | `androidx.compose.ui:ui-tooling`, `ui-tooling-preview` | Apache-2.0 |
 | JUnit 4, kotlinx-coroutines-test | `junit:junit`, `org.jetbrains.kotlinx:kotlinx-coroutines-test` | EPL-1.0, Apache-2.0 |
+| Compose UI Test JUnit4 (unit tests of `:app`) | `androidx.compose.ui:ui-test-junit4` | Apache-2.0 |
+| Gradle (build tool; distribution pinned by `distributionSha256Sum` in `gradle/wrapper/gradle-wrapper.properties`, checked by `gradlew`) | Gradle 9.5.0 | Apache-2.0 |
+| Android Gradle Plugin | `com.android.application` / `com.android.library` 9.3.1 | Apache-2.0 |
+| Kotlin Gradle plugins (JVM, Compose compiler) | `org.jetbrains.kotlin.jvm`, `org.jetbrains.kotlin.plugin.compose` 2.4.10 | Apache-2.0 |
+| apktool (PC pipeline only, `scripts/fetch_deps.sh`, SHA-256 pinned; not used by the patcher app) | `apktool_3.0.3.jar` (GitHub release) | Apache-2.0 |
 | Android SDK build-tools (`d8`, `aapt2`) and platform `android.jar` (build the own-code assets in `app/own-code.gradle.kts`; run at build time only, never shipped; `PLATFORM_API` / `BUILD_TOOLS_VERSION`, default 36 / 36.0.0) | Android SDK `build-tools;36.0.0`, `platforms;android-36` | Apache-2.0 (build-tools, `d8`); Android SDK licence terms (platform) |
