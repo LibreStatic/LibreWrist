@@ -21,9 +21,14 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+
+import shminterop.shmbridge.common.Hello;
+import shminterop.shmbridge.common.LinkPolicy;
 
 /**
  * Phone side of the {@code /__bridge__/} channel (docs/bridge-comms-protocol.md).
@@ -32,6 +37,11 @@ import java.util.concurrent.ConcurrentHashMap;
  * notification listener, from the alarm and from calls. This keeps the order stable and nothing
  * network-related runs on the main thread. Logs: tag {@code SHMBridgeComms}, only id, package,
  * path and lengths (never titles, texts, names or numbers).</p>
+ *
+ * <p>Authorization ({@link LinkPolicy} + {@link PhoneGate}): nothing but hello goes out or is
+ * taken in before the watch's hello; the effective capabilities are own ∩ watch, in both
+ * directions; notification operations need an id this phone mirrored, alarm operations a ringing
+ * alarm, call operations a ringing call.</p>
  *
  * <p>Configuration (prefs {@code comms}, changed with {@code CommsDebugReceiver}, path
  * {@code config}):</p>
@@ -78,11 +88,8 @@ final class CommsHub implements BridgeLink.Listener {
     private final Set<String> ringing = ConcurrentHashMap.newKeySet();
     private volatile String callState = "idle";
     private String clockPkg;
-    private volatile Set<String> caps;
-    /** A watch {@code /__bridge__/hello} was received on the current link. */
-    private volatile boolean peerHello;
-    /** Capabilities announced in that hello (csv, known names only), "" if none. */
-    private volatile String peerCaps = "";
+    /** Session authorization: own caps, the watch's hello, effective caps. */
+    final LinkPolicy policy = new LinkPolicy(LinkPolicy.ROLE_PHONE);
 
     private CommsHub(Context app) {
         this.ctx = app;
@@ -90,9 +97,10 @@ final class CommsHub implements BridgeLink.Listener {
         ht.start();
         this.handler = new Handler(ht.getLooper());
         SharedPreferences sp = prefs(app);
+        NotifCodec.initSalt(app);
         this.link = new BridgeLink(this, BridgeLink.rfcomm(app));
-        this.caps = parseCaps(sp.getString("caps", DEFAULT_CAPS));
-        Log.i(TAG, "config: " + link.describe() + ", caps " + caps);
+        policy.setOwnCaps(parseCaps(sp.getString("caps", DEFAULT_CAPS)));
+        Log.i(TAG, "config: " + link.describe() + ", caps " + policy.ownCaps());
     }
 
     static SharedPreferences prefs(Context c) {
@@ -100,56 +108,40 @@ final class CommsHub implements BridgeLink.Listener {
     }
 
     static Set<String> parseCaps(String csv) {
-        Set<String> out = ConcurrentHashMap.newKeySet();
-        for (String c : csv.split(",")) {
-            c = c.trim();
-            if (c.equals("notif") || c.equals("alarm") || c.equals("call")) out.add(c);
-        }
-        return out;
+        return LinkPolicy.parseCsv(csv);
     }
 
-    /** CommsDebugReceiver path=config: stores caps; takes effect immediately. */
+    /** CommsDebugReceiver path=config: stores caps; takes effect immediately. The watch gets a new
+     *  hello (so both sides agree on the effective caps) and a fresh notif/sync. */
     void configure(String capsCsv) {
         SharedPreferences.Editor e = prefs(ctx).edit();
         if (capsCsv != null) {
             e.putString("caps", capsCsv);
-            caps = parseCaps(capsCsv);
+            policy.setOwnCaps(parseCaps(capsCsv));
         }
         e.apply();
-        Log.i(TAG, "config: saved (caps " + caps + ")");
+        Log.i(TAG, "config: saved (caps " + policy.ownCaps() + ")");
+        if (capsCsv != null) {
+            handler.post(() -> {
+                if (!link.isUp()) return;
+                sendHello();
+                if (policy.isReady()) sendNotifSync();
+            });
+        }
     }
 
     /** Own capabilities as csv, in the canonical order. */
     String capsCsv() {
-        return joinKnown(caps);
+        return LinkPolicy.csv(policy.ownCaps());
     }
 
-    boolean hasPeerHello() { return peerHello; }
+    boolean hasPeerHello() { return policy.isReady(); }
 
-    String peerCapsCsv() { return peerCaps; }
+    String peerCapsCsv() { return LinkPolicy.csv(policy.peerCaps()); }
 
     long lastRxAgeMs() { return link.lastRxAgeMs(); }
 
     boolean isLinkUp() { return link.isUp(); }
-
-    private static String joinKnown(Set<String> set) {
-        StringBuilder sb = new StringBuilder();
-        for (String c : new String[] {"notif", "alarm", "call"}) {
-            if (!set.contains(c)) continue;
-            if (sb.length() > 0) sb.append(',');
-            sb.append(c);
-        }
-        return sb.toString();
-    }
-
-    /** Capability of a channel path ("notif/post" → notif); null = always allowed. */
-    private static String capOf(String path) {
-        if (!path.startsWith(P)) return null;
-        String rest = path.substring(P.length());
-        int slash = rest.indexOf('/');
-        String head = slash < 0 ? rest : rest.substring(0, slash);
-        return head.equals("notif") || head.equals("alarm") || head.equals("call") ? head : null;
-    }
 
     void start() {
         link.start();
@@ -157,42 +149,60 @@ final class CommsHub implements BridgeLink.Listener {
 
     // ---------------------------------------------------------------- link
 
-    /** When the link comes up: own hello. The state goes out with the watch's hello; if none
-     *  arrived within 4 s (e.g. lost at the host), it is sent anyway. */
+    /** When the link comes up: own hello. The state goes out only with the watch's hello (no
+     *  state is ever sent to a peer that did not introduce itself). */
     @Override public void onLinkUp() {
-        resetPeer();
+        policy.reset();
         handler.post(() -> {
-            final long upAt = System.currentTimeMillis();
-            linkUpAt = upAt;
+            linkUpAt = System.currentTimeMillis();
             sendHello();
-            handler.postDelayed(() -> {
-                if (link.isUp() && linkUpAt == upAt && lastStateSent < upAt) {
-                    Log.i(TAG, "no hello from the watch in 4 s: sending state anyway");
-                    sendState();
-                }
-            }, 4000);
         });
     }
 
     @Override public void onLinkDown() {
-        resetPeer();
+        policy.reset();
     }
 
-    private void resetPeer() {
-        peerHello = false;
-        peerCaps = "";
-    }
-
+    /**
+     * Reader thread. A hello is validated right here, before the next frame is read, so the
+     * session's frame limit is raised in order; every other frame waits for the hub thread.
+     */
     @Override public void onFrame(final String path, final byte[] data) {
-        handler.post(() -> dispatch(path, data));
+        if ((P + LinkPolicy.HELLO).equals(path)) {
+            Hello h = parseHello(data);
+            String why = policy.acceptHello(h, 1);
+            if (why != null) {
+                Log.w(TAG, "rx hello refused: " + why);
+                return;
+            }
+            link.raiseFrameLimit();
+        }
+        handler.post(() -> dispatch(path, data, true));
+    }
+
+    /** A hello frame as {@link Hello}; null when it is not valid JSON. */
+    static Hello parseHello(byte[] data) {
+        try {
+            JSONObject o = new JSONObject(new String(data, StandardCharsets.UTF_8));
+            List<String> caps = new ArrayList<>();
+            JSONArray ca = o.optJSONArray("caps");
+            if (ca != null) for (int i = 0; i < ca.length(); i++) caps.add(ca.optString(i, ""));
+            return Hello.of(o.optInt("v", 0), o.optString("role", ""), o.optInt("app", -1),
+                    o.optInt("proto", 0), caps);
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     boolean send(String path, JSONObject o) {
-        String cap = capOf(path);
-        if (cap != null && !caps.contains(cap)) return false;  // capability turned off
+        LinkPolicy.Verdict v = policy.outgoing(LinkPolicy.sub(path));
+        if (v != LinkPolicy.Verdict.ALLOW) {
+            Log.d(TAG, "tx " + path + " not sent (" + v + ")");
+            return false;
+        }
         byte[] b = o.toString().getBytes(StandardCharsets.UTF_8);
         if (b.length > BridgeLink.MAX_JSON) {
-            Log.w(TAG, "tx " + path + " descartada: " + b.length + " B > 64 KB");
+            Log.w(TAG, "tx " + path + " dropped: " + b.length + " B > 64 KB");
             return false;
         }
         boolean ok = link.send(path, b);
@@ -206,7 +216,7 @@ final class CommsHub implements BridgeLink.Listener {
             o.put("v", 1);
             o.put("role", "phone");
             JSONArray ca = new JSONArray();
-            for (String c : new String[] {"notif", "alarm", "call"}) if (caps.contains(c)) ca.put(c);
+            for (String c : policy.ownCaps()) ca.put(c);
             o.put("caps", ca);
             if (send(P + "hello", o)) lastHelloSent = System.currentTimeMillis();
         } catch (Exception e) {
@@ -224,7 +234,15 @@ final class CommsHub implements BridgeLink.Listener {
 
     // ---------------------------------------------------------------- watch → phone
 
-    private void dispatch(String path, byte[] data) {
+    private void dispatch(String path, byte[] data, boolean fromLink) {
+        String sub = LinkPolicy.sub(path);
+        if (fromLink) {
+            LinkPolicy.Verdict v = policy.incoming(sub);
+            if (v != LinkPolicy.Verdict.ALLOW) {
+                Log.i(TAG, "rx " + path + " (" + data.length + " B) dropped: " + v);
+                return;
+            }
+        }
         JSONObject o;
         try {
             o = data.length == 0 ? new JSONObject() : new JSONObject(new String(data, StandardCharsets.UTF_8));
@@ -233,9 +251,21 @@ final class CommsHub implements BridgeLink.Listener {
             return;
         }
         Log.i(TAG, "rx " + path + " (" + data.length + " B)" + (o.has("id") ? " id=" + o.optString("id") : ""));
+        if (!LinkPolicy.HELLO.equals(sub)) {
+            String id = o.optString("id", "");
+            String why = PhoneGate.check(sub, id, keys.containsKey(id), ringing.contains(id),
+                    sub != null && sub.startsWith("call/") && isCallRinging());
+            if (why != null) {
+                Log.i(TAG, "rx " + path + (id.isEmpty() ? "" : " id=" + id) + " refused: " + why);
+                return;
+            }
+        }
         switch (path) {
             case P + "hello":
-                recordPeerHello(o);
+                if (!fromLink) {  // injected: record it as if it came from the watch
+                    String why = policy.acceptHello(parseHello(data), 1);
+                    if (why != null) { Log.w(TAG, "debug hello refused: " + why); return; }
+                }
                 // contract rule: reply with own hello only if we did not send one within 3 s
                 if (System.currentTimeMillis() - lastHelloSent > HELLO_MIN_MS) sendHello();
                 sendState();
@@ -253,16 +283,21 @@ final class CommsHub implements BridgeLink.Listener {
         }
     }
 
-    private void recordPeerHello(JSONObject o) {
-        Set<String> pc = ConcurrentHashMap.newKeySet();
-        JSONArray ca = o.optJSONArray("caps");
-        if (ca != null) {
-            for (int i = 0; i < ca.length(); i++) pc.addAll(parseCaps(ca.optString(i, "")));
+    /** A call is ringing right now ({@code TelephonyManager.getCallState()}, which works on every
+     *  supported API level, unlike the API 31+ callback; it needs READ_PHONE_STATE from API 31).
+     *  Any error reads as "not ringing", so call operations fail closed. */
+    @SuppressWarnings("deprecation")
+    private boolean isCallRinging() {
+        try {
+            android.telephony.TelephonyManager tm = ctx.getSystemService(android.telephony.TelephonyManager.class);
+            return tm != null && tm.getCallState() == android.telephony.TelephonyManager.CALL_STATE_RINGING;
+        } catch (Exception e) {
+            Log.w(TAG, "call: ringing state unreadable (" + e.getClass().getSimpleName() + ")");
+            return false;
         }
-        peerCaps = joinKnown(pc);
-        peerHello = true;
     }
 
+    /** The active notification behind a mirrored id; only ids this phone sent are resolved. */
     private StatusBarNotification findById(String id) {
         BridgeNotificationListener l = BridgeNotificationListener.instance;
         if (l == null || id == null || id.isEmpty()) return null;
@@ -274,12 +309,8 @@ final class CommsHub implements BridgeLink.Listener {
         }
         if (act == null) return null;
         String key = keys.get(id);
-        for (StatusBarNotification s : act) {
-            if (key != null ? key.equals(s.getKey()) : id.equals(NotifCodec.idOf(s.getKey()))) return s;
-        }
-        if (key != null) {  // the stored key no longer exists: look up by hash
-            for (StatusBarNotification s : act) if (id.equals(NotifCodec.idOf(s.getKey()))) return s;
-        }
+        if (key == null) return null;
+        for (StatusBarNotification s : act) if (key.equals(s.getKey())) return s;
         return null;
     }
 
@@ -292,7 +323,7 @@ final class CommsHub implements BridgeLink.Listener {
         }
         try {
             l.cancelNotification(s.getKey());
-            Log.i(TAG, "notif/dismiss id=" + id + " pkg=" + s.getPackageName() + ": cancelada");
+            Log.i(TAG, "notif/dismiss id=" + id + " pkg=" + s.getPackageName() + ": cancelled");
         } catch (Exception e) {
             Log.w(TAG, "notif/dismiss id=" + id + ": " + e.getClass().getSimpleName());
         }
@@ -390,7 +421,7 @@ final class CommsHub implements BridgeLink.Listener {
                     return;
                 }
                 if (ringing.remove(id)) sendAlarmStop(id);  // same key, no longer ringing (e.g. snoozed)
-                if (!caps.contains("notif")) return;
+                if (!policy.allows(LinkPolicy.NOTIF)) return;
                 if (!NotifCodec.passes(ctx, sbn, rm)) {
                     if (keys.remove(id) != null) sendRemove(id, "cancel");  // no longer qualifies
                     return;
@@ -399,7 +430,7 @@ final class CommsHub implements BridgeLink.Listener {
                 JSONObject o = NotifCodec.post(ctx, sbn, rm);
                 send(P + "notif/post", o);
                 Log.i(TAG, "notif/post id=" + id + " pkg=" + sbn.getPackageName()
-                        + " cat=" + o.optString("cat") + " acciones=" + o.optJSONArray("actions").length());
+                        + " cat=" + o.optString("cat") + " actions=" + o.optJSONArray("actions").length());
             } catch (Exception e) {
                 Log.w(TAG, "notif/post: " + e.getClass().getSimpleName());
             }
@@ -450,7 +481,7 @@ final class CommsHub implements BridgeLink.Listener {
             Log.i(TAG, "notif/sync: listener not connected (cmd notification allow_listener …)");
             return;
         }
-        if (!link.isUp()) return;
+        if (!link.isUp() || !policy.isReady()) return;
         try {
             StatusBarNotification[] act = l.getActiveNotifications();
             android.service.notification.NotificationListenerService.RankingMap rm = l.getCurrentRanking();
@@ -468,7 +499,7 @@ final class CommsHub implements BridgeLink.Listener {
                         send(P + "alarm/ring", NotifCodec.alarmRing(s));
                         continue;
                     }
-                    if (!caps.contains("notif") || !NotifCodec.passes(ctx, s, rm)) continue;
+                    if (!policy.allows(LinkPolicy.NOTIF) || !NotifCodec.passes(ctx, s, rm)) continue;
                     keys.put(id, s.getKey());
                     if (posted < SYNC_MAX_POSTS) {
                         send(P + "notif/post", NotifCodec.post(ctx, s, rm));
@@ -481,7 +512,7 @@ final class CommsHub implements BridgeLink.Listener {
             JSONObject o = new JSONObject();
             o.put("ids", ids);
             send(P + "notif/sync", o);
-            Log.i(TAG, "notif/sync: " + n + " activas, " + posted + " publicadas");
+            Log.i(TAG, "notif/sync: " + n + " active, " + posted + " posted");
         } catch (Exception e) {
             Log.w(TAG, "notif/sync: " + e.getClass().getSimpleName());
         }
@@ -571,7 +602,7 @@ final class CommsHub implements BridgeLink.Listener {
                     ctx.startActivity(it);
                     tried = true;
                 } catch (Exception e) {
-                    Log.w(TAG, what + " paso 2: " + e.getClass().getSimpleName());
+                    Log.w(TAG, what + " step 2: " + e.getClass().getSimpleName());
                 }
                 Log.i(TAG, what + " id=" + id + " step 2 (AlarmClock intent): " + (tried ? "sent" : "failed"));
                 break;
@@ -650,7 +681,7 @@ final class CommsHub implements BridgeLink.Listener {
             byte[] b = json == null ? new byte[0] : json.getBytes(StandardCharsets.UTF_8);
             if (inject) {
                 Log.i(TAG, "debug: injecting " + path + " (" + b.length + " B) as if it came from the watch");
-                dispatch(path, b);
+                dispatch(path, b, false);
             } else {
                 boolean ok = link.send(path, b);
                 Log.i(TAG, "debug: tx " + path + " (" + b.length + " B)" + (ok ? "" : " no link"));
@@ -660,8 +691,8 @@ final class CommsHub implements BridgeLink.Listener {
 
     String status() {
         return "link " + (link.isUp() ? "up" : "down") + " (" + link.describe() + ")"
-                + "; hello " + (peerHello ? "yes" : "no") + " peer caps [" + peerCaps + "]"
-                + "; caps " + caps
+                + "; hello " + (policy.isReady() ? "yes" : "no") + " peer caps [" + peerCapsCsv() + "]"
+                + "; caps " + capsCsv() + " effective [" + LinkPolicy.csv(policy.effectiveCaps()) + "]"
                 + "; listener " + (BridgeNotificationListener.instance != null ? "connected" : "not connected")
                 + "; mirrored " + keys.size() + "; call " + callState;
     }

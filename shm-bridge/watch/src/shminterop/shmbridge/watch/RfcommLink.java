@@ -8,6 +8,8 @@ import android.content.Context;
 
 import java.util.UUID;
 
+import shminterop.shmbridge.common.LinkPolicy;
+
 /**
  * Direct RFCOMM session to the phone, driven by {@link FrameMux}: the {@code /__bridge__/}
  * channel (notifications, alarms, calls) is served in-process by {@link BridgeHub}.
@@ -129,7 +131,7 @@ public final class RfcommLink {
                         @Override public void log(String msg) {
                             android.util.Log.i(BridgeHub.TAG, "mux: " + msg);
                         }
-                    });
+                    }).maxFrame(LinkPolicy.PRE_AUTH_MAX_FRAME);
             android.util.Log.i("SHMBridge", "rfcomm: session with FrameMux active");
             mux.run();
             return true;

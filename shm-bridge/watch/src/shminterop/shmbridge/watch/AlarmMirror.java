@@ -55,7 +55,10 @@ public final class AlarmMirror {
     static synchronized void setSyncEnabled(Context c, boolean on) {
         boolean was = syncEnabled(c);
         prefs(c).edit().putBoolean(K_SYNC, on).apply();
-        if (on != was) Log.i(BridgeHub.TAG, "alarm sync " + (on ? "on" : "off"));
+        if (on != was) {
+            Log.i(BridgeHub.TAG, "alarm sync " + (on ? "on" : "off"));
+            BridgeHub.get(c).ownCapsChanged();
+        }
         if (!on) {
             cancel(c);
             SamsungAlarm.cancelSync(c);

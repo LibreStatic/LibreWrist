@@ -7,9 +7,14 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
+
+import shminterop.shmbridge.common.Hello;
+import shminterop.shmbridge.common.LinkPolicy;
 
 /**
  * Watch side of the {@code /__bridge__/} channel (contract: docs/bridge-comms-protocol.md).
@@ -21,6 +26,10 @@ import java.util.concurrent.ThreadFactory;
  *
  * <p>Privacy: only path, id, package and lengths go in the log; never bodies,
  * names or numbers.</p>
+ *
+ * <p>Authorization ({@link LinkPolicy}): until the phone's hello arrives only hello goes either
+ * way; afterwards a path passes only when its capability is in own ∩ phone caps, both for frames
+ * received and for frames sent. Debug injection and DEBUG_SEND (shell only) bypass it.</p>
  */
 public final class BridgeHub {
 
@@ -56,10 +65,13 @@ public final class BridgeHub {
     private volatile long lastHelloSentAt;
     public volatile boolean peerHello;
     public volatile String peerRole;
+    /** Session authorization: own caps, the phone's hello, effective caps. */
+    final LinkPolicy policy = new LinkPolicy(LinkPolicy.ROLE_WATCH);
 
     private BridgeHub(Context ctx) {
         this.ctx = ctx;
-        try { BridgeNotifier.ensureFixedChannels(ctx); } catch (Throwable t) { Log.w(TAG, "canales: " + t); }
+        try { BridgeNotifier.ensureFixedChannels(ctx); } catch (Throwable t) { Log.w(TAG, "channels: " + t); }
+        policy.setOwnCaps(ownCaps());
     }
 
     public boolean isLinked() { FrameMux m = mux; return m != null && !m.isClosed(); }
@@ -69,6 +81,8 @@ public final class BridgeHub {
     void onSessionOpen(FrameMux m) {
         mux = m;
         peerHello = false;
+        policy.reset();
+        policy.setOwnCaps(ownCaps());
         Log.i(TAG, "session open: sending hello");
         sendHello();
     }
@@ -76,11 +90,54 @@ public final class BridgeHub {
     void onSessionClosed(FrameMux m, String reason) {
         if (mux == m) mux = null;
         peerHello = false;
+        policy.reset();
         Log.i(TAG, "session closed: " + reason);
     }
 
+    /**
+     * Mux reader thread. A hello is validated right here, before the next frame header is read, so
+     * the session's frame limit is raised in order; everything goes on to the hub thread, where
+     * frames are checked against the policy.
+     */
     void onBridgeFrame(FrameMux m, final String path, final byte[] data) {
+        if ((P + LinkPolicy.HELLO).equals(path)) {
+            String why = policy.acceptHello(parseHello(data), 1);
+            if (why != null) {
+                Log.w(TAG, "rx hello refused: " + why);
+                return;
+            }
+            m.maxFrame(LinkPolicy.MAX_FRAME);
+        }
         dispatchAsync(path, data, false);
+    }
+
+    /** A hello frame as {@link Hello}; null when it is not valid JSON. */
+    static Hello parseHello(byte[] data) {
+        try {
+            JSONObject o = new JSONObject(new String(data, StandardCharsets.UTF_8));
+            List<String> caps = new ArrayList<>();
+            JSONArray ca = o.optJSONArray("caps");
+            if (ca != null) for (int i = 0; i < ca.length(); i++) caps.add(ca.optString(i, ""));
+            return Hello.of(o.optInt("v", 0), o.optString("role", ""), o.optInt("app", -1),
+                    o.optInt("proto", 0), caps);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** Own capabilities: notifications and calls always, alarms when alarm sync is on. */
+    private List<String> ownCaps() {
+        List<String> caps = new ArrayList<>();
+        caps.add(LinkPolicy.NOTIF);
+        if (AlarmMirror.syncEnabled(ctx)) caps.add(LinkPolicy.ALARM);
+        caps.add(LinkPolicy.CALL);
+        return caps;
+    }
+
+    /** Alarm sync was switched: new own caps, and a new hello so the phone agrees on them. */
+    void ownCapsChanged() {
+        policy.setOwnCaps(ownCaps());
+        if (isLinked()) sendHello();
     }
 
     /** Debugging: injects a frame as if it came from the phone. */
@@ -95,7 +152,7 @@ public final class BridgeHub {
                 try {
                     dispatch(path, data, debug);
                 } catch (Throwable t) {
-                    Log.w(TAG, "despacho " + path + " len=" + data.length + ": " + t);
+                    Log.w(TAG, "dispatch " + path + " len=" + data.length + ": " + t);
                 }
             }
         });
@@ -105,8 +162,15 @@ public final class BridgeHub {
         if (FrameMux.PING_PATH.equals(path)) return; // channel keepalive: no log
         Log.i(TAG, (debug ? "rx(debug) " : "rx ") + path + " len=" + data.length);
         if (data.length > MAX_JSON) {
-            Log.w(TAG, "descartada " + path + ": len=" + data.length + " > " + MAX_JSON);
+            Log.w(TAG, "dropped " + path + ": len=" + data.length + " > " + MAX_JSON);
             return;
+        }
+        if (!debug) {
+            LinkPolicy.Verdict v = policy.incoming(LinkPolicy.sub(path));
+            if (v != LinkPolicy.Verdict.ALLOW) {
+                Log.i(TAG, "rx " + path + " dropped: " + v);
+                return;
+            }
         }
         if (!path.startsWith(P)) {
             Log.w(TAG, "path outside the channel: " + path);
@@ -117,6 +181,10 @@ public final class BridgeHub {
                 : new JSONObject(new String(data, StandardCharsets.UTF_8));
         switch (sub) {
             case "hello":
+                if (debug) {  // injected: record it as if it came from the phone
+                    String why = policy.acceptHello(parseHello(data), 1);
+                    if (why != null) { Log.w(TAG, "debug hello refused: " + why); return; }
+                }
                 onPeerHello(j);
                 break;
             case "notif/post":
@@ -171,9 +239,7 @@ public final class BridgeHub {
             h.put("v", 1);
             h.put("role", "watch");
             JSONArray caps = new JSONArray();
-            caps.put("notif");
-            if (AlarmMirror.syncEnabled(ctx)) caps.put("alarm");
-            caps.put("call");
+            for (String c : policy.ownCaps()) caps.put(c);
             h.put("caps", caps);
             lastHelloSentAt = System.currentTimeMillis();
             send("hello", h);
@@ -190,10 +256,26 @@ public final class BridgeHub {
     }
 
     public void send(String subOrPath, final String json) {
+        send(subOrPath, json, false);
+    }
+
+    /** DEBUG_SEND (shell only): sends without the policy check. */
+    void sendDebug(String subOrPath, String json) {
+        send(subOrPath, json, true);
+    }
+
+    private void send(String subOrPath, final String json, boolean debug) {
         final String path = subOrPath.startsWith(P) ? subOrPath : P + subOrPath;
+        if (!debug) {
+            LinkPolicy.Verdict v = policy.outgoing(LinkPolicy.sub(path));
+            if (v != LinkPolicy.Verdict.ALLOW) {
+                Log.i(TAG, "tx " + path + " not sent: " + v);
+                return;
+            }
+        }
         final byte[] d = (json == null ? "{}" : json).getBytes(StandardCharsets.UTF_8);
         if (d.length > MAX_JSON) {
-            Log.w(TAG, "tx descartada " + path + ": len=" + d.length + " > " + MAX_JSON);
+            Log.w(TAG, "tx dropped " + path + ": len=" + d.length + " > " + MAX_JSON);
             return;
         }
         outbound.execute(new Runnable() {

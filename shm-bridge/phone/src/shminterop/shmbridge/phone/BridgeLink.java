@@ -1,6 +1,7 @@
 package shminterop.shmbridge.phone;
 
 import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothManager;
 import android.bluetooth.BluetoothServerSocket;
 import android.bluetooth.BluetoothSocket;
@@ -21,6 +22,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+
+import shminterop.shmbridge.common.LinkPolicy;
 
 /**
  * Link of the {@code /__bridge__/} communications channel (docs/bridge-comms-protocol.md).
@@ -50,8 +53,10 @@ final class BridgeLink {
     static final String TAG = "SHMBridgeComms";
     static final String PREFIX = "/__bridge__/";
     static final String PING = PREFIX + "ping";
-    static final int MAX_FRAME = 16 * 1024 * 1024;
-    static final int MAX_JSON = 64 * 1024;
+    /** Frame limit once the peer said hello (64 KiB JSON + path); before that {@link #PRE_AUTH_MAX_FRAME}. */
+    static final int MAX_FRAME = LinkPolicy.MAX_FRAME;
+    static final int PRE_AUTH_MAX_FRAME = LinkPolicy.PRE_AUTH_MAX_FRAME;
+    static final int MAX_JSON = LinkPolicy.MAX_JSON;
     static final long PING_MS = 120_000;
     static final int READ_TIMEOUT_MS = 360_000;
     private static final byte[] STOP = new byte[0];
@@ -81,6 +86,8 @@ final class BridgeLink {
     private volatile long lastFrameAt;  // wall clock of the last received frame; 0 = never
     private volatile boolean up;      // socket connected (writable)
     private volatile boolean ready;   // and, in addition, the host has already sent a frame
+    /** Largest frame accepted on the current session: small until the peer's hello was accepted. */
+    private volatile int maxFrame = PRE_AUTH_MAX_FRAME;
     private Thread worker;
     private final LinkedBlockingQueue<byte[]> outq = new LinkedBlockingQueue<>(512);
 
@@ -114,6 +121,15 @@ final class BridgeLink {
                     }
                 } catch (SecurityException e) {
                     throw new IOException("missing BLUETOOTH_CONNECT", e);
+                }
+                // Temporary (unbonded) peers, e.g. an auto-accepted Just Works pairing, are refused
+                // before they can send anything.
+                boolean bonded;
+                try { bonded = s.getRemoteDevice().getBondState() == BluetoothDevice.BOND_BONDED; }
+                catch (SecurityException e) { bonded = false; }
+                if (!bonded) {
+                    try { s.close(); } catch (IOException ignored) {}
+                    throw new IOException("peer not bonded: refused");
                 }
                 String name;
                 try { name = s.getRemoteDevice().getName(); } catch (SecurityException e) { name = "?"; }
@@ -150,6 +166,9 @@ final class BridgeLink {
     }
 
     boolean isUp() { return up && ready; }
+
+    /** The peer's hello was accepted: frames up to {@link #MAX_FRAME} are taken from now on (this session). */
+    void raiseFrameLimit() { maxFrame = MAX_FRAME; }
 
     /** Milliseconds since the last received frame (pings included); -1 if none ever arrived. */
     long lastRxAgeMs() {
@@ -210,6 +229,7 @@ final class BridgeLink {
         DataInputStream in = new DataInputStream(new BufferedInputStream(s.in()));
         final DataOutputStream out = new DataOutputStream(new BufferedOutputStream(s.out()));
         lastRx = SystemClock.uptimeMillis();
+        maxFrame = PRE_AUTH_MAX_FRAME;
         outq.clear();
         Thread writer = new Thread(() -> writeLoop(out), "bridge-comms-writer");
         writer.setDaemon(true);
@@ -222,7 +242,7 @@ final class BridgeLink {
             Log.i(TAG, "link: connected (" + s.describe() + ")");
             while (running) {
                 int len = in.readInt();
-                if (len < 2 || len > MAX_FRAME) {
+                if (len < 2 || len > maxFrame) {
                     reason = "desync len=" + len;
                     break;
                 }
