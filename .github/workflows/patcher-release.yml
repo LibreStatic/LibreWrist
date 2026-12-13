@@ -2,7 +2,8 @@
 # patcher-app/, or one of the directories it bundles, changes on main (or on demand). Each release
 # carries two APKs with the same versionName and build number: openshm-patcher-<ver>-r<N>.apk (the full
 # app) and openshm-patcher-noguide-<ver>-r<N>.apk (built with -PnoGuide: package
-# io.openshm.patcher.noguide, no accessibility service, for phones where Play Protect blocks apps that
+# io.openshm.patcher.noguide, kept so existing installs of that package keep updating; since 0.12.0
+# neither APK declares an accessibility service, for phones where Play Protect blocks apps that
 # declare one), plus SHA256SUMS.
 #
 # Two jobs: `build` (read-only token) tests, builds, signs and checks the APKs; `publish` (the only
@@ -159,8 +160,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           cp patcher-app/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/openshm-patcher-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
 
-      # The same app as a separate package without Tic, the interactive guide, so it declares no
-      # accessibility service. Same output path as the full build, hence the copy right after each run.
+      # The same app as a separate package (io.openshm.patcher.noguide), kept so its existing installs
+      # keep updating. Same output path as the full build, hence the copy right after each run.
       - name: Build the APK without the guide
         run: |
           patcher-app/gradlew --no-daemon --no-build-cache -PnoGuide :app:assembleRelease
@@ -199,7 +200,7 @@ jobs:
             fi
           done
 
-      # The point of the second APK: a different package that declares no accessibility service at all.
+      # Package names of both APKs, and no accessibility service in either manifest (removed in 0.12.0).
       - name: Check the APK without the guide
         run: |
           aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
@@ -213,15 +214,17 @@ jobs:
             echo "::error::the APK without the guide is not package io.openshm.patcher.noguide"
             exit 1
           fi
-          manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$noguide")"
-          if [ -z "$manifest" ]; then
-            echo "::error::could not read the manifest of the APK without the guide"
-            exit 1
-          fi
-          if printf '%s\n' "$manifest" | grep -qi accessibility; then
-            echo "::error::the APK without the guide still mentions accessibility in its manifest"
-            exit 1
-          fi
+          for apk in "$full" "$noguide"; do
+            manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk")"
+            if [ -z "$manifest" ]; then
+              echo "::error::could not read the manifest of $(basename "$apk")"
+              exit 1
+            fi
+            if printf '%s\n' "$manifest" | grep -qi accessibility; then
+              echo "::error::$(basename "$apk") mentions accessibility in its manifest"
+              exit 1
+            fi
+          done
 
       # Permissions and exported components of every shipped APK (both apps and the two bridge APKs
       # bundled as assets) must match the committed baselines in patcher-app/manifest-baseline/.
@@ -314,7 +317,7 @@ jobs:
               echo "- …and $((total - limit)) more"
             fi
             echo
-            echo "Install openshm-patcher-$version-r$PATCHER_VERSION_CODE.apk on the phone; it upgrades any earlier build in place. openshm-patcher-noguide-$version-r$PATCHER_VERSION_CODE.apk is the same app without Tic, the interactive guide, so it declares no accessibility service; it installs as a separate app and does not upgrade the regular one. Checksums: SHA256SUMS."
+            echo "Install openshm-patcher-$version-r$PATCHER_VERSION_CODE.apk on the phone; it upgrades any earlier build in place. openshm-patcher-noguide-$version-r$PATCHER_VERSION_CODE.apk is the same app under a separate package, kept for phones that already use it; it installs as a separate app and does not upgrade the regular one. Neither declares an accessibility service. Checksums: SHA256SUMS."
           } > "$RUNNER_TEMP/notes.md"
           gh release create "$tag" "$out"/*.apk "$out/SHA256SUMS" \
             --repo "$GITHUB_REPOSITORY" \
