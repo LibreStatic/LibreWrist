@@ -49,6 +49,17 @@ object LogRetention {
         return true
     }
 
+    /**
+     * How long until the logs in [dir] are past the retention time (0 when they already are), or null when
+     * there is nothing to delete later (no logs, or a recording runs: its end schedules the deletion).
+     */
+    fun dueIn(dir: File, now: Long, capturing: Boolean, retentionMs: Long = CaptureWindow.RETENTION_MS): Long? {
+        if (capturing) return null
+        val files = dir.listFiles()?.filter { it.isFile }.orEmpty()
+        if (files.isEmpty()) return null
+        return (files.maxOf { it.lastModified() } + retentionMs - now).coerceAtLeast(0)
+    }
+
     /** True when [dir] holds logs and they are past the retention time (never while recording). */
     fun expired(dir: File, now: Long, capturing: Boolean, retentionMs: Long = CaptureWindow.RETENTION_MS): Boolean {
         if (capturing) return false

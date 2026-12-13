@@ -49,6 +49,12 @@ class HealthLineFilterTest {
             line("SpO2Adapter", "night-event: 02:13:00 SLEEPING"),
             line("SpO2Adapter", "night: window 2026-12-12 23:01..07:12"),
             line("ApneaTestDriver", "sent sleep_state 2 (sleep_time 1700000000000) to x"),
+            line("SpO2Adapter", "stats: valid 812/900 s, median R 0.612 (swap=false), stored 812 s"),
+            line("SpO2Adapter", "orientation: median R 1.420 over 60 s, swapping red/IR (swap=true)"),
+            line("BpAdapter", "stats: n=1500 min=120 max=4012 mean=2011.5 adc abnormal=0/1500"),
+            // IhrnAdapter logs under the shared watch-mod tag.
+            line("ShmInterop", "single: ts=1700000000123 green=182734 wrist=true motion=false agc=12"),
+            line("ShmInterop", "window: n=500 green min/med/max=170000/182000/190000 |a| median=4100 counts rate=25.0 Hz"),
             "spo2-journal $PREFIX.shealthmonitors 2026-12-13 02:13:00.000 SLEEPING",
         )
         for (l in health) assertTrue(l, HealthLineFilter.isHealth(l))
@@ -59,6 +65,9 @@ class HealthLineFilterTest {
             line("EcgAdapter", "tracker armed"),
             line("EcgAdapter", "start: sink=x ctx=y"),
             line("SpO2Adapter", "start: PPG tracker yielded to y"),
+            line("ShmInterop", "first event 812 ms after register (count 1)"),
+            line("ShmInterop", "trackers armed (PPG_GREEN, ACCELEROMETER) in 40 ms"),
+            line("BpAdapter", "tracker armed"),
             line("ActivityManager", "Start proc 1234:$PREFIX.shealthmonitors"),
             "spo2-journal: no night journal found; $PREFIX.shealthmonitors: empty (exit 1)",
             "--------- beginning of main",
@@ -98,6 +107,30 @@ class LogRedactorTest {
         assertTrue(redactor.redact(secrets.getValue("prefix")).contains("<prefix>.shealthmonitors"))
     }
 
+    @Test fun bluetoothDeviceNamesAreHidden() {
+        val name = "Ana Pérez's Galaxy Watch6 (A1B2)"
+        val lines = listOf(
+            line("SHMBridge", "rfcomm: ready with $name (legacy, not secured)"),
+            line("SHMBridge", "rfcomm: $name: java.io.IOException: read failed"),
+            line("SHMBridge", "rfcomm: $name: no bridge service (IOException)"),
+            line("SHMBridge", "rfcomm: $name: TLS peer key mismatch (SSLException)"),
+            line("SHMBridge", "rfcomm: TLS with $name (secure RFCOMM)"),
+            line("SHMBridge", "status=connecting $name (legacy)"),
+            line("SHMBridge", "status=connecting $name"),
+            line("SHMBridge", "status=linked ($name, insecure)"),
+            line("ShmComms", "link up: TLS/RFCOMM $name (secure)"),
+            line("ShmComms", "link up: RFCOMM $name (legacy)"),
+            line("ShmComms", "debug bt: $name tipo=2 uuids=null"),
+        )
+        for (l in lines) {
+            val out = redactor.redact(l)
+            assertFalse("still holds the name: $out", out.contains("Ana") || out.contains("Watch6"))
+            assertTrue(out, out.contains("<device>"))
+        }
+        assertTrue(redactor.redact(lines[7]).endsWith("status=linked (<device>, insecure)"))
+        assertEquals(line("SHMBridge", "rfcomm: TLS with <device> (secure RFCOMM)"), redactor.redact(lines[4]))
+    }
+
     @Test fun ordinaryLinesAreLeftAlone() {
         val ordinary = listOf(
             line("EcgAdapter", "tracker armed"),
@@ -105,6 +138,8 @@ class LogRedactorTest {
             line("Watch", "exit code 0, took 1500 ms"),
             "--------- beginning of main",
             line("Version", "SM-L320 · Android 15"),
+            line("HealthTracking", "connecting to the sensor service"),
+            line("SHMBridge", "rfcomm: listening (secure)"),
         )
         for (l in ordinary) assertEquals(l, redactor.redact(l))
     }
@@ -269,6 +304,17 @@ class CaptureWindowTest {
         assertFalse(watch.exists())
         assertFalse(phone.exists())
         assertFalse(LogRetention.purgeExpired(dir, now, capturing = false))
+    }
+
+    @Test fun theNextDeletionIsDueTwentyFourHoursAfterTheNewestFile() {
+        val dir = tmp.newFolder("device-logs-due")
+        val now = 10L * 24 * 60 * 60_000
+        assertEquals("nothing to delete", null, LogRetention.dueIn(dir, now, capturing = false))
+        File(dir, "watch.txt").apply { writeText("x\n"); setLastModified(now - 60 * 60_000) }
+        File(dir, "phone.txt").apply { writeText("y\n"); setLastModified(now - 5 * 60 * 60_000) }
+        assertEquals(CaptureWindow.RETENTION_MS - 60 * 60_000, LogRetention.dueIn(dir, now, capturing = false))
+        assertEquals("the end of a recording schedules it", null, LogRetention.dueIn(dir, now, capturing = true))
+        assertEquals(0L, LogRetention.dueIn(dir, now + CaptureWindow.RETENTION_MS, capturing = false))
     }
 }
 

@@ -82,6 +82,11 @@
             android:name=".update.AppUpdateJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- One-shot job that deletes the device logs 24 h after a recording stopped. -->
+        <service
+            android:name=".device.LogPurgeJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <!-- Receives the platform installer's result for the phone install. -->
         <receiver
             android:name=".device.PhoneInstallReceiver"
