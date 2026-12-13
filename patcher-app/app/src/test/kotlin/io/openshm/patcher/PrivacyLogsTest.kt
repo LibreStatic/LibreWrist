@@ -79,6 +79,20 @@ class HealthLineFilterTest {
 class LogRedactorTest {
     private val redactor = LogRedactor(PREFIX)
 
+    @Test
+    fun bridgeDiagnosticsAndOtherAppsConnectingLinesStayReadable() {
+        val kept = listOf(
+            line("SHMBridgeComms", "rfcomm: identity unavailable: KeyStoreException"),
+            line("SHMBridge", "rfcomm: no BT manager: java.lang.NullPointerException"),
+            line("SHMBridge", "rfcomm: session: java.io.IOException: closed"),
+            line("SHMBridge", "rfcomm: phone authenticated (secure)"),
+            line("WifiService", "connecting with network id 5"),
+        )
+        for (l in kept) assertEquals(l, redactor.redact(l))
+        assertTrue(redactor.redact(line("SHMBridge", "rfcomm: Ana's S24: java.io.IOException: refused")).contains("rfcomm: <device>: java.io.IOException"))
+        assertTrue(redactor.redact(line("SHMBridge", "status=connecting Ana's S24")).endsWith("status=connecting <device>"))
+    }
+
     @Test fun personalDetailsAreAbsentAfterRedaction() {
         val secrets = mapOf(
             "pairing code" to line("AdbPair", "pairing code: 482913 accepted"),

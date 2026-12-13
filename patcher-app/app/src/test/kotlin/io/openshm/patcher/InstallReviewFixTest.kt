@@ -223,4 +223,12 @@ class InstallReviewFixTest {
         val generic = catalogue.grants.values.flatten().filter { grantTitle(it) == R.string.grant_permission || grantTitle(it) == R.string.grant_appop }
         assertTrue(generic.map { it.name }.toString(), generic.isEmpty())
     }
+
+    @Test
+    fun aRefusedConsentGateLeavesTheScreenIdleSoTheReviewCanOpen() {
+        val state = kotlinx.coroutines.flow.MutableStateFlow(InstallUiState(running = true))
+        assertFalse(io.openshm.patcher.ui.screens.install.consentGate(state) { false })
+        assertFalse(state.value.running)
+        assertFalse(state.value.consentCovered)
+    }
 }

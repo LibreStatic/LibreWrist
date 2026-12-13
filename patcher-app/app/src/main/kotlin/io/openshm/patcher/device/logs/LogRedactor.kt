@@ -24,6 +24,8 @@ class LogRedactor(prefix: String?) {
         var s = line
         prefix?.let { s = s.replace(it, "<prefix>") }
         for (pattern in DEVICE_NAME) s = pattern.replace(s) { it.groupValues[1] + "<device>" }
+        // The open-ended rules only in the bridge's own lines, so other apps' "connecting ..." lines stay readable.
+        if (BRIDGE_TAG in s) for (pattern in BRIDGE_DEVICE_NAME) s = pattern.replace(s) { it.groupValues[1] + "<device>" }
         s = NOTIFICATION_TEXT.replace(s) { "${it.groupValues[1]}${it.groupValues[2]}<text>" }
         s = EMAIL.replace(s, "<email>")
         s = FINGERPRINT.replace(s, "<fingerprint>")
@@ -63,13 +65,24 @@ class LogRedactor(prefix: String?) {
 
         /** Group 1 is the context kept; the name follows it (watch `RfcommLink`, phone `RfcommServer`, `CommsDebugReceiver`). */
         private val DEVICE_NAME = listOf(
-            Regex("""(\bconnecting )(?!to\b)(?!<device>).+?(?= \($TRANSPORT|,|;|$)"""),
+            Regex("""(\bconnecting )(?!to\b)(?!<device>).+?(?= \($TRANSPORT)"""),
             Regex("""(\blinked \()(?!<device>).+(?=, $TRANSPORT\))"""),
             Regex("""(\bready with )(?!<device>).+?(?= \($TRANSPORT)"""),
             Regex("""(\bTLS with )(?!<device>).+?(?= \($TRANSPORT )"""),
             Regex("""(\bRFCOMM )(?!<device>).+?(?= \($TRANSPORT\))"""),
-            Regex("""(\brfcomm: )(?!TLS with |ready with |<device>).+?(?=: (?:no bridge service|TLS |[\w.$]*(?:Exception|Error)))"""),
             Regex("""(\bdebug bt: )(?!<device>).+?(?= tipo=)"""),
+        )
+
+        /** Every bridge tag starts with this (`SHMBridge`, `SHMBridgeComms`, `SHMBridgeAlarm`). */
+        private const val BRIDGE_TAG = "SHMBridge"
+
+        /** The bridge's open-ended name rules; its fixed `rfcomm:` diagnostics (no name in them) are kept. */
+        private val BRIDGE_DEVICE_NAME = listOf(
+            Regex("""(\bconnecting )(?!to\b)(?!<device>).+?(?=,|;|$)"""),
+            Regex(
+                """(\brfcomm: )(?!TLS with |ready with |identity unavailable|no BT manager|session|phone |<device>)""" +
+                    """.+?(?=: (?:no bridge service|TLS |[\w.$]*(?:Exception|Error)))""",
+            ),
         )
         private val TOKEN = Regex("""(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{32,}={0,2}""")
     }

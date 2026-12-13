@@ -40,6 +40,16 @@ public final class AndroidIdentity {
 
     private static AndroidIdentity cached;
 
+    /**
+     * Before API 33 the keystore cannot say that an entry is corrupted: an unreadable key only shows as
+     * {@link UnrecoverableKeyException}. After this many in a row, at least {@link #OLD_API_SPACING_MS}
+     * apart, in one process, the entry counts as unusable so it is not stuck forever.
+     */
+    static final int OLD_API_FAILURES = 3;
+    static final long OLD_API_SPACING_MS = 60_000L;
+    private static int oldApiFailures;
+    private static long lastOldApiFailureAt;
+
     private AndroidIdentity(PrivateKey key, X509Certificate cert) {
         this.key = key;
         this.cert = cert;
@@ -110,8 +120,12 @@ public final class AndroidIdentity {
             k = ks.getKey(ALIAS, null);
         } catch (UnrecoverableKeyException e) {
             if (permanent(e)) throw new UnusableEntry("key: " + e.getClass().getSimpleName());
+            if (Build.VERSION.SDK_INT < 33 && repeatedOnOldApi(System.currentTimeMillis())) {
+                throw new UnusableEntry("key unreadable " + OLD_API_FAILURES + " times");
+            }
             throw e;
         }
+        oldApiFailures = 0;
         if (k == null) return null; // the keystore reports no such key
         if (!(k instanceof PrivateKey)) throw new UnusableEntry("not a private key");
         Certificate c = ks.getCertificate(ALIAS);
@@ -125,6 +139,17 @@ public final class AndroidIdentity {
         } catch (IllegalArgumentException e) {
             throw new UnusableEntry("not a P-256 key");
         }
+    }
+
+    /** Counts an unreadable key before API 33; true once it has failed often enough, spaced out. */
+    static boolean repeatedOnOldApi(long now) {
+        if (oldApiFailures == 0 || now - lastOldApiFailureAt >= OLD_API_SPACING_MS) {
+            oldApiFailures++;
+            lastOldApiFailureAt = now;
+        }
+        if (oldApiFailures < OLD_API_FAILURES) return false;
+        oldApiFailures = 0;
+        return true;
     }
 
     /** True when {@code e} says the key is invalidated, corrupted or gone (not a transient failure). */

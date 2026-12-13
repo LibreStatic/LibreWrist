@@ -187,7 +187,9 @@ class RevertRunner(
             // No record, but the app that replaces it is installed: an earlier LibreWrist (before the journal)
             // turned it off along with that install, so it comes back with the revert. Otherwise: ask.
             val replacement = stock.replacedBy?.let { id -> items.firstOrNull { it.outputId == id && it.action == RevertAction.Uninstall } }
-            val assumed = !byUs && replacement != null && (replacement.presence == Presence.Present || replacement.presence == Presence.Unknown)
+            // A replacement this journal saw installed fresh means the journal was there: no record is the user's choice.
+            val assumed = !byUs && replacement != null && !journal.freshlyInstalled(Device.Watch, replacement.pkg) &&
+                (replacement.presence == Presence.Present || replacement.presence == Presence.Unknown)
             items += RevertItem(
                 Device.Watch, stock.label, stock.packageName, RevertAction.Enable,
                 if (disabled) Presence.Present else Presence.Absent,

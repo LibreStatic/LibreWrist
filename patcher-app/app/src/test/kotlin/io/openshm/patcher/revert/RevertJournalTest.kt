@@ -197,6 +197,17 @@ class RevertJournalTest {
     }
 
     @Test
+    fun aStockAppTheUserTurnedOffAfterAJournaledInstallIsOnlyOffered() {
+        // This version installed the replacement fresh and left the stock app on; the user turned it off later.
+        val (phone, watch) = fullInstall()
+        val j = journal { freshInstall(Device.Watch, outputPkg("shm-watch")) }
+        val probe = runBlocking { runner(phone, watch, journal = j).probe(includeWatch = true) }
+        val item = probe.item(RevertAction.Enable)!!
+        assertFalse(item.assumedOurs)
+        assertTrue(item.askFirst)
+    }
+
+    @Test
     fun aVendorNamedPackageWithAnUnreadableSignerIsOnlyOfferedAndNeverRemovedByDefault() {
         val (phone, watch) = fullInstall()
         val own = SignerRecord("aa".repeat(32), "1a2b3c4d")

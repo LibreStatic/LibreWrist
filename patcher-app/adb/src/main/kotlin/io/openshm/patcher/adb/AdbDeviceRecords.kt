@@ -65,6 +65,9 @@ class FileAdbDeviceRecords(private val file: File) : AdbDeviceRecordStore {
     /** Only this process writes the file, so what it last read or wrote stays valid. */
     private var cache: Map<AdbRole, AdbDeviceRecord>? = null
 
+    /** The file was written by a later LibreWrist ([SCHEMA] newer than this one): read it, never overwrite it. */
+    private var newerSchema = false
+
     /** True once the file exists (the legacy import ran). */
     val exists: Boolean get() = file.isFile
 
@@ -94,6 +97,7 @@ class FileAdbDeviceRecords(private val file: File) : AdbDeviceRecordStore {
         if (!file.isFile) return emptyMap()
         val props = Properties()
         runCatching { file.inputStream().use(props::load) }
+        newerSchema = (props.getProperty("schema")?.toIntOrNull() ?: SCHEMA) > SCHEMA
         return AdbRole.entries.mapNotNull { role ->
             val p = role.name.lowercase() + "."
             val identity = props.getProperty(p + "identity") ?: return@mapNotNull null
@@ -111,8 +115,12 @@ class FileAdbDeviceRecords(private val file: File) : AdbDeviceRecordStore {
     }
 
     private fun writeAll(records: Map<AdbRole, AdbDeviceRecord>) {
+        if (newerSchema) {
+            cache = records.toMap() // this run only; the newer file stays as it is
+            return
+        }
         val props = Properties()
-        props.setProperty("schema", "1")
+        props.setProperty("schema", SCHEMA.toString())
         for ((role, r) in records) {
             val p = role.name.lowercase() + "."
             props.setProperty(p + "identity", r.identitySha256)
@@ -128,6 +136,9 @@ class FileAdbDeviceRecords(private val file: File) : AdbDeviceRecordStore {
     }
 
     companion object {
+        /** The format this version writes. */
+        const val SCHEMA = 1
+
         const val FILE = "adb-devices.properties"
     }
 }

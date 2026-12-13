@@ -388,6 +388,6 @@ internal fun certificateShortHash(der: ByteArray): String = Integer.toHexString(
  */
 internal fun consentGate(state: MutableStateFlow<InstallUiState>, consented: () -> Boolean): Boolean {
     if (consented()) return true
-    state.update { it.copy(consentCovered = false) }
+    state.update { it.copy(consentCovered = false, running = false) }
     return false
 }

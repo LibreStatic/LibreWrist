@@ -215,6 +215,19 @@ class AdbIdentityTest {
         assertNull(FileAdbDeviceRecords(file).get(AdbRole.Watch))
     }
 
+    @Test
+    fun `a records file from a newer version is read but never overwritten`() {
+        val file = File(base, FileAdbDeviceRecords.FILE)
+        base.mkdirs()
+        val newer = "schema=2\nwatch.identity=${"aa".repeat(32)}\nwatch.futureField=x\n"
+        file.writeText(newer)
+        val records = FileAdbDeviceRecords(file)
+        assertTrue(records.get(AdbRole.Watch)!!.isFor("aa".repeat(32)))
+        records.update(AdbRole.Watch) { it?.copy(lastActivityAt = 9) }
+        assertEquals(9L, records.get(AdbRole.Watch)!!.lastActivityAt)
+        assertEquals(newer, file.readText())
+    }
+
     // --- Session: which key is presented ---------------------------------------------------------
 
     private class SessionEnv(connect: AdbIdentity, pairing: AdbIdentity, val device: FakeDevice = FakeDevice()) {

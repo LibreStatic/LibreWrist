@@ -331,7 +331,10 @@ provision).
   and the self-test offers that step).
 - A keystore error that is not clearly permanent fails the connection attempt and keeps the key;
   only an entry the keystore reports as corrupted or gone (or of the wrong kind) is replaced, which
-  needs a new link from the patcher.
+  needs a new link from the patcher. Before Android 13 (API 33) the keystore cannot report a
+  corrupted entry, so a key that stays unreadable three times, at least a minute apart, in one run
+  of the bridge is treated the same way; a keystore that is down for longer than that can therefore
+  also cost a new link.
 
 ## Alarm Fork (`shminterop.shmbridge.alarm`)
 
