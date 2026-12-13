@@ -638,11 +638,6 @@
     <string name="skip_reason_watchpair">你的手表已通过无线调试连接。</string>
     <string name="skip_confirm">知道了</string>
     <string name="skip_manual">手动设置</string>
-    <string name="selfadb_guide_title">与此手机配对的方式</string>
-    <string name="selfadb_guide_sub_1">点按下方的按钮</string>
-    <string name="selfadb_guide_sub_2">在开发者选项中开启无线调试</string>
-    <string name="selfadb_guide_sub_3">点按“使用配对码配对设备”</string>
-    <string name="selfadb_guide_sub_4">在 LibreWrist 通知或此界面中输入六位数字</string>
     <string name="selfadb_guide_already">如果你之前已经配对过，它会自动连接。</string>
     <string name="selfadb_guide_ui_pair_code">使用配对码配对设备</string>
     <string name="selfadb_guide_ui_paired">已配对的设备</string>

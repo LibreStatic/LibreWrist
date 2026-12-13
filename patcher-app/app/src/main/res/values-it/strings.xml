@@ -648,11 +648,6 @@
     <string name="skip_reason_watchpair">L\'orologio è già connesso tramite debug wireless.</string>
     <string name="skip_confirm">Ho capito</string>
     <string name="skip_manual">Configura manualmente</string>
-    <string name="selfadb_guide_title">Come funziona l\'associazione con questo telefono</string>
-    <string name="selfadb_guide_sub_1">Tocca il pulsante qui sotto</string>
-    <string name="selfadb_guide_sub_2">In Opzioni sviluppatore, attiva il debug wireless</string>
-    <string name="selfadb_guide_sub_3">Tocca Associa dispositivo con codice di associazione</string>
-    <string name="selfadb_guide_sub_4">Digita le sei cifre nella notifica di LibreWrist, oppure qui in questa schermata</string>
     <string name="selfadb_guide_already">Se lo hai già associato prima, si collega da solo.</string>
     <string name="selfadb_guide_ui_pair_code">Associa dispositivo con codice di associazione</string>
     <string name="selfadb_guide_ui_paired">Dispositivi associati</string>

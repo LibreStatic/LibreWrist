@@ -136,6 +136,9 @@ object Automation {
         if (p.getBoolean(KEY_FREE_RUN, false)) explicit += KEY_FREE_RUN
         if (p.getBoolean(KEY_UNINSTALL_MISMATCH, false)) explicit += KEY_UNINSTALL_MISMATCH
         if (p.contains(KEY_CHINA_MODE)) explicit += KEY_CHINA_MODE
+        // A stored guidePet=true is the old write-all of the default (the .noguide build hid the switch), so it is
+        // not a choice and the tips stay on by default; only an off can have been chosen.
+        if (!p.getBoolean(KEY_GUIDE_PET, true)) explicit += KEY_GUIDE_PET
         editor.putStringSet(KEY_EXPLICIT, explicit).putInt(KEY_SCHEMA, SCHEMA).apply()
     }
 

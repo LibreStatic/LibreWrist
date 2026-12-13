@@ -72,13 +72,14 @@ class SetupProbeTest {
     fun notificationTextFollowsTheStepWithoutMarkdown() {
         val texts = mapOf(
             R.string.setup_step_blocked to "Blocked here",
-            R.string.setup_step_unlock to "Open **About phone** and tap **Build number** 7 times",
+            R.string.setup_step_unlock_notification to "In About phone, tap Build number 7 times, then come back to LibreWrist",
             R.string.setup_step_turn_on to "Turn on **Wireless debugging**",
             R.string.setup_step_pair to "Tap **Pair device with pairing code**",
         )
         val resolve = { id: Int -> texts.getValue(id) }
         assertEquals("Blocked here", SetupProbe.notificationHint(blocked, null, resolve))
-        assertEquals("Open About phone and tap Build number 7 times", SetupProbe.notificationHint(hidden, null, resolve))
+        // Not the card's text: its "come back here" would point at Settings, where the notification is read.
+        assertEquals("In About phone, tap Build number 7 times, then come back to LibreWrist", SetupProbe.notificationHint(hidden, null, resolve))
         assertEquals("Turn on Wireless debugging", SetupProbe.notificationHint(wirelessOff, SelfAdbPhase.WaitingForService, resolve))
         assertEquals("Tap Pair device with pairing code", SetupProbe.notificationHint(wirelessOn, SelfAdbPhase.WaitingForService, resolve))
         // The code prompt and the connected state keep the notifier's own texts.

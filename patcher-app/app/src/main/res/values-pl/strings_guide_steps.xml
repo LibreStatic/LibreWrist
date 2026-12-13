@@ -12,4 +12,7 @@
     <string name="setup_step_code">Wpisz sześciocyfrowy kod z ekranu parowania w powiadomieniu LibreWrist albo tutaj.</string>
     <string name="setup_step_connected">Połączono z tym telefonem.</string>
     <string name="setup_back_to_app">Wróć do LibreWrist</string>
+    <string name="setup_step_unlock_notification">Opcje programisty są jeszcze ukryte. W Informacjach o telefonie kliknij 7 razy Numer kompilacji (w telefonach Samsung jest w Informacjach o oprogramowaniu), a potem wróć do LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">Zamiast tego włącz każdy element powyżej jego własnym przyciskiem.</string>
+    <string name="setup_blocked_way_out_unattended">Wróć i wyłącz tryb bez nadzoru, aby skonfigurować ten telefon ręcznie.</string>
 </resources>

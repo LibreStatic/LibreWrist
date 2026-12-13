@@ -646,11 +646,6 @@
     <string name="skip_reason_watchpair">Saatiniz zaten kablosuz hata ayıklama ile bağlı.</string>
     <string name="skip_confirm">Anladım</string>
     <string name="skip_manual">Elle ayarla</string>
-    <string name="selfadb_guide_title">Bu telefonla eşleme nasıl çalışır</string>
-    <string name="selfadb_guide_sub_1">Aşağıdaki düğmeye dokunun</string>
-    <string name="selfadb_guide_sub_2">Geliştirici seçenekleri bölümünde Kablosuz hata ayıklamayı açın</string>
-    <string name="selfadb_guide_sub_3">Cihazı eşleme kodu ile eşle seçeneğine dokunun</string>
-    <string name="selfadb_guide_sub_4">Altı haneyi LibreWrist bildiriminde veya burada, bu ekranda yazın</string>
     <string name="selfadb_guide_already">Daha önce eşlediyseniz kendiliğinden bağlanır.</string>
     <string name="selfadb_guide_ui_pair_code">Cihazı eşleme kodu ile eşle</string>
     <string name="selfadb_guide_ui_paired">Eşlenen cihazlar</string>

@@ -665,11 +665,6 @@
     <string name="skip_reason_watchpair">Годинник уже підключено через бездротове налагодження.</string>
     <string name="skip_confirm">Зрозуміло</string>
     <string name="skip_manual">Налаштувати вручну</string>
-    <string name="selfadb_guide_title">Як працює з\'єднання з цим телефоном</string>
-    <string name="selfadb_guide_sub_1">Натисніть кнопку нижче</string>
-    <string name="selfadb_guide_sub_2">У параметрах розробника ввімкніть бездротове налагодження</string>
-    <string name="selfadb_guide_sub_3">Торкніться «Підключити пристрій за допомогою коду підключення»</string>
-    <string name="selfadb_guide_sub_4">Введіть шість цифр у сповіщенні LibreWrist або тут, на цьому екрані</string>
     <string name="selfadb_guide_already">Якщо ви вже з\'єднували пристрої раніше, підключення відбудеться саме.</string>
     <string name="selfadb_guide_ui_pair_code">Підключити пристрій за допомогою коду підключення</string>
     <string name="selfadb_guide_ui_paired">Підключені пристрої</string>

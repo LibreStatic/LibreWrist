@@ -26,6 +26,10 @@ import io.openshm.patcher.ui.screens.profile.WatchVersionGuide
 import io.openshm.patcher.ui.screens.signingkey.SigningKeyForm
 import io.openshm.patcher.ui.screens.install.SelfAdbPhase
 import io.openshm.patcher.ui.screens.phoneadb.PhoneAdbUiState
+import androidx.compose.runtime.CompositionLocalProvider
+import io.openshm.patcher.device.DebugSetupState
+import io.openshm.patcher.device.DebugStep
+import io.openshm.patcher.ui.screens.install.LocalDebugSetupState
 import io.openshm.patcher.ui.screens.wearable.ClearOutcome
 import io.openshm.patcher.ui.screens.wearable.TroubleshootUiState
 import io.openshm.patcher.ui.screens.welcome.ChangesContent
@@ -50,7 +54,7 @@ fun WelcomeDriver() = PreviewHost(ColorMode.Fallback) { WelcomeSample() }
 @Composable
 fun WelcomeReturningDriver() = PreviewHost(ColorMode.Fallback) { WelcomeSample(logsAvailable = true, canRevert = true) }
 
-/** The (?) of the interactive guide switch. */
+/** The (?) of the "Show Tic's tips" switch. */
 @Composable
 fun WelcomeGuideHelpDriver() = PreviewHost(ColorMode.Fallback) { WelcomeSample(help = AutomationHelp.Guide) }
 
@@ -417,11 +421,37 @@ fun InstallPhoneAdbFailureDriver() = PreviewHost(ColorMode.Fallback) {
 @Composable
 fun InstallPhoneAdbWaitingDriver() = PreviewHost(ColorMode.Fallback) { InstallPhoneSample(grants = true, adb = SelfAdbPhase.WaitingForService) }
 
+/** The notification frame that goes with the code step. */
 @Composable
-fun SelfAdbGuideDriver() = PreviewHost(ColorMode.Fallback) { SelfAdbGuideSample(subStep = 3) }
+fun SetupIllustrationCodeDriver() = PreviewHost(ColorMode.Fallback) { SetupIllustrationSample(DebugStep.TypeCode) }
 
+/** The Wireless debugging frame that goes with the turn-on step. */
 @Composable
-fun SelfAdbGuideStartDriver() = PreviewHost(ColorMode.Fallback) { SelfAdbGuideSample(subStep = 0) }
+fun SetupIllustrationTurnOnDriver() = PreviewHost(ColorMode.Fallback) { SetupIllustrationSample(DebugStep.TurnOnWirelessDebugging) }
+
+/** Install step with debugging blocked by policy: no Wireless debugging buttons, the card names the way out. */
+@Composable
+fun InstallPhoneAdbBlockedDriver() = PreviewHost(ColorMode.Fallback) {
+    CompositionLocalProvider(LocalDebugSetupState provides DebugSetupState(debuggingBlocked = true, developerOptions = true, adbWifi = false)) {
+        InstallPhoneSample(grants = true, adb = null)
+    }
+}
+
+/** Install step with Developer options hidden: the card's About phone button is the only action. */
+@Composable
+fun InstallPhoneAdbUnlockDriver() = PreviewHost(ColorMode.Fallback) {
+    CompositionLocalProvider(LocalDebugSetupState provides DebugSetupState(debuggingBlocked = false, developerOptions = false, adbWifi = false)) {
+        InstallPhoneSample(grants = true, adb = null)
+    }
+}
+
+/** "Connect this phone" (unattended only) with debugging blocked: the way out is turning unattended mode off. */
+@Composable
+fun PhoneAdbBlockedDriver() = PreviewHost(ColorMode.Fallback) {
+    CompositionLocalProvider(LocalDebugSetupState provides DebugSetupState(debuggingBlocked = true, developerOptions = true, adbWifi = false)) {
+        PhoneAdbSample(PhoneAdbUiState())
+    }
+}
 
 @Composable
 fun InstallPhoneConflictDriver() = PreviewHost(ColorMode.Fallback) { InstallPhoneConflictSample() }

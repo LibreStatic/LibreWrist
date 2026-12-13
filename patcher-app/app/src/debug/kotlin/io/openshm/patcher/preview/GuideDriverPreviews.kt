@@ -14,6 +14,8 @@ import io.openshm.patcher.ui.screens.install.LocalDebugSetupState
 import io.openshm.patcher.ui.screens.install.SelfAdbPhase
 import io.openshm.patcher.ui.screens.install.SetupGuide
 import io.openshm.patcher.ui.screens.install.SetupStepCard
+import io.openshm.patcher.ui.screens.install.rememberDebugStep
+import io.openshm.patcher.R
 
 /*
  * Drivers for the guided Wireless debugging setup: the step card (with Tic or as plain text) in each
@@ -38,9 +40,14 @@ fun SetupStepPairDriver() = StepCard(DebugStep.OpenPairingDialog)
 @Composable
 fun SetupStepCodeDriver() = StepCard(DebugStep.TypeCode)
 
-/** Debugging is blocked by policy: no progress dots, Tic is sad. */
+/** Debugging is blocked by policy: no progress dots, Tic is sad, and the text ends with the way out. */
 @Composable
-fun SetupStepBlockedDriver() = StepCard(DebugStep.Blocked)
+fun SetupStepBlockedDriver() = PreviewHost(ColorMode.Fallback) {
+    SetupStepCard(
+        DebugStep.Blocked, showTic = true, onOpenAboutPhone = {}, modifier = Modifier.padding(16.dp),
+        blockedWayOut = R.string.setup_blocked_way_out_install,
+    )
+}
 
 /** "Show Tic's tips" off: the same step as plain text. */
 @Composable
@@ -50,6 +57,8 @@ fun SetupStepPlainDriver() = StepCard(DebugStep.UnlockDeveloperOptions, showTic 
 @Composable
 fun SetupGuideDriver() = PreviewHost(ColorMode.Fallback) {
     CompositionLocalProvider(LocalDebugSetupState provides DebugSetupState(debuggingBlocked = false, developerOptions = true, adbWifi = false)) {
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) { SetupGuide(SelfAdbPhase.WaitingForService) }
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+            SetupGuide(rememberDebugStep(SelfAdbPhase.WaitingForService))
+        }
     }
 }

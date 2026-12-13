@@ -12,4 +12,7 @@
     <string name="setup_step_code">اكتب الرمز المكوّن من ستة أرقام الظاهر في شاشة الإقران في إشعار LibreWrist، أو هنا.</string>
     <string name="setup_step_connected">تم الاتصال بهذا الهاتف.</string>
     <string name="setup_back_to_app">العودة إلى LibreWrist</string>
+    <string name="setup_step_unlock_notification">خيارات المطوّر ما زالت مخفية. في «حول الهاتف»، انقر على «رقم الإصدار» 7 مرات (في هواتف Samsung تجده ضمن «معلومات البرنامج»)، ثم عُد إلى LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">فعّل كل عنصر أعلاه بالزر الخاص به بدلاً من ذلك.</string>
+    <string name="setup_blocked_way_out_unattended">ارجع وأوقف الوضع التلقائي لإعداد هذا الهاتف يدويًا.</string>
 </resources>

@@ -59,6 +59,22 @@ class AutomationMigrationTest {
     }
 
     @Test
+    fun aStoredGuideOnIsTheOldDefaultNotAChoiceSoTipsStayOn() {
+        // What a .noguide install wrote while its switch was hidden: guidePet=true by the write-all.
+        Automation.load(oldPrefs(unattended = false))
+        assertTrue(Automation.state.value.guidePet)
+        assertFalse("guidePet" in Automation.explicitKeys())
+    }
+
+    @Test
+    fun aStoredGuideOffIsAChoiceAndIsKept() {
+        val p = MemoryPrefs(oldPrefs(unattended = false).values + ("guidePet" to false))
+        Automation.load(p)
+        assertFalse(Automation.state.value.guidePet)
+        assertTrue("guidePet" in Automation.explicitKeys())
+    }
+
+    @Test
     fun aStoredOnIsAmbiguousActsAsOffAndIsAskedOnce() {
         val p = oldPrefs(unattended = true, freeRun = true, uninstall = true)
         Automation.load(p)

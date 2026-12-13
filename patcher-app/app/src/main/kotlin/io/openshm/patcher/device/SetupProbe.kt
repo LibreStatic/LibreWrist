@@ -83,6 +83,8 @@ object SetupProbe {
     @StringRes
     fun notificationText(step: DebugStep): Int? = when (step) {
         DebugStep.TypeCode, DebugStep.Connected -> null
+        // The card's "come back here" would point at Settings, where the notification is read.
+        DebugStep.UnlockDeveloperOptions -> R.string.setup_step_unlock_notification
         else -> cardText(step)
     }
 

@@ -665,11 +665,6 @@
     <string name="skip_reason_watchpair">Часы уже подключены через отладку по Wi-Fi.</string>
     <string name="skip_confirm">Понятно</string>
     <string name="skip_manual">Настроить вручную</string>
-    <string name="selfadb_guide_title">Как работает сопряжение с этим телефоном</string>
-    <string name="selfadb_guide_sub_1">Нажмите кнопку ниже</string>
-    <string name="selfadb_guide_sub_2">В разделе «Для разработчиков» включите отладку по Wi-Fi</string>
-    <string name="selfadb_guide_sub_3">Нажмите «Подключить устройство с помощью кода подключения»</string>
-    <string name="selfadb_guide_sub_4">Введите шесть цифр в уведомлении LibreWrist или здесь, на этом экране</string>
     <string name="selfadb_guide_already">Если сопряжение уже выполнялось раньше, подключение произойдёт само.</string>
     <string name="selfadb_guide_ui_pair_code">Подключить устройство с помощью кода подключения</string>
     <string name="selfadb_guide_ui_paired">Подключённые устройства</string>

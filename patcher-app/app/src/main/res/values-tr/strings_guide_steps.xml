@@ -12,4 +12,7 @@
     <string name="setup_step_code">Eşleme ekranındaki altı haneli kodu LibreWrist bildirimine veya buraya yazın.</string>
     <string name="setup_step_connected">Bu telefona bağlandı.</string>
     <string name="setup_back_to_app">LibreWrist’e dön</string>
+    <string name="setup_step_unlock_notification">Geliştirici seçenekleri hâlâ gizli. Telefon hakkında bölümünde Derleme numarasına 7 kez dokunun (Samsung telefonlarda Yazılım bilgileri içindedir), sonra LibreWrist’e dönün.</string>
+    <string name="setup_blocked_way_out_install">Bunun yerine yukarıdaki her öğeyi kendi düğmesiyle açın.</string>
+    <string name="setup_blocked_way_out_unattended">Bu telefonu elle kurmak için geri dönün ve gözetimsiz modu kapatın.</string>
 </resources>

@@ -12,4 +12,7 @@
     <string name="setup_step_code">Typ de zescijferige code van het koppelscherm in de melding van LibreWrist, of hier.</string>
     <string name="setup_step_connected">Verbonden met deze telefoon.</string>
     <string name="setup_back_to_app">Terug naar LibreWrist</string>
+    <string name="setup_step_unlock_notification">Ontwikkelaarsopties zijn nog verborgen. Tik in Over de telefoon 7 keer op Buildnummer (op Samsung-telefoons onder Software-informatie) en ga dan terug naar LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">Zet in plaats daarvan elk item hierboven aan met zijn eigen knop.</string>
+    <string name="setup_blocked_way_out_unattended">Ga terug en zet de onbeheerde modus uit om deze telefoon met de hand in te stellen.</string>
 </resources>

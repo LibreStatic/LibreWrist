@@ -647,11 +647,6 @@
     <string name="skip_reason_watchpair">Deine Uhr ist bereits per Debugging über WLAN verbunden.</string>
     <string name="skip_confirm">Verstanden</string>
     <string name="skip_manual">Manuell einrichten</string>
-    <string name="selfadb_guide_title">So funktioniert die Kopplung mit diesem Smartphone</string>
-    <string name="selfadb_guide_sub_1">Tippe auf die Schaltfläche unten</string>
-    <string name="selfadb_guide_sub_2">Aktiviere in den Entwickleroptionen das Debugging über WLAN</string>
-    <string name="selfadb_guide_sub_3">Tippe auf Gerät mit Kopplungscode koppeln</string>
-    <string name="selfadb_guide_sub_4">Gib die sechs Ziffern in der LibreWrist-Benachrichtigung ein oder hier auf diesem Bildschirm</string>
     <string name="selfadb_guide_already">Wenn du schon einmal gekoppelt hast, verbindet es sich von selbst.</string>
     <string name="selfadb_guide_ui_pair_code">Gerät mit Kopplungscode koppeln</string>
     <string name="selfadb_guide_ui_paired">Gekoppelte Geräte</string>

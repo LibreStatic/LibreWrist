@@ -12,4 +12,7 @@
     <string name="setup_step_code">Введіть шестизначний код з екрана підключення в сповіщенні LibreWrist або тут.</string>
     <string name="setup_step_connected">Підключено до цього телефона.</string>
     <string name="setup_back_to_app">Назад до LibreWrist</string>
+    <string name="setup_step_unlock_notification">Параметри розробника поки приховані. У розділі «Про телефон» натисніть 7 разів «Номер збірки» (на телефонах Samsung — у розділі «Відомості про ПЗ»), потім поверніться до LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">Натомість увімкніть кожен пункт вище його власною кнопкою.</string>
+    <string name="setup_blocked_way_out_unattended">Поверніться назад і вимкніть автономний режим, щоб налаштувати цей телефон вручну.</string>
 </resources>

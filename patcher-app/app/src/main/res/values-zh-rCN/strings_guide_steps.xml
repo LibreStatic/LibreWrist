@@ -12,4 +12,7 @@
     <string name="setup_step_code">在 LibreWrist 通知中或在这里输入配对界面上的六位数配对码。</string>
     <string name="setup_step_connected">已连接到此手机。</string>
     <string name="setup_back_to_app">返回 LibreWrist</string>
+    <string name="setup_step_unlock_notification">开发者选项仍处于隐藏状态。在“关于手机”中点按“版本号”7 次（三星手机在“软件信息”中），然后回到 LibreWrist。</string>
+    <string name="setup_blocked_way_out_install">请改用上方每一项各自的按钮逐项开启。</string>
+    <string name="setup_blocked_way_out_unattended">返回并关闭无人值守模式，手动设置此手机。</string>
 </resources>

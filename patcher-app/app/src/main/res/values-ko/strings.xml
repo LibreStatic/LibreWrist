@@ -638,11 +638,6 @@
     <string name="skip_reason_watchpair">워치가 이미 무선 디버깅으로 연결되어 있습니다.</string>
     <string name="skip_confirm">확인</string>
     <string name="skip_manual">직접 설정</string>
-    <string name="selfadb_guide_title">이 휴대전화와 페어링하는 방법</string>
-    <string name="selfadb_guide_sub_1">아래 버튼을 탭하세요</string>
-    <string name="selfadb_guide_sub_2">개발자 옵션에서 무선 디버깅을 켜세요</string>
-    <string name="selfadb_guide_sub_3">페어링 코드로 기기 페어링을 탭하세요</string>
-    <string name="selfadb_guide_sub_4">LibreWrist 알림 또는 이 화면에 여섯 자리 숫자를 입력하세요</string>
     <string name="selfadb_guide_already">이전에 페어링했다면 자동으로 연결됩니다.</string>
     <string name="selfadb_guide_ui_pair_code">페어링 코드로 기기 페어링</string>
     <string name="selfadb_guide_ui_paired">페어링된 기기</string>

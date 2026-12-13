@@ -628,6 +628,7 @@ internal fun ReinstallDialog(label: String, device: Device, onConfirm: () -> Uni
 private fun SelfAdbSection(state: InstallUiState, onEvent: (InstallEvent) -> Unit) {
     val installed = state.items.isNotEmpty() && state.items.all { it.status == CheckStatus.Passed }
     val phase = state.selfAdb
+    val step = rememberDebugStep(phase)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // A plain header, not primary-coloured: the primary colour reads as something to tap.
         SectionTitle(stringResource(R.string.phone_adb_title), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -638,10 +639,13 @@ private fun SelfAdbSection(state: InstallUiState, onEvent: (InstallEvent) -> Uni
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (installed && !state.done && !state.running) {
-                SetupGuide(null)
-                ActionRow {
-                    OutlinedAction(stringResource(R.string.phone_adb_action), { onEvent(InstallEvent.GrantWithAdb) }, Icons.Rounded.Wifi)
-                    OpenWirelessDebuggingAction(onEvent)
+                SetupGuide(step, blockedWayOut = R.string.setup_blocked_way_out_install, showAlreadyPaired = true)
+                // Blocked or still hidden: the card says what to do instead, and its own button is the one action.
+                if (step.wirelessActionsUseful()) {
+                    ActionRow {
+                        OutlinedAction(stringResource(R.string.phone_adb_action), { onEvent(InstallEvent.GrantWithAdb) }, Icons.Rounded.Wifi)
+                        OpenWirelessDebuggingAction(onEvent)
+                    }
                 }
             }
             return@Column
@@ -649,16 +653,17 @@ private fun SelfAdbSection(state: InstallUiState, onEvent: (InstallEvent) -> Uni
         // While the code is asked for, the field comes first and the guide stays below it.
         val askingForCode = phase == SelfAdbPhase.WaitingForCode || phase == SelfAdbPhase.WrongCode
         val guided = askingForCode || phase == SelfAdbPhase.Reconnecting || phase == SelfAdbPhase.WaitingForService
-        if (guided && !askingForCode) SetupGuide(phase)
+        if (guided && !askingForCode) SetupGuide(step, blockedWayOut = R.string.setup_blocked_way_out_install)
         SelfAdbProgress(
             phase,
             onSubmitCode = { onEvent(InstallEvent.SubmitPairingCode(it)) },
             onRetry = { onEvent(InstallEvent.GrantWithAdb) },
             onCancel = { onEvent(InstallEvent.CancelAdb) },
+            guideShown = guided,
         )
         if (guided) {
-            if (askingForCode) SetupGuide(phase)
-            OpenWirelessDebuggingAction(onEvent)
+            if (askingForCode) SetupGuide(step)
+            if (step.wirelessActionsUseful()) OpenWirelessDebuggingAction(onEvent)
         }
     }
 }
@@ -681,6 +686,7 @@ internal fun SelfAdbProgress(
     onRetry: () -> Unit,
     onCancel: () -> Unit,
     @StringRes retryLabel: Int = R.string.phone_adb_action,
+    guideShown: Boolean = false,
 ) {
     var code by rememberSaveable { mutableStateOf("") }
     var failures by rememberSaveable { mutableIntStateOf(0) }
@@ -713,7 +719,9 @@ internal fun SelfAdbProgress(
         onSubmitCode(value)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        InstructionText(stringResource(phase.messageRes()), style = MaterialTheme.typography.bodyMedium)
+        // The step card already says what to do while waiting; the phase text stays for progress and errors.
+        val saidByGuide = guideShown && (phase == SelfAdbPhase.WaitingForService || phase == SelfAdbPhase.WaitingForCode)
+        if (!saidByGuide) InstructionText(stringResource(phase.messageRes()), style = MaterialTheme.typography.bodyMedium)
         if (phase == SelfAdbPhase.WaitingForCode || phase == SelfAdbPhase.WrongCode || phase == SelfAdbPhase.Connecting) {
             PairingCodeField(
                 code = code,
