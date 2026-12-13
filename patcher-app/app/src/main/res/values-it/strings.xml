@@ -49,8 +49,6 @@
     <string name="welcome_promise_undo">Ogni modifica si può annullare, e le app originali non vengono mai disinstallate.</string>
     <string name="welcome_get_started">Inizia</string>
     <string name="welcome_what_changes">Cosa cambierà sui miei dispositivi?</string>
-    <string name="automation_guide_title">Guida interattiva</string>
-    <string name="automation_guide_help">Tic, un piccolo orologio, compare nelle schermate delle Impostazioni di Android in cui ti manda LibreWrist. Ti dice cosa toccare e fa da solo i tocchi semplici; le conferme di sicurezza e tutto ciò che cancella dati restano a te. Ha bisogno del servizio di accessibilità, che usa solo in quelle schermate.</string>
     <string name="automation_unattended_title">Modalità automatica</string>
     <string name="automation_unattended_help">In modalità automatica LibreWrist esegue via ADB tutto ciò che si può automatizzare (installare, concedere permessi, attivare opzioni) sul telefono e sull\'orologio, e non prosegue senza una connessione ADB a entrambi. Tra un passaggio e l\'altro aspetta qualche secondo (5 per impostazione predefinita, regolabile nelle Impostazioni): se tocchi o scorri lo schermo mentre la barra del pulsante si riempie, si mette in pausa e continui tu; i passaggi successivi tornano ad avanzare da soli.</string>
     <string name="settings_advance_wait">Attesa tra i passaggi</string>

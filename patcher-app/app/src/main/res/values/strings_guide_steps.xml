@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The guided Wireless debugging setup (no accessibility service): in-app card, progress and status notification. -->
+<resources>
+    <string name="setup_tips_title">Show Tic\'s tips</string>
+    <string name="setup_tips_help">Tic, a small watch, explains the next setup step on LibreWrist\'s own screens. It only appears inside this app: it does not read or tap anything on other screens.</string>
+    <string name="setup_step_heading">Next step</string>
+    <string name="setup_progress_cd">Step %1$d of %2$d</string>
+    <string name="setup_step_blocked">This phone doesn\'t allow debugging features (a work profile or a restriction blocks them), so LibreWrist can\'t connect to it this way.</string>
+    <string name="setup_step_unlock">Developer options are still hidden. Open **About phone** and tap **Build number** 7 times (on Samsung phones it is under **Software information**). Android may ask for your PIN. Then come back here.</string>
+    <string name="setup_step_unlock_action">Open About phone</string>
+    <string name="setup_step_turn_on">Open **Developer options** › **Wireless debugging** and turn it on. If Android asks about this Wi-Fi network, allow it only if it is your own.</string>
+    <string name="setup_step_pair">In **Wireless debugging**, tap **Pair device with pairing code**.</string>
+    <string name="setup_step_code">Type the six-digit code from the pairing screen into the LibreWrist notification, or here.</string>
+    <string name="setup_step_connected">Connected to this phone.</string>
+    <string name="setup_back_to_app">Back to LibreWrist</string>
+</resources>

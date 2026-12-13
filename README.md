@@ -95,10 +95,12 @@ The easiest way is **LibreWrist** (`patcher-app/`). This Android app does the wh
 phone itself; no PC is needed. Download the latest APK from the
 [Releases](https://github.com/LibreStatic/LibreWrist/releases) page and install it on the phone.
 
-Each release also carries `openshm-patcher-noguide-<version>-r<build>.apk`: the same app without the
-interactive guide (Tic), so it declares no accessibility service. Use it on phones where Play Protect
-blocks apps that declare one. It installs as a separate app (`io.openshm.patcher.noguide`), does not
-upgrade the regular build, and updates itself from its own file.
+Each release also carries `openshm-patcher-noguide-<version>-r<build>.apk`. It was the build without
+the interactive guide's accessibility service. No build declares an accessibility service any more
+(Tic, the guide, now only shows its tips inside the app), so both files are the same app and new
+installs should use the regular one. The `noguide` file stays for phones that already have it: it is a
+separate app (`io.openshm.patcher.noguide`), does not upgrade the regular build, and updates itself
+from its own file.
 
 The app guides you through these steps:
 
@@ -385,8 +387,8 @@ every 12 hours in the background. When there is one, the app shows an update dia
 notification if the background check found it first); tapping **Update** downloads the APK, checks
 its SHA-256 against the release's `SHA256SUMS`, checks that it is this app signed with the same key,
 and then asks Android to install it. The app closes while it updates; open it again afterwards. Only
-official releases signed with the same key can update the app. The build without the guide looks for
-its own `openshm-patcher-noguide-…` file in the same release.
+official releases signed with the same key can update the app. The `noguide` build looks for its own
+`openshm-patcher-noguide-…` file in the same release.
 
 GitHub is asked at most once an hour; in between, the app offers the last build it found each time
 it opens. **Later** shows it again on the next opening; ticking **Don't show this version again**
@@ -539,7 +541,7 @@ the problem and tap **Export .txt**. Attach the file to the issue.
   - **Cause, second night:** the recording stopped after midnight without a trace (the app was closed, or the watch shut down). Since 0.10.14 the device log records how the app was last closed and the battery level every 15 minutes, so a log from such a night shows the cause.
   - **Workaround:** keep Health Platform developer mode on (see the setup steps) and charge the watch before sleeping.
 - :mag: **Google Play Protect blocks the installation** ([#31](https://github.com/LibreStatic/LibreWrist/issues/31))
-  - :hourglass_flowing_sand: **Blocked with "This app may request access to sensitive data".** In some countries Play Protect blocks apps installed outside the store that declare an accessibility service, and LibreWrist declares one for its optional interactive guide. Confirmed. Since 0.11.1 each release also carries `openshm-patcher-noguide-….apk`, the same app without the guide and without an accessibility service. An affected user still needs to report that it installs.
+  - :construction: **Blocked with "This app may request access to sensitive data".** In some countries Play Protect blocks apps installed outside the store that declare an accessibility service, and LibreWrist declared one for its optional interactive guide. Confirmed. Since 0.11.1 each release also carries `openshm-patcher-noguide-….apk` without it. The fix in progress removes the accessibility service from both files: the guided setup now works from LibreWrist's own screens and notifications. An affected user still needs to report that it installs once it is released.
   - :mag: **Blocked with "Harmful app blocked".** Play Protect flags the release files since 0.10.10. Confirmed on a clean device. The flag is tied to the published files, not to anything the app does on the phone, and its cause is not known. The build without the guide does not address it, and it is not yet known whether that file gets the same flag.
   - **Workaround:** install the APK from a PC over ADB with **Verify apps over USB** turned off in Developer options; Play Protect stays on for everything else.
 - :hourglass_flowing_sand: **On Android 12 the build stops at "Apply patches" with `NoSuchMethodError: readNBytes`** ([#41](https://github.com/LibreStatic/LibreWrist/issues/41))
@@ -607,9 +609,9 @@ JAVA_HOME=/path/to/jdk17 patcher-app/gradlew :engine:test :app:testDebugUnitTest
 Builds are signed with `patcher.p12` and `patcher.pass` from `OPENSHM_KEYS_DIR` (key alias
 `PATCHER_KEY_ALIAS`, default `patcher`). Without them, builds fall back to the SDK debug key. The
 published releases are built by `.github/workflows/patcher-release.yml` and signed with the
-LibreStatic release key. `-PnoGuide` (or `PATCHER_NO_GUIDE=1`) builds the variant without the
-interactive guide (package `io.openshm.patcher.noguide`, no accessibility service); the workflow
-publishes both.
+LibreStatic release key. `-PnoGuide` (or `PATCHER_NO_GUIDE=1`) builds the `io.openshm.patcher.noguide`
+package, which existing installs of the former build without the guide update from; the workflow
+publishes both. Neither declares an accessibility service.
 
 ### Verifying a release
 

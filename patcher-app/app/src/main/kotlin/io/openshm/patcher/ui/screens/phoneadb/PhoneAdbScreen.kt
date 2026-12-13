@@ -18,7 +18,7 @@ import io.openshm.patcher.ui.components.PackageId
 import io.openshm.patcher.ui.components.QuietAction
 import io.openshm.patcher.ui.components.SetupStep
 import io.openshm.patcher.ui.components.StepScreenScaffold
-import io.openshm.patcher.ui.screens.install.SelfAdbGuide
+import io.openshm.patcher.ui.screens.install.SetupGuide
 import io.openshm.patcher.ui.screens.install.SelfAdbPhase
 import io.openshm.patcher.ui.screens.install.SelfAdbProgress
 
@@ -55,11 +55,11 @@ fun PhoneAdbScreen(
         )
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (phase == null) {
-                SelfAdbGuide()
+                SetupGuide(null)
                 OutlinedAction(stringResource(R.string.phoneadb_connect), onConnect, Icons.Rounded.Wifi)
                 QuietAction(stringResource(R.string.selfadb_open_wireless), onOpenWirelessDebugging)
             } else {
-                if (guided && !askingForCode) SelfAdbGuide()
+                if (guided && !askingForCode) SetupGuide(phase)
                 if (phase == SelfAdbPhase.Failed && state.needsNotifications) {
                     InstructionText(stringResource(R.string.install_error_notifications), style = MaterialTheme.typography.bodyMedium)
                 }
@@ -73,7 +73,7 @@ fun PhoneAdbScreen(
                 )
                 if (phase == SelfAdbPhase.Failed) state.error?.let { PackageId(it, maxLines = 3) }
                 if (guided) {
-                    if (askingForCode) SelfAdbGuide()
+                    if (askingForCode) SetupGuide(phase)
                     QuietAction(stringResource(R.string.selfadb_open_wireless), onOpenWirelessDebugging)
                 }
             }

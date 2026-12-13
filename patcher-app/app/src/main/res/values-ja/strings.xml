@@ -49,8 +49,6 @@
     <string name="welcome_promise_undo">すべての変更は元に戻せます。元のアプリがアンインストールされることはありません。</string>
     <string name="welcome_get_started">始める</string>
     <string name="welcome_what_changes">デバイスには何が変わりますか？</string>
-    <string name="automation_guide_title">インタラクティブガイド</string>
-    <string name="automation_guide_help">小さな時計の Tic が、LibreWrist が開く Android の設定画面に現れます。どこをタップすればよいかを教え、簡単なタップは自分で行います。セキュリティの確認やデータを削除する操作はあなたが行います。ユーザー補助サービスが必要ですが、使うのはそれらの画面だけです。</string>
     <string name="automation_unattended_title">無人モード</string>
     <string name="automation_unattended_help">無人モードでは、LibreWrist が自動化できることをすべて（インストール、権限の付与、オプションの有効化）スマートフォンとウォッチで ADB 経由で行い、両方との ADB 接続がないと先へ進みません。手順の合間に数秒（既定は 5 秒、設定で変更可能）待ちます。ボタンのバーが埋まっている間に画面をタッチまたはスクロールすると一時停止し、そこからは手動で進めます。次の手順は再び自動で進みます。</string>
     <string name="settings_advance_wait">手順の間の待ち時間</string>

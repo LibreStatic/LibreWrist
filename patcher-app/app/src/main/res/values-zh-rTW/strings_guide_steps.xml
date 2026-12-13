@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">顯示 Tic 的提示</string>
+    <string name="setup_tips_help">Tic 是一支小手錶，會在 LibreWrist 自己的畫面上說明下一個設定步驟。它只會出現在這個應用程式中：不會讀取或輕觸其他畫面上的任何內容。</string>
+    <string name="setup_step_heading">下一步</string>
+    <string name="setup_progress_cd">第 %1$d 步，共 %2$d 步</string>
+    <string name="setup_step_blocked">這支手機不允許使用偵錯功能（遭工作資料夾或限制封鎖），因此 LibreWrist 無法透過這種方式連線。</string>
+    <string name="setup_step_unlock">開發人員選項仍處於隱藏狀態。開啟**關於手機**，輕觸**版本號碼** 7 次（三星手機位於**軟體資訊**中）。Android 可能會要求輸入 PIN 碼。完成後回到這裡。</string>
+    <string name="setup_step_unlock_action">開啟「關於手機」</string>
+    <string name="setup_step_turn_on">開啟**開發人員選項** › **無線偵錯**並啟用。如果 Android 詢問這個 Wi-Fi 網路，只有在它是你自己的網路時才允許。</string>
+    <string name="setup_step_pair">在**無線偵錯**中，輕觸**使用配對碼配對裝置**。</string>
+    <string name="setup_step_code">在 LibreWrist 通知中或在這裡輸入配對畫面上的六位數配對碼。</string>
+    <string name="setup_step_connected">已連線到這支手機。</string>
+    <string name="setup_back_to_app">返回 LibreWrist</string>
+</resources>

@@ -49,8 +49,6 @@
     <string name="welcome_promise_undo">Toda alteração pode ser desfeita, e os apps originais nunca são desinstalados.</string>
     <string name="welcome_get_started">Começar</string>
     <string name="welcome_what_changes">O que vai mudar nos meus dispositivos?</string>
-    <string name="automation_guide_title">Guia interativo</string>
-    <string name="automation_guide_help">Tic, um pequeno relógio, aparece nas telas de Configurações do Android para onde o LibreWrist te leva. Ele diz o que tocar e faz sozinho os toques simples; as confirmações de segurança e o que apaga dados ficam com você. Ele precisa do serviço de acessibilidade, que só usa nessas telas.</string>
     <string name="automation_unattended_title">Modo autônomo</string>
     <string name="automation_unattended_help">No modo autônomo, o LibreWrist faz por ADB tudo o que pode ser automatizado (instalar, conceder permissões, ativar opções) no telefone e no relógio, e não avança sem conexão ADB com ambos. Entre um passo e outro ele espera alguns segundos (5 por padrão, ajustável em Configurações): se você tocar ou rolar a tela enquanto a barra do botão se enche, ele pausa e você continua manualmente; os passos seguintes voltam a avançar sozinhos.</string>
     <string name="settings_advance_wait">Espera entre os passos</string>

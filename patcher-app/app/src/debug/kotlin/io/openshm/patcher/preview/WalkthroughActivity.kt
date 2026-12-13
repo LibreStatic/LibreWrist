@@ -23,6 +23,7 @@ import io.openshm.patcher.device.SelfAdbService
 import io.openshm.patcher.ui.screens.install.AdbOutcome
 import io.openshm.patcher.ui.screens.install.InstallEvent
 import io.openshm.patcher.ui.screens.install.InstallPhoneScreen
+import io.openshm.patcher.ui.screens.install.LocalDebugSetupState
 import io.openshm.patcher.ui.screens.install.NEEDS_PAIRING_SCREEN
 import io.openshm.patcher.ui.screens.install.SelfAdbPhase
 
@@ -84,14 +85,15 @@ private fun WalkthroughScreen(name: String) {
         "HomeDriver" -> HomeDriver()
         "InstallPhoneAdbReadyDriver" -> InstallPhoneAdbReadyDriver()
         "InstallPhoneAdbSuccessDriver" -> InstallPhoneAdbSuccessDriver()
-        "GuidePetPointingDriver" -> GuidePetPointingDriver()
-        "GuidePetTappingDriver" -> GuidePetTappingDriver()
-        "GuidePetSadDriver" -> GuidePetSadDriver()
-        "GuidePetSleepingDriver" -> GuidePetSleepingDriver()
-        "GuidePetCodeEntryDriver" -> GuidePetCodeEntryDriver()
-        "GuidePetFarewellDriver" -> GuidePetFarewellDriver()
-        "GuidePetBowDriver" -> GuidePetBowDriver()
-        "SelfAdbLive" -> PreviewHost(ColorMode.Fallback) { SelfAdbLive() }
+        "SetupStepUnlockDriver" -> SetupStepUnlockDriver()
+        "SetupStepTurnOnDriver" -> SetupStepTurnOnDriver()
+        "SetupStepPairDriver" -> SetupStepPairDriver()
+        "SetupStepCodeDriver" -> SetupStepCodeDriver()
+        "SetupStepBlockedDriver" -> SetupStepBlockedDriver()
+        "SetupStepPlainDriver" -> SetupStepPlainDriver()
+        "SetupGuideDriver" -> SetupGuideDriver()
+        // The real attempt reads the phone's real settings, not the previews' fixed ones.
+        "SelfAdbLive" -> PreviewHost(ColorMode.Fallback) { CompositionLocalProvider(LocalDebugSetupState provides null) { SelfAdbLive() } }
         else -> PreviewHost(ColorMode.Fallback) { Text("Unknown screen: $name") }
     }
 }

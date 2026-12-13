@@ -39,9 +39,15 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import io.openshm.patcher.device.guide.PetMood
 import io.openshm.patcher.ui.theme.LocalReducedMotion
 import io.openshm.patcher.ui.theme.rememberReducedMotion
+
+/** Tic's face and pose. */
+enum class PetMood { Idle, Talk, Point, Happy, Sad, Search, Sleep }
+
+/** Tic's default size: the 100x130 view box at 0.84 dp per unit. */
+internal const val PET_WIDTH_DP = 84f
+internal const val PET_HEIGHT_DP = 109f
 
 // Tic is a physical object: the same colors in light and dark.
 internal val PetBezel = Color(0xFF2B2D3A)
@@ -71,7 +77,7 @@ internal fun isStill(): Boolean = LocalReducedMotion.current || rememberReducedM
 
 /**
  * Tic, drawn with paths in a 100x130 view box scaled to [modifier]'s size (84x109 dp by default).
- * [armLeft] and [armRight] are the arm angles; [hiddenArm] leaves one arm out because the overlay
+ * [armLeft] and [armRight] are the arm angles; [hiddenArm] leaves one arm out because the caller
  * draws it stretched to the glove instead. [walking] steps the legs, [bow] bends forward.
  */
 @Composable

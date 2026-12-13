@@ -42,8 +42,8 @@ object SelfAdbController {
     private var codeSink: ((String) -> Unit)? = null
 
     /**
-     * A code that arrived before the session was ready for it: the guide reads it from the pairing
-     * dialog the moment it opens, while the session still needs a moment to discover the pairing service.
+     * A code that arrived before the session was ready for it: the user can type it in the app the
+     * moment the pairing dialog opens, while the session still needs a moment to discover the pairing service.
      */
     @Volatile
     private var pendingCode: String? = null

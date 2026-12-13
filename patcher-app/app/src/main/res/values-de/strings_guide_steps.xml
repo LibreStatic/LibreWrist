@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Tics Tipps anzeigen</string>
+    <string name="setup_tips_help">Tic, eine kleine Uhr, erklärt auf den Bildschirmen von LibreWrist den nächsten Einrichtungsschritt. Tic erscheint nur in dieser App: Auf anderen Bildschirmen liest oder tippt es nichts.</string>
+    <string name="setup_step_heading">Nächster Schritt</string>
+    <string name="setup_progress_cd">Schritt %1$d von %2$d</string>
+    <string name="setup_step_blocked">Dieses Telefon erlaubt keine Debugging-Funktionen (ein Arbeitsprofil oder eine Einschränkung blockiert sie), daher kann LibreWrist sich auf diesem Weg nicht verbinden.</string>
+    <string name="setup_step_unlock">Die Entwickleroptionen sind noch ausgeblendet. Öffne **Über das Telefon** und tippe 7-mal auf **Build-Nummer** (bei Samsung unter **Softwareinformationen**). Android fragt eventuell nach deiner PIN. Komm danach hierher zurück.</string>
+    <string name="setup_step_unlock_action">Über das Telefon öffnen</string>
+    <string name="setup_step_turn_on">Öffne **Entwickleroptionen** › **Kabelloses Debugging** und schalte es ein. Wenn Android nach diesem WLAN fragt, erlaube es nur, wenn es dein eigenes ist.</string>
+    <string name="setup_step_pair">Tippe unter **Kabelloses Debugging** auf **Gerät über Kopplungscode koppeln**.</string>
+    <string name="setup_step_code">Gib den sechsstelligen Code vom Kopplungsbildschirm in der LibreWrist-Benachrichtigung ein, oder hier.</string>
+    <string name="setup_step_connected">Mit diesem Telefon verbunden.</string>
+    <string name="setup_back_to_app">Zurück zu LibreWrist</string>
+</resources>

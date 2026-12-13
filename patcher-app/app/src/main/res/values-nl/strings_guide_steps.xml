@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Tips van Tic tonen</string>
+    <string name="setup_tips_help">Tic, een klein horloge, legt op de schermen van LibreWrist de volgende installatiestap uit. Het verschijnt alleen in deze app: op andere schermen leest of tikt het niets.</string>
+    <string name="setup_step_heading">Volgende stap</string>
+    <string name="setup_progress_cd">Stap %1$d van %2$d</string>
+    <string name="setup_step_blocked">Deze telefoon staat geen foutopsporingsfuncties toe (een werkprofiel of beperking blokkeert ze), dus LibreWrist kan op deze manier geen verbinding maken.</string>
+    <string name="setup_step_unlock">Ontwikkelaarsopties zijn nog verborgen. Open **Over de telefoon** en tik 7 keer op **Buildnummer** (op Samsung-telefoons onder **Software-informatie**). Android kan om je pincode vragen. Kom daarna hier terug.</string>
+    <string name="setup_step_unlock_action">Over de telefoon openen</string>
+    <string name="setup_step_turn_on">Open **Ontwikkelaarsopties** › **Draadloze foutopsporing** en zet het aan. Vraagt Android naar dit wifi-netwerk, sta het dan alleen toe als het je eigen netwerk is.</string>
+    <string name="setup_step_pair">Tik in **Draadloze foutopsporing** op **Apparaat koppelen met koppelingscode**.</string>
+    <string name="setup_step_code">Typ de zescijferige code van het koppelscherm in de melding van LibreWrist, of hier.</string>
+    <string name="setup_step_connected">Verbonden met deze telefoon.</string>
+    <string name="setup_back_to_app">Terug naar LibreWrist</string>
+</resources>

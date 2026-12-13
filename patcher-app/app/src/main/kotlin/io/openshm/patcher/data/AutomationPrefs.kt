@@ -17,7 +17,7 @@ const val ADVANCE_SECONDS_DEFAULT = 5
  * [uninstallActive]).
  */
 data class AutomationState(
-    /** Tic, the guide pet, walks the user through the Android Settings screens the app sends them to. */
+    /** "Show Tic's tips": Tic explains the next setup step on the app's own screens (key `guidePet`, kept from the old guide). */
     val guidePet: Boolean = true,
     /** Do everything that can be automated over ADB and advance between steps on a countdown. */
     val unattended: Boolean = true,

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Afficher les conseils de Tic</string>
+    <string name="setup_tips_help">Tic, une petite montre, explique l’étape suivante de la configuration sur les écrans de LibreWrist. Il n’apparaît que dans cette appli : il ne lit rien et n’appuie sur rien dans les autres écrans.</string>
+    <string name="setup_step_heading">Étape suivante</string>
+    <string name="setup_progress_cd">Étape %1$d sur %2$d</string>
+    <string name="setup_step_blocked">Ce téléphone n\'autorise pas les fonctions de débogage (un profil professionnel ou une restriction les bloque), LibreWrist ne peut donc pas s\'y connecter de cette façon.</string>
+    <string name="setup_step_unlock">Les options pour les développeurs sont encore masquées. Ouvrez **À propos du téléphone** et appuyez 7 fois sur **Numéro de build** (sur les Samsung, il se trouve dans **Informations sur le logiciel**). Android peut demander votre code. Revenez ensuite ici.</string>
+    <string name="setup_step_unlock_action">Ouvrir À propos du téléphone</string>
+    <string name="setup_step_turn_on">Ouvrez **Options pour les développeurs** › **Débogage sans fil** et activez-le. Si Android pose une question sur ce réseau Wi-Fi, autorisez-le seulement s\'il s\'agit du vôtre.</string>
+    <string name="setup_step_pair">Dans **Débogage sans fil**, appuyez sur **Associer l\'appareil avec un code d\'association**.</string>
+    <string name="setup_step_code">Saisissez le code à six chiffres de l\'écran d\'association dans la notification de LibreWrist, ou ici.</string>
+    <string name="setup_step_connected">Connecté à ce téléphone.</string>
+    <string name="setup_back_to_app">Retour à LibreWrist</string>
+</resources>

@@ -38,6 +38,7 @@ import io.openshm.patcher.ui.components.SetupStep
 import io.openshm.patcher.ui.components.StepScreenScaffold
 import io.openshm.patcher.ui.screens.install.SelfAdbPhase
 import io.openshm.patcher.ui.screens.install.SelfAdbProgress
+import io.openshm.patcher.ui.screens.install.SetupGuide
 
 private val fixSteps = listOf(
     R.string.troubleshoot_fix_1,
@@ -114,6 +115,7 @@ private fun AutomaticPath(state: TroubleshootUiState, onEvent: (TroubleshootEven
     )
     val phase = state.adb
     if (phase != null && phase != SelfAdbPhase.Granting) {
+        if (phase == SelfAdbPhase.Reconnecting || phase == SelfAdbPhase.WaitingForService) SetupGuide(phase, compact = true)
         SelfAdbProgress(
             phase,
             onSubmitCode = { onEvent(TroubleshootEvent.SubmitPairingCode(it)) },

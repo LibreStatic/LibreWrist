@@ -6,9 +6,9 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// -PnoGuide (or PATCHER_NO_GUIDE=1) builds the variant without Tic, the interactive guide: a separate
-// package that declares no accessibility service (src/noguide/AndroidManifest.xml removes it), for
-// phones whose Play Protect blocks sideloaded apps that declare one. Default builds are unchanged.
+// -PnoGuide (or PATCHER_NO_GUIDE=1) builds the `.noguide` package. It once left out Tic's accessibility
+// service; no build declares one any more, so the two builds now differ only in the application id and
+// the self-update asset prefix. It is kept so existing `.noguide` installs keep updating from their own file.
 val noGuide = providers.gradleProperty("noGuide").isPresent || System.getenv("PATCHER_NO_GUIDE") == "1"
 
 android {
@@ -44,7 +44,6 @@ android {
             "UPDATE_REPO must look like owner/name"
         }
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
-        buildConfigField("boolean", "GUIDE_AVAILABLE", (!noGuide).toString())
         // Prefix of the release asset the self-update downloads (`<prefix>-<ver>-r<N>.apk`), so each build
         // updates itself from its own file.
         buildConfigField("String", "UPDATE_ASSET_PREFIX", if (noGuide) "\"openshm-patcher-noguide\"" else "\"openshm-patcher\"")
@@ -193,9 +192,6 @@ apply { from("own-code.gradle.kts") }
 @Suppress("UNCHECKED_CAST")
 val ownCodeAssets = extra["ownCode.assetsTask"] as TaskProvider<Task>
 androidComponents.onVariants { variant ->
-    if (noGuide) {
-        variant.sources.manifests.addStaticManifestFile("src/noguide/AndroidManifest.xml")
-    }
     variant.sources.assets?.addGeneratedSourceDirectory(ownCodeAssets, { task: Task ->
         // The task's `assets` property (DirectoryProperty), read reflectively: its class lives in the script.
         @Suppress("UNCHECKED_CAST")
