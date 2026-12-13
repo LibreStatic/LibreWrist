@@ -163,6 +163,7 @@ final class CommsHub implements BridgeLink.Listener {
      *  state is ever sent to a peer that did not introduce itself). */
     @Override public void onLinkUp() {
         policy.reset();
+        LINK.sessionUp(link.sessionProto(), link.sessionTransport());
         handler.post(() -> {
             linkUpAt = System.currentTimeMillis();
             sendHello();
@@ -171,6 +172,7 @@ final class CommsHub implements BridgeLink.Listener {
 
     @Override public void onLinkDown() {
         policy.reset();
+        LINK.sessionDown();
     }
 
     /**
@@ -180,9 +182,11 @@ final class CommsHub implements BridgeLink.Listener {
     @Override public void onFrame(final String path, final byte[] data) {
         if ((P + LinkPolicy.HELLO).equals(path)) {
             Hello h = parseHello(data);
-            String why = policy.acceptHello(h, 1);
+            String why = PhoneGate.acceptHello(policy, LINK, h, link.sessionProto());
             if (why != null) {
                 Log.w(TAG, "rx hello refused: " + why);
+                // On a secure link a wrong hello (e.g. v1 inside TLS) ends the session: no downgrade.
+                if (link.sessionProto() >= 2) link.dropSession();
                 return;
             }
             link.raiseFrameLimit();
@@ -223,8 +227,12 @@ final class CommsHub implements BridgeLink.Listener {
     private void sendHello() {
         try {
             JSONObject o = new JSONObject();
-            o.put("v", 1);
+            int v = link.sessionProto();
+            o.put("v", v);
             o.put("role", "phone");
+            o.put("app", versionCode());
+            // A legacy hello tells the watch this build can do better (v1 peers ignore the key).
+            if (v < LinkStatus.PROTO) o.put("proto", LinkStatus.PROTO);
             JSONArray ca = new JSONArray();
             for (String c : policy.ownCaps()) ca.put(c);
             o.put("caps", ca);
@@ -232,6 +240,19 @@ final class CommsHub implements BridgeLink.Listener {
         } catch (Exception e) {
             Log.w(TAG, "hello: " + e);
         }
+    }
+
+    private int versionCode = -2;
+
+    private int versionCode() {
+        if (versionCode == -2) {
+            try {
+                versionCode = (int) ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).getLongVersionCode();
+            } catch (Exception e) {
+                versionCode = -1;
+            }
+        }
+        return versionCode;
     }
 
     /** State messages (idempotent): sent on connect and on every hello received. */
@@ -273,7 +294,7 @@ final class CommsHub implements BridgeLink.Listener {
         switch (path) {
             case P + "hello":
                 if (!fromLink) {  // injected: record it as if it came from the watch
-                    String why = policy.acceptHello(parseHello(data), 1);
+                    String why = policy.acceptHello(parseHello(data), link.sessionProto());
                     if (why != null) { Log.w(TAG, "debug hello refused: " + why); return; }
                 }
                 // contract rule: reply with own hello only if we did not send one within 3 s

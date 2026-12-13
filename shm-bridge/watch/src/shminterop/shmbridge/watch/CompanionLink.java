@@ -52,6 +52,23 @@ final class CompanionLink {
         }
     }
 
+    /** Addresses (upper case) of the devices associated with this app in CDM; empty below API 33. */
+    static java.util.List<String> associatedMacs(Context c) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (Build.VERSION.SDK_INT < 33) return out;
+        try {
+            CompanionDeviceManager cdm = c.getSystemService(CompanionDeviceManager.class);
+            if (cdm == null) return out;
+            for (AssociationInfo a : cdm.getMyAssociations()) {
+                MacAddress mac = a.getDeviceMacAddress();
+                if (mac != null) out.add(mac.toString().toUpperCase(java.util.Locale.ROOT));
+            }
+        } catch (Exception e) {
+            Log.w(BridgeHub.TAG, "companion: " + e.getClass().getSimpleName());
+        }
+        return out;
+    }
+
     /**
      * Starts the link the best available way: companion presence when associated (no notification),
      * otherwise the foreground {@link BridgeService}. A refusal is logged, never thrown.

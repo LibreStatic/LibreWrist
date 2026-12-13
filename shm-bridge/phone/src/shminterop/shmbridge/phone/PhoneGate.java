@@ -6,6 +6,10 @@ import java.security.SecureRandom;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
+import shminterop.shmbridge.common.Hello;
+import shminterop.shmbridge.common.LinkPolicy;
+import shminterop.shmbridge.common.LinkStatus;
+
 /**
  * Operation checks on watch → phone frames, on top of the capability policy (pure Java, tested on
  * the host JVM by {@code shm-bridge/phone/test/run-tests.sh}).
@@ -23,6 +27,25 @@ import javax.crypto.spec.SecretKeySpec;
 final class PhoneGate {
 
     private PhoneGate() {}
+
+    /**
+     * A watch hello on a link speaking {@code linkProto}: null when accepted (the session is ready
+     * and the status learns the peer's version), else the reason. On a secure link (2) a refused
+     * hello must end the session (no downgrade inside TLS); on a legacy link it is only ignored.
+     */
+    static String acceptHello(LinkPolicy policy, LinkStatus status, Hello h, int linkProto) {
+        String why = policy.acceptHello(h, linkProto);
+        if (why == null) status.peerHello(h);
+        return why;
+    }
+
+    /** Full check of a non-hello frame from the watch: capability policy, then {@link #check}. */
+    static String admit(LinkPolicy policy, String sub, String id, boolean mirrored, boolean ringingAlarm,
+                        boolean callRinging) {
+        LinkPolicy.Verdict v = policy.incoming(sub);
+        if (v != LinkPolicy.Verdict.ALLOW) return v.toString();
+        return check(sub, id, mirrored, ringingAlarm, callRinging);
+    }
 
     /** Null when the operation may run, else the reason it is refused (for the log). */
     static String check(String sub, String id, boolean mirrored, boolean ringingAlarm, boolean callRinging) {

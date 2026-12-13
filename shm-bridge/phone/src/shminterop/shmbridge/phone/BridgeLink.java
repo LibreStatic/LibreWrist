@@ -1,10 +1,5 @@
 package shminterop.shmbridge.phone;
 
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothDevice;
-import android.bluetooth.BluetoothManager;
-import android.bluetooth.BluetoothServerSocket;
-import android.bluetooth.BluetoothSocket;
 import android.content.Context;
 import android.os.SystemClock;
 import android.util.Log;
@@ -20,18 +15,18 @@ import java.io.OutputStream;
 import java.net.SocketTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.LinkedBlockingQueue;
-import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 import shminterop.shmbridge.common.LinkPolicy;
 
 /**
- * Link of the {@code /__bridge__/} communications channel (docs/bridge-comms-protocol.md).
+ * Link of the {@code /__bridge__/} communications channel (docs/architecture.md).
  *
- * <p>Direct RFCOMM session: the phone is the RFCOMM server (service UUID {@link #RFCOMM_UUID});
- * the watch's {@code RfcommLink} connects by itself (it tries the paired devices) and its
- * {@code FrameMux} sends the {@code /__bridge__/*} frames here. Frames that do not belong to
- * the channel (bare heartbeats, any other path) are ignored.</p>
+ * <p>Direct RFCOMM session: the phone is the RFCOMM server ({@link RfcommServer}: protocol 2 over
+ * mutual TLS once associated, protocol 1 in legacy grace); the watch's {@code RfcommLink} connects
+ * by itself and its {@code FrameMux} sends the {@code /__bridge__/*} frames here. The same framing
+ * runs inside TLS. Frames that do not belong to the channel (bare heartbeats, any other path) are
+ * ignored.</p>
  *
  * <p>Frame: {@code [int len][short pathLen][path UTF-8][data]} big-endian. The own keepalive
  * is an empty {@code /__bridge__/ping} after 2 min without outgoing frames; bare heartbeats
@@ -60,20 +55,21 @@ final class BridgeLink {
     static final long PING_MS = 120_000;
     static final int READ_TIMEOUT_MS = 360_000;
     private static final byte[] STOP = new byte[0];
-    /** Same UUID as the watch's {@code RfcommLink.RFCOMM_UUID}. */
-    static final UUID RFCOMM_UUID = UUID.fromString("8b6d5c1e-3a24-4c0d-9f1b-6a7e2d5c4b3b");
-
     /** One connection opened by the transport. */
     interface Conn extends Closeable {
         InputStream in() throws IOException;
         OutputStream out() throws IOException;
         String describe();
+        /** Protocol of the connection: 1 legacy (plain RFCOMM), 2 secure (authenticated TLS). */
+        int proto();
+        /** Transport name for the status ({@code legacy} | {@code secure} | {@code insecure}). */
+        String transport();
     }
 
     /** Opens (or waits for) the next connection; blocks. */
     interface Transport {
         Conn open() throws IOException;
-        /** Unblocks an in-progress open() (stop). */
+        /** Unblocks an in-progress open() (stop, or an association change). */
         void abort();
         String describe();
     }
@@ -88,6 +84,9 @@ final class BridgeLink {
     private volatile boolean ready;   // and, in addition, the host has already sent a frame
     /** Largest frame accepted on the current session: small until the peer's hello was accepted. */
     private volatile int maxFrame = PRE_AUTH_MAX_FRAME;
+    /** Protocol and transport of the current connection. */
+    private volatile int sessionProto = 1;
+    private volatile String sessionTransport = "";
     private Thread worker;
     private final LinkedBlockingQueue<byte[]> outq = new LinkedBlockingQueue<>(512);
 
@@ -98,55 +97,13 @@ final class BridgeLink {
 
     String describe() { return transport.describe(); }
 
-    /** RFCOMM server (service UUID): the watch connects directly to the phone. */
-    static Transport rfcomm(final Context ctx) {
-        return new Transport() {
-            private volatile BluetoothServerSocket server;
+    int sessionProto() { return sessionProto; }
 
-            @Override public Conn open() throws IOException {
-                BluetoothManager bm = ctx.getSystemService(BluetoothManager.class);
-                BluetoothAdapter ad = bm == null ? null : bm.getAdapter();
-                if (ad == null || !ad.isEnabled()) throw new IOException("BT apagado");
-                final BluetoothSocket s;
-                try {
-                    BluetoothServerSocket ss = ad.listenUsingInsecureRfcommWithServiceRecord(
-                            "SHMBridgeComms", RFCOMM_UUID);
-                    server = ss;
-                    Log.i(TAG, "link: RFCOMM escuchando");
-                    try {
-                        s = ss.accept();  // blocking; abort() cuts it
-                    } finally {
-                        server = null;
-                        try { ss.close(); } catch (IOException ignored) {}
-                    }
-                } catch (SecurityException e) {
-                    throw new IOException("missing BLUETOOTH_CONNECT", e);
-                }
-                // Temporary (unbonded) peers, e.g. an auto-accepted Just Works pairing, are refused
-                // before they can send anything.
-                boolean bonded;
-                try { bonded = s.getRemoteDevice().getBondState() == BluetoothDevice.BOND_BONDED; }
-                catch (SecurityException e) { bonded = false; }
-                if (!bonded) {
-                    try { s.close(); } catch (IOException ignored) {}
-                    throw new IOException("peer not bonded: refused");
-                }
-                String name;
-                try { name = s.getRemoteDevice().getName(); } catch (SecurityException e) { name = "?"; }
-                final String who = name;
-                return new Conn() {
-                    @Override public InputStream in() throws IOException { return s.getInputStream(); }
-                    @Override public OutputStream out() throws IOException { return s.getOutputStream(); }
-                    @Override public void close() throws IOException { s.close(); }
-                    @Override public String describe() { return "RFCOMM " + who; }
-                };
-            }
-            @Override public void abort() {
-                BluetoothServerSocket ss = server;
-                if (ss != null) try { ss.close(); } catch (IOException ignored) {}
-            }
-            @Override public String describe() { return "bt rfcomm"; }
-        };
+    String sessionTransport() { return sessionTransport; }
+
+    /** RFCOMM server: the watch connects directly to the phone (see {@link RfcommServer}). */
+    static Transport rfcomm(final Context ctx) {
+        return new RfcommServer(ctx);
     }
 
     synchronized void start() {
@@ -157,11 +114,22 @@ final class BridgeLink {
         worker.start();
     }
 
-    /** Closes the current session (or the pending listen) so the loop starts over; keeps running. */
+    /** Closes the current session only (e.g. a refused hello on a secure link). */
+    void dropSession() { closeSocket(); }
+
+    /** Closes the current session (or the pending listen) so the loop starts over at once (no
+     *  backoff); keeps running. */
     void restart() {
+        synchronized (wake) {
+            restartRequested = true;
+            wake.notifyAll();
+        }
         transport.abort();
         closeSocket();
     }
+
+    private final Object wake = new Object();
+    private boolean restartRequested;
 
     synchronized void stop() {
         running = false;
@@ -211,6 +179,8 @@ final class BridgeLink {
             boolean served = false;
             try {
                 Conn c = transport.open();
+                sessionProto = c.proto();
+                sessionTransport = c.transport();
                 socket = c;
                 if (!running) break;
                 served = serve(c);
@@ -223,7 +193,12 @@ final class BridgeLink {
             // a session that got to receive frames resets the back-off
             backoff = served ? 1000 : Math.min(backoff * 2, 30000);
             try {
-                Thread.sleep(backoff);
+                synchronized (wake) {
+                    if (restartRequested) backoff = 1000;
+                    restartRequested = false;
+                    wake.wait(backoff);
+                    restartRequested = false;
+                }
             } catch (InterruptedException e) {
                 break;
             }
@@ -319,7 +294,7 @@ final class BridgeLink {
             }
         } catch (InterruptedException ignored) {
         } catch (IOException e) {
-            Log.i(TAG, "link: escritura: " + e.getClass().getSimpleName());
+            Log.i(TAG, "link: write: " + e.getClass().getSimpleName());
             closeSocket();
         }
     }

@@ -15,6 +15,7 @@ import java.util.concurrent.ThreadFactory;
 
 import shminterop.shmbridge.common.Hello;
 import shminterop.shmbridge.common.LinkPolicy;
+import shminterop.shmbridge.common.LinkStatus;
 
 /**
  * Watch side of the {@code /__bridge__/} channel (contract: docs/bridge-comms-protocol.md).
@@ -62,6 +63,8 @@ public final class BridgeHub {
     private final ExecutorService inbound = Executors.newSingleThreadExecutor(named("bridge-hub-in"));
     private final ExecutorService outbound = Executors.newSingleThreadExecutor(named("bridge-hub-out"));
     private volatile FrameMux mux;
+    /** Protocol of the current session: 1 legacy, 2 secure (TLS). */
+    private volatile int sessionProto = 1;
     private volatile long lastHelloSentAt;
     public volatile boolean peerHello;
     public volatile String peerRole;
@@ -84,8 +87,9 @@ public final class BridgeHub {
 
     // ------------------------------------------------------------------ mux events
 
-    void onSessionOpen(FrameMux m) {
+    void onSessionOpen(FrameMux m, int proto) {
         mux = m;
+        sessionProto = proto;
         peerHello = false;
         policy.reset();
         policy.setOwnCaps(ownCaps());
@@ -107,11 +111,15 @@ public final class BridgeHub {
      */
     void onBridgeFrame(FrameMux m, final String path, final byte[] data) {
         if ((P + LinkPolicy.HELLO).equals(path)) {
-            String why = policy.acceptHello(parseHello(data), 1);
+            Hello h = parseHello(data);
+            String why = policy.acceptHello(h, sessionProto);
             if (why != null) {
                 Log.w(TAG, "rx hello refused: " + why);
+                // On a secure link a wrong hello (e.g. v1 inside TLS) ends the session: no downgrade.
+                if (sessionProto >= 2) m.close("hello refused: " + why);
                 return;
             }
+            RfcommLink.LINK.peerHello(h);
             m.maxFrame(LinkPolicy.MAX_FRAME);
         }
         dispatchAsync(path, data, false);
@@ -188,7 +196,7 @@ public final class BridgeHub {
         switch (sub) {
             case "hello":
                 if (debug) {  // injected: record it as if it came from the phone
-                    String why = policy.acceptHello(parseHello(data), 1);
+                    String why = policy.acceptHello(parseHello(data), sessionProto);
                     if (why != null) { Log.w(TAG, "debug hello refused: " + why); return; }
                 }
                 onPeerHello(j);
@@ -242,8 +250,12 @@ public final class BridgeHub {
     private void sendHello() {
         try {
             JSONObject h = new JSONObject();
-            h.put("v", 1);
+            int v = sessionProto;
+            h.put("v", v);
             h.put("role", "watch");
+            h.put("app", versionCode());
+            // A legacy hello tells the phone this build can do better (v1 peers ignore the key).
+            if (v < LinkStatus.PROTO) h.put("proto", LinkStatus.PROTO);
             JSONArray caps = new JSONArray();
             for (String c : policy.ownCaps()) caps.put(c);
             h.put("caps", caps);
@@ -252,6 +264,19 @@ public final class BridgeHub {
         } catch (Exception e) {
             Log.w(TAG, "hello: " + e);
         }
+    }
+
+    private int versionCode = -2;
+
+    private int versionCode() {
+        if (versionCode == -2) {
+            try {
+                versionCode = (int) ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).getLongVersionCode();
+            } catch (Exception e) {
+                versionCode = -1;
+            }
+        }
+        return versionCode;
     }
 
     // ------------------------------------------------------------------ send
