@@ -89,7 +89,14 @@ internal fun seedNewApps(storedSkipped: Set<String>?, known: Set<String>?, exist
     val skippedBefore = storedSkipped.orEmpty()
     val requiresOf = catalogue.apps.associate { it.id to it.requires.toSet() }
     val neededByKept = HashSet<String>()
-    val queue = ArrayDeque(all.filter { it in seen && it !in skippedBefore })
+    // Apps the user keeps: known, not skipped, and not switched off through `requires` (the same closure
+    // as LoadedCatalogue.effectiveSkipped), so a new app only a skipped app needs stays off.
+    val effectivelySkipped = skippedBefore.toMutableSet()
+    do {
+        val grew = catalogue.apps.filter { it.id !in effectivelySkipped && it.requires.any { r -> r in effectivelySkipped } }
+            .map { effectivelySkipped.add(it.id) }.isNotEmpty()
+    } while (grew)
+    val queue = ArrayDeque(all.filter { it in seen && it !in effectivelySkipped })
     while (queue.isNotEmpty()) {
         for (r in requiresOf[queue.removeFirst()].orEmpty()) if (neededByKept.add(r)) queue.add(r)
     }
