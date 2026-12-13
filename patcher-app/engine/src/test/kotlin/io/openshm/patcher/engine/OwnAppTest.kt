@@ -166,7 +166,7 @@ class OwnAppTest {
   "schema": 2, "serial": 1, "minAppVersion": 1,
   "inputs": [{"id": "syn", "file": "syn.apk", "sha256": "${"0".repeat(64)}", "label": "Synthetic", "package": "com.example.syn",
     "versionName": "1", "versionCode": 1, "minSdk": 21, "targetSdk": 21, "abis": [], "dpi": "nodpi", "format": "apk",
-    "target": "phone", "role": "patched"}],
+    "target": "phone", "role": "patched", "obtain": {}}],
   "families": [{"id": "syn", "package": "com.example.syn"}],
   "profiles": {"p": {"description": "synthetic", "families": {"syn": []}, "inject": {}}},
   "patterns": {},

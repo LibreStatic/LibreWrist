@@ -105,10 +105,10 @@ class PatcherTest {
   "schema": 2, "serial": 1, "minAppVersion": 1,
   "inputs": [{"id": "syn", "file": "syn.apk", "sha256": "${sha(apk)}", "label": "Synthetic", "package": "com.example.syn",
     "versionName": "1", "versionCode": 1, "minSdk": 21, "targetSdk": 21, "abis": [], "dpi": "nodpi", "format": "apk",
-    "target": "phone", "role": "patched"}],
+    "target": "phone", "role": "patched", "obtain": {}}],
   "families": [{"id": "syn", "package": "com.example.syn"}],
   "profiles": {"p": {"description": "synthetic", "families": {"syn": ["greet"$extraIds]},
-    "inject": {"syn": ["extra"]}}},
+    "inject": {"syn": ["watch-mod"]}}},
   "patterns": {"greet": {"families": ["syn"], "title": "Greeting", "description": "changes the greeting", "optional": false,
     "ops": [{"op": "replaceInClass", "className": "com/example/syn/Main", "old": "$old", "new": "$patchNew"}]}$extraPatterns},
   "outputs": [{"id": "syn-out", "device": "phone", "package": "com.example.syn", "from": {"input": "syn", "profile": "p"}}],
@@ -118,7 +118,7 @@ class PatcherTest {
     }
 
     private fun request(apk: File, disabled: Set<String>) = PatchRequest(
-        apk, "syn", "p", "org.test", mapOf("extra" to StagedInjection(extra, "org.test")), null, null, dir,
+        apk, "syn", "p", "org.test", mapOf("watch-mod" to StagedInjection(extra, "org.test")), null, null, dir,
         disabledPatterns = disabled,
     )
 
@@ -141,7 +141,7 @@ class PatcherTest {
     @Test fun disabledPatternsAreAbsentFromTheFinishedApk() {
         val apk = File(dir, "syn.apk").also { syntheticApk(it) }
         val out = File(dir, "out.apk")
-        val req = PatchRequest(apk, "syn", "p", "org.test", mapOf("extra" to StagedInjection(extra, "org.test")), out, key(), dir,
+        val req = PatchRequest(apk, "syn", "p", "org.test", mapOf("watch-mod" to StagedInjection(extra, "org.test")), out, key(), dir,
             disabledPatterns = setOf("wave"))
         val report = Patcher(catalogue(apk, withOptional = true)).patch(req)
         assertTrue(report.text(), report.ok)
@@ -202,7 +202,7 @@ class PatcherTest {
     private val extra = mapOf("shminterop/Extra.smali" to ".class public Lshminterop/Extra;\n.super Ljava/lang/Object;\n")
 
     private fun request(apk: File, out: File? = null, key: SigningKey? = null, inj: Map<String, InjectionSource>? = null) =
-        PatchRequest(apk, "syn", "p", "org.test", inj ?: mapOf("extra" to StagedInjection(extra, "org.test")), out, key, dir)
+        PatchRequest(apk, "syn", "p", "org.test", inj ?: mapOf("watch-mod" to StagedInjection(extra, "org.test")), out, key, dir)
 
     @Test fun patchSignAndVerifyRoundTrip() {
         val apk = File(dir, "syn.apk").also { syntheticApk(it) }
@@ -244,9 +244,9 @@ class PatcherTest {
   "schema": 2, "serial": 1, "minAppVersion": 1,
   "inputs": [{"id": "syn", "file": "syn.apk", "sha256": "${sha(apk)}", "label": "Synthetic", "package": "com.example.syn",
     "versionName": "1", "versionCode": 1, "minSdk": 21, "targetSdk": 21, "abis": [], "dpi": "nodpi", "format": "apk",
-    "target": "phone", "role": "patched"}],
+    "target": "phone", "role": "patched", "obtain": {}}],
   "families": [{"id": "syn", "package": "com.example.syn"}],
-  "profiles": {"p": {"description": "synthetic", "families": {"syn": ["first", "second"]}, "inject": {"syn": ["extra"]}}},
+  "profiles": {"p": {"description": "synthetic", "families": {"syn": ["first", "second"]}, "inject": {"syn": ["watch-mod"]}}},
   "patterns": {"first": ${stackedPattern("0x1b", "skip_first")}, "second": ${stackedPattern("0x31", "skip_second")}},
   "outputs": [{"id": "syn-out", "device": "phone", "package": "com.example.syn", "from": {"input": "syn", "profile": "p"}}],
   "installOrder": [{"output": "syn-out"}], "grants": {"syn-out": []}, "stockAppsToDisable": []${schema2Tail("syn-out")}
@@ -293,7 +293,7 @@ class PatcherTest {
     @Test fun badPrefixIsRejectedBeforeReadingTheApk() {
         val apk = File(dir, "syn.apk").also { syntheticApk(it) }
         for (bad in listOf("", "org..test", "1org.test", "org.test;", "org/test", "org.tëst")) {
-            val req = PatchRequest(apk, "syn", "p", bad, mapOf("extra" to StagedInjection(extra, "org.test")), null, null, dir)
+            val req = PatchRequest(apk, "syn", "p", bad, mapOf("watch-mod" to StagedInjection(extra, "org.test")), null, null, dir)
             val report = Patcher(catalogue(apk)).analyze(req)
             assertFalse(bad, report.ok)
             assertEquals(bad, listOf("check-request"), report.phases.map { it.name })
@@ -302,7 +302,7 @@ class PatcherTest {
 
     @Test fun unknownProfileOrInputIsReported() {
         val apk = File(dir, "syn.apk").also { syntheticApk(it) }
-        val inj = mapOf("extra" to StagedInjection(extra, "org.test"))
+        val inj = mapOf("watch-mod" to StagedInjection(extra, "org.test"))
         for (req in listOf(PatchRequest(apk, "syn", "nope", "org.test", inj, null, null, dir),
                            PatchRequest(apk, "nope", "p", "org.test", inj, null, null, dir))) {
             val report = Patcher(catalogue(apk)).analyze(req)
