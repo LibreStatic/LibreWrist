@@ -201,8 +201,9 @@ class PhoneInstallRunnerOverAdbTest {
         assertNull(s.value.errorRes)
         assertEquals(CheckStatus.Passed, s.value.items.single().status)
         assertTrue(device.shells.any { it.startsWith("cmd package install-create") })
-        // The bridge of an earlier prefix goes through the shell too, with no system dialog.
-        assertEquals(listOf("pm uninstall --user 0 $old.shmbridge.phone"), device.shells.filter { it.startsWith("pm uninstall") })
+        // A bridge of an earlier prefix is never removed by the run, and never over the shell: that is its own
+        // confirmed action, through the platform installer (which asks for each one).
+        assertTrue(device.shells.none { it.startsWith("pm uninstall") })
     }
 
     @Test

@@ -28,6 +28,7 @@ import io.openshm.patcher.ui.screens.install.GrantRow
 import io.openshm.patcher.ui.screens.install.InstallItem
 import io.openshm.patcher.ui.screens.install.InstallUiState
 import io.openshm.patcher.ui.screens.install.PhoneInstallRunner
+import io.openshm.patcher.ui.screens.install.SignerMatch
 import io.openshm.patcher.ui.screens.install.SelfAdbPhase
 import io.openshm.patcher.ui.screens.install.installItemsFor
 import io.openshm.patcher.ui.screens.install.toPhase
@@ -291,25 +292,42 @@ class PhoneInstallRunnerTest {
     )
     private val old = "io.openshm.u98ff48"
 
+    /** Our key signed everything except [foreignSigned]; [unreadable] packages have no readable signer. */
+    private val foreignSigned = mutableSetOf<String>()
+    private val unreadable = mutableSetOf<String>()
+
     private fun cleaningRunner(build: BuiltBuild?) =
-        PhoneInstallRunner(installer, PhoneGrants(probe), { build }, { prefix }, { locked++ }, { logged += it }, bridgeOutputs, "io.openshm.patcher")
+        PhoneInstallRunner(
+            installer, PhoneGrants(probe), { build }, { prefix }, { locked++ }, { logged += it }, bridgeOutputs, "io.openshm.patcher",
+            signerCheck = { pkg ->
+                when (pkg) {
+                    in unreadable -> SignerMatch.Unknown
+                    in foreignSigned -> SignerMatch.Foreign
+                    else -> SignerMatch.Ours
+                }
+            },
+        )
 
     @Test
-    fun aBridgeCopyOfAnEarlierPrefixIsUninstalledBeforeInstalling() = runBlocking {
+    fun aRunNeverRemovesALeftoverItOnlyListsItAfterwards() = runBlocking {
         installer.listeners += listOf("$old.shmbridge.phone", "$prefix.shmbridge.phone", "com.other.listener")
         installer.kinds["$old.shmbridge.phone"] = PackageKind.User
         val s = state()
         cleaningRunner(built("shm-phone", "bridge-phone")).run(s)
-        assertEquals(listOf("$old.shmbridge.phone"), installer.uninstalled)
+        assertTrue(installer.uninstalled.isEmpty())
         assertEquals(listOf("$prefix.shm", "$prefix.bridge"), installer.installed)
+        assertEquals(listOf("$old.shmbridge.phone"), s.value.leftoversFound)
+        assertFalse(s.value.confirmingLeftovers)
     }
 
     @Test
-    fun aLauncherOnlySamsungHealthPlusCopyOfAnEarlierPrefixIsUninstalled() = runBlocking {
+    fun aLauncherOnlySamsungHealthPlusCopyOfAnEarlierPrefixIsListed() = runBlocking {
         installer.launchers += listOf("$old.shealth", "$prefix.shealth", "com.sec.android.app.shealth")
         for (p in installer.launchers) installer.kinds[p] = PackageKind.User
-        cleaningRunner(built("shm-phone", "bridge-phone")).run(state())
-        assertEquals(listOf("$old.shealth"), installer.uninstalled)
+        val s = state()
+        cleaningRunner(built("shm-phone", "bridge-phone")).run(s)
+        assertEquals(listOf("$old.shealth"), s.value.leftoversFound)
+        assertTrue(installer.uninstalled.isEmpty())
     }
 
     @Test
@@ -331,14 +349,29 @@ class PhoneInstallRunnerTest {
     }
 
     @Test
-    fun aFailedLeftoverUninstallDoesNotFailThePhoneRun() = runBlocking {
+    fun aLookAlikeAnotherKeySignedIsListedApartAndNeverRemoved() = runBlocking {
+        installer.listeners += listOf("$old.shmbridge.phone", "io.openshm.uabcdef.shmbridge.phone", "io.openshm.u777777.shmbridge.phone")
+        installer.listeners.forEach { installer.kinds[it] = PackageKind.User }
+        foreignSigned += "io.openshm.uabcdef.shmbridge.phone"
+        unreadable += "io.openshm.u777777.shmbridge.phone"
+        val s = state(items().map { it.copy(status = CheckStatus.Passed) })
+        val runner = cleaningRunner(null)
+        runner.refresh(s)
+        assertEquals(listOf("$old.shmbridge.phone"), s.value.leftoversFound)
+        assertEquals(setOf("io.openshm.uabcdef.shmbridge.phone", "io.openshm.u777777.shmbridge.phone"), s.value.leftoversForeign.toSet())
+        runner.removeLeftoversOnly(s)
+        assertEquals(listOf("$old.shmbridge.phone"), installer.uninstalled)
+    }
+
+    @Test
+    fun aFailedLeftoverUninstallIsLoggedAndKept() = runBlocking {
         installer.listeners += "$old.shmbridge.phone"
         installer.kinds["$old.shmbridge.phone"] = PackageKind.User
         installer.uninstallResult = { UninstallResult.Failure("STATUS_FAILURE_ABORTED") }
-        val s = state()
-        cleaningRunner(built("shm-phone", "bridge-phone")).run(s)
+        val s = state(items().map { it.copy(status = CheckStatus.Passed) })
+        cleaningRunner(null).removeLeftoversOnly(s)
         assertNull(s.value.errorRes)
-        assertTrue(s.value.items.all { it.status == CheckStatus.Passed })
+        assertEquals(listOf("$old.shmbridge.phone"), s.value.leftoversKept)
         assertTrue(logged.any { it.contains("$old.shmbridge.phone") })
     }
 
@@ -349,34 +382,22 @@ class PhoneInstallRunnerTest {
         val s = state()
         var during: List<String>? = null
         installer.onUninstall = { during = s.value.removingLeftovers }
-        cleaningRunner(built("shm-phone", "bridge-phone")).run(s)
+        cleaningRunner(null).removeLeftoversOnly(s)
         assertEquals(listOf("$old.shmbridge.phone"), during)
         assertTrue(s.value.removingLeftovers.isEmpty())
         assertTrue(s.value.leftoversKept.isEmpty())
     }
 
     @Test
-    fun aDeclinedLeftoverUninstallIsKeptAndTheInstallsStillRun() = runBlocking {
+    fun anotherRemovalClearsTheKeptLeftoversAndRetries() = runBlocking {
         installer.listeners += "$old.shmbridge.phone"
         installer.kinds["$old.shmbridge.phone"] = PackageKind.User
         installer.uninstallResult = { UninstallResult.Failure("STATUS_FAILURE_ABORTED") }
         val s = state()
-        cleaningRunner(built("shm-phone", "bridge-phone")).run(s)
-        assertEquals(listOf("$old.shmbridge.phone"), s.value.leftoversKept)
-        assertTrue(s.value.removingLeftovers.isEmpty())
-        assertEquals(listOf("$prefix.shm", "$prefix.bridge"), installer.installed)
-    }
-
-    @Test
-    fun aNewRunClearsTheKeptLeftoversAndRetriesTheRemoval() = runBlocking {
-        installer.listeners += "$old.shmbridge.phone"
-        installer.kinds["$old.shmbridge.phone"] = PackageKind.User
-        installer.uninstallResult = { UninstallResult.Failure("STATUS_FAILURE_ABORTED") }
-        val s = state()
-        val runner = cleaningRunner(built("shm-phone", "bridge-phone"))
-        runner.run(s)
+        val runner = cleaningRunner(null)
+        runner.removeLeftoversOnly(s)
         installer.uninstallResult = { UninstallResult.Success }
-        runner.run(s)
+        runner.removeLeftoversOnly(s)
         assertEquals(2, installer.uninstalled.size)
         assertTrue(s.value.leftoversKept.isEmpty())
     }
@@ -384,8 +405,12 @@ class PhoneInstallRunnerTest {
     @Test
     fun aSystemPackageIsNeverUninstalledAsALeftover() = runBlocking {
         installer.listeners += "$old.shmbridge.phone" // kind defaults to System
-        cleaningRunner(built("shm-phone", "bridge-phone")).run(state())
+        val s = state()
+        val runner = cleaningRunner(built("shm-phone", "bridge-phone"))
+        runner.run(s)
+        runner.removeLeftoversOnly(s)
         assertTrue(installer.uninstalled.isEmpty())
+        assertTrue(s.value.leftoversFound.isEmpty())
     }
 
 
