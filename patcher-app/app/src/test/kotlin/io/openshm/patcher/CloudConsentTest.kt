@@ -164,6 +164,7 @@ class CloudConsentTest {
             val fresh = keyStore(withKey = false)
             assertEquals(CloudRestoreResult.Restored(sha), cloud(fresh, record).restoreIfNoKey())
             assertEquals("from $before", after, record.cloudChoice)
+            assertEquals("notice from $before", before == CloudChoice.Unasked, record.cloudNoticePending)
         }
     }
 

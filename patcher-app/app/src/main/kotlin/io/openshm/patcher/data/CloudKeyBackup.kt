@@ -259,8 +259,13 @@ class CloudKeyBackup(
                     if (store.certificateSha256() != key.certificateSha256) return@withContext CloudRestoreResult.Failed
                     record.sha256 = key.certificateSha256
                     record.cloudSha256 = key.certificateSha256
-                    // The copy exists because an earlier install was allowed to make it; an explicit answer stays.
-                    if (record.cloudChoice == CloudChoice.Unasked) record.cloudChoice = CloudChoice.Allowed
+                    // The copy exists because an earlier install made it; an explicit answer stays. An unasked
+                    // install keeps the copy (as an existing upload does after the migration) but is told about it
+                    // once, with Keep / Delete, instead of being opted in silently.
+                    if (record.cloudChoice == CloudChoice.Unasked) {
+                        record.cloudChoice = CloudChoice.Allowed
+                        record.cloudNoticePending = true
+                    }
                     CloudRestoreResult.Restored(key.certificateSha256)
                 }
             } catch (e: CancellationException) {
