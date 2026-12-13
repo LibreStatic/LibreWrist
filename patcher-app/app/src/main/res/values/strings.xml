@@ -649,11 +649,6 @@
     <string name="skip_reason_watchpair">Your watch is already connected over Wireless debugging.</string>
     <string name="skip_confirm">Got it</string>
     <string name="skip_manual">Set up manually</string>
-    <string name="selfadb_guide_title">How pairing with this phone works</string>
-    <string name="selfadb_guide_sub_1">Tap the button below</string>
-    <string name="selfadb_guide_sub_2">In Developer options, turn on Wireless debugging</string>
-    <string name="selfadb_guide_sub_3">Tap Pair device with pairing code</string>
-    <string name="selfadb_guide_sub_4">Type the six digits in the LibreWrist notification, or here on this screen</string>
     <string name="selfadb_guide_already">If you already paired before, it connects by itself.</string>
     <string name="selfadb_guide_ui_pair_code">Pair device with pairing code</string>
     <string name="selfadb_guide_ui_paired">Paired devices</string>

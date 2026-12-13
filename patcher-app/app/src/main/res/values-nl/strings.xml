@@ -647,11 +647,6 @@
     <string name="skip_reason_watchpair">Je horloge is al verbonden via draadloze foutopsporing.</string>
     <string name="skip_confirm">Begrepen</string>
     <string name="skip_manual">Handmatig instellen</string>
-    <string name="selfadb_guide_title">Hoe het koppelen met deze telefoon werkt</string>
-    <string name="selfadb_guide_sub_1">Tik op de knop hieronder</string>
-    <string name="selfadb_guide_sub_2">Zet in Ontwikkelaarsopties draadloze foutopsporing aan</string>
-    <string name="selfadb_guide_sub_3">Tik op Apparaat koppelen met koppelcode</string>
-    <string name="selfadb_guide_sub_4">Typ de zes cijfers in de melding van LibreWrist, of hier op dit scherm</string>
     <string name="selfadb_guide_already">Als je al eerder hebt gekoppeld, maakt hij vanzelf verbinding.</string>
     <string name="selfadb_guide_ui_pair_code">Apparaat koppelen met koppelcode</string>
     <string name="selfadb_guide_ui_paired">Gekoppelde apparaten</string>

@@ -647,11 +647,6 @@
     <string name="skip_reason_watchpair">El reloj ya está conectado por depuración inalámbrica.</string>
     <string name="skip_confirm">Entendido</string>
     <string name="skip_manual">Configurar manualmente</string>
-    <string name="selfadb_guide_title">Cómo funciona la vinculación con este teléfono</string>
-    <string name="selfadb_guide_sub_1">Toca el botón de abajo</string>
-    <string name="selfadb_guide_sub_2">En Opciones para desarrolladores, activa Depuración inalámbrica</string>
-    <string name="selfadb_guide_sub_3">Toca Vincular dispositivo con código de vinculación</string>
-    <string name="selfadb_guide_sub_4">Escribe los seis dígitos en la notificación de LibreWrist, o aquí en esta pantalla</string>
     <string name="selfadb_guide_already">Si ya lo vinculaste antes, se conecta solo.</string>
     <string name="selfadb_guide_ui_pair_code">Vincular dispositivo con código de vinculación</string>
     <string name="selfadb_guide_ui_paired">Dispositivos vinculados</string>

@@ -12,4 +12,7 @@
     <string name="setup_step_code">Gib den sechsstelligen Code vom Kopplungsbildschirm in der LibreWrist-Benachrichtigung ein, oder hier.</string>
     <string name="setup_step_connected">Mit diesem Telefon verbunden.</string>
     <string name="setup_back_to_app">Zurück zu LibreWrist</string>
+    <string name="setup_step_unlock_notification">Die Entwickleroptionen sind noch ausgeblendet. Tippe unter „Über das Telefon“ 7-mal auf „Build-Nummer“ (bei Samsung unter „Softwareinformationen“) und kehre dann zu LibreWrist zurück.</string>
+    <string name="setup_blocked_way_out_install">Schalte stattdessen jeden Eintrag oben mit seiner eigenen Schaltfläche ein.</string>
+    <string name="setup_blocked_way_out_unattended">Geh zurück und schalte den unbeaufsichtigten Modus aus, um dieses Telefon von Hand einzurichten.</string>
 </resources>

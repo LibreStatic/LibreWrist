@@ -638,11 +638,6 @@
     <string name="skip_reason_watchpair">你的手錶已透過無線偵錯連線。</string>
     <string name="skip_confirm">我知道了</string>
     <string name="skip_manual">手動設定</string>
-    <string name="selfadb_guide_title">與此手機配對的方式</string>
-    <string name="selfadb_guide_sub_1">輕觸下方的按鈕</string>
-    <string name="selfadb_guide_sub_2">在開發人員選項中開啟無線偵錯</string>
-    <string name="selfadb_guide_sub_3">輕觸「使用配對碼配對裝置」</string>
-    <string name="selfadb_guide_sub_4">在 LibreWrist 通知或此畫面中輸入六位數字</string>
     <string name="selfadb_guide_already">如果你之前已經配對過，它會自動連線。</string>
     <string name="selfadb_guide_ui_pair_code">使用配對碼配對裝置</string>
     <string name="selfadb_guide_ui_paired">已配對的裝置</string>

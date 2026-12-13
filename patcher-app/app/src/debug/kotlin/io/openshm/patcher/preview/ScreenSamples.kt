@@ -16,7 +16,7 @@ import io.openshm.patcher.ui.screens.disable.DisableStockScreen
 import io.openshm.patcher.ui.screens.home.HomeScreen
 import io.openshm.patcher.ui.screens.install.AdbOutcome
 import io.openshm.patcher.ui.screens.install.InstallPhoneScreen
-import io.openshm.patcher.ui.screens.install.SelfAdbGuide
+import io.openshm.patcher.ui.screens.install.SetupIllustration
 import io.openshm.patcher.ui.screens.install.SelfAdbPhase
 import io.openshm.patcher.ui.screens.install.WatchInstallScreen
 import io.openshm.patcher.device.DetectedWatch
@@ -29,6 +29,7 @@ import io.openshm.patcher.ui.screens.signingkey.SigningKeyForm
 import io.openshm.patcher.ui.screens.signingkey.SigningKeyScreen
 import io.openshm.patcher.ui.screens.phoneadb.PhoneAdbScreen
 import io.openshm.patcher.ui.screens.phoneadb.PhoneAdbUiState
+import io.openshm.patcher.device.DebugStep
 import io.openshm.patcher.ui.screens.watchpair.LocalFrozenGuideSubStep
 import io.openshm.patcher.ui.screens.watchpair.WatchPairScreen
 import io.openshm.patcher.ui.screens.watchpair.WatchPairUiState
@@ -153,10 +154,9 @@ internal fun BuildDoneSample(backup: KeyBackupStatus = KeyBackupStatus.Hidden, r
 internal fun InstallPhoneSample(grants: Boolean = false, adb: SelfAdbPhase? = SelfAdbPhase.WaitingForCode) =
     InstallPhoneScreen(if (grants) PreviewData.installPhoneGrants(adb) else PreviewData.installPhone(), {}, {}, {})
 
-/** The pairing guide on its own, holding one frame of the loop. */
+/** The phone screen that goes with one setup step, on its own. */
 @Composable
-internal fun SelfAdbGuideSample(subStep: Int = 0) =
-    CompositionLocalProvider(LocalFrozenGuideSubStep provides subStep) { SelfAdbGuide(Modifier.padding(16.dp)) }
+internal fun SetupIllustrationSample(step: DebugStep) = SetupIllustration(step, Modifier.padding(16.dp))
 
 @Composable
 internal fun InstallPhoneAdbOutcomeSample(outcome: AdbOutcome) =

@@ -39,6 +39,7 @@ import io.openshm.patcher.ui.components.StepScreenScaffold
 import io.openshm.patcher.ui.screens.install.SelfAdbPhase
 import io.openshm.patcher.ui.screens.install.SelfAdbProgress
 import io.openshm.patcher.ui.screens.install.SetupGuide
+import io.openshm.patcher.ui.screens.install.rememberDebugStep
 
 private val fixSteps = listOf(
     R.string.troubleshoot_fix_1,
@@ -114,14 +115,17 @@ private fun AutomaticPath(state: TroubleshootUiState, onEvent: (TroubleshootEven
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     val phase = state.adb
+    val step = rememberDebugStep(phase)
     if (phase != null && phase != SelfAdbPhase.Granting) {
-        if (phase == SelfAdbPhase.Reconnecting || phase == SelfAdbPhase.WaitingForService) SetupGuide(phase, compact = true)
+        val guided = phase == SelfAdbPhase.Reconnecting || phase == SelfAdbPhase.WaitingForService
+        if (guided) SetupGuide(step, compact = true)
         SelfAdbProgress(
             phase,
             onSubmitCode = { onEvent(TroubleshootEvent.SubmitPairingCode(it)) },
             onRetry = { onEvent(TroubleshootEvent.PairAdb) },
             onCancel = { onEvent(TroubleshootEvent.CancelAdb) },
             retryLabel = R.string.troubleshoot_adb_retry,
+            guideShown = guided,
         )
     } else if (!running) {
         OutlinedAction(stringResource(R.string.troubleshoot_adb_pair), { onEvent(TroubleshootEvent.PairAdb) }, Icons.Rounded.Wifi)

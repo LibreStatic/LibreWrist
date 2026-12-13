@@ -12,4 +12,7 @@
     <string name="setup_step_code">Digite o código de seis dígitos da tela de pareamento na notificação do LibreWrist, ou aqui.</string>
     <string name="setup_step_connected">Conectado a este telefone.</string>
     <string name="setup_back_to_app">Voltar ao LibreWrist</string>
+    <string name="setup_step_unlock_notification">As opções do desenvolvedor ainda estão ocultas. Em Sobre o telefone, toque 7 vezes em Número da versão (nos Samsung fica em Informações do software) e depois volte ao LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">Em vez disso, ative cada item acima com o próprio botão.</string>
+    <string name="setup_blocked_way_out_unattended">Volte e desative o modo autônomo para configurar este telefone manualmente.</string>
 </resources>

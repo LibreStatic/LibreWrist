@@ -12,4 +12,7 @@
     <string name="setup_step_code">ペア設定画面の 6 桁のコードを LibreWrist の通知か、ここに入力してください。</string>
     <string name="setup_step_connected">このスマートフォンに接続しました。</string>
     <string name="setup_back_to_app">LibreWrist に戻る</string>
+    <string name="setup_step_unlock_notification">開発者向けオプションがまだ表示されていません。デバイス情報でビルド番号を 7 回タップし（Samsung ではソフトウェア情報の中）、LibreWrist に戻ってください。</string>
+    <string name="setup_blocked_way_out_install">代わりに、上の各項目をそれぞれのボタンでオンにしてください。</string>
+    <string name="setup_blocked_way_out_unattended">戻って無人モードをオフにし、このスマートフォンを手動で設定してください。</string>
 </resources>

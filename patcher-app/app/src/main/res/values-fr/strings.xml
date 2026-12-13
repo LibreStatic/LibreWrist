@@ -656,11 +656,6 @@
     <string name="skip_reason_watchpair">Votre montre est déjà connectée via le débogage sans fil.</string>
     <string name="skip_confirm">Compris</string>
     <string name="skip_manual">Configurer manuellement</string>
-    <string name="selfadb_guide_title">Comment fonctionne l\'association avec ce téléphone</string>
-    <string name="selfadb_guide_sub_1">Appuyez sur le bouton ci-dessous</string>
-    <string name="selfadb_guide_sub_2">Dans les Options pour les développeurs, activez le débogage sans fil</string>
-    <string name="selfadb_guide_sub_3">Appuyez sur Associer l\'appareil avec un code d\'association</string>
-    <string name="selfadb_guide_sub_4">Saisissez les six chiffres dans la notification d\'LibreWrist, ou ici sur cet écran</string>
     <string name="selfadb_guide_already">Si vous l\'avez déjà associé, la connexion se fait toute seule.</string>
     <string name="selfadb_guide_ui_pair_code">Associer l\'appareil avec un code d\'association</string>
     <string name="selfadb_guide_ui_paired">Appareils associés</string>

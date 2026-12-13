@@ -638,11 +638,6 @@
     <string name="skip_reason_watchpair">Jam Anda sudah terhubung melalui Proses debug nirkabel.</string>
     <string name="skip_confirm">Mengerti</string>
     <string name="skip_manual">Siapkan secara manual</string>
-    <string name="selfadb_guide_title">Cara kerja penyandingan dengan ponsel ini</string>
-    <string name="selfadb_guide_sub_1">Ketuk tombol di bawah</string>
-    <string name="selfadb_guide_sub_2">Di Opsi pengembang, aktifkan Proses debug nirkabel</string>
-    <string name="selfadb_guide_sub_3">Ketuk Sambungkan perangkat dengan kode penyambungan</string>
-    <string name="selfadb_guide_sub_4">Ketik enam digit di notifikasi LibreWrist, atau di sini pada layar ini</string>
     <string name="selfadb_guide_already">Jika Anda sudah pernah menyandingkannya, ponsel akan terhubung dengan sendirinya.</string>
     <string name="selfadb_guide_ui_pair_code">Sambungkan perangkat dengan kode penyambungan</string>
     <string name="selfadb_guide_ui_paired">Perangkat yang disandingkan</string>

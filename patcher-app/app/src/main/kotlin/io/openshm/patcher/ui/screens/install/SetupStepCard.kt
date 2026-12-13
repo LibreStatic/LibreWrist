@@ -1,5 +1,6 @@
 package io.openshm.patcher.ui.screens.install
 
+import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -67,23 +68,42 @@ fun rememberDebugStep(phase: SelfAdbPhase?): DebugStep {
 }
 
 /**
- * The guided Wireless debugging setup on the app's own screen: the step card, then (once Developer
- * options are visible) the animated walk-through. [compact] leaves the walk-through out.
+ * The guided Wireless debugging setup on the app's own screen: the step card (the one guide), then the
+ * phone screen that goes with the step. [compact] leaves the illustration out. [blockedWayOut] ends the
+ * blocked text with what the user can do instead on this screen. [showAlreadyPaired] adds the note that a
+ * phone paired before connects by itself (before an attempt starts).
  */
 @Composable
-fun SetupGuide(phase: SelfAdbPhase?, modifier: Modifier = Modifier, compact: Boolean = false) {
-    val step = rememberDebugStep(phase)
+fun SetupGuide(
+    step: DebugStep,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+    @StringRes blockedWayOut: Int? = null,
+    showAlreadyPaired: Boolean = false,
+) {
     val context = LocalContext.current
     val showTic = Automation.state.collectAsState().value.guidePet
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SetupStepCard(step, showTic, onOpenAboutPhone = { openAboutPhone(context) })
-        if (!compact && step != DebugStep.Blocked && step != DebugStep.UnlockDeveloperOptions) SelfAdbGuide()
+        SetupStepCard(step, showTic, onOpenAboutPhone = { openAboutPhone(context) }, blockedWayOut = blockedWayOut)
+        if (!compact) SetupIllustration(step)
+        if (showAlreadyPaired && step != DebugStep.Blocked) {
+            InstructionText(
+                stringResource(R.string.selfadb_guide_already),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
     }
 }
 
+/** The Wireless debugging buttons only help once Developer options are visible and debugging is allowed. */
+fun DebugStep.wirelessActionsUseful(): Boolean = this != DebugStep.Blocked && this != DebugStep.UnlockDeveloperOptions
+
 /**
  * What to do next, with how far along the setup is. With [showTic], Tic says it in a speech bubble;
- * otherwise it is plain text. The unlock step carries the button to About phone.
+ * otherwise it is plain text. The unlock step carries the button to About phone; [blockedWayOut] is appended
+ * to the blocked text.
  */
 @Composable
 fun SetupStepCard(
@@ -91,9 +111,11 @@ fun SetupStepCard(
     showTic: Boolean,
     onOpenAboutPhone: () -> Unit,
     modifier: Modifier = Modifier,
+    @StringRes blockedWayOut: Int? = null,
 ) {
     val colors = MaterialTheme.colorScheme
-    val text = stringResource(SetupProbe.cardText(step))
+    val wayOut = blockedWayOut?.takeIf { step == DebugStep.Blocked }?.let { " " + stringResource(it) }.orEmpty()
+    val text = stringResource(SetupProbe.cardText(step)) + wayOut
     Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), color = colors.surfaceContainerHigh) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

@@ -12,4 +12,7 @@
     <string name="setup_step_code">Šestimístný kód z obrazovky párování zadejte do oznámení LibreWrist, nebo sem.</string>
     <string name="setup_step_connected">Připojeno k tomuto telefonu.</string>
     <string name="setup_back_to_app">Zpět do LibreWrist</string>
+    <string name="setup_step_unlock_notification">Možnosti pro vývojáře jsou zatím skryté. V části O telefonu 7krát klepněte na Číslo sestavení (na telefonech Samsung je v části Informace o softwaru) a pak se vraťte do LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">Místo toho zapněte každou položku výše jejím vlastním tlačítkem.</string>
+    <string name="setup_blocked_way_out_unattended">Vraťte se zpět a vypněte režim bez dohledu, abyste tento telefon nastavili ručně.</string>
 </resources>

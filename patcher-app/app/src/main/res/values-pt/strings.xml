@@ -648,11 +648,6 @@
     <string name="skip_reason_watchpair">Seu relógio já está conectado pela depuração por Wi-Fi.</string>
     <string name="skip_confirm">Entendi</string>
     <string name="skip_manual">Configurar manualmente</string>
-    <string name="selfadb_guide_title">Como funciona o pareamento com este celular</string>
-    <string name="selfadb_guide_sub_1">Toque no botão abaixo</string>
-    <string name="selfadb_guide_sub_2">Em Opções do desenvolvedor, ative a depuração por Wi-Fi</string>
-    <string name="selfadb_guide_sub_3">Toque em Parear dispositivo com código de pareamento</string>
-    <string name="selfadb_guide_sub_4">Digite os seis dígitos na notificação do LibreWrist, ou aqui nesta tela</string>
     <string name="selfadb_guide_already">Se você já pareou antes, ele se conecta sozinho.</string>
     <string name="selfadb_guide_ui_pair_code">Parear dispositivo com código de pareamento</string>
     <string name="selfadb_guide_ui_paired">Dispositivos pareados</string>

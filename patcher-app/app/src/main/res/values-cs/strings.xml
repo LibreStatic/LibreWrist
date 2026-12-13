@@ -665,11 +665,6 @@
     <string name="skip_reason_watchpair">Vaše hodinky jsou již připojené přes Bezdrátové ladění.</string>
     <string name="skip_confirm">Rozumím</string>
     <string name="skip_manual">Nastavit ručně</string>
-    <string name="selfadb_guide_title">Jak funguje párování s tímto telefonem</string>
-    <string name="selfadb_guide_sub_1">Klepněte na tlačítko níže</string>
-    <string name="selfadb_guide_sub_2">V Možnostech pro vývojáře zapněte Bezdrátové ladění</string>
-    <string name="selfadb_guide_sub_3">Klepněte na Spárovat zařízení pomocí párovacího kódu</string>
-    <string name="selfadb_guide_sub_4">Zadejte šest číslic do oznámení LibreWrist nebo přímo na této obrazovce</string>
     <string name="selfadb_guide_already">Pokud jste již dříve párovali, připojí se samo.</string>
     <string name="selfadb_guide_ui_pair_code">Spárovat zařízení pomocí párovacího kódu</string>
     <string name="selfadb_guide_ui_paired">Spárovaná zařízení</string>

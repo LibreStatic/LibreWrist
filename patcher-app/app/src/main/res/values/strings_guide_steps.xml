@@ -13,4 +13,7 @@
     <string name="setup_step_code">Type the six-digit code from the pairing screen into the LibreWrist notification, or here.</string>
     <string name="setup_step_connected">Connected to this phone.</string>
     <string name="setup_back_to_app">Back to LibreWrist</string>
+    <string name="setup_step_unlock_notification">Developer options are still hidden. In About phone, tap Build number 7 times (on Samsung phones it is under Software information), then come back to LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">Turn on each item above with its own button instead.</string>
+    <string name="setup_blocked_way_out_unattended">Go back and turn off unattended mode to set this phone up by hand.</string>
 </resources>

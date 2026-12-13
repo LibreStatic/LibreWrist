@@ -647,11 +647,6 @@
     <string name="skip_reason_watchpair">आपकी घड़ी पहले से वायरलेस डीबगिंग से कनेक्ट है।</string>
     <string name="skip_confirm">समझ गया</string>
     <string name="skip_manual">मैन्युअल रूप से सेट अप करें</string>
-    <string name="selfadb_guide_title">इस फ़ोन के साथ पेयरिंग कैसे काम करती है</string>
-    <string name="selfadb_guide_sub_1">नीचे दिए गए बटन पर टैप करें</string>
-    <string name="selfadb_guide_sub_2">डेवलपर विकल्प में वायरलेस डीबगिंग चालू करें</string>
-    <string name="selfadb_guide_sub_3">पेयरिंग कोड से डिवाइस पेयर करें पर टैप करें</string>
-    <string name="selfadb_guide_sub_4">छह अंक LibreWrist की सूचना में या यहीं इस स्क्रीन पर लिखें</string>
     <string name="selfadb_guide_already">अगर आप पहले पेयर कर चुके हैं, तो यह अपने आप कनेक्ट हो जाएगा।</string>
     <string name="selfadb_guide_ui_pair_code">पेयरिंग कोड से डिवाइस पेयर करें</string>
     <string name="selfadb_guide_ui_paired">पेयर किए गए डिवाइस</string>

@@ -683,11 +683,6 @@
     <string name="skip_reason_watchpair">ساعتك متصلة بالفعل عبر تصحيح الأخطاء اللاسلكي.</string>
     <string name="skip_confirm">حسنًا</string>
     <string name="skip_manual">الإعداد يدويًا</string>
-    <string name="selfadb_guide_title">كيف يعمل الإقران بهذا الهاتف</string>
-    <string name="selfadb_guide_sub_1">انقر على الزر أدناه</string>
-    <string name="selfadb_guide_sub_2">في خيارات المطوّرين، فعّل تصحيح الأخطاء اللاسلكي</string>
-    <string name="selfadb_guide_sub_3">انقر على إقران الجهاز باستخدام رمز الإقران</string>
-    <string name="selfadb_guide_sub_4">اكتب الأرقام الستة في إشعار LibreWrist أو هنا في هذه الشاشة</string>
     <string name="selfadb_guide_already">إذا سبق أن أجريت الإقران، فسيتصل تلقائيًا.</string>
     <string name="selfadb_guide_ui_pair_code">إقران الجهاز باستخدام رمز الإقران</string>
     <string name="selfadb_guide_ui_paired">الأجهزة المقترنة</string>
