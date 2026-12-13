@@ -5,12 +5,19 @@
 # io.openshm.patcher.noguide, no accessibility service, for phones where Play Protect blocks apps that
 # declare one), plus SHA256SUMS.
 #
+# Two jobs: `build` (read-only token) tests, builds, signs and checks the APKs; `publish` (the only
+# job with contents: write) runs no build code, it only creates the release from the checked files.
+# Checkouts never keep the token in .git/config (persist-credentials: false), and every action is
+# pinned to a full commit SHA (the comment names the release it was resolved from).
+#
 # Repository secrets (the LibreStatic release key; store and key share one password):
 #   LIBRESTATIC_KEYSTORE_BASE64   base64 of the PKCS#12 keystore
 #   LIBRESTATIC_KEYSTORE_PASSWORD its password
 #   LIBRESTATIC_KEY_ALIAS         the key's alias
 # Optional repository variables:
-#   PATCHER_CERT_SHA256  expected SHA-256 of the signing certificate; the release fails on a mismatch
+#   PATCHER_CERT_SHA256  expected SHA-256 of the signing certificate. Defaults to the LibreStatic
+#                        release certificate (db369d99...a605b136bd, see README "Verifying a
+#                        release"); the release fails when the APKs are signed with anything else
 #   CATALOGUE_URL        catalogue update channel baked into the app; defaults to this repository's
 #                        raw catalogue/ directory on the default branch
 #   UPDATE_REPO          GitHub repository (owner/name) the app checks for newer builds; defaults to
@@ -32,17 +39,22 @@ on:
       - ".github/workflows/patcher-release.yml"
   workflow_dispatch:
 
+# Default for every job; only `publish` gets write access.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: patcher-release
   cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     env:
       BUILD_TOOLS_VERSION: "36.0.0"
       PLATFORM_API: "36"
@@ -50,15 +62,17 @@ jobs:
       UPDATE_REPO: ${{ vars.UPDATE_REPO || github.repository }}
       CATALOGUE_URL: ${{ vars.CATALOGUE_URL || format('https://raw.githubusercontent.com/{0}/{1}/catalogue', github.repository, github.event.repository.default_branch) }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
-          # Full history and tags: the release notes list the commits since the previous patcher release.
+          # Full history and tags: the version check below looks for earlier release tags.
           fetch-depth: 0
+          persist-credentials: false
 
       # Every upload needs a versionName no earlier release used (AGENTS.md, Versioning); a push that
       # changes the app without bumping it fails here, before the build, instead of publishing a
       # second release with the same name.
       - name: Check that the version name is new
+        id: version
         run: |
           version="$(sed -n 's/^ *versionName = "\(.*\)"$/\1/p' patcher-app/app/build.gradle.kts)"
           if [ -z "$version" ]; then
@@ -66,13 +80,14 @@ jobs:
             exit 1
           fi
           echo "PATCHER_VERSION_NAME=$version" >> "$GITHUB_ENV"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
           taken="$(git tag --list "patcher-v$version-r*")"
           if [ -n "$taken" ]; then
             echo "::error::versionName $version was already released ($(echo $taken)); bump it in patcher-app/app/build.gradle.kts"
             exit 1
           fi
 
-      - uses: actions/setup-java@v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
         with:
           distribution: temurin
           java-version: "17"
@@ -94,14 +109,14 @@ jobs:
           echo "missing=$missing" >> "$GITHUB_OUTPUT"
 
       - if: steps.sdk.outputs.missing == 'true'
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
         with:
           packages: "platform-tools platforms;android-31 platforms;android-36 platforms;android-37.0 build-tools;36.0.0 build-tools;37.0.0"
 
       # Caches the Gradle user home between runs: dependencies, the wrapper distribution, artifact
-      # transforms, compiled build scripts and the local build cache (task outputs reused by later
-      # builds; org.gradle.caching is on in gradle.properties).
-      - uses: gradle/actions/setup-gradle@v5
+      # transforms and compiled build scripts. The release APKs themselves are built with
+      # --no-build-cache below, so no cached task output ends up in a published APK.
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 
       # gradle.properties is sized for a memory-bound workstation; the runner (4 cores, 16 GB) gets a
       # bigger daemon, one worker per core and two JVMs for the Robolectric tests. Properties in the
@@ -113,6 +128,11 @@ jobs:
           org.gradle.workers.max=4
           openshm.testForks=2
           PROPS
+
+      # The tests run before the signing key exists on the runner, so no test code or test
+      # dependency can read it. A failing test fails the job before anything is built or published.
+      - name: Test
+        run: patcher-app/gradlew --no-daemon :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest
 
       - name: Restore the signing key
         env:
@@ -131,11 +151,11 @@ jobs:
           echo "OPENSHM_KEYS_DIR=$keys" >> "$GITHUB_ENV"
           echo "PATCHER_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
 
-      # One Gradle run: the build is configured once and the release tasks overlap with the tests. A
-      # failing test still fails the step before anything is published.
-      - name: Test and build the release APK
+      # Signing still happens inside Gradle (AGP signingConfig), so the build's plugins and libraries
+      # run while the key is on disk; see AGENTS.md "CI and supply chain" for this residual risk.
+      - name: Build the release APK
         run: |
-          patcher-app/gradlew --no-daemon :engine:test :app:testDebugUnitTest :app:assembleRelease
+          patcher-app/gradlew --no-daemon --no-build-cache :app:assembleRelease
           mkdir -p "$RUNNER_TEMP/out"
           cp patcher-app/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/openshm-patcher-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
 
@@ -143,13 +163,25 @@ jobs:
       # accessibility service. Same output path as the full build, hence the copy right after each run.
       - name: Build the APK without the guide
         run: |
-          patcher-app/gradlew --no-daemon -PnoGuide :app:assembleRelease
+          patcher-app/gradlew --no-daemon --no-build-cache -PnoGuide :app:assembleRelease
           cp patcher-app/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/openshm-patcher-noguide-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
 
+      # Right after the last Gradle run: nothing below needs the key.
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/openshm-keys"
+
+      # Fails closed: the expected certificate defaults to the LibreStatic release certificate, and a
+      # missing or malformed expectation is an error, not a skipped check.
       - name: Check the signature
         env:
-          EXPECTED_CERT: ${{ vars.PATCHER_CERT_SHA256 }}
+          EXPECTED_CERT: ${{ vars.PATCHER_CERT_SHA256 || 'db369d992e2c3bc29fa2e0b7441e0d9cb9ddef1c9031afac8376a0a605b136bd' }}
         run: |
+          expected="$(printf '%s' "$EXPECTED_CERT" | tr -d ': ' | tr 'A-F' 'a-f')"
+          if ! printf '%s' "$expected" | grep -Eq '^[0-9a-f]{64}$'; then
+            echo "::error::the expected signing certificate (PATCHER_CERT_SHA256) is not a SHA-256 digest"
+            exit 1
+          fi
           apksigner="$ANDROID_HOME/build-tools/37.0.0/apksigner"
           for apk in "$RUNNER_TEMP"/out/*.apk; do
             echo "Checking $(basename "$apk")"
@@ -161,8 +193,8 @@ jobs:
               exit 1
             fi
             echo "Signing certificate SHA-256: $actual"
-            if [ -n "$EXPECTED_CERT" ] && [ "$actual" != "$(printf '%s' "$EXPECTED_CERT" | tr -d ': ' | tr 'A-F' 'a-f')" ]; then
-              echo "::error::signing certificate does not match PATCHER_CERT_SHA256"
+            if [ "$actual" != "$expected" ]; then
+              echo "::error::signing certificate $actual does not match the expected $expected"
               exit 1
             fi
           done
@@ -191,6 +223,68 @@ jobs:
             exit 1
           fi
 
+      # Permissions and exported components of every shipped APK (both apps and the two bridge APKs
+      # bundled as assets) must match the committed baselines in patcher-app/manifest-baseline/.
+      - name: Check the manifest inventories
+        run: |
+          export AAPT2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          check() { python3 scripts/apk_manifest_inventory.py check --baseline "patcher-app/manifest-baseline/$1.txt" "$2"; }
+          check regular "$RUNNER_TEMP/out/openshm-patcher-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
+          check noguide "$RUNNER_TEMP/out/openshm-patcher-noguide-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
+          check bridge-phone patcher-app/app/build/intermediates/ownCode/owncode/apps/shm-bridge-phone.apk
+          check bridge-watch patcher-app/app/build/intermediates/ownCode/owncode/apps/shm-bridge-watch.apk
+
+      - name: Write the checksums
+        run: ( cd "$RUNNER_TEMP/out" && sha256sum *.apk > SHA256SUMS && cat SHA256SUMS )
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-apks
+          path: |
+            ${{ runner.temp }}/out/*.apk
+            ${{ runner.temp }}/out/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job that can write to the repository. It runs no build code: it checks the artifact
+  # against the checksums written by `build` and creates the release.
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      PATCHER_VERSION_NAME: ${{ needs.build.outputs.version }}
+      PATCHER_VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          # Full history and tags: the release notes list the commits since the previous patcher release.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-apks
+          path: ${{ runner.temp }}/out
+
+      - name: Check the artifact
+        run: |
+          out="$RUNNER_TEMP/out"
+          if [ -z "$PATCHER_VERSION_NAME" ]; then
+            echo "::error::the build job did not report a versionName"
+            exit 1
+          fi
+          for apk in "openshm-patcher-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk" \
+                     "openshm-patcher-noguide-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"; do
+            if [ ! -f "$out/$apk" ]; then
+              echo "::error::$apk is missing from the build artifact"
+              exit 1
+            fi
+          done
+          ( cd "$out" && sha256sum -c SHA256SUMS )
+
       - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -198,7 +292,6 @@ jobs:
           version="$PATCHER_VERSION_NAME"
           tag="patcher-v$version-r$PATCHER_VERSION_CODE"
           out="$RUNNER_TEMP/out"
-          ( cd "$out" && sha256sum *.apk > SHA256SUMS )
           # The earlier patcher release with the highest build number; its commit bounds the change list.
           previous="$(git tag --list 'patcher-v*' | awk -F-r -v n="$PATCHER_VERSION_CODE" \
             '{ c = $NF + 0 } c < n && c > best { best = c; t = $0 } END { print t }')"
@@ -222,12 +315,9 @@ jobs:
             fi
             echo
             echo "Install openshm-patcher-$version-r$PATCHER_VERSION_CODE.apk on the phone; it upgrades any earlier build in place. openshm-patcher-noguide-$version-r$PATCHER_VERSION_CODE.apk is the same app without Tic, the interactive guide, so it declares no accessibility service; it installs as a separate app and does not upgrade the regular one. Checksums: SHA256SUMS."
-          } > "$out/notes.md"
+          } > "$RUNNER_TEMP/notes.md"
           gh release create "$tag" "$out"/*.apk "$out/SHA256SUMS" \
+            --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "LibreWrist $version (build $PATCHER_VERSION_CODE)" \
-            --notes-file "$out/notes.md"
-
-      - name: Remove the signing key
-        if: always()
-        run: rm -rf "$RUNNER_TEMP/openshm-keys"
+            --notes-file "$RUNNER_TEMP/notes.md"
