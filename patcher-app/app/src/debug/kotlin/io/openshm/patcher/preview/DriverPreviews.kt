@@ -444,6 +444,10 @@ fun HomeDriver() = PreviewHost(ColorMode.Fallback) { HomeSample() }
 @Composable
 fun HomePatchesUpdateDriver() = PreviewHost(ColorMode.Fallback) { HomeSample(patchesOnly = true) }
 
+/** A catalogue update that only adds access (an app the user turned on, with its grants and reasons). */
+@Composable
+fun HomeAccessUpdateDriver() = PreviewHost(ColorMode.Fallback) { HomeSample(newAccess = true) }
+
 @Composable
 fun HomeRestoreDriver() = PreviewHost(ColorMode.Fallback) { HomeSample(restoreSheet = true) }
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acquire_app_new">नया</string>
+    <string name="home_update_new_access">%1$s इनकी भी अनुमति माँगेगा:</string>
+    <string name="home_update_new_apps">यह भी जोड़ता है: %1$s</string>
+    <string name="home_update_access_only">आपके कुछ ऐप्स को नई अनुमतियाँ चाहिए। अपडेट करने से पहले नीचे देख लें।</string>
+</resources>

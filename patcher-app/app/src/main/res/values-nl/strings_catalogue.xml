@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acquire_app_new">Nieuw</string>
+    <string name="home_update_new_access">%1$s vraagt ook om:</string>
+    <string name="home_update_new_apps">Voegt ook toe: %1$s</string>
+    <string name="home_update_access_only">Sommige van je apps hebben nieuwe toegang nodig. Bekijk die hieronder voordat je bijwerkt.</string>
+</resources>

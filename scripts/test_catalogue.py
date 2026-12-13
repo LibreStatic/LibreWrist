@@ -416,6 +416,184 @@ class SchemaTwo(unittest.TestCase):
         self.assertTrue(hp)
 
 
+class FeatureGrants(unittest.TestCase):
+    """grants[].forApp: a grant that only an optional app's feature needs."""
+
+    def setUp(self):
+        self.cat = copy.deepcopy(C.load_raw())
+
+    def problems(self):
+        return '\n'.join(P.validate_catalogue(self.cat))
+
+    def bridge_grant(self, kind, field, value):
+        return next(g for g in self.cat['grants']['bridge-watch'] if g['kind'] == kind and g.get(field) == value)
+
+    def test_real_catalogue_tags_the_alarm_only_grants(self):
+        tagged = [(o, g['kind'], g.get('op') or g.get('component'))
+                  for o, lst in self.cat['grants'].items() for g in lst if 'forApp' in g]
+        self.assertEqual(sorted(tagged), [('bridge-watch', 'appop', 'GET_USAGE_STATS'),
+                                          ('bridge-watch', 'notificationListener', '.SamsungAlarmListener')])
+        self.assertEqual({g['forApp'] for lst in self.cat['grants'].values() for g in lst if 'forApp' in g},
+                         {'alarm'})
+        # the catalogue that first uses forApp needs an app that understands it
+        self.assertGreaterEqual(self.cat['minAppVersion'], 73)
+
+    def test_every_grant_explains_itself_in_every_locale(self):
+        for out, lst in self.cat['grants'].items():
+            for g in lst:
+                self.assertIn('why', g, f'{out}: {g}')
+                for loc, table in self.cat['strings'].items():
+                    self.assertIn(g['why'], table, f'{loc}: {g["why"]}')
+
+    def test_valid_for_app(self):
+        self.bridge_grant('permission', 'name', 'android.permission.READ_PHONE_STATE')['forApp'] = 'health-monitor'
+        self.assertEqual(self.problems(), '')
+
+    def test_unknown_or_malformed_for_app(self):
+        for bad in ('alarms', '', 'Alarm', 1, None, ['alarm'], True):
+            self.cat = copy.deepcopy(C.load_raw())
+            self.bridge_grant('appop', 'op', 'GET_USAGE_STATS')['forApp'] = bad
+            self.assertIn('forApp must be the id of an optional app', self.problems(), repr(bad))
+
+    def test_for_app_must_name_an_optional_app(self):
+        next(a for a in self.cat['apps'] if a['id'] == 'samsung-health')['optional'] = False
+        self.bridge_grant('appop', 'op', 'GET_USAGE_STATS')['forApp'] = 'samsung-health'
+        self.assertIn('forApp must be the id of an optional app', self.problems())
+
+    def test_for_app_does_not_make_a_duplicate_distinct(self):
+        g = copy.deepcopy(self.bridge_grant('appop', 'op', 'GET_USAGE_STATS'))
+        g['forApp'] = 'bridge'
+        self.cat['grants']['bridge-watch'].append(g)
+        self.assertIn('duplicate', self.problems())
+
+
+class StrictInputs(unittest.TestCase):
+    """inputs[] and profiles[].inject: closed key sets and typed values."""
+
+    def setUp(self):
+        self.cat = copy.deepcopy(C.load_raw())
+
+    def problems(self):
+        return '\n'.join(P.validate_catalogue(self.cat))
+
+    def input(self, n=0):
+        return self.cat['inputs'][n]
+
+    def assertRejected(self, needle, change):
+        self.cat = copy.deepcopy(C.load_raw())
+        change()
+        self.assertIn(needle, self.problems())
+
+    def test_real_catalogue_passes(self):
+        self.assertEqual(self.problems(), '')
+
+    def test_bad_inputs(self):
+        cases = [
+            ("unknown keys ['extra']", lambda: self.input().update(extra=1)),
+            ('missing keys', lambda: self.input().pop('obtain')),
+            ('missing keys', lambda: self.input().pop('minSdk')),
+            ('minSdk must be an integer in 1..99', lambda: self.input().update(minSdk='31')),
+            ('minSdk must be an integer in 1..99', lambda: self.input().update(minSdk=True)),
+            ('minSdk must be an integer in 1..99', lambda: self.input().update(minSdk=100)),
+            ('targetSdk must be an integer in 1..99', lambda: self.input().update(targetSdk=0)),
+            ('versionCode must be an integer', lambda: self.input().update(versionCode=1.5)),
+            ('abis must be a list', lambda: self.input().update(abis='arm64-v8a')),
+            ('abis must be a list', lambda: self.input().update(abis=['arm64 v8a'])),
+            ('format "apk"', lambda: self.input().update(format='apks')),
+            ('dpi must match', lambda: self.input().update(dpi=1)),
+            ('file must match', lambda: self.input().update(file='../x.apk')),
+            ('versionName must match', lambda: self.input().update(versionName='1.0 beta')),
+            ('label must be a single-line', lambda: self.input().update(label='a\nb')),
+            ('obtain must be an object', lambda: self.input().update(obtain='apkmirror')),
+            ("unknown obtain keys ['url']", lambda: self.input()['obtain'].update(url='https://x')),
+            ('obtain.apkmirror must match', lambda: self.input()['obtain'].update(apkmirror='a/../b')),
+            ('obtain.apkmirror must match', lambda: self.input()['obtain'].update(apkmirror='https://x.org/a')),
+            ('obtain.apkmirrorRelease must match', lambda: self.input()['obtain'].update(apkmirrorRelease='a/b')),
+            ('obtain.onApkMirror must be a boolean', lambda: self.input()['obtain'].update(onApkMirror='no')),
+            ('obtain.yyb must be a boolean', lambda: self.input()['obtain'].update(yyb='a b')),
+            ('obtain.note must be a single-line', lambda: self.input()['obtain'].update(note='')),
+        ]
+        for needle, change in cases:
+            with self.subTest(needle=needle):
+                self.assertRejected(needle, change)
+
+    def test_yyb_slug_is_accepted(self):
+        self.input(4)['obtain']['yyb'] = 'com.sec.android.app.shealth'
+        self.assertEqual(self.problems(), '')
+
+    def test_unknown_or_duplicate_injection(self):
+        self.cat['profiles']['gms']['inject']['shm-watch'] = ['watch-mod', 'curl-sh']
+        self.assertIn("unknown injection 'curl-sh'", self.problems())
+        self.cat['profiles']['gms']['inject']['shm-watch'] = ['watch-mod', 'watch-mod']
+        self.assertIn('inject/shm-watch: must be a list without duplicates', self.problems())
+
+
+class PrivilegeDiff(unittest.TestCase):
+    def setUp(self):
+        self.old = copy.deepcopy(C.load_raw())
+        self.new = copy.deepcopy(self.old)
+
+    def diff(self):
+        return '\n'.join(C.privilege_diff(self.old, self.new))
+
+    def test_same_catalogue_and_text_only_changes_are_empty(self):
+        self.assertEqual(self.diff(), '')
+        self.new['serial'] += 1
+        self.new['strings']['en']['grant.why.calls'] = 'Other words.'
+        self.new['grants']['shm-watch'][0]['note'] = 'changed note'
+        self.assertEqual(self.diff(), '')
+
+    def test_narrowing_a_grant_to_an_app_is_not_a_privilege(self):
+        g = next(g for g in self.new['grants']['bridge-watch'] if g.get('op') == 'MANAGE_ONGOING_CALLS')
+        g['forApp'] = 'bridge'
+        self.assertEqual(self.diff(), '')
+
+    def test_added_and_widened_grants(self):
+        self.new['grants']['alarm-fork'].append({'kind': 'permission', 'name': 'android.permission.CAMERA'})
+        g = next(g for g in self.new['grants']['bridge-watch'] if g.get('op') == 'GET_USAGE_STATS')
+        del g['forApp']
+        text = self.diff()
+        self.assertIn('grant alarm-fork: new permission(name=android.permission.CAMERA)', text)
+        self.assertIn('widened from app alarm to the whole output', text)
+
+    def test_new_app_output_and_required_app(self):
+        self.new['apps'].append({'id': 'extra', 'outputs': ['extra-out'], 'optional': True, 'icon': 'swap'})
+        self.new['outputs'].append({'id': 'extra-out', 'device': 'watch', 'package': '${PKG_PREFIX}.x',
+                                    'from': {'app': 'x'}})
+        next(a for a in self.new['apps'] if a['id'] == 'bridge')['optional'] = False
+        text = self.diff()
+        self.assertIn('app extra: new (optional)', text)
+        self.assertIn('output extra-out: new (watch, ${PKG_PREFIX}.x)', text)
+        self.assertIn('app bridge: now required', text)
+
+    def test_patterns(self):
+        pid, p = next((k, v) for k, v in self.new['patterns'].items() if v['optional'] and not v.get('offByDefault'))
+        self.new['patterns']['brand-new'] = dict(copy.deepcopy(p))
+        p['optional'] = False
+        p.pop('optionGroup', None)
+        off = next((k for k, v in self.old['patterns'].items() if v.get('offByDefault')), None)
+        if off:
+            self.new['patterns'][off]['offByDefault'] = False
+        text = self.diff()
+        self.assertIn('pattern brand-new: new optional pattern, on by default', text)
+        self.assertIn(f'pattern {pid}: now required', text)
+        if off:
+            self.assertIn(f'pattern {off}: now on by default', text)
+
+    def test_new_manifest_permission(self):
+        pid = next(iter(self.new['patterns']))
+        self.new['patterns'][pid]['ops'].append({
+            'op': 'manifestAddChild', 'parent': {'path': '.'}, 'tag': 'uses-permission',
+            'attrs': {'android:name': 'android.permission.READ_CONTACTS'}})
+        self.assertIn(f'pattern {pid}: adds <uses-permission android:name="android.permission.READ_CONTACTS">',
+                      self.diff())
+
+    def test_no_previous_catalogue_counts_everything(self):
+        text = '\n'.join(C.privilege_diff(None, self.new))
+        self.assertIn('grant bridge-watch: new appop(op=GET_USAGE_STATS, mode=allow) (for app alarm)', text)
+        self.assertIn('app alarm: new (optional)', text)
+
+
 @unittest.skipUnless(shutil.which('openssl'), 'openssl not installed')
 class SignRoundTrip(unittest.TestCase):
     def setUp(self):
@@ -427,10 +605,15 @@ class SignRoundTrip(unittest.TestCase):
         self.key = os.path.join(self.dir, 'keys', 'k.pem')
         self.pub = os.path.join(self.dir, 'k.pub')
         shutil.copy(C.CATALOGUE, self.cat)
+        self.previous = os.path.join(self.dir, 'previous.json')
+        shutil.copy(C.CATALOGUE, self.previous)
         self.args = ['--catalogue', self.cat, '--key', self.key, '--pub', self.pub]
         self.assertEqual(C.main(self.args + ['genkey']), 0)
 
     def run_cmd(self, *cmd):
+        if cmd and cmd[0] == 'sign':
+            # compare privileges with the pristine copy, not with git HEAD
+            cmd = cmd + ('--previous', self.previous)
         return C.main(self.args + list(cmd))
 
     def serial(self):
@@ -477,6 +660,27 @@ class SignRoundTrip(unittest.TestCase):
         os.unlink(self.key)
         with self.assertRaises(SystemExit):
             self.run_cmd('sign')
+
+    def test_sign_needs_ack_for_a_privilege_diff(self):
+        raw = C.load_raw(self.cat)
+        raw['grants']['alarm-fork'].append({'kind': 'permission', 'name': 'android.permission.CAMERA'})
+        C.write_catalogue(raw, self.cat)
+        before = self.serial()
+        with self.assertRaises(SystemExit) as cm:
+            self.run_cmd('sign')
+        self.assertIn('--ack-privileges', str(cm.exception))
+        self.assertEqual(self.serial(), before)
+        self.assertFalse(os.path.exists(self.cat + '.sig'))
+        self.assertEqual(self.run_cmd('sign', '--ack-privileges'), 0)
+        self.assertEqual(self.serial(), before + 1)
+        self.assertEqual(self.run_cmd('verify'), 0)
+
+    def test_sign_without_previous_catalogue_needs_ack(self):
+        # a catalogue outside any git work tree has no previous version: everything counts
+        self.assertIsNone(C.previous_catalogue(self.cat))
+        with self.assertRaises(SystemExit):
+            C.main(self.args + ['sign'])
+        self.assertEqual(C.main(self.args + ['sign', '--ack-privileges']), 0)
 
     def test_inputs_must_match_the_manifest(self):
         raw = C.load_raw(self.cat)

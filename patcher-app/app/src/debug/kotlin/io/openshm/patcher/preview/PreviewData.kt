@@ -27,6 +27,7 @@ import io.openshm.patcher.ui.screens.disable.StockAppChoice
 import io.openshm.patcher.ui.screens.home.HomeStatus
 import io.openshm.patcher.ui.screens.home.HomeUiState
 import io.openshm.patcher.ui.screens.home.InstalledBuild
+import io.openshm.patcher.ui.screens.home.OfferGrant
 import io.openshm.patcher.ui.screens.home.UpdateOffer
 import io.openshm.patcher.ui.screens.install.GrantRow
 import io.openshm.patcher.data.GrantKind
@@ -253,7 +254,10 @@ internal object PreviewData {
             AcquireCard(SampleApps.input(SampleApps.watchMain), AcquireProgress.Downloading(58 * MB, 91 * MB)),
             AcquireCard(SampleApps.input(SampleApps.watchOther)),
         ),
-        optionalApps = AppCatalogue.current.apps.filter { it.optional }.mapIndexed { i, app -> OptionalAppToggle(app, i == 0) },
+        optionalApps = AppCatalogue.current.apps.filter { it.optional }.let { apps ->
+            // the last one stands for an app a catalogue update added: off and marked new
+            apps.mapIndexed { i, app -> OptionalAppToggle(app, i == 0, isNew = i == apps.lastIndex) }
+        },
     )
 
     fun acquireAllVerified() = AcquireUiState(
@@ -578,12 +582,24 @@ internal object PreviewData {
     )
 
     /** [restoreSheet] opens the restore sheet for the build [restoreOf] (the watch Health Monitor by default). */
-    fun home(update: Boolean = true, restoreSheet: Boolean = false, menu: Boolean = false, patchesOnly: Boolean = false, restoreOf: String = SampleApps.watchMain.id): HomeUiState {
+    fun home(
+        update: Boolean = true, restoreSheet: Boolean = false, menu: Boolean = false, patchesOnly: Boolean = false,
+        restoreOf: String = SampleApps.watchMain.id, newAccess: Boolean = false,
+    ): HomeUiState {
         val builds = AppCatalogue.current.outputs.map { InstalledBuild(it.id, it.label, it.packageName(PREFIX), it.device, customizable = it.inputId != null) }
         return HomeUiState(
             status = HomeStatus(CheckStatus.Passed, daysAgo = 2),
             update = when {
                 !update -> null
+                newAccess -> {
+                    val bridge = AppCatalogue.current.output("bridge-watch")
+                    UpdateOffer(
+                        bridge.label, "", "", accessOnly = true,
+                        newGrants = AppCatalogue.current.grants.getValue(bridge.id).filter { it.engine?.forApp != null }
+                            .map { OfferGrant(bridge.label, it) },
+                        newApps = listOf(AppCatalogue.current.apps.first { it.id == "alarm" }.title),
+                    )
+                }
                 patchesOnly -> UpdateOffer(SampleApps.input(SampleApps.watchMain).label, "1.5.2.009", "1.5.2.009", patchesOnly = true)
                 else -> UpdateOffer(SampleApps.input(SampleApps.watchMain).label, "1.5.2.009", "1.5.3.000")
             },

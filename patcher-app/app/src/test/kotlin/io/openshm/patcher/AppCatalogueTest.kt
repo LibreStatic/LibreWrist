@@ -15,8 +15,8 @@ class AppCatalogueTest {
 
     @Test
     fun serialAndInputs() {
-        assertEquals(64L, c.serial)
-        assertEquals("chinaFrom / obtain.yyb need CI run 45", 45L, c.engine.minAppVersion)
+        assertEquals(65L, c.serial)
+        assertEquals("grants[].forApp needs CI run 73", 73L, c.engine.minAppVersion)
         assertEquals(
             listOf(
                 listOf("shm-phone", "Samsung Health Monitor (phone)", "1.5.3.011", "Phone",

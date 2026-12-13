@@ -1,7 +1,7 @@
 {
   "schema": 2,
-  "serial": 64,
-  "minAppVersion": 45,
+  "serial": 65,
+  "minAppVersion": 73,
   "inputs": [
     {
       "id": "shm-phone",
@@ -3931,31 +3931,37 @@
       },
       {
         "kind": "permission",
-        "name": "android.permission.BLUETOOTH_SCAN"
+        "name": "android.permission.BLUETOOTH_SCAN",
+        "why": "grant.why.bluetooth_scan_phone"
       }
     ],
     "shm-watch": [
       {
         "kind": "permission",
         "name": "android.permission.BODY_SENSORS",
-        "note": "Runtime sensor access the system app already has; the ECG flow asks for it otherwise."
+        "note": "Runtime sensor access the system app already has; the ECG flow asks for it otherwise.",
+        "why": "grant.why.body_sensors"
       },
       {
         "kind": "permission",
         "name": "android.permission.BODY_SENSORS_BACKGROUND",
-        "note": "Needs BODY_SENSORS first."
+        "note": "Needs BODY_SENSORS first.",
+        "why": "grant.why.body_sensors_background"
       },
       {
         "kind": "permission",
-        "name": "android.permission.health.READ_HEART_RATE"
+        "name": "android.permission.health.READ_HEART_RATE",
+        "why": "grant.why.heart_rate"
       },
       {
         "kind": "permission",
-        "name": "android.permission.health.READ_OXYGEN_SATURATION"
+        "name": "android.permission.health.READ_OXYGEN_SATURATION",
+        "why": "grant.why.oxygen"
       },
       {
         "kind": "permission",
-        "name": "android.permission.ACTIVITY_RECOGNITION"
+        "name": "android.permission.ACTIVITY_RECOGNITION",
+        "why": "grant.why.activity"
       },
       {
         "kind": "permission",
@@ -3971,7 +3977,8 @@
         "kind": "permission",
         "name": "com.samsung.android.hardware.sensormanager.permission.READ_ADDITIONAL_HEALTH_DATA",
         "optional": true,
-        "note": "Only defined on SDK 36+ watches, where the ECG tracker requires it; older watches report it as an unknown permission and use BODY_SENSORS instead."
+        "note": "Only defined on SDK 36+ watches, where the ECG tracker requires it; older watches report it as an unknown permission and use BODY_SENSORS instead.",
+        "why": "grant.why.additional_health"
       },
       {
         "kind": "appop",
@@ -4046,7 +4053,8 @@
         "op": "GET_USAGE_STATS",
         "mode": "allow",
         "note": "Usage events of the Samsung Alarm app's alert service: its alert has no visible notification, so a copy of the phone alarm is only seen this way.",
-        "why": "grant.why.usage_alarm_watch"
+        "why": "grant.why.usage_alarm_watch",
+        "forApp": "alarm"
       },
       {
         "kind": "appop",
@@ -4059,7 +4067,8 @@
         "kind": "notificationListener",
         "component": ".SamsungAlarmListener",
         "note": "Sees the Samsung Alarm app ringing.",
-        "why": "grant.why.listener_watch"
+        "why": "grant.why.listener_watch",
+        "forApp": "alarm"
       },
       {
         "kind": "deviceIdleWhitelist",
@@ -4354,7 +4363,14 @@
       "pattern.shm-ihrn-countries.description": "Turns on irregular heart rhythm notifications in countries where Samsung offers ECG without them, using the newer ECG version.",
       "pattern.shm-bp-worldwide.description": "Shows blood pressure in every country, including those where Samsung doesn't offer it.",
       "pattern.shm-provider-callers.description": "Shares the sleep apnea and blood pressure status with Samsung Health+, not only with the original Samsung Health.",
-      "grant.why.battery_shm_watch": "Run the irregular rhythm checks in the background without a permanent notification."
+      "grant.why.battery_shm_watch": "Run the irregular rhythm checks in the background without a permanent notification.",
+      "grant.why.bluetooth_scan_phone": "Find the watch nearby over Bluetooth.",
+      "grant.why.body_sensors": "Read the watch's heart and health sensors to take measurements.",
+      "grant.why.body_sensors_background": "Keep reading the sensors in the background for the irregular rhythm checks.",
+      "grant.why.heart_rate": "Read your heart rate for measurements.",
+      "grant.why.oxygen": "Read your blood oxygen level for measurements.",
+      "grant.why.activity": "Tell whether you are moving or still, which the background checks need.",
+      "grant.why.additional_health": "Read the extra health data from Samsung's sensor manager that some measurements use."
     },
     "ar": {
       "app.health-monitor.summary": "يُنشئ نسخًا مُصحَّحة من Samsung Health Monitor للهاتف وللساعة (تخطيط القلب وضغط الدم وبقية مستشعرات الساعة). أوقف التبديل لاستثنائها.",
@@ -4479,7 +4495,14 @@
       "pattern.shm-ihrn-countries.description": "يفعّل إشعارات عدم انتظام ضربات القلب في الدول التي تقدّم فيها Samsung تخطيط القلب بدونها، باستخدام الإصدار الأحدث من تخطيط القلب.",
       "pattern.shm-bp-worldwide.description": "يعرض ضغط الدم في كل الدول، بما فيها الدول التي لا تقدّمه فيها Samsung.",
       "pattern.shm-provider-callers.description": "يشارك حالة انقطاع النفس أثناء النوم وضغط الدم مع Samsung Health+، وليس مع تطبيق Samsung Health الأصلي فقط.",
-      "grant.why.battery_shm_watch": "تشغيل فحوصات النظم غير المنتظم في الخلفية دون إشعار دائم."
+      "grant.why.battery_shm_watch": "تشغيل فحوصات النظم غير المنتظم في الخلفية دون إشعار دائم.",
+      "grant.why.bluetooth_scan_phone": "العثور على الساعة القريبة عبر البلوتوث.",
+      "grant.why.body_sensors": "قراءة مستشعرات القلب والصحة في الساعة لإجراء القياسات.",
+      "grant.why.body_sensors_background": "مواصلة قراءة المستشعرات في الخلفية لفحوصات النظم غير المنتظم.",
+      "grant.why.heart_rate": "قراءة معدل نبض قلبك للقياسات.",
+      "grant.why.oxygen": "قراءة مستوى الأكسجين في دمك للقياسات.",
+      "grant.why.activity": "معرفة ما إذا كنت تتحرك أم ساكنًا، وهو ما تحتاجه الفحوصات في الخلفية.",
+      "grant.why.additional_health": "قراءة بيانات الصحة الإضافية من مدير المستشعرات في Samsung التي تستخدمها بعض القياسات."
     },
     "de": {
       "app.health-monitor.summary": "Erstellt gepatchte Samsung-Health-Monitor-Apps für Smartphone und Uhr (EKG, Blutdruck und weitere Uhrensensoren). Ausschalten, um sie wegzulassen.",
@@ -4604,7 +4627,14 @@
       "pattern.shm-ihrn-countries.description": "Aktiviert Benachrichtigungen über unregelmäßigen Herzrhythmus in Ländern, in denen Samsung EKG ohne sie anbietet, mit der neueren EKG-Version.",
       "pattern.shm-bp-worldwide.description": "Zeigt den Blutdruck in jedem Land an, auch dort, wo Samsung ihn nicht anbietet.",
       "pattern.shm-provider-callers.description": "Teilt den Schlafapnoe- und Blutdruckstatus mit Samsung Health+, nicht nur mit dem originalen Samsung Health.",
-      "grant.why.battery_shm_watch": "Die Prüfungen auf unregelmäßigen Herzrhythmus im Hintergrund ohne dauerhafte Benachrichtigung ausführen."
+      "grant.why.battery_shm_watch": "Die Prüfungen auf unregelmäßigen Herzrhythmus im Hintergrund ohne dauerhafte Benachrichtigung ausführen.",
+      "grant.why.bluetooth_scan_phone": "Die Uhr in der Nähe per Bluetooth finden.",
+      "grant.why.body_sensors": "Die Herz- und Gesundheitssensoren der Uhr für Messungen auslesen.",
+      "grant.why.body_sensors_background": "Die Sensoren im Hintergrund weiter auslesen, für die Prüfungen auf unregelmäßigen Herzrhythmus.",
+      "grant.why.heart_rate": "Deine Herzfrequenz für Messungen lesen.",
+      "grant.why.oxygen": "Deinen Blutsauerstoff für Messungen lesen.",
+      "grant.why.activity": "Erkennen, ob du dich bewegst oder ruhig bist, was die Prüfungen im Hintergrund brauchen.",
+      "grant.why.additional_health": "Die zusätzlichen Gesundheitsdaten aus Samsungs Sensormanager lesen, die manche Messungen nutzen."
     },
     "es": {
       "app.health-monitor.summary": "Crea copias parcheadas de Samsung Health Monitor para el teléfono y el reloj (ECG, presión arterial y otros sensores del reloj). Desactívalo para omitirlas.",
@@ -4729,7 +4759,14 @@
       "pattern.shm-ihrn-countries.description": "Activa las notificaciones de ritmo cardíaco irregular en los países donde Samsung ofrece el ECG sin ellas, usando la versión más reciente del ECG.",
       "pattern.shm-bp-worldwide.description": "Muestra la presión arterial en todos los países, incluidos aquellos donde Samsung no la ofrece.",
       "pattern.shm-provider-callers.description": "Comparte el estado de la apnea del sueño y de la presión arterial con Samsung Health+, no solo con el Samsung Health original.",
-      "grant.why.battery_shm_watch": "Ejecutar las comprobaciones de ritmo irregular en segundo plano sin una notificación permanente."
+      "grant.why.battery_shm_watch": "Ejecutar las comprobaciones de ritmo irregular en segundo plano sin una notificación permanente.",
+      "grant.why.bluetooth_scan_phone": "Encontrar el reloj cercano por Bluetooth.",
+      "grant.why.body_sensors": "Leer los sensores cardíacos y de salud del reloj para hacer mediciones.",
+      "grant.why.body_sensors_background": "Seguir leyendo los sensores en segundo plano para las comprobaciones de ritmo irregular.",
+      "grant.why.heart_rate": "Leer tu frecuencia cardíaca para las mediciones.",
+      "grant.why.oxygen": "Leer tu nivel de oxígeno en sangre para las mediciones.",
+      "grant.why.activity": "Saber si te estás moviendo o estás quieto, algo que necesitan las comprobaciones en segundo plano.",
+      "grant.why.additional_health": "Leer los datos de salud adicionales del gestor de sensores de Samsung que usan algunas mediciones."
     },
     "fr": {
       "app.health-monitor.summary": "Crée des copies modifiées de Samsung Health Monitor pour le téléphone et la montre (ECG, tension artérielle et autres capteurs de la montre). Désactivez pour les ignorer.",
@@ -4854,7 +4891,14 @@
       "pattern.shm-ihrn-countries.description": "Active les notifications de rythme cardiaque irrégulier dans les pays où Samsung propose l'ECG sans elles, avec la version la plus récente de l'ECG.",
       "pattern.shm-bp-worldwide.description": "Affiche la tension artérielle dans tous les pays, y compris ceux où Samsung ne la propose pas.",
       "pattern.shm-provider-callers.description": "Partage l'état de l'apnée du sommeil et de la tension artérielle avec Samsung Health+, pas seulement avec le Samsung Health d'origine.",
-      "grant.why.battery_shm_watch": "Exécuter les contrôles du rythme irrégulier en arrière-plan sans notification permanente."
+      "grant.why.battery_shm_watch": "Exécuter les contrôles du rythme irrégulier en arrière-plan sans notification permanente.",
+      "grant.why.bluetooth_scan_phone": "Trouver la montre à proximité par Bluetooth.",
+      "grant.why.body_sensors": "Lire les capteurs cardiaques et de santé de la montre pour faire les mesures.",
+      "grant.why.body_sensors_background": "Continuer à lire les capteurs en arrière-plan pour les contrôles du rythme irrégulier.",
+      "grant.why.heart_rate": "Lire votre fréquence cardiaque pour les mesures.",
+      "grant.why.oxygen": "Lire votre taux d'oxygène dans le sang pour les mesures.",
+      "grant.why.activity": "Savoir si vous bougez ou restez immobile, ce dont les contrôles en arrière-plan ont besoin.",
+      "grant.why.additional_health": "Lire les données de santé supplémentaires du gestionnaire de capteurs de Samsung utilisées par certaines mesures."
     },
     "hi": {
       "app.health-monitor.summary": "फ़ोन और घड़ी के लिए Samsung Health Monitor की पैच की गई कॉपियाँ बनाता है (ECG, रक्तचाप और घड़ी के अन्य सेंसर)। इन्हें छोड़ने के लिए बंद करें।",
@@ -4979,7 +5023,14 @@
       "pattern.shm-ihrn-countries.description": "उन देशों में अनियमित हृदय गति की सूचनाएँ चालू करता है जहाँ Samsung इनके बिना ईसीजी देता है, ईसीजी के नए संस्करण का उपयोग करके।",
       "pattern.shm-bp-worldwide.description": "हर देश में ब्लड प्रेशर दिखाता है, उन देशों में भी जहाँ Samsung इसे नहीं देता।",
       "pattern.shm-provider-callers.description": "स्लीप एप्निया और ब्लड प्रेशर की स्थिति Samsung Health+ के साथ साझा करता है, सिर्फ़ मूल Samsung Health के साथ नहीं।",
-      "grant.why.battery_shm_watch": "अनियमित लय की जाँच बिना स्थायी सूचना के बैकग्राउंड में चलाएँ।"
+      "grant.why.battery_shm_watch": "अनियमित लय की जाँच बिना स्थायी सूचना के बैकग्राउंड में चलाएँ।",
+      "grant.why.bluetooth_scan_phone": "ब्लूटूथ से पास की घड़ी ढूँढें।",
+      "grant.why.body_sensors": "माप लेने के लिए घड़ी के हृदय और स्वास्थ्य सेंसर पढ़ें।",
+      "grant.why.body_sensors_background": "अनियमित लय की जाँच के लिए बैकग्राउंड में सेंसर पढ़ते रहें।",
+      "grant.why.heart_rate": "माप के लिए आपकी हृदय गति पढ़ें।",
+      "grant.why.oxygen": "माप के लिए आपके रक्त में ऑक्सीजन का स्तर पढ़ें।",
+      "grant.why.activity": "पता करें कि आप चल रहे हैं या स्थिर हैं, जो बैकग्राउंड जाँच के लिए ज़रूरी है।",
+      "grant.why.additional_health": "Samsung के सेंसर मैनेजर से वह अतिरिक्त स्वास्थ्य डेटा पढ़ें जिसका कुछ माप उपयोग करते हैं।"
     },
     "id": {
       "app.health-monitor.summary": "Membuat salinan Samsung Health Monitor yang dipatch untuk ponsel dan jam (EKG, tekanan darah, dan sensor jam lainnya). Matikan untuk melewatkannya.",
@@ -5104,7 +5155,14 @@
       "pattern.shm-ihrn-countries.description": "Mengaktifkan notifikasi irama jantung tidak teratur di negara tempat Samsung menyediakan EKG tanpa fitur itu, menggunakan versi EKG yang lebih baru.",
       "pattern.shm-bp-worldwide.description": "Menampilkan tekanan darah di semua negara, termasuk negara tempat Samsung tidak menyediakannya.",
       "pattern.shm-provider-callers.description": "Membagikan status apnea tidur dan tekanan darah ke Samsung Health+, tidak hanya ke Samsung Health asli.",
-      "grant.why.battery_shm_watch": "Jalankan pemeriksaan ritme tidak teratur di latar belakang tanpa notifikasi permanen."
+      "grant.why.battery_shm_watch": "Jalankan pemeriksaan ritme tidak teratur di latar belakang tanpa notifikasi permanen.",
+      "grant.why.bluetooth_scan_phone": "Menemukan jam di dekat Anda lewat Bluetooth.",
+      "grant.why.body_sensors": "Membaca sensor jantung dan kesehatan jam untuk melakukan pengukuran.",
+      "grant.why.body_sensors_background": "Terus membaca sensor di latar belakang untuk pemeriksaan ritme tidak teratur.",
+      "grant.why.heart_rate": "Membaca detak jantung Anda untuk pengukuran.",
+      "grant.why.oxygen": "Membaca kadar oksigen darah Anda untuk pengukuran.",
+      "grant.why.activity": "Mengetahui apakah Anda sedang bergerak atau diam, yang dibutuhkan pemeriksaan di latar belakang.",
+      "grant.why.additional_health": "Membaca data kesehatan tambahan dari pengelola sensor Samsung yang dipakai beberapa pengukuran."
     },
     "it": {
       "app.health-monitor.summary": "Crea copie modificate di Samsung Health Monitor per telefono e orologio (ECG, pressione sanguigna e altri sensori dell'orologio). Disattiva per ometterle.",
@@ -5229,7 +5287,14 @@
       "pattern.shm-ihrn-countries.description": "Attiva le notifiche di ritmo cardiaco irregolare nei paesi in cui Samsung offre l'ECG senza di esse, usando la versione più recente dell'ECG.",
       "pattern.shm-bp-worldwide.description": "Mostra la pressione sanguigna in tutti i paesi, compresi quelli in cui Samsung non la offre.",
       "pattern.shm-provider-callers.description": "Condivide lo stato dell'apnea notturna e della pressione arteriosa con Samsung Health+, non solo con il Samsung Health originale.",
-      "grant.why.battery_shm_watch": "Eseguire i controlli del ritmo irregolare in background senza una notifica permanente."
+      "grant.why.battery_shm_watch": "Eseguire i controlli del ritmo irregolare in background senza una notifica permanente.",
+      "grant.why.bluetooth_scan_phone": "Trovare l'orologio nelle vicinanze tramite Bluetooth.",
+      "grant.why.body_sensors": "Leggere i sensori cardiaci e di salute dell'orologio per eseguire le misurazioni.",
+      "grant.why.body_sensors_background": "Continuare a leggere i sensori in background per i controlli del ritmo irregolare.",
+      "grant.why.heart_rate": "Leggere la frequenza cardiaca per le misurazioni.",
+      "grant.why.oxygen": "Leggere il livello di ossigeno nel sangue per le misurazioni.",
+      "grant.why.activity": "Capire se ti stai muovendo o sei fermo, cosa che serve ai controlli in background.",
+      "grant.why.additional_health": "Leggere i dati di salute aggiuntivi del gestore dei sensori di Samsung usati da alcune misurazioni."
     },
     "ja": {
       "app.health-monitor.summary": "スマートフォンとウォッチ向けのパッチ適用済み Samsung Health Monitor を作成します（心電図、血圧、その他のウォッチのセンサー）。含めない場合はオフにしてください。",
@@ -5354,7 +5419,14 @@
       "pattern.shm-ihrn-countries.description": "Samsung が不規則な心拍リズム通知なしで心電図を提供している国で、新しい心電図バージョンを使ってこの通知を有効にします。",
       "pattern.shm-bp-worldwide.description": "Samsung が提供していない国も含め、すべての国で血圧を表示します。",
       "pattern.shm-provider-callers.description": "睡眠時無呼吸と血圧の状態を、元の Samsung Health だけでなく Samsung Health+ とも共有します。",
-      "grant.why.battery_shm_watch": "不規則な心拍リズムのチェックを、常時表示の通知なしでバックグラウンドで実行します。"
+      "grant.why.battery_shm_watch": "不規則な心拍リズムのチェックを、常時表示の通知なしでバックグラウンドで実行します。",
+      "grant.why.bluetooth_scan_phone": "Bluetoothで近くのウォッチを見つけます。",
+      "grant.why.body_sensors": "測定のために、ウォッチの心拍・健康センサーを読み取ります。",
+      "grant.why.body_sensors_background": "不規則な心拍リズムのチェックのため、バックグラウンドでもセンサーを読み取ります。",
+      "grant.why.heart_rate": "測定のために心拍数を読み取ります。",
+      "grant.why.oxygen": "測定のために血中酸素レベルを読み取ります。",
+      "grant.why.activity": "バックグラウンドのチェックに必要な、動いているか静止しているかを判別します。",
+      "grant.why.additional_health": "一部の測定で使う、Samsungのセンサーマネージャーの追加の健康データを読み取ります。"
     },
     "ko": {
       "app.health-monitor.summary": "휴대전화와 워치용 패치된 Samsung Health Monitor를 빌드합니다(ECG, 혈압 및 기타 워치 센서). 제외하려면 끄세요.",
@@ -5479,7 +5551,14 @@
       "pattern.shm-ihrn-countries.description": "Samsung이 불규칙한 심장 리듬 알림 없이 심전도를 제공하는 국가에서, 최신 심전도 버전을 사용해 이 알림을 켭니다.",
       "pattern.shm-bp-worldwide.description": "Samsung이 제공하지 않는 국가를 포함해 모든 국가에서 혈압을 표시합니다.",
       "pattern.shm-provider-callers.description": "수면 무호흡과 혈압 상태를 원래 Samsung Health뿐 아니라 Samsung Health+와도 공유합니다.",
-      "grant.why.battery_shm_watch": "불규칙 리듬 검사를 상시 알림 없이 백그라운드에서 실행합니다."
+      "grant.why.battery_shm_watch": "불규칙 리듬 검사를 상시 알림 없이 백그라운드에서 실행합니다.",
+      "grant.why.bluetooth_scan_phone": "블루투스로 가까이 있는 워치를 찾습니다.",
+      "grant.why.body_sensors": "측정을 위해 워치의 심장 및 건강 센서를 읽습니다.",
+      "grant.why.body_sensors_background": "불규칙 리듬 검사를 위해 백그라운드에서도 센서를 계속 읽습니다.",
+      "grant.why.heart_rate": "측정을 위해 심박수를 읽습니다.",
+      "grant.why.oxygen": "측정을 위해 혈중 산소 수치를 읽습니다.",
+      "grant.why.activity": "백그라운드 검사에 필요한, 움직이고 있는지 가만히 있는지를 파악합니다.",
+      "grant.why.additional_health": "일부 측정에서 사용하는 Samsung 센서 관리자의 추가 건강 데이터를 읽습니다."
     },
     "nl": {
       "app.health-monitor.summary": "Bouwt gepatchte Samsung Health Monitor-apps voor de telefoon en het horloge (ECG, bloeddruk en andere sensoren van het horloge). Zet uit om ze over te slaan.",
@@ -5604,7 +5683,14 @@
       "pattern.shm-ihrn-countries.description": "Schakelt meldingen voor onregelmatig hartritme in voor landen waar Samsung ECG zonder deze meldingen aanbiedt, met de nieuwere ECG-versie.",
       "pattern.shm-bp-worldwide.description": "Toont bloeddruk in elk land, ook waar Samsung het niet aanbiedt.",
       "pattern.shm-provider-callers.description": "Deelt de status van slaapapneu en bloeddruk met Samsung Health+, niet alleen met de originele Samsung Health.",
-      "grant.why.battery_shm_watch": "De controles op onregelmatig hartritme op de achtergrond uitvoeren zonder permanente melding."
+      "grant.why.battery_shm_watch": "De controles op onregelmatig hartritme op de achtergrond uitvoeren zonder permanente melding.",
+      "grant.why.bluetooth_scan_phone": "Het horloge in de buurt vinden via Bluetooth.",
+      "grant.why.body_sensors": "De hart- en gezondheidssensoren van het horloge uitlezen voor metingen.",
+      "grant.why.body_sensors_background": "De sensoren op de achtergrond blijven uitlezen voor de controles op onregelmatig hartritme.",
+      "grant.why.heart_rate": "Je hartslag uitlezen voor metingen.",
+      "grant.why.oxygen": "Je bloedzuurstofgehalte uitlezen voor metingen.",
+      "grant.why.activity": "Weten of je beweegt of stilzit, wat de controles op de achtergrond nodig hebben.",
+      "grant.why.additional_health": "De extra gezondheidsgegevens uit Samsungs sensorbeheer lezen die sommige metingen gebruiken."
     },
     "pl": {
       "app.health-monitor.summary": "Tworzy zmodyfikowane aplikacje Samsung Health Monitor na telefon i zegarek (EKG, ciśnienie krwi i inne czujniki zegarka). Wyłącz, aby je pominąć.",
@@ -5729,7 +5815,14 @@
       "pattern.shm-ihrn-countries.description": "Włącza powiadomienia o nieregularnym rytmie serca w krajach, w których Samsung oferuje EKG bez nich, korzystając z nowszej wersji EKG.",
       "pattern.shm-bp-worldwide.description": "Pokazuje ciśnienie krwi w każdym kraju, także tam, gdzie Samsung go nie oferuje.",
       "pattern.shm-provider-callers.description": "Udostępnia stan bezdechu sennego i ciśnienia krwi aplikacji Samsung Health+, a nie tylko oryginalnej Samsung Health.",
-      "grant.why.battery_shm_watch": "Uruchamiać kontrole nieregularnego rytmu w tle bez stałego powiadomienia."
+      "grant.why.battery_shm_watch": "Uruchamiać kontrole nieregularnego rytmu w tle bez stałego powiadomienia.",
+      "grant.why.bluetooth_scan_phone": "Znajdować zegarek w pobliżu przez Bluetooth.",
+      "grant.why.body_sensors": "Odczytywać czujniki serca i zdrowia zegarka, aby wykonywać pomiary.",
+      "grant.why.body_sensors_background": "Odczytywać czujniki także w tle na potrzeby kontroli nieregularnego rytmu.",
+      "grant.why.heart_rate": "Odczytywać tętno na potrzeby pomiarów.",
+      "grant.why.oxygen": "Odczytywać poziom tlenu we krwi na potrzeby pomiarów.",
+      "grant.why.activity": "Rozpoznawać, czy się ruszasz, czy jesteś w spoczynku, czego potrzebują kontrole w tle.",
+      "grant.why.additional_health": "Odczytywać dodatkowe dane zdrowotne z menedżera czujników Samsunga, z których korzystają niektóre pomiary."
     },
     "pt": {
       "app.health-monitor.summary": "Cria cópias modificadas do Samsung Health Monitor para o celular e o relógio (ECG, pressão arterial e outros sensores do relógio). Desative para omiti-las.",
@@ -5854,7 +5947,14 @@
       "pattern.shm-ihrn-countries.description": "Ativa as notificações de ritmo cardíaco irregular nos países em que a Samsung oferece o ECG sem elas, usando a versão mais recente do ECG.",
       "pattern.shm-bp-worldwide.description": "Mostra a pressão arterial em todos os países, inclusive onde a Samsung não a oferece.",
       "pattern.shm-provider-callers.description": "Compartilha o status da apneia do sono e da pressão arterial com o Samsung Health+, não só com o Samsung Health original.",
-      "grant.why.battery_shm_watch": "Executar as verificações de ritmo irregular em segundo plano sem uma notificação permanente."
+      "grant.why.battery_shm_watch": "Executar as verificações de ritmo irregular em segundo plano sem uma notificação permanente.",
+      "grant.why.bluetooth_scan_phone": "Encontrar o relógio próximo por Bluetooth.",
+      "grant.why.body_sensors": "Ler os sensores cardíacos e de saúde do relógio para fazer medições.",
+      "grant.why.body_sensors_background": "Continuar lendo os sensores em segundo plano para as verificações de ritmo irregular.",
+      "grant.why.heart_rate": "Ler sua frequência cardíaca para as medições.",
+      "grant.why.oxygen": "Ler seu nível de oxigênio no sangue para as medições.",
+      "grant.why.activity": "Saber se você está se movendo ou parado, algo de que as verificações em segundo plano precisam.",
+      "grant.why.additional_health": "Ler os dados de saúde adicionais do gerenciador de sensores da Samsung que algumas medições usam."
     },
     "ru": {
       "app.health-monitor.summary": "Собирает пропатченные приложения Samsung Health Monitor для телефона и часов (ЭКГ, давление и другие датчики часов). Выключите, чтобы пропустить их.",
@@ -5979,7 +6079,14 @@
       "pattern.shm-ihrn-countries.description": "Включает уведомления о нерегулярном сердечном ритме в странах, где Samsung предлагает ЭКГ без них, используя более новую версию ЭКГ.",
       "pattern.shm-bp-worldwide.description": "Показывает давление во всех странах, включая те, где Samsung его не предлагает.",
       "pattern.shm-provider-callers.description": "Передаёт состояние апноэ во сне и давления в Samsung Health+, а не только в оригинальный Samsung Health.",
-      "grant.why.battery_shm_watch": "Выполнять проверки нерегулярного ритма в фоне без постоянного уведомления."
+      "grant.why.battery_shm_watch": "Выполнять проверки нерегулярного ритма в фоне без постоянного уведомления.",
+      "grant.why.bluetooth_scan_phone": "Находить часы поблизости по Bluetooth.",
+      "grant.why.body_sensors": "Считывать датчики сердца и здоровья часов для измерений.",
+      "grant.why.body_sensors_background": "Продолжать считывать датчики в фоне для проверок нерегулярного ритма.",
+      "grant.why.heart_rate": "Считывать пульс для измерений.",
+      "grant.why.oxygen": "Считывать уровень кислорода в крови для измерений.",
+      "grant.why.activity": "Определять, двигаетесь вы или находитесь в покое: это нужно фоновым проверкам.",
+      "grant.why.additional_health": "Считывать дополнительные данные о здоровье из диспетчера датчиков Samsung, которые используют некоторые измерения."
     },
     "tr": {
       "app.health-monitor.summary": "Telefon ve saat için yamalı Samsung Health Monitor uygulamaları oluşturur (EKG, tansiyon ve saatin diğer sensörleri). Atlamak için kapatın.",
@@ -6104,7 +6211,14 @@
       "pattern.shm-ihrn-countries.description": "Samsung'un EKG'yi bu bildirimler olmadan sunduğu ülkelerde, daha yeni EKG sürümünü kullanarak düzensiz kalp ritmi bildirimlerini açar.",
       "pattern.shm-bp-worldwide.description": "Samsung'un sunmadığı ülkeler de dahil olmak üzere her ülkede tansiyonu gösterir.",
       "pattern.shm-provider-callers.description": "Uyku apnesi ve tansiyon durumunu yalnızca orijinal Samsung Health ile değil, Samsung Health+ ile de paylaşır.",
-      "grant.why.battery_shm_watch": "Düzensiz ritim kontrollerini kalıcı bildirim olmadan arka planda çalıştır."
+      "grant.why.battery_shm_watch": "Düzensiz ritim kontrollerini kalıcı bildirim olmadan arka planda çalıştır.",
+      "grant.why.bluetooth_scan_phone": "Yakındaki saati Bluetooth ile bulmak.",
+      "grant.why.body_sensors": "Ölçüm yapmak için saatin kalp ve sağlık sensörlerini okumak.",
+      "grant.why.body_sensors_background": "Düzensiz ritim kontrolleri için sensörleri arka planda okumaya devam etmek.",
+      "grant.why.heart_rate": "Ölçümler için kalp atış hızınızı okumak.",
+      "grant.why.oxygen": "Ölçümler için kandaki oksijen seviyenizi okumak.",
+      "grant.why.activity": "Hareket edip etmediğinizi anlamak; arka plan kontrolleri buna ihtiyaç duyar.",
+      "grant.why.additional_health": "Bazı ölçümlerin kullandığı, Samsung sensör yöneticisindeki ek sağlık verilerini okumak."
     },
     "uk": {
       "app.health-monitor.summary": "Збирає пропатчені застосунки Samsung Health Monitor для телефона й годинника (ЕКГ, тиск та інші датчики годинника). Вимкніть, щоб пропустити їх.",
@@ -6229,7 +6343,14 @@
       "pattern.shm-ihrn-countries.description": "Вмикає сповіщення про нерегулярний серцевий ритм у країнах, де Samsung пропонує ЕКГ без них, використовуючи новішу версію ЕКГ.",
       "pattern.shm-bp-worldwide.description": "Показує тиск у всіх країнах, зокрема там, де Samsung його не пропонує.",
       "pattern.shm-provider-callers.description": "Передає стан апное уві сні та тиску в Samsung Health+, а не лише в оригінальний Samsung Health.",
-      "grant.why.battery_shm_watch": "Виконувати перевірки нерегулярного ритму у фоні без постійного сповіщення."
+      "grant.why.battery_shm_watch": "Виконувати перевірки нерегулярного ритму у фоні без постійного сповіщення.",
+      "grant.why.bluetooth_scan_phone": "Знаходити годинник поблизу через Bluetooth.",
+      "grant.why.body_sensors": "Зчитувати датчики серця та здоров'я годинника для вимірювань.",
+      "grant.why.body_sensors_background": "Продовжувати зчитувати датчики у фоні для перевірок нерегулярного ритму.",
+      "grant.why.heart_rate": "Зчитувати пульс для вимірювань.",
+      "grant.why.oxygen": "Зчитувати рівень кисню в крові для вимірювань.",
+      "grant.why.activity": "Визначати, рухаєтеся ви чи перебуваєте в спокої: це потрібно фоновим перевіркам.",
+      "grant.why.additional_health": "Зчитувати додаткові дані про здоров'я з диспетчера датчиків Samsung, які використовують деякі вимірювання."
     },
     "zh-CN": {
       "app.health-monitor.summary": "为手机和手表构建打补丁的 Samsung Health Monitor 应用（心电图、血压及手表的其他传感器）。关闭即可不包含它们。",
@@ -6354,7 +6475,14 @@
       "pattern.shm-ihrn-countries.description": "在三星仅提供心电图、不提供心律不齐通知的国家/地区，使用较新的心电图版本开启心律不齐通知。",
       "pattern.shm-bp-worldwide.description": "在所有国家/地区显示血压，包括三星未提供该功能的国家/地区。",
       "pattern.shm-provider-callers.description": "将睡眠呼吸暂停和血压状态共享给 Samsung Health+，而不仅仅是原版 Samsung Health。",
-      "grant.why.battery_shm_watch": "在后台运行不规则心律检查，无需常驻通知。"
+      "grant.why.battery_shm_watch": "在后台运行不规则心律检查，无需常驻通知。",
+      "grant.why.bluetooth_scan_phone": "通过蓝牙查找附近的手表。",
+      "grant.why.body_sensors": "读取手表的心脏和健康传感器以进行测量。",
+      "grant.why.body_sensors_background": "在后台继续读取传感器，用于不规则心律检查。",
+      "grant.why.heart_rate": "读取你的心率以进行测量。",
+      "grant.why.oxygen": "读取你的血氧水平以进行测量。",
+      "grant.why.activity": "判断你是在活动还是静止，后台检查需要这一信息。",
+      "grant.why.additional_health": "读取部分测量所用的三星传感器管理器中的额外健康数据。"
     },
     "zh-TW": {
       "app.health-monitor.summary": "為手機和手錶建置修補過的 Samsung Health Monitor 應用程式（心電圖、血壓及手錶的其他感測器）。關閉即可不包含它們。",
@@ -6479,7 +6607,14 @@
       "pattern.shm-ihrn-countries.description": "在三星僅提供心電圖、不提供心律不整通知的國家/地區，使用較新的心電圖版本開啟心律不整通知。",
       "pattern.shm-bp-worldwide.description": "在所有國家/地區顯示血壓，包括三星未提供此功能的國家/地區。",
       "pattern.shm-provider-callers.description": "將睡眠呼吸中止和血壓狀態分享給 Samsung Health+，而不只是原版 Samsung Health。",
-      "grant.why.battery_shm_watch": "在背景執行不規則心律檢查，無需常駐通知。"
+      "grant.why.battery_shm_watch": "在背景執行不規則心律檢查，無需常駐通知。",
+      "grant.why.bluetooth_scan_phone": "透過藍牙尋找附近的手錶。",
+      "grant.why.body_sensors": "讀取手錶的心臟與健康感應器以進行測量。",
+      "grant.why.body_sensors_background": "在背景持續讀取感應器，用於不規則心律檢查。",
+      "grant.why.heart_rate": "讀取你的心率以進行測量。",
+      "grant.why.oxygen": "讀取你的血氧濃度以進行測量。",
+      "grant.why.activity": "判斷你是在活動還是靜止，背景檢查需要這項資訊。",
+      "grant.why.additional_health": "讀取部分測量所使用的三星感應器管理員中的額外健康資料。"
     }
   }
 }

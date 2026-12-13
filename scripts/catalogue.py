@@ -9,10 +9,17 @@
                             mode 600; refuses to overwrite) and write catalogue/catalogue.pub
   catalogue.py sign         serial += 1 (unless --no-bump), rewrite catalogue.json in the
                             canonical format and write catalogue/catalogue.json.sig (DER ECDSA,
-                            P-256 / SHA-256: verifiable with SHA256withECDSA on Android)
+                            P-256 / SHA-256: verifiable with SHA256withECDSA on Android).
+                            First prints the privilege diff against the previously signed
+                            catalogue (--previous FILE, default: the committed catalogue at git
+                            HEAD): new or widened grants, new apps and outputs, new manifest
+                            permissions, optional patterns that are newly on by default, patterns
+                            made required. A non-empty diff needs --ack-privileges.
   catalogue.py verify       check catalogue.json.sig against catalogue.pub
 
-The catalogue is published and signed; it holds data only, never code. Uses the openssl CLI.
+The catalogue is published and signed; it holds data for the engine's closed op vocabulary,
+not engine code. Some ops carry smali text that ends up in the patched vendor APKs, so the
+signing key is the trust anchor: review the diff before signing. Uses the openssl CLI.
 """
 import argparse
 import json
@@ -129,6 +136,98 @@ def verify_file(path, pub, sig):
     return r.returncode == 0
 
 
+_GRANT_META = ('kind', 'optional', 'note', 'why', 'forApp')
+_PERMISSION_TAGS = ('uses-permission', 'permission')
+
+
+def _grant_text(g):
+    fields = ', '.join(f'{k}={v}' for k, v in g.items() if k not in _GRANT_META)
+    return f'{g["kind"]}({fields})' if fields else g['kind']
+
+
+def _grant_key(g):
+    return json.dumps({k: v for k, v in g.items() if k not in ('optional', 'note', 'why', 'forApp')},
+                      sort_keys=True)
+
+
+def _manifest_permissions(cat):
+    """(tag, android:name) -> first pattern id, for every manifestAddChild that declares or
+    requests a permission."""
+    out = {}
+    for pid, p in (cat.get('patterns') or {}).items():
+        for step in p.get('ops') or ():
+            if isinstance(step, dict) and step.get('op') == 'manifestAddChild' and \
+                    step.get('tag') in _PERMISSION_TAGS:
+                name = (step.get('attrs') or {}).get('android:name', '?')
+                out.setdefault((step['tag'], name), pid)
+    return out
+
+
+def privilege_diff(old, new):
+    """What `new` lets the apps do that `old` did not, one line each (empty = nothing).
+    `old` None means there is no previous catalogue: everything counts as new."""
+    old = old or {}
+    lines = []
+    old_grants = old.get('grants') or {}
+    for out, grants in (new.get('grants') or {}).items():
+        before = {_grant_key(g): g for g in old_grants.get(out) or ()}
+        for g in grants:
+            prev = before.get(_grant_key(g))
+            if prev is None:
+                scope = f' (for app {g["forApp"]})' if 'forApp' in g else ''
+                lines.append(f'grant {out}: new {_grant_text(g)}{scope}')
+            elif 'forApp' in prev and prev.get('forApp') != g.get('forApp'):
+                now = f'app {g["forApp"]}' if 'forApp' in g else 'the whole output'
+                lines.append(f'grant {out}: {_grant_text(g)} widened from app {prev["forApp"]} to {now}')
+    old_outputs = {o.get('id'): o for o in old.get('outputs') or ()}
+    for o in new.get('outputs') or ():
+        prev = old_outputs.get(o['id'])
+        if prev is None:
+            lines.append(f'output {o["id"]}: new ({o["device"]}, {o["package"]})')
+        elif prev.get('package') != o['package'] or prev.get('device') != o['device']:
+            lines.append(f'output {o["id"]}: now {o["device"]} {o["package"]} '
+                         f'(was {prev.get("device")} {prev.get("package")})')
+    old_apps = {a.get('id'): a for a in old.get('apps') or ()}
+    for a in new.get('apps') or ():
+        prev = old_apps.get(a['id'])
+        if prev is None:
+            lines.append(f'app {a["id"]}: new ({"optional" if a["optional"] else "required"})')
+        elif prev.get('optional') and not a['optional']:
+            lines.append(f'app {a["id"]}: now required')
+    old_patterns = old.get('patterns') or {}
+    for pid, p in (new.get('patterns') or {}).items():
+        prev = old_patterns.get(pid)
+        on = p['optional'] and not p.get('offByDefault', False)
+        if on and prev is None:
+            lines.append(f'pattern {pid}: new optional pattern, on by default')
+        elif on and prev.get('offByDefault', False):
+            lines.append(f'pattern {pid}: now on by default')
+        if prev is not None and prev.get('optional') and not p['optional']:
+            lines.append(f'pattern {pid}: now required (users can no longer switch it off)')
+    old_perms = _manifest_permissions(old)
+    for (tag, name), pid in _manifest_permissions(new).items():
+        if (tag, name) not in old_perms:
+            lines.append(f'pattern {pid}: adds <{tag} android:name="{name}">')
+    return lines
+
+
+def previous_catalogue(path):
+    """The catalogue as committed at git HEAD (the last signed one), or None."""
+    d = os.path.dirname(os.path.abspath(path))
+    try:
+        top = subprocess.run(['git', '-C', d, 'rev-parse', '--show-toplevel'], check=True,
+                             capture_output=True, text=True).stdout.strip()
+        rel = os.path.relpath(os.path.abspath(path), top)
+        text = subprocess.run(['git', '-C', top, 'show', f'HEAD:{rel}'], check=True,
+                              capture_output=True).stdout.decode('utf-8')
+    except (OSError, subprocess.CalledProcessError, UnicodeDecodeError):
+        return None
+    try:
+        return json.loads(text, object_pairs_hook=P.no_duplicate_keys)
+    except ValueError:
+        return None
+
+
 def cmd_sign(args):
     if not os.path.exists(args.key):
         raise SystemExit(f'missing signing key {args.key} (scripts/catalogue.py genkey)')
@@ -136,6 +235,22 @@ def cmd_sign(args):
     if found:
         raise SystemExit('refusing to sign an invalid catalogue:\n  ' + '\n  '.join(found))
     cat = load_raw(args.catalogue)
+    if args.previous:
+        previous, source = load_raw(args.previous), args.previous
+    else:
+        previous, source = previous_catalogue(args.catalogue), 'git HEAD'
+    if previous is None:
+        print('privilege diff: no previously signed catalogue found; everything counts as new')
+    diff = privilege_diff(previous, cat)
+    if diff:
+        print(f'privilege diff against {source} ({len(diff)}):')
+        for line in diff:
+            print('  ' + line)
+        if not args.ack_privileges:
+            raise SystemExit('refusing to sign: review the privilege diff above, then sign again '
+                             'with --ack-privileges')
+    else:
+        print(f'privilege diff against {source}: none')
     if not args.no_bump:
         cat['serial'] += 1
     write_catalogue(cat, args.catalogue)
@@ -164,6 +279,10 @@ def main(argv=None):
     sub.add_parser('genkey')
     s = sub.add_parser('sign')
     s.add_argument('--no-bump', action='store_true', help='keep the serial')
+    s.add_argument('--previous', default=None,
+                   help='catalogue to compare privileges with (default: the one at git HEAD)')
+    s.add_argument('--ack-privileges', action='store_true',
+                   help='sign even though the privilege diff is not empty (after reviewing it)')
     sub.add_parser('verify')
     args = ap.parse_args(argv)
     args.sig = args.sig or args.catalogue + '.sig'

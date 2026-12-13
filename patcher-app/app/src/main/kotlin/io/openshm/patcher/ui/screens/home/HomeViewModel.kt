@@ -104,7 +104,7 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val outputIds = session.activeOutputIds
         return current.copy(
             status = homeStatusOf(record.last(), System.currentTimeMillis()),
-            update = updateOfferFor(AppCatalogue.current, BuildStorage(getApplication()).record.read(), outputIds, effectiveChinaMode()),
+            update = updateOfferFor(AppCatalogue.current, BuildStorage(getApplication()).record.read(), outputIds, effectiveChinaMode(), session.skippedApps),
             builds = AppCatalogue.current.outputs
                 .filter { it.id in outputIds }
                 .map { InstalledBuild(it.id, it.label, it.packageName(session.packagePrefix), it.device, customizable = it.inputId != null) },

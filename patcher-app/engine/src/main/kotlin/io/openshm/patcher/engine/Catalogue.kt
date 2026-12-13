@@ -721,8 +721,51 @@ class Catalogue private constructor(
 
         private val SHA256_RE = Regex("^[0-9a-f]{64}$")
         private val INPUT_ROLES = listOf("patched", "installed-stock")
+        private val INPUT_REQUIRED = listOf("id", "file", "sha256", "package", "versionName", "versionCode", "minSdk",
+            "abis", "dpi", "format", "target", "role", "obtain")
+        private val INPUT_OPTIONAL = listOf("label", "targetSdk")
+        private val FILE_RE = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+        private val VERSION_NAME_RE = Regex("^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$")
+        private val ABI_RE = Regex("^[a-z0-9_-]+$")
+        private val DPI_RE = Regex("^[a-z0-9-]{1,32}$")
+        /** `obtain.apkmirror`: a path of slugs under the fixed APKMirror host. */
+        private val SLUG_PATH_RE = Regex("^[a-z0-9-]+(/[a-z0-9-]+)*$")
+        /** `obtain.apkmirrorRelease`: one slug. */
+        private val SLUG_RE = Regex("^[a-z0-9-]+$")
+        private val YYB_RE = Regex("^[a-z0-9._-]+$")
+        private val OBTAIN_KEYS = listOf("apkmirror", "apkmirrorRelease", "onApkMirror", "yyb", "note")
 
-        /** The checks of `scripts/gen_sha256sums.py validate` on the catalogue's copy of the inputs. */
+        /**
+         * Code a profile can inject (`profiles[].inject`): the own-code trees the app bundles as
+         * `owncode/injections/<name>.dex`. A closed set, like the op names; mirrors `patterns.INJECTIONS`.
+         */
+        val INJECTIONS = listOf("watch-mod", "alarm-fork")
+
+        private fun validateObtain(where: String, ob: Any?): List<String> {
+            if (ob !is Map<*, *>) return listOf("$where: obtain must be an object")
+            val out = ArrayList<String>()
+            val unknown = ob.keys.map { it.toString() }.toSet() - OBTAIN_KEYS
+            if (unknown.isNotEmpty()) out.add("$where: unknown obtain keys ${unknown.sorted()}")
+            for ((k, rx) in listOf("apkmirror" to SLUG_PATH_RE, "apkmirrorRelease" to SLUG_RE)) {
+                if (k in ob && !(ob[k] is String && rx.matches(ob[k] as String))) out.add("$where: obtain.$k must match ${rx.pattern}")
+            }
+            if ("onApkMirror" in ob && ob["onApkMirror"] !is Boolean) out.add("$where: obtain.onApkMirror must be a boolean")
+            if ("yyb" in ob) {
+                val y = ob["yyb"]
+                if (!(y is Boolean || (y is String && YYB_RE.matches(y)))) {
+                    out.add("$where: obtain.yyb must be a boolean or match ${YYB_RE.pattern}")
+                }
+            }
+            if ("note" in ob && !(ob["note"] is String && NOTE_RE.matches(ob["note"] as String))) {
+                out.add("$where: obtain.note must be a single-line string of 1..300 characters")
+            }
+            return out
+        }
+
+        /**
+         * Port of `patterns._validate_inputs`: the checks of `scripts/gen_sha256sums.py validate` on the
+         * catalogue's copy of the inputs, plus a closed key set and typed values.
+         */
         private fun validateInputs(inputs: Any?): List<String> {
             if (inputs !is List<*>) return listOf("inputs must be a list")
             val problems = ArrayList<String>()
@@ -733,18 +776,37 @@ class Catalogue private constructor(
                     problems.add("$where: must be an object")
                     continue
                 }
+                val keys = e.keys.map { it.toString() }.toSet()
+                val missing = INPUT_REQUIRED.filter { it !in keys }
+                if (missing.isNotEmpty()) problems.add("$where: missing keys $missing")
+                val unknown = keys - INPUT_REQUIRED.toSet() - INPUT_OPTIONAL.toSet()
+                if (unknown.isNotEmpty()) problems.add("$where: unknown keys ${unknown.sorted()}")
                 val id = e["id"]
                 if (id !is String || !ID_RE.matches(id)) problems.add("$where: id must match ${ID_RE.pattern}")
                 else if (!ids.add(id)) problems.add("$where: duplicate id '$id'")
-                for (k in listOf("file", "versionName")) if (e[k] !is String) problems.add("$where: $k must be a string")
-                val sha = e["sha256"]
-                if (sha !is String || !SHA256_RE.matches(sha)) problems.add("$where: sha256 is not 64 lowercase hex chars")
-                val pkg = e["package"]
-                if (pkg !is String || !PACKAGE_RE.matches(pkg)) problems.add("$where: package is not a valid package name")
-                if (!isInt(e["versionCode"])) problems.add("$where: versionCode must be an integer")
-                if (e["target"] !in DEVICES) problems.add("$where: target must be one of $DEVICES")
-                if (e["role"] !in INPUT_ROLES) problems.add("$where: role must be one of $INPUT_ROLES")
-                if (e.containsKey("label") && e["label"] !is String) problems.add("$where: label must be a string")
+                for ((k, rx) in listOf("file" to FILE_RE, "sha256" to SHA256_RE, "package" to PACKAGE_RE,
+                    "versionName" to VERSION_NAME_RE, "dpi" to DPI_RE)) {
+                    if (k in e && !(e[k] is String && rx.matches(e[k] as String))) problems.add("$where: $k must match ${rx.pattern}")
+                }
+                if ("versionCode" in e && !(isInt(e["versionCode"]) && (e["versionCode"] as Long) >= 1)) {
+                    problems.add("$where: versionCode must be an integer >= 1")
+                }
+                for (k in listOf("minSdk", "targetSdk")) {
+                    if (k in e && !(isInt(e[k]) && (e[k] as Long) in 1L..99L)) problems.add("$where: $k must be an integer in 1..99")
+                }
+                if ("abis" in e) {
+                    val abis = e["abis"]
+                    if (!(abis is List<*> && abis.all { it is String && ABI_RE.matches(it) })) {
+                        problems.add("$where: abis must be a list of names matching ${ABI_RE.pattern}")
+                    }
+                }
+                if ("format" in e && e["format"] != "apk") problems.add("$where: only plain APKs are supported (format \"apk\")")
+                if ("target" in e && e["target"] !in DEVICES) problems.add("$where: target must be one of $DEVICES")
+                if ("role" in e && e["role"] !in INPUT_ROLES) problems.add("$where: role must be one of $INPUT_ROLES")
+                if ("label" in e && !(e["label"] is String && NOTE_RE.matches(e["label"] as String))) {
+                    problems.add("$where: label must be a single-line string of 1..300 characters")
+                }
+                if ("obtain" in e) problems.addAll(validateObtain(where, e["obtain"]))
             }
             return problems
         }
@@ -869,7 +931,14 @@ class Catalogue private constructor(
                 }
                 for ((fam, names) in prof["inject"] as Map<*, *>) {
                     if (fam !in (prof["families"] as Map<*, *>)) problems.add("$where: inject for family '$fam' without patterns")
-                    if (names !is List<*> || !names.all { it is String }) problems.add("$where/inject/$fam: must be a list of names")
+                    if (names !is List<*> || !names.all { it is String }) {
+                        problems.add("$where/inject/$fam: must be a list of names")
+                        continue
+                    }
+                    for (n in names) {
+                        if (n !in INJECTIONS) problems.add("$where/inject/$fam: unknown injection '$n' (known: ${INJECTIONS.joinToString(", ")})")
+                    }
+                    if (names.size != names.toSet().size) problems.add("$where/inject/$fam: must be a list without duplicates")
                 }
             }
             for (pid in patterns.keys) if (pid !in used) problems.add("pattern $pid: not used by any profile")

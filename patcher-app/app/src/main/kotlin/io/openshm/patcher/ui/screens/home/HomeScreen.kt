@@ -55,6 +55,9 @@ import io.openshm.patcher.R
 
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.Device
+import io.openshm.patcher.data.Grant
+import io.openshm.patcher.ui.screens.welcome.grantTechnicalName
+import io.openshm.patcher.ui.screens.welcome.grantTitle
 import io.openshm.patcher.ui.components.CheckStatus
 import io.openshm.patcher.ui.components.GroupedItem
 import io.openshm.patcher.ui.components.GroupedSpacing
@@ -70,8 +73,23 @@ import io.openshm.patcher.ui.components.StatusShape
 /** Overall health from the last self-test; [daysAgo] null means it never ran. */
 data class HomeStatus(val status: CheckStatus, val daysAgo: Int?)
 
-/** [patchesOnly]: the input is the same, only the patches applied to it changed. */
-data class UpdateOffer(val appLabel: String, val fromVersion: String, val toVersion: String, val patchesOnly: Boolean = false)
+/** A grant the update adds to the app labelled [outputLabel]. */
+data class OfferGrant(val outputLabel: String, val grant: Grant)
+
+/**
+ * [patchesOnly]: the input is the same, only the patches applied to it changed. [accessOnly]: nothing but
+ * the access below changed. [newGrants] and [newApps] (app titles) are what the update adds, shown before
+ * the user starts it.
+ */
+data class UpdateOffer(
+    val appLabel: String,
+    val fromVersion: String,
+    val toVersion: String,
+    val patchesOnly: Boolean = false,
+    val accessOnly: Boolean = false,
+    val newGrants: List<OfferGrant> = emptyList(),
+    val newApps: List<String> = emptyList(),
+)
 
 /** A line shown once after a catalogue check; [id] makes a repeated identical message show again. */
 data class CatalogueMessage(@StringRes val textRes: Int, val serial: Long? = null, val id: Long = 0L)
@@ -229,24 +247,59 @@ private fun StatusCard(status: HomeStatus, onEvent: (HomeEvent) -> Unit) {
 private fun UpdateCard(update: UpdateOffer, onEvent: (HomeEvent) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(shape = RoundedCornerShape(28.dp), color = colors.tertiaryContainer, contentColor = colors.onTertiaryContainer) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Icon(Icons.Rounded.Update, contentDescription = null)
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.home_update_title), style = MaterialTheme.typography.titleSmall)
-                Text(
-                    if (update.patchesOnly) stringResource(R.string.home_update_patches, update.appLabel)
-                    else stringResource(R.string.home_update_detail, update.appLabel, update.fromVersion, update.toVersion),
-                    style = MaterialTheme.typography.bodySmall,
-                )
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 12.dp, top = 12.dp, bottom = 12.dp)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(Icons.Rounded.Update, contentDescription = null)
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.home_update_title), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        when {
+                            update.accessOnly -> stringResource(R.string.home_update_access_only)
+                            update.patchesOnly -> stringResource(R.string.home_update_patches, update.appLabel)
+                            else -> stringResource(R.string.home_update_detail, update.appLabel, update.fromVersion, update.toVersion)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                Button(
+                    onClick = { onEvent(HomeEvent.StartUpdate) },
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.tertiary, contentColor = colors.onTertiary),
+                ) { Text(stringResource(R.string.action_start)) }
             }
-            Button(
-                onClick = { onEvent(HomeEvent.StartUpdate) },
-                colors = ButtonDefaults.buttonColors(containerColor = colors.tertiary, contentColor = colors.onTertiary),
-            ) { Text(stringResource(R.string.action_start)) }
+            if (update.newGrants.isNotEmpty() || update.newApps.isNotEmpty()) {
+                // under the text, aligned with it (past the 24 dp icon and its 12 dp gap)
+                Column(Modifier.padding(start = 36.dp, end = 8.dp, bottom = 4.dp)) { UpdateAccess(update) }
+            }
+        }
+    }
+}
+
+/** The grants (with their reason) and apps the update adds, under the update text. */
+@Composable
+private fun UpdateAccess(update: UpdateOffer) {
+    if (update.newApps.isNotEmpty()) {
+        Text(
+            stringResource(R.string.home_update_new_apps, update.newApps.joinToString(", ")),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
+    for ((label, grants) in update.newGrants.groupBy { it.outputLabel }) {
+        Text(
+            stringResource(R.string.home_update_new_access, label),
+            style = MaterialTheme.typography.bodySmall,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        for (item in grants) {
+            Column(Modifier.padding(start = 8.dp, top = 2.dp).semantics(mergeDescendants = true) {}) {
+                Text(stringResource(grantTitle(item.grant)), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium)
+                Text(item.grant.why ?: grantTechnicalName(item.grant), style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

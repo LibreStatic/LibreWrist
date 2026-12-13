@@ -207,8 +207,10 @@ internal fun AllSetSample(logsAvailable: Boolean = false) = AllSetScreen(Preview
 internal fun DeviceLogsSample(state: DeviceLogsUiState = PreviewData.deviceLogs()) = DeviceLogsScreen(state, {}, {})
 
 @Composable
-internal fun HomeSample(restoreSheet: Boolean = false, menu: Boolean = false, patchesOnly: Boolean = false, restoreOf: String = SampleApps.watchMain.id) =
-    HomeScreen(PreviewData.home(restoreSheet = restoreSheet, menu = menu, patchesOnly = patchesOnly, restoreOf = restoreOf), {})
+internal fun HomeSample(
+    restoreSheet: Boolean = false, menu: Boolean = false, patchesOnly: Boolean = false, restoreOf: String = SampleApps.watchMain.id,
+    newAccess: Boolean = false,
+) = HomeScreen(PreviewData.home(restoreSheet = restoreSheet, menu = menu, patchesOnly = patchesOnly, restoreOf = restoreOf, newAccess = newAccess), {})
 
 @Composable
 internal fun SigningKeySample(

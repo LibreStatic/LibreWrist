@@ -55,6 +55,8 @@ object CatalogueUpdates {
         if (!pending || BuildController.state.value.phase == BuildRunPhase.Running) return false
         pending = false
         AppCatalogue.adoptStored(context)
+        // New offByDefault patterns and new optional apps are seeded now, not at the next start.
+        SetupSession.onCatalogueChanged(AppCatalogue.current.engine)
         return true
     }
 }
