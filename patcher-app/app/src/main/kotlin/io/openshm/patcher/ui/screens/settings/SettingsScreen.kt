@@ -60,6 +60,7 @@ fun SettingsScreen(
     onSigningKey: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onCatalogueAutoCheck: (Boolean) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -153,6 +154,23 @@ fun SettingsScreen(
                     onCheckNow,
                     Icons.Rounded.Update,
                     enabled = state.updatesAvailable && !state.checking,
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .toggleable(state.catalogueAutoCheck, role = Role.Switch, onValueChange = onCatalogueAutoCheck)
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.privacy_settings_catalogue_check), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                    Switch(state.catalogueAutoCheck, onCheckedChange = null)
+                }
+                Text(
+                    stringResource(R.string.privacy_settings_catalogue_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = 8.dp),
                 )
                 Row(
                     Modifier

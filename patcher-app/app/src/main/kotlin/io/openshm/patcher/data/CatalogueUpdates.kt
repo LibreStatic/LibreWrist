@@ -42,7 +42,7 @@ object CatalogueUpdates {
         val pem = app.assets.open("catalogue/catalogue.pub").use { String(it.readBytes(), Charsets.UTF_8) }
         val result = CatalogueUpdater(
             BuildConfig.CATALOGUE_URL, pem, BuildConfig.VERSION_CODE, AppCatalogue.bundledSerial,
-            StoredCatalogue(File(app.filesDir, "catalogue")), state, HttpsCatalogueFetcher(),
+            StoredCatalogue(File(app.filesDir, "catalogue")), state, HttpsCatalogueFetcher(LibreWristHttp.headers()),
         ).check()
         // Stamped on every attempt, a failed one included, so an offline phone is not retried on every resume.
         state.lastCheckMillis = nowMillis
