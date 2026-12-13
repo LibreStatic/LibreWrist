@@ -48,7 +48,9 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
     /** Set when the user already confirmed on Home: the run starts by itself after the first probe. */
     private var autoStart = savedState.get<String>(Route.REVERT_CONFIRMED_ARG) == "true" && scope is RevertScope.Output
 
-    private val _state = MutableStateFlow(RevertUiState(scope = scope))
+    private val _state = MutableStateFlow(
+        RevertUiState(scope = scope, cloudKeyCopy = io.openshm.patcher.data.PrefsExportedCertRecord(application).cloudSha256 != null),
+    )
     val state: StateFlow<RevertUiState> = _state.asStateFlow()
 
     private val outgoing = Channel<LaunchRequest>(Channel.BUFFERED)

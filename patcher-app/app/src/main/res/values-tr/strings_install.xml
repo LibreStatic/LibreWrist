@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">Gözetimsiz mod açık kalsın mı?</string>
+    <string name="automation_migration_title">Gözetimsiz mod açık</string>
     <string name="automation_migration_body">Gözetimsiz mod uygulamaları yükler, onlara erişim verir ve adımlar arasında kendiliğinden ilerler. Önceki sürümler onu varsayılan olarak açıyordu, yani bu hiç sizin seçiminiz olmamış olabilir. Artık yalnızca önce onayladığınız değişiklikleri uygular.</string>
     <string name="automation_migration_keep">Açık kalsın</string>
     <string name="automation_migration_ask_first">Önce bana sor</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">Aç</string>
     <string name="changes_intro_review">Yüklenen her uygulama, ne işe yaradığı ve neye izni olduğu. Size sormadan hiçbir şey silinmez. Bir şey başlamadan önce, geri alınamayanlar dahil tam listeyi görürsünüz.</string>
     <string name="grant_allow_again">Yeniden izin ver</string>
-    <string name="grant_turned_off_by_you">Sizin tarafınızdan kapatıldı. LibreWrist kapalı bırakır.</string>
+    <string name="grant_turned_off_by_you">Son kurulumdan beri kapalı. LibreWrist bunu kapalı bırakır.</string>
     <string name="install_review_action">Değişiklikleri gözden geçir</string>
     <string name="leftover_confirm_body_phone">Bu uygulamalar verileriyle birlikte kaldırılır. Eski bir Samsung Health+ kopyasında henüz eşitlenmemiş ölçümler olabilir. Android her biri için onay ister.</string>
     <string name="leftover_confirm_body_watch">Bu eski köprü kopyaları verileriyle birlikte saatten kaldırılır. Saat tekrar sormaz.</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">Verileriniz</string>
     <string name="review_grant_granted">Zaten izin verildi</string>
     <string name="review_grant_new">İzin verilecek</string>
-    <string name="review_grant_revoked">Sizin tarafınızdan kapatıldı; kapalı kalır</string>
+    <string name="review_grant_revoked">Son kurulumdan beri kapalı; kapalı kalır</string>
     <string name="review_intro">Sonraki adımların telefonunuzda ve saatinizde değiştirdiği her şey. Siz onaylayana kadar hiçbir şey başlamaz.</string>
     <string name="review_intro_update">Son onayınızdan bu yana yeni olanlar işaretlendi. Siz onaylayana kadar hiçbir şey başlamaz.</string>
     <string name="review_loading">Zaten yüklü olanlar denetleniyor…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">Değişen ayarlar</string>
     <string name="review_title">Değişiklikleri gözden geçir</string>
     <string name="review_undo_manual">Otomatik geri alınmaz: Health Platform geliştirici modu ile bu telefonun ve saatin kablosuz hata ayıklama eşleştirmesi.</string>
-    <string name="review_undo_reversible">“Tüm değişiklikleri geri al” uygulamaları kaldırır (erişimleri de onlarla gider), LibreWrist\'in kapattığı hazır uygulamaları yeniden açar ve saatin sensör listesinden kendi girişini kaldırır.</string>
     <string name="review_undo_title">Daha sonra geri alma</string>
     <string name="review_version">Sürüm %1$s</string>
     <string name="review_version_install">Yeni yükleme, sürüm %1$s</string>
     <string name="review_version_update">%1$s sürümünden %2$s sürümüne güncelleme</string>
+    <string name="selftest_detail_grants_turned_off">Son kurulumdan beri kapalı: %1$s</string>
+    <string name="revert_unverified_note">LibreWrist bu uygulamayı hangi anahtarın imzaladığını denetleyemedi, bu yüzden orijinal uygulama olabilir. Yalnızca bunu açarsanız kaldırılır.</string>
+    <string name="revert_stock_assumed_note">LibreWrist\'in önceki bir sürümü yerine geçen uygulamayı yüklerken bunu kapattı. O kopya kaldırıldığı için yeniden açılır.</string>
+    <string name="revert_result_not_verified">Dokunulmadı: imzalayanı denetlenemedi</string>
+    <string name="revert_manual_cloud_key">İmzalama anahtarınızın bir kopyası hâlâ Google hesabınızda. Artık gerekmiyorsa LibreWrist\'i kaldırmadan önce İmzalama anahtarı bölümünden silin.</string>
+    <string name="grant_title_body_sensors">Vücut sensörleri</string>
+    <string name="grant_title_body_sensors_background">Arka planda vücut sensörleri</string>
+    <string name="grant_title_heart_rate">Nabız</string>
+    <string name="grant_title_blood_oxygen">Kandaki oksijen</string>
+    <string name="grant_title_activity">Fiziksel aktivite</string>
+    <string name="grant_title_health_data">Ek sağlık verileri</string>
+    <string name="grant_title_usage_access">Kullanım erişimi</string>
+    <string name="review_undo_apps">“Tüm değişiklikleri geri al” uygulamaları kaldırır; erişimleri de onlarla birlikte gider.</string>
+    <string name="review_undo_stock">LibreWrist\'in kapattığı hazır uygulamaları da yeniden açar.</string>
+    <string name="review_undo_exemption">LibreWrist\'in kaydını saatin sensör listesinden de kaldırır.</string>
+    <string name="review_undo_manual_pairing">Otomatik olarak geri alınmaz: bu telefon ile saatin kablosuz hata ayıklama eşlemesi.</string>
+    <string name="home_update_own_apps">LibreWrist\'in kendi uygulamaları güncellendi: %1$s. Yeni sürümü almak için onları yeniden oluşturup yükleyin.</string>
 </resources>

@@ -48,6 +48,8 @@ class RevertJournalTest {
     @Test
     fun aStockAppWithoutARecordIsOnlyOffered() {
         val (phone, watch) = fullInstall()
+        // The app that replaces it is not there: nothing says LibreWrist turned the stock app off.
+        watch.kinds.remove(outputPkg("shm-watch"))
         val probe = runBlocking { runner(phone, watch).probe(includeWatch = true) }
         val item = probe.item(RevertAction.Enable)!!
         assertTrue(item.askFirst)
@@ -113,9 +115,9 @@ class RevertJournalTest {
         assertEquals(Presence.Foreign, probe.items.first { it.pkg == watchBridge }.presence)
         assertTrue("uninstall:$phoneBridge" !in phone.calls)
         assertTrue("uninstall:$watchBridge" !in watch.calls)
-        // Ours (matching signer) and unreadable ones (legacy setups) are still removed.
+        // Ours (matching signer) is removed; an unreadable vendor-named one is only offered.
         assertTrue("uninstall:${outputPkg("alarm-fork")}" in watch.calls)
-        assertTrue("uninstall:${outputPkg("shm-watch")}" in watch.calls)
+        assertTrue(probe.items.first { it.pkg == outputPkg("shm-watch") && it.device == Device.Watch }.unverified)
         for (pkg in listOf(phoneBridge, watchBridge)) {
             val outcome = report.outcomes[probe.items.first { it.pkg == pkg }.key]
             assertTrue(outcome == null || outcome == StepOutcome.Skipped(SkipReason.NotOurs))
@@ -145,5 +147,86 @@ class RevertJournalTest {
         val recorded = journal { installed(Device.Watch, watchBridge, SignerRecord("cc".repeat(32), watch.signers.getValue(watchBridge).single())) }
         runner(phone, watch, journal = recorded, ownSigner = SignerRecord("aa".repeat(32), "1a2b3c4d")).probeAndRun()
         assertTrue("uninstall:$watchBridge" in watch.calls)
+    }
+
+    @Test
+    fun anOldInstallGetsItsStockAppBackByDefault() {
+        // An install made before the journal: the stock app is off and its replacement is installed.
+        val (phone, watch) = fullInstall()
+        val probe = runBlocking { runner(phone, watch).probe(includeWatch = true) }
+        val item = probe.item(RevertAction.Enable)!!
+        assertTrue(item.assumedOurs)
+        assertFalse(item.askFirst)
+        val review = RevertUiState().reduce(RevertEvent.Probed(probe, null))
+        assertTrue(review.rows.first { it.item.key == item.key }.included)
+        runBlocking { runner(phone, watch).run(review.reduce(RevertEvent.Start).rows.map { it.item }, true) { _, _ -> } }
+        assertTrue("enable:$STOCK_HM" in watch.calls)
+    }
+
+    private fun stockState() = kotlinx.coroutines.flow.MutableStateFlow(
+        io.openshm.patcher.ui.screens.disable.DisableStockUiState(
+            choices = io.openshm.patcher.data.AppCatalogue.current.stockAppsToDisable.filter { it.device == Device.Watch }
+                .map { io.openshm.patcher.ui.screens.disable.StockAppChoice(it, selected = true) },
+        ),
+    )
+
+    @Test
+    fun anOldInstallVisitingDisableStockDoesNotRecordTheStockAppAsTheUsersChoice() {
+        val (phone, watch) = fullInstall()
+        val j = MemorySetupJournal()
+        // The replacement was not installed fresh by this journal: an earlier LibreWrist may have turned it off.
+        runBlocking { io.openshm.patcher.ui.screens.disable.probeStockApps(watch, stockState(), j) { false } }
+        assertFalse(j.read().stockOffBefore(Device.Watch, STOCK_HM))
+        runner(phone, watch, journal = j.read()).probeAndRun()
+        assertTrue("enable:$STOCK_HM" in watch.calls)
+    }
+
+    @Test
+    fun aStockAppFoundOffRightAfterAFreshInstallIsTheUsersChoice() {
+        val (phone, watch) = fullInstall()
+        val j = MemorySetupJournal()
+        j.freshInstall(Device.Watch, outputPkg("shm-watch"))
+        val knows: (io.openshm.patcher.data.StockApp) -> Boolean = { app ->
+            j.read().freshlyInstalled(Device.Watch, io.openshm.patcher.data.AppCatalogue.current.output(app.replacedBy!!).packageName(PREFIX))
+        }
+        runBlocking { io.openshm.patcher.ui.screens.disable.probeStockApps(watch, stockState(), j, knows) }
+        assertTrue(j.read().stockOffBefore(Device.Watch, STOCK_HM))
+        val (probe, _) = runner(phone, watch, journal = j.read()).probeAndRun()
+        assertNull(probe.item(RevertAction.Enable))
+        assertTrue("enable:$STOCK_HM" !in watch.calls)
+    }
+
+    @Test
+    fun aVendorNamedPackageWithAnUnreadableSignerIsOnlyOfferedAndNeverRemovedByDefault() {
+        val (phone, watch) = fullInstall()
+        val own = SignerRecord("aa".repeat(32), "1a2b3c4d")
+        val shmWatch = outputPkg("shm-watch")
+        val bridge = outputPkg("bridge-watch")
+        // No signer readable for any package (FakeWatch.signers is empty).
+        val r = runner(phone, watch, ownSigner = own)
+        val probe = runBlocking { r.probe(includeWatch = true) }
+        val vendor = probe.items.first { it.pkg == shmWatch && it.device == Device.Watch }
+        assertTrue(vendor.unverified)
+        assertTrue(vendor.askFirst)
+        // Our prefixed package keeps today's behaviour.
+        assertFalse(probe.items.first { it.pkg == bridge }.unverified)
+        val review = RevertUiState().reduce(RevertEvent.Probed(probe, null))
+        assertFalse(review.rows.first { it.item.key == vendor.key }.included)
+        runBlocking { r.run(review.reduce(RevertEvent.Start).rows.map { it.item }, true) { _, _ -> } }
+        assertTrue("uninstall:$shmWatch" !in watch.calls)
+        assertTrue("uninstall:$bridge" in watch.calls)
+    }
+
+    @Test
+    fun aVendorNamedPackageThatCannotBeVerifiedAtRunTimeIsSkipped() {
+        val (phone, watch) = fullInstall()
+        val shmWatch = outputPkg("shm-watch")
+        val item = RevertItem(Device.Watch, "Health Monitor", shmWatch, RevertAction.Uninstall, Presence.Present, "shm-watch")
+        val report = runBlocking { runner(phone, watch, ownSigner = SignerRecord("aa".repeat(32), "1a2b3c4d")).run(listOf(item), true) { _, _ -> } }
+        assertEquals(StepOutcome.Skipped(SkipReason.NotVerified), report.outcomes.getValue(item.key))
+        assertTrue("uninstall:$shmWatch" !in watch.calls)
+        // The user included it explicitly: removed.
+        val included = runBlocking { runner(phone, watch).run(listOf(item.copy(askFirst = true, unverified = true)), true) { _, _ -> } }
+        assertEquals(StepOutcome.Done, included.outcomes.getValue(item.key))
     }
 }

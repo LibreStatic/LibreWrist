@@ -87,6 +87,8 @@ data class UpdateOffer(
     val toVersion: String,
     val patchesOnly: Boolean = false,
     val accessOnly: Boolean = false,
+    /** Only LibreWrist's own apps (these output ids) are out of date: the update rebuilds just them. */
+    val ownApps: List<String> = emptyList(),
     val newGrants: List<OfferGrant> = emptyList(),
     val newApps: List<String> = emptyList(),
 )
@@ -258,6 +260,7 @@ private fun UpdateCard(update: UpdateOffer, onEvent: (HomeEvent) -> Unit) {
                     Text(stringResource(R.string.home_update_title), style = MaterialTheme.typography.titleSmall)
                     Text(
                         when {
+                            update.ownApps.isNotEmpty() -> stringResource(R.string.home_update_own_apps, update.appLabel)
                             update.accessOnly -> stringResource(R.string.home_update_access_only)
                             update.patchesOnly -> stringResource(R.string.home_update_patches, update.appLabel)
                             else -> stringResource(R.string.home_update_detail, update.appLabel, update.fromVersion, update.toVersion)

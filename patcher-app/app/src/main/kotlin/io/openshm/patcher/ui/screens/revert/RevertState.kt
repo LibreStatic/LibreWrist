@@ -33,6 +33,8 @@ data class RevertUiState(
     val systemApps: List<RevertItem> = emptyList(),
     /** Apps with one of our package names that another key signed: never touched. */
     val foreignApps: List<RevertItem> = emptyList(),
+    /** A copy of the signing key is in the Google account (it outlives uninstalling LibreWrist). */
+    val cloudKeyCopy: Boolean = false,
     val watch: WatchStatus = WatchStatus.Reached,
     @StringRes val watchErrorRes: Int? = null,
     /** The "are you sure" dialog of the revert. */

@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="bridge_link_notice_pending">Ponsel dan jam tangan kini sudah saling ditautkan, tetapi belum terhubung. Biarkan Bluetooth tetap aktif dan jam tangan di dekat ponsel; uji mandiri akan menunjukkan saat tautan aktif.</string>
-    <string name="bridge_link_notice_update_phone">Jembatan di ponsel sudah usang, jadi tautannya dengan jam tangan tidak bisa diamankan. Instal ulang di ponsel untuk memperbaruinya, lalu ulangi langkah ini.</string>
-    <string name="bridge_link_notice_update_watch">Jembatan di jam tangan sudah usang, jadi tautannya dengan ponsel tidak bisa diamankan. Ulangi langkah ini untuk memperbaruinya.</string>
+    <string name="bridge_link_notice_update_phone">Jembatan di ponsel sudah usang, jadi tautannya ke jam tangan tidak dapat diamankan. Buat dan pasang lagi untuk memperbaruinya, lalu ulangi langkah ini.</string>
+    <string name="bridge_link_notice_update_watch">Jembatan di jam tangan sudah usang, jadi tautannya ke ponsel tidak dapat diamankan. Buat dan pasang lagi untuk memperbaruinya, lalu ulangi langkah ini.</string>
     <string name="bridge_link_notice_phone_missing">Jembatan di ponsel tidak dapat dijangkau, jadi jam tangan tidak ditautkan dengannya. Selesaikan instalasi di ponsel, lalu ulangi langkah ini.</string>
     <string name="bridge_link_notice_failed">Jembatan di ponsel dan jam tangan tidak dapat ditautkan. Sampai saat itu, alarm dan notifikasi mungkin tidak sampai ke jam tangan. Ulangi langkah ini; uji mandiri dapat membantu jika terus terjadi.</string>
-    <string name="bridge_selftest_update_phone">Jembatan di ponsel sudah usang dan tautannya dengan jam tangan tidak aman. Instal ulang di ponsel untuk memperbaruinya.</string>
+    <string name="bridge_selftest_update_phone">Jembatan di ponsel sudah usang dan tautannya ke jam tangan tidak aman. Buat dan pasang lagi untuk memperbaruinya.</string>
     <string name="bridge_selftest_unlinked">Jembatan di ponsel dan jam tangan belum ditautkan. Instal ulang di jam tangan untuk menautkannya.</string>
     <string name="bridge_selftest_peer_changed">Jembatan di jam tangan diinstal ulang atau diganti, jadi ponsel tidak lagi mengenalinya. Instal ulang di jam tangan untuk menautkannya kembali.</string>
     <string name="bridge_selftest_handshake">Ponsel dan jam tangan tidak dapat membuat tautan aman. Instal ulang di jam tangan untuk menautkannya kembali.</string>
-    <string name="bridge_selftest_update_watch">Jembatan di jam tangan sudah usang dan tautannya tidak aman. Instal ulang di jam tangan untuk memperbaruinya.</string>
+    <string name="bridge_selftest_update_watch">Jembatan di jam tangan sudah usang dan tautannya tidak aman. Buat dan pasang lagi untuk memperbaruinya.</string>
     <string name="bridge_selftest_legacy">Tautan berfungsi tetapi belum aman. Instal ulang di jam tangan untuk mengamankannya.</string>
 </resources>

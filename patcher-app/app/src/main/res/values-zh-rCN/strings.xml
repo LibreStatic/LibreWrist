@@ -46,7 +46,7 @@
     <string name="welcome_title">你的应用，你的手表，由你做主</string>
     <string name="welcome_promise_download">官方应用需要你自行获取，这里不附带任何应用。</string>
     <string name="welcome_promise_patch">补丁可让 Samsung Health Monitor 在非三星制造的手机上运行，打过补丁的手表应用会与自带的应用并存安装。</string>
-    <string name="welcome_promise_undo">所有更改都可以撤销，原始应用绝不会被卸载。</string>
+    <string name="welcome_promise_undo">几乎所有更改之后都可以在此应用中撤销，且绝不会卸载原版应用。</string>
     <string name="welcome_get_started">开始使用</string>
     <string name="welcome_what_changes">我的设备上会有什么变化？</string>
     <string name="automation_unattended_title">无人值守模式</string>
@@ -57,7 +57,7 @@
         <item quantity="other">%d 秒</item>
     </plurals>
     <string name="automation_free_run_title">不停顿地前进</string>
-    <string name="automation_free_run_help">在操作确认（修正配置、通知）处不会停下，直到完成或出现失败。</string>
+    <string name="automation_free_run_help">在到达终点或出现失败之前，不会在通知或步骤确认（修正配置文件、已跳过的步骤）处停下。但仍会在审核新更改时以及任何会删除数据的操作之前停下。</string>
     <string name="automation_uninstall_title">删除其他密钥签名的应用</string>
     <string name="automation_uninstall_help">如果手机或手表上的应用使用了其他密钥签名，LibreWrist 会&lt;b&gt;不经询问将其卸载，其所有数据都会丢失&lt;/b&gt;（例如该应用中保存的测量记录）。这是安装已打补丁副本的唯一方式。&lt;b&gt;此操作无法撤销。&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">不停顿地前进？</string>

@@ -296,6 +296,19 @@ class InstallLifecycleTest {
     }
 
     @Test
+    fun theRunnerItselfRefusesToInstallOrGrantWithoutCoveringConsent() = runBlocking {
+        val r = PhoneInstallRunner(phone, PhoneGrants(phone), { built() }, { prefix }, {}, applied = applied, consented = { false })
+        val s = state().apply { value = value.copy(consentCovered = true) }
+        r.run(s)
+        r.reinstall(s)
+        var applyCalls = 0
+        assertFalse(r.grantWithAdb(s) { _, _ -> applyCalls++; io.openshm.patcher.adb.GrantReport(emptyList()) })
+        assertTrue(phone.sent.isEmpty())
+        assertEquals(0, applyCalls)
+        assertFalse(s.value.consentCovered)
+    }
+
+    @Test
     fun theRecordsOfAnEarlierVersionStillLoad() {
         // What an earlier run stored: the same preferences file, read by a new process.
         val prefs = MemoryPrefs(mapOf("bridge-phone" to setOf(grantKey(required))))

@@ -455,9 +455,9 @@ fun PatcherNavHost(
                     state,
                     onConfirm = {
                         vm.confirm()
-                        // Opened from an install screen (its "Review the changes"): go back to it.
+                        // Opened from an install screen (its "Review the changes") or a self-test fix: go back to it.
                         val from = navController.previousBackStackEntry?.destination?.route
-                        if (from == Route.InstallPhone.path || from == Route.WatchInstall.path) back() else next(Route.Review)
+                        if (from == Route.InstallPhone.path || from == Route.WatchInstall.path || from == Route.SelfTest.path) back() else next(Route.Review)
                     },
                     onBack = back,
                 )
@@ -710,7 +710,16 @@ fun PatcherNavHost(
                         if (event is HomeEvent.OpenSettings) navController.navigate(Route.Settings.path)
                         if (event is HomeEvent.Uninstall) navController.navigate(Route.Revert.path)
                         // Inputs whose verified files still match are already Verified on Acquire.
-                        if (event is HomeEvent.StartUpdate) navController.navigate(Route.Acquire.path)
+                        if (event is HomeEvent.StartUpdate) {
+                            val own = state.update?.ownApps.orEmpty()
+                            // Only LibreWrist's own apps are out of date: rebuild just them (nothing to download).
+                            if (own.isNotEmpty() && state.update?.let { it.fromVersion.isEmpty() && !it.accessOnly && !it.patchesOnly } == true) {
+                                io.openshm.patcher.data.RebuildScope.begin(own.toSet())
+                                navController.navigate(Route.Build.path)
+                            } else {
+                                navController.navigate(Route.Acquire.path)
+                            }
+                        }
                         if (event is HomeEvent.Rebuild) {
                             rebuildStartRoute(event.buildId, InputStore(context))?.let { navController.navigate(it.path) }
                         }
@@ -788,6 +797,7 @@ internal fun SelfTestFix.route(): Route = when (this) {
     SelfTestFix.DevMode -> Route.DevMode
     SelfTestFix.WearablePairing -> Route.WearablePairing
     SelfTestFix.WatchGrants -> Route.WatchInstall // applied in place by the self-test; not navigated to
+    SelfTestFix.Review -> Route.Review
 }
 
 /** Offers the self-test report (plain text) to any app that takes it. */

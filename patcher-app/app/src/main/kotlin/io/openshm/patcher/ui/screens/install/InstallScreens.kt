@@ -138,6 +138,8 @@ data class InstallUiState(
     val leftoversFound: List<String> = emptyList(),
     /** Packages that look like an earlier copy but another key signed them (or the signer could not be read): listed, left alone. */
     val leftoversForeign: List<String> = emptyList(),
+    /** Foreign leftovers the user already acknowledged: the note shows again only when the set changes. */
+    val leftoversForeignSeen: Set<String> = emptySet(),
     /** The confirmation of the leftover removal is open. */
     val confirmingLeftovers: Boolean = false,
     /**
@@ -194,6 +196,9 @@ sealed interface InstallEvent {
 
     /** The user confirmed removing the leftover copies (with their data). */
     data object ConfirmRemoveLeftovers : InstallEvent
+
+    /** "Got it" on the note about similar apps left alone. */
+    data object DismissForeignLeftovers : InstallEvent
     data object CancelRemoveLeftovers : InstallEvent
 
     /** "Allow again" on a grant the user had turned off: it is applied (or offered) again. */
@@ -346,6 +351,28 @@ private fun LeftoverRemovalCard(
     }
 }
 
+/** Only similar apps another key signed (nothing to do): a neutral note, until the user acknowledges this set. */
+internal fun foreignNoticeVisible(state: InstallUiState): Boolean =
+    !state.running && state.leftoversFound.isEmpty() && state.removingLeftovers.isEmpty() && state.leftoversKept.isEmpty() &&
+        (state.leftoversForeign.toSet() - state.leftoversForeignSeen).isNotEmpty()
+
+@Composable
+private fun ForeignLeftoversNote(foreign: List<String>, onDismiss: () -> Unit) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            NoteRow(Icons.Rounded.Info, stringResource(R.string.leftover_foreign_title))
+            Text(stringResource(R.string.leftover_foreign_body), style = MaterialTheme.typography.bodyMedium)
+            foreign.forEach { PackageId(it, maxLines = 2) }
+            ContainerTextAction(
+                stringResource(R.string.unattended_attention_ok),
+                onDismiss,
+                MaterialTheme.colorScheme.onSurface,
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun InstallStep(
     step: SetupStep,
@@ -371,13 +398,15 @@ private fun InstallStep(
         onBack = onBack,
         modifier = modifier,
         banner = if (state.removingLeftovers.isNotEmpty() || state.leftoversKept.isNotEmpty() ||
-            ((state.leftoversFound.isNotEmpty() || state.leftoversForeign.isNotEmpty()) && !state.running)
+            (state.leftoversFound.isNotEmpty() && !state.running)
         ) {
             {
                 LeftoverRemovalCard(state.removingLeftovers, state.leftoversKept, state.leftoversFound, state.leftoversForeign, phone) {
                     onEvent(InstallEvent.RemoveLeftovers)
                 }
             }
+        } else if (foreignNoticeVisible(state)) {
+            { ForeignLeftoversNote(state.leftoversForeign) { onEvent(InstallEvent.DismissForeignLeftovers) } }
         } else null,
         footer = {
             if (!state.done && !state.consentCovered && !state.running) {

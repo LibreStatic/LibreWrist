@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="bridge_link_notice_pending">Telefon ve saat artık birbirine bağlandı ancak henüz bağlantı kurmadı. Bluetooth\'u açık, saati telefonun yakınında tutun; bağlantı kurulduğunda otomatik test bunu gösterir.</string>
-    <string name="bridge_link_notice_update_phone">Telefon köprüsü güncel değil, bu yüzden saatle bağlantısı güvenli hâle getirilemedi. Güncellemek için telefona yeniden yükleyin, sonra bu adımı tekrarlayın.</string>
-    <string name="bridge_link_notice_update_watch">Saat köprüsü güncel değil, bu yüzden telefonla bağlantısı güvenli hâle getirilemedi. Güncellemek için bu adımı tekrarlayın.</string>
+    <string name="bridge_link_notice_update_phone">Telefon köprüsü güncel değil, bu yüzden saatle bağlantısı güvenli hâle getirilemedi. Güncellemek için yeniden oluşturup yükleyin, sonra bu adımı tekrarlayın.</string>
+    <string name="bridge_link_notice_update_watch">Saat köprüsü güncel değil, bu yüzden telefonla bağlantısı güvenli hâle getirilemedi. Güncellemek için yeniden oluşturup yükleyin, sonra bu adımı tekrarlayın.</string>
     <string name="bridge_link_notice_phone_missing">Telefon köprüsüne ulaşılamadı, bu yüzden saat ona bağlanmadı. Telefona yüklemeyi bitirin, sonra bu adımı tekrarlayın.</string>
     <string name="bridge_link_notice_failed">Telefon ve saat köprüleri birbirine bağlanamadı. O zamana kadar alarmlar ve bildirimler saate ulaşmayabilir. Bu adımı tekrarlayın; sorun sürerse otomatik test yardımcı olabilir.</string>
-    <string name="bridge_selftest_update_phone">Telefon köprüsü güncel değil ve saatle bağlantısı güvenli değil. Güncellemek için telefona yeniden yükleyin.</string>
+    <string name="bridge_selftest_update_phone">Telefon köprüsü güncel değil ve saatle bağlantısı güvenli değil. Güncellemek için yeniden oluşturup yükleyin.</string>
     <string name="bridge_selftest_unlinked">Telefon ve saat köprüleri henüz birbirine bağlı değil. Bağlamak için saate yeniden yükleyin.</string>
     <string name="bridge_selftest_peer_changed">Saat köprüsü yeniden yüklendi veya değiştirildi, bu yüzden telefon onu artık tanımıyor. Yeniden bağlamak için saate yeniden yükleyin.</string>
     <string name="bridge_selftest_handshake">Telefon ve saat güvenli bağlantılarını kuramadı. Yeniden bağlamak için saate yeniden yükleyin.</string>
-    <string name="bridge_selftest_update_watch">Saat köprüsü güncel değil ve bağlantı güvenli değil. Güncellemek için saate yeniden yükleyin.</string>
+    <string name="bridge_selftest_update_watch">Saat köprüsü güncel değil ve bağlantı güvenli değil. Güncellemek için yeniden oluşturup yükleyin.</string>
     <string name="bridge_selftest_legacy">Bağlantı çalışıyor ancak henüz güvenli değil. Güvenli hâle getirmek için saate yeniden yükleyin.</string>
 </resources>

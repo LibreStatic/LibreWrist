@@ -9,6 +9,8 @@ import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.Device
 import io.openshm.patcher.data.PrefsSetupJournal
 import io.openshm.patcher.data.SetupJournal
+import io.openshm.patcher.data.SetupSession
+import io.openshm.patcher.data.StockApp
 import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.WatchDevice
@@ -42,6 +44,7 @@ internal suspend fun probeStockApps(
     device: WatchDevice,
     state: MutableStateFlow<DisableStockUiState>,
     journal: SetupJournal? = null,
+    knowsOffBefore: (StockApp) -> Boolean = { true },
 ) {
     for (choice in state.value.choices) {
         val pkg = choice.app.packageName
@@ -49,7 +52,8 @@ internal suspend fun probeStockApps(
             when {
                 !device.isInstalled(pkg) -> StockOutcome.NotInstalled
                 // Off before the setup did anything: recorded, so the revert never turns it back on by itself.
-                device.isDisabled(pkg) -> StockOutcome.AlreadyOff.also { journal?.stockAlreadyOff(Device.Watch, pkg) }
+                // Only when that is known: an earlier LibreWrist may have turned it off (left unrecorded).
+                device.isDisabled(pkg) -> StockOutcome.AlreadyOff.also { if (knowsOffBefore(choice.app)) journal?.stockAlreadyOff(Device.Watch, pkg) }
                 else -> continue
             }
         } catch (e: AdbException.CommandFailed) {
@@ -74,6 +78,7 @@ internal suspend fun disableSelected(
     device: WatchDevice,
     state: MutableStateFlow<DisableStockUiState>,
     journal: SetupJournal? = null,
+    knowsOffBefore: (StockApp) -> Boolean = { true },
 ) {
     state.update { it.copy(running = true, done = false, errorRes = null) }
     var failures = 0
@@ -86,7 +91,8 @@ internal suspend fun disableSelected(
                     val wasOff = device.isDisabled(pkg)
                     device.disable(pkg)
                     // Only what the setup itself turned off is turned back on by the revert.
-                    if (wasOff) journal?.stockAlreadyOff(Device.Watch, pkg) else journal?.stockDisabled(Device.Watch, pkg)
+                    if (!wasOff) journal?.stockDisabled(Device.Watch, pkg)
+                    else if (knowsOffBefore(choice.app)) journal?.stockAlreadyOff(Device.Watch, pkg)
                     state.update { it.setOutcome(pkg, StockOutcome.Disabled) }
                 } else {
                     state.update { it.setOutcome(pkg, StockOutcome.NotInstalled) }
@@ -120,8 +126,15 @@ class DisableStockViewModel(application: Application) : AndroidViewModel(applica
     private val device = AdbWatchDevice(watchLease)
     private val journal = PrefsSetupJournal.get(application)
 
+    /** An app found off is only the user's own choice when this setup installed its replacement fresh. */
+    private fun knowsOffBefore(app: StockApp): Boolean {
+        val id = app.replacedBy ?: return true
+        val out = AppCatalogue.current.outputs.firstOrNull { it.id == id } ?: return true
+        return journal.read().freshlyInstalled(Device.Watch, out.packageName(SetupSession.state.value.packagePrefix))
+    }
+
     init {
-        viewModelScope.launch(Dispatchers.IO) { try { probeStockApps(device, _state, journal) } finally { watchLease.release() } }
+        viewModelScope.launch(Dispatchers.IO) { try { probeStockApps(device, _state, journal, ::knowsOffBefore) } finally { watchLease.release() } }
     }
 
     fun onEvent(event: DisableStockEvent) {
@@ -129,7 +142,7 @@ class DisableStockViewModel(application: Application) : AndroidViewModel(applica
         if (event is DisableStockEvent.Disable && (s.running || s.selectedCount == 0)) return
         _state.update { it.reduce(event) }
         if (event is DisableStockEvent.Disable) {
-            viewModelScope.launch(Dispatchers.IO) { try { disableSelected(device, _state, journal) } finally { watchLease.release() } }
+            viewModelScope.launch(Dispatchers.IO) { try { disableSelected(device, _state, journal, ::knowsOffBefore) } finally { watchLease.release() } }
         }
     }
 

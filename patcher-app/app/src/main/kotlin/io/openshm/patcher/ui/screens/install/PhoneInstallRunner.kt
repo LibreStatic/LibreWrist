@@ -74,6 +74,10 @@ internal class PhoneInstallRunner(
     private val applied: io.openshm.patcher.data.AppliedGrantStore = io.openshm.patcher.data.MemoryAppliedGrants(),
     /** Whether our key signed an installed package; only [SignerMatch.Ours] leftovers are offered for removal. */
     private val signerCheck: (String) -> SignerMatch = { SignerMatch.Unknown },
+    /** Whether the stored confirmation covers this run; checked before anything is installed or granted. */
+    private val consented: () -> Boolean = { true },
+    /** Where removed leftover copies are recorded. */
+    private val journal: io.openshm.patcher.data.SetupJournal? = null,
 ) {
     private val platformInstaller = installer
 
@@ -91,6 +95,7 @@ internal class PhoneInstallRunner(
     private val refreshLock = ReentrantLock()
 
     suspend fun run(state: MutableStateFlow<InstallUiState>) {
+        if (!consentGate(state, consented)) return
         locked = false
         bridgeStartSent = false
         state.update {
@@ -168,7 +173,10 @@ internal class PhoneInstallRunner(
             for (pkg in leftovers) {
                 try {
                     when (val result = platformInstaller.uninstall(pkg)) {
-                        UninstallResult.Success -> log("removed leftover copy $pkg")
+                        UninstallResult.Success -> {
+                            log("removed leftover copy $pkg")
+                            journal?.removed(Device.Phone, pkg)
+                        }
                         is UninstallResult.Failure -> {
                             log("leftover copy $pkg not removed: ${result.message}")
                             keep(state, pkg)
@@ -262,6 +270,7 @@ internal class PhoneInstallRunner(
      * once more), then runs again so the install is retried. Does nothing without an offered conflict.
      */
     suspend fun reinstall(state: MutableStateFlow<InstallUiState>) {
+        if (!consentGate(state, consented)) return
         state.update { it.copy(running = true) }
         val conflictOutput = state.value.conflict?.outputId
         val removed = try {
@@ -393,6 +402,7 @@ internal class PhoneInstallRunner(
         state: MutableStateFlow<InstallUiState>,
         apply: suspend (String, List<AdbGrant>) -> GrantReport,
     ): Boolean {
+        if (!consentGate(state, consented)) return false
         state.update { it.copy(running = true, errorRes = null, errorDetail = null) }
         var ok = true
         try {

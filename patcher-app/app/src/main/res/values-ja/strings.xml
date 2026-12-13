@@ -46,7 +46,7 @@
     <string name="welcome_title">あなたのアプリ、あなたのウォッチ、あなたの使い方で</string>
     <string name="welcome_promise_download">公式アプリはご自身で入手します。このアプリには何も同梱されていません。</string>
     <string name="welcome_promise_patch">パッチにより、Samsung Health Monitor がSamsung製以外のスマートフォンでも動作し、パッチ適用済みのウォッチアプリは標準アプリと並べてインストールされます。</string>
-    <string name="welcome_promise_undo">すべての変更は元に戻せます。元のアプリがアンインストールされることはありません。</string>
+    <string name="welcome_promise_undo">ほとんどの変更は後でこのアプリから元に戻せます。元のアプリがアンインストールされることはありません。</string>
     <string name="welcome_get_started">始める</string>
     <string name="welcome_what_changes">デバイスには何が変わりますか？</string>
     <string name="automation_unattended_title">無人モード</string>
@@ -57,7 +57,7 @@
         <item quantity="other">%d 秒</item>
     </plurals>
     <string name="automation_free_run_title">止まらずに進む</string>
-    <string name="automation_free_run_help">操作の確認（プロファイルの修正、お知らせ）では、最後まで到達するか何かが失敗するまで停止しません。</string>
+    <string name="automation_free_run_help">最後まで進むか何かが失敗するまで、通知や手順の確認（プロファイルの修正、スキップした手順）では止まりません。ただし、新しい変更の確認と、データを削除する操作の前では止まります。</string>
     <string name="automation_uninstall_title">別の鍵のアプリを削除</string>
     <string name="automation_uninstall_help">スマートフォンまたはウォッチのアプリが別の鍵で署名されている場合、LibreWrist は&lt;b&gt;確認なしでアンインストールし、そのデータはすべて失われます&lt;/b&gt;（そのアプリに保存された測定結果など）。パッチ適用済みのコピーをインストールする方法はこれしかありません。&lt;b&gt;元に戻すことはできません。&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">止まらずに進みますか？</string>

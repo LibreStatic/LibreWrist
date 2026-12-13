@@ -46,7 +46,7 @@
     <string name="welcome_title">Ваши приложения, ваши часы, ваши правила</string>
     <string name="welcome_promise_download">Официальные приложения вы получаете сами: здесь ничего не встроено.</string>
     <string name="welcome_promise_patch">Патчи позволяют Samsung Health Monitor работать на телефоне не от Samsung, а пропатченное приложение для часов устанавливается рядом с оригинальным.</string>
-    <string name="welcome_promise_undo">Любое изменение можно отменить, а оригинальные приложения никогда не удаляются.</string>
+    <string name="welcome_promise_undo">Почти всё можно позже отменить в этом приложении, а оригинальные приложения никогда не удаляются.</string>
     <string name="welcome_get_started">Начать</string>
     <string name="welcome_what_changes">Что изменится на моих устройствах?</string>
     <string name="automation_unattended_title">Автономный режим</string>
@@ -60,7 +60,7 @@
         <item quantity="other">%d секунды</item>
     </plurals>
     <string name="automation_free_run_title">Идти без остановок</string>
-    <string name="automation_free_run_help">Он не будет останавливаться на подтверждениях операций (исправление профиля, уведомления), пока не дойдёт до конца или что-то не пойдёт не так.</string>
+    <string name="automation_free_run_help">Не останавливается на уведомлениях и подтверждениях шагов (исправление профиля, пропущенные шаги), пока не дойдёт до конца или что-то не сорвётся. Но всё равно останавливается для проверки новых изменений и перед всем, что удаляет данные.</string>
     <string name="automation_uninstall_title">Удалять при чужой подписи</string>
     <string name="automation_uninstall_help">Если приложение на телефоне или часах подписано другим ключом, LibreWrist &lt;b&gt;удалит его без вопросов, и все его данные будут потеряны&lt;/b&gt; (например, сохранённые в нём измерения). Только так можно установить изменённую копию. &lt;b&gt;Это нельзя отменить.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">Идти без остановок?</string>

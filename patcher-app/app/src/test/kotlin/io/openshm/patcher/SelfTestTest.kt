@@ -162,6 +162,14 @@ private class World(val catalogue: LoadedCatalogue) {
 
     private fun listenOf() = listenerOn.toList()
 
+    /** The grant keys earlier install runs recorded, per output. */
+    val applied = mutableMapOf<String, Set<String>>()
+
+    fun recordApplied(outputId: String, name: String) {
+        val grant = catalogue.grantsFor(outputId, emptySet()).first { it.name == name }
+        applied[outputId] = applied[outputId].orEmpty() + io.openshm.patcher.ui.screens.install.grantKey(grant)
+    }
+
     fun runner(outputIds: List<String> = PHONE_OUTPUTS + WATCH_OUTPUTS) = SelfTestRunner(
         catalogue = catalogue,
         outputIds = outputIds,
@@ -176,6 +184,7 @@ private class World(val catalogue: LoadedCatalogue) {
         io = Dispatchers.Unconfined,
         phoneBuild = { phoneBuild },
         manualAnswers = store,
+        applied = { applied[it].orEmpty() },
     )
 }
 
@@ -421,11 +430,11 @@ class SelfTestRunnerTest {
         fun reading(proto: Int = 2, auth: String, linkUp: Boolean = true, update: String = "") =
             BridgeStatus.Reading(serviceRunning = true, linkUp = linkUp, hello = linkUp, proto = proto, auth = auth, update = update)
         val cases = listOf(
-            reading(proto = 1, auth = "") to Triple(CheckStatus.Warning, R.string.bridge_selftest_update_phone, SelfTestFix.InstallPhone),
+            reading(proto = 1, auth = "") to Triple(CheckStatus.Warning, R.string.bridge_selftest_update_phone, SelfTestFix.Build),
             reading(auth = "unassociated", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_unlinked, SelfTestFix.InstallWatch),
             reading(auth = "peer_mismatch", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_peer_changed, SelfTestFix.InstallWatch),
             reading(auth = "handshake_failed", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_handshake, SelfTestFix.InstallWatch),
-            reading(auth = "legacy", update = "watch") to Triple(CheckStatus.Warning, R.string.bridge_selftest_update_watch, SelfTestFix.InstallWatch),
+            reading(auth = "legacy", update = "watch") to Triple(CheckStatus.Warning, R.string.bridge_selftest_update_watch, SelfTestFix.Build),
             reading(auth = "legacy") to Triple(CheckStatus.Warning, R.string.bridge_selftest_legacy, SelfTestFix.InstallWatch),
         )
         for ((status, expected) in cases) {
@@ -489,6 +498,39 @@ class SelfTestRunnerTest {
         val state = run()
         assertEquals(CheckStatus.Failed, state.row("watch-pkg-alarm-fork").status)
         assertEquals(R.string.selftest_detail_skipped_not_installed, state.row("watch-grants-alarm-fork").detail?.res)
+    }
+
+    @Test
+    fun `a phone grant turned off since the last setup is a warning that leads to the install step`() {
+        world.deniedPermissions += "android.permission.BLUETOOTH_CONNECT"
+        world.recordApplied("bridge-phone", "BLUETOOTH_CONNECT")
+        val row = run().row("phone-grants-bridge-phone")
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_grants_turned_off, row.detail?.res)
+        assertTrue("BLUETOOTH_CONNECT" in row.detail!!.args.single())
+        assertEquals(SelfTestFix.InstallPhone, row.fix)
+    }
+
+    @Test
+    fun `a missing grant never recorded still fails even next to one turned off`() {
+        world.listenerOn.clear()
+        world.deniedPermissions += "android.permission.BLUETOOTH_CONNECT"
+        world.recordApplied("bridge-phone", "BLUETOOTH_CONNECT")
+        val row = run().row("phone-grants-bridge-phone")
+        assertEquals(CheckStatus.Failed, row.status)
+        assertEquals(R.string.selftest_detail_grants_missing, row.detail?.res)
+        assertFalse("BLUETOOTH_CONNECT" in row.detail!!.args.single())
+    }
+
+    @Test
+    fun `a watch grant turned off since the last setup is a warning whose fix is the watch install step`() {
+        world.missingWatchPermissions += "android.permission.BLUETOOTH_CONNECT"
+        world.recordApplied("bridge-watch", "BLUETOOTH_CONNECT")
+        val state = run()
+        val row = state.row("watch-grants-bridge-watch")
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_grants_turned_off, row.detail?.res)
+        assertEquals(SelfTestFix.InstallWatch, row.fix)
     }
 
     @Test

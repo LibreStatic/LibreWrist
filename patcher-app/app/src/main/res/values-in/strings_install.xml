@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">Biarkan mode tanpa pengawasan tetap aktif?</string>
+    <string name="automation_migration_title">Mode tanpa pengawasan aktif</string>
     <string name="automation_migration_body">Mode tanpa pengawasan memasang aplikasi, memberi akses, dan lanjut antarlangkah dengan sendirinya. Versi sebelumnya mengaktifkannya secara default, jadi mungkin ini bukan pilihan Anda. Sekarang mode ini hanya menjalankan perubahan yang sudah Anda konfirmasi.</string>
     <string name="automation_migration_keep">Tetap aktifkan</string>
     <string name="automation_migration_ask_first">Tanya saya dulu</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">Aktifkan</string>
     <string name="changes_intro_review">Setiap aplikasi yang dipasang, kegunaannya, dan apa yang boleh dilakukannya. Tidak ada yang dihapus tanpa bertanya dulu. Sebelum apa pun dimulai, Anda melihat daftar lengkapnya, termasuk yang tidak dapat diurungkan.</string>
     <string name="grant_allow_again">Izinkan lagi</string>
-    <string name="grant_turned_off_by_you">Dimatikan oleh Anda. LibreWrist membiarkannya mati.</string>
+    <string name="grant_turned_off_by_you">Dimatikan sejak penyiapan terakhir. LibreWrist membiarkannya mati.</string>
     <string name="install_review_action">Tinjau perubahan</string>
     <string name="leftover_confirm_body_phone">Aplikasi ini dicopot beserta datanya. Salinan lama Samsung Health+ mungkin berisi pengukuran yang belum disinkronkan. Android meminta Anda mengonfirmasi masing-masing.</string>
     <string name="leftover_confirm_body_watch">Salinan bridge lama ini dicopot dari jam beserta datanya. Jam tidak bertanya lagi.</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">Data Anda</string>
     <string name="review_grant_granted">Sudah diizinkan</string>
     <string name="review_grant_new">Akan diizinkan</string>
-    <string name="review_grant_revoked">Dimatikan oleh Anda; tetap mati</string>
+    <string name="review_grant_revoked">Dimatikan sejak penyiapan terakhir; tetap mati</string>
     <string name="review_intro">Semua yang diubah langkah berikutnya di ponsel dan jam Anda. Tidak ada yang dimulai sebelum Anda konfirmasi.</string>
     <string name="review_intro_update">Yang baru sejak konfirmasi terakhir Anda ditandai. Tidak ada yang dimulai sebelum Anda konfirmasi.</string>
     <string name="review_loading">Memeriksa yang sudah terpasang…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">Pengaturan yang berubah</string>
     <string name="review_title">Tinjau perubahan</string>
     <string name="review_undo_manual">Tidak diurungkan otomatis: mode developer Health Platform dan penyandingan debug nirkabel ponsel ini dan jam.</string>
-    <string name="review_undo_reversible">“Urungkan semua perubahan” menghapus aplikasi (aksesnya ikut hilang), menyalakan lagi aplikasi bawaan yang dimatikan LibreWrist, dan menghapus entrinya dari daftar sensor jam.</string>
     <string name="review_undo_title">Mengurungkan nanti</string>
     <string name="review_version">Versi %1$s</string>
     <string name="review_version_install">Pemasangan baru, versi %1$s</string>
     <string name="review_version_update">Pembaruan dari %1$s ke %2$s</string>
+    <string name="selftest_detail_grants_turned_off">Dimatikan sejak penyiapan terakhir: %1$s</string>
+    <string name="revert_unverified_note">LibreWrist tidak dapat memeriksa kunci mana yang menandatangani aplikasi ini, jadi mungkin ini aplikasi aslinya. Aplikasi ini hanya dihapus jika Anda mengaktifkan ini.</string>
+    <string name="revert_stock_assumed_note">LibreWrist versi sebelumnya mematikannya saat memasang penggantinya. Aplikasi ini dinyalakan lagi karena salinan itu dihapus.</string>
+    <string name="revert_result_not_verified">Dibiarkan: penandatangannya tidak dapat diperiksa</string>
+    <string name="revert_manual_cloud_key">Salinan kunci penandatanganan Anda masih ada di akun Google. Hapus di Kunci penandatanganan sebelum mencopot LibreWrist jika Anda tidak membutuhkannya lagi.</string>
+    <string name="grant_title_body_sensors">Sensor tubuh</string>
+    <string name="grant_title_body_sensors_background">Sensor tubuh di latar belakang</string>
+    <string name="grant_title_heart_rate">Detak jantung</string>
+    <string name="grant_title_blood_oxygen">Oksigen darah</string>
+    <string name="grant_title_activity">Aktivitas fisik</string>
+    <string name="grant_title_health_data">Data kesehatan tambahan</string>
+    <string name="grant_title_usage_access">Akses penggunaan</string>
+    <string name="review_undo_apps">“Urungkan semua perubahan” menghapus aplikasi; aksesnya ikut hilang.</string>
+    <string name="review_undo_stock">Ini juga menyalakan lagi aplikasi bawaan yang dimatikan LibreWrist.</string>
+    <string name="review_undo_exemption">Ini juga menghapus entri LibreWrist dari daftar sensor jam tangan.</string>
+    <string name="review_undo_manual_pairing">Tidak diurungkan otomatis: penyandingan debug nirkabel ponsel ini dan jam tangan.</string>
+    <string name="home_update_own_apps">Aplikasi milik LibreWrist diperbarui: %1$s. Buat dan pasang lagi untuk mendapatkan versi baru.</string>
 </resources>

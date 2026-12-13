@@ -46,7 +46,7 @@
     <string name="welcome_title">Vaše aplikace, vaše hodinky, vaše pravidla</string>
     <string name="welcome_promise_download">Oficiální aplikace si stahujete sami, nic z nich zde není přibaleno.</string>
     <string name="welcome_promise_patch">Záplaty zajistí, že Samsung Health Monitor funguje na telefonu, který nevyrobil Samsung, a upravená aplikace pro hodinky se nainstaluje vedle původní.</string>
-    <string name="welcome_promise_undo">Každou změnu lze vrátit zpět a původní aplikace se nikdy neodinstalují.</string>
+    <string name="welcome_promise_undo">Téměř vše lze později v této aplikaci vrátit zpět a původní aplikace se nikdy neodinstalují.</string>
     <string name="welcome_get_started">Začít</string>
     <string name="welcome_what_changes">Co se na mých zařízeních změní?</string>
     <string name="automation_unattended_title">Režim bez dohledu</string>
@@ -60,7 +60,7 @@
         <item quantity="other">%d sekund</item>
     </plurals>
     <string name="automation_free_run_title">Pokračovat bez zastavení</string>
-    <string name="automation_free_run_help">Nezastaví se u potvrzení operací (oprava profilu, upozornění), dokud nedojde na konec nebo něco neselže.</string>
+    <string name="automation_free_run_help">Nezastaví se u upozornění ani potvrzení kroků (oprava profilu, přeskočené kroky), dokud nedojde na konec nebo něco neselže. Stále se ale zastaví u kontroly nových změn a před čímkoli, co maže data.</string>
     <string name="automation_uninstall_title">Odebrat aplikace s jiným klíčem</string>
     <string name="automation_uninstall_help">Pokud je aplikace v telefonu nebo v hodinkách podepsaná jiným klíčem, LibreWrist ji &lt;b&gt;odinstaluje bez ptaní a všechna její data se ztratí&lt;/b&gt; (například měření uložená v této aplikaci). Je to jediný způsob, jak nainstalovat upravenou kopii. &lt;b&gt;Nelze to vrátit zpět.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">Pokračovat bez zastavení?</string>

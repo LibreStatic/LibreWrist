@@ -53,6 +53,16 @@ data class RevertItem(
     val askFirst: Boolean = false,
     /** For [RevertAction.RestoreSetting]: the value recorded before the setup changed it, or null for the catalogue default. */
     val restoreTo: String? = null,
+    /**
+     * [RevertAction.Uninstall] of a package with a vendor package name whose signer could not be read: it
+     * may be the official app, so it is [askFirst] and only removed when the user includes it.
+     */
+    val unverified: Boolean = false,
+    /**
+     * [RevertAction.Enable] of a stock app with no record, while the app that replaced it is installed:
+     * an earlier LibreWrist (before the journal) turned it off, so it is turned back on by default.
+     */
+    val assumedOurs: Boolean = false,
 ) {
     /** Identifies the item across probes and progress updates (the presence is not part of it). */
     val key: String get() = "${device.name}:${action.name}:$pkg"

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">Manter o modo autônomo ligado?</string>
+    <string name="automation_migration_title">O modo autônomo está ativado</string>
     <string name="automation_migration_body">O modo autônomo instala apps, dá-lhes acesso e avança entre os passos sozinho. As versões anteriores ligavam-no por padrão, então talvez nunca tenha sido sua escolha. Agora ele só executa alterações que você confirmou antes.</string>
     <string name="automation_migration_keep">Manter ligado</string>
     <string name="automation_migration_ask_first">Perguntar antes</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">Ligar</string>
     <string name="changes_intro_review">Cada app que é instalado, para que serve e o que pode fazer. Nada é apagado sem perguntar antes. Antes de qualquer coisa começar, você vê a lista completa, incluindo o que não pode ser desfeito.</string>
     <string name="grant_allow_again">Permitir novamente</string>
-    <string name="grant_turned_off_by_you">Desligado por você. O LibreWrist deixa-o desligado.</string>
+    <string name="grant_turned_off_by_you">Desativado desde a última configuração. O LibreWrist o deixa desativado.</string>
     <string name="install_review_action">Rever as alterações</string>
     <string name="leftover_confirm_body_phone">Estes apps são desinstalados junto com os dados. Uma cópia antiga do Samsung Health+ pode ter medições ainda não sincronizadas. O Android pede que confirme cada uma.</string>
     <string name="leftover_confirm_body_watch">Estas cópias antigas da ponte são desinstaladas do relógio junto com os dados. O relógio não pergunta de novo.</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">Os seus dados</string>
     <string name="review_grant_granted">Já permitido</string>
     <string name="review_grant_new">Será permitido</string>
-    <string name="review_grant_revoked">Desligado por você; continua desligado</string>
+    <string name="review_grant_revoked">Desativado desde a última configuração; continua desativado</string>
     <string name="review_intro">Tudo o que os próximos passos alteram no telefone e no relógio. Nada começa antes de você confirmar.</string>
     <string name="review_intro_update">O que é novo desde a sua última confirmação está marcado. Nada começa antes de você confirmar.</string>
     <string name="review_loading">Verificando o que já está instalado…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">Definições que mudam</string>
     <string name="review_title">Rever as alterações</string>
     <string name="review_undo_manual">Não desfeito automaticamente: o modo de programador do Health Platform e o emparelhamento de depuração sem fios deste telefone e do relógio.</string>
-    <string name="review_undo_reversible">“Desfazer todas as alterações” remove os apps (o acesso deles vai junto), volta a ligar os apps de fábrica que o LibreWrist desligou e remove a entrada dele da lista de sensores do relógio.</string>
     <string name="review_undo_title">Desfazer mais tarde</string>
     <string name="review_version">Versão %1$s</string>
     <string name="review_version_install">Nova instalação, versão %1$s</string>
     <string name="review_version_update">Atualização de %1$s para %2$s</string>
+    <string name="selftest_detail_grants_turned_off">Desativado desde a última configuração: %1$s</string>
+    <string name="revert_unverified_note">O LibreWrist não conseguiu verificar qual chave assinou este app, então pode ser o app original. Ele só é removido se você ativar isto.</string>
+    <string name="revert_stock_assumed_note">Uma versão anterior do LibreWrist o desativou ao instalar o substituto. Ele é reativado porque essa cópia é removida.</string>
+    <string name="revert_result_not_verified">Mantido: não foi possível verificar quem o assinou</string>
+    <string name="revert_manual_cloud_key">Ainda há uma cópia da sua chave de assinatura na sua conta do Google. Apague-a em Chave de assinatura antes de desinstalar o LibreWrist se não precisar mais dela.</string>
+    <string name="grant_title_body_sensors">Sensores corporais</string>
+    <string name="grant_title_body_sensors_background">Sensores corporais em segundo plano</string>
+    <string name="grant_title_heart_rate">Frequência cardíaca</string>
+    <string name="grant_title_blood_oxygen">Oxigênio no sangue</string>
+    <string name="grant_title_activity">Atividade física</string>
+    <string name="grant_title_health_data">Dados de saúde adicionais</string>
+    <string name="grant_title_usage_access">Acesso aos dados de uso</string>
+    <string name="review_undo_apps">“Desfazer todas as alterações” remove os apps; o acesso deles vai junto.</string>
+    <string name="review_undo_stock">Também reativa os apps de fábrica que o LibreWrist desativou.</string>
+    <string name="review_undo_exemption">Também remove a entrada do LibreWrist da lista de sensores do relógio.</string>
+    <string name="review_undo_manual_pairing">Não é desfeito automaticamente: o pareamento de depuração sem fio deste telefone com o relógio.</string>
+    <string name="home_update_own_apps">Os apps próprios do LibreWrist foram atualizados: %1$s. Gere e instale de novo para ter a nova versão.</string>
 </resources>

@@ -58,8 +58,14 @@ private fun accessChanges(
 internal fun updateOfferFor(
     catalogue: LoadedCatalogue, built: BuiltBuild?, outputIds: Collection<String>, chinaMode: Boolean = false,
     skippedApps: Set<String> = emptySet(),
+    /** LibreWrist's own apps whose build is out of date ([staleOwnApps]); offered on their own when nothing else is. */
+    staleOwn: List<String> = emptyList(),
 ): UpdateOffer? {
-    if (built == null || built.facts.isEmpty()) return null
+    if (built == null) return null
+    val ownOffer = staleOwn.takeIf { it.isNotEmpty() }?.let { ids ->
+        UpdateOffer(ids.joinToString(", ") { id -> catalogue.outputs.firstOrNull { it.id == id }?.label ?: id }, "", "", ownApps = ids)
+    }
+    if (built.facts.isEmpty()) return ownOffer
     val now = buildFacts(catalogue, outputIds, chinaMode, skippedApps)
     val (newGrants, newApps) = accessChanges(catalogue, built, now, outputIds, skippedApps)
     val base = baseOffer(catalogue, built, now, outputIds, chinaMode)
@@ -68,8 +74,24 @@ internal fun updateOfferFor(
         } else {
             null
         }
-    return base?.copy(newGrants = newGrants, newApps = newApps)
+    return base?.copy(newGrants = newGrants, newApps = newApps) ?: ownOffer
 }
+
+/** The outputs of [outputIds] that are LibreWrist's own apps (not patched from an input). */
+internal fun ownAppOutputs(catalogue: LoadedCatalogue, outputIds: Collection<String>, chinaMode: Boolean): List<String> =
+    catalogue.engine.outputs.filter { it.id in outputIds && it.sourceFor(chinaMode) is io.openshm.patcher.engine.OutputSource.OwnApp }.map { it.id }
+
+/**
+ * Own apps of [own] whose last build ([built]) differs from what this LibreWrist would build now
+ * ([current], by output id): their bundled APK changed (for example a new bridge version). They are
+ * only rebuilt by a build, so Home offers one; an output the last build did not make is left out.
+ */
+internal fun staleOwnApps(built: BuiltBuild, own: Collection<String>, current: Map<String, String>): List<String> =
+    own.filter { id ->
+        val record = built.outputs.firstOrNull { it.outputId == id } ?: return@filter false
+        val now = current[id] ?: return@filter false
+        record.fingerprint != now
+    }
 
 private fun baseOffer(
     catalogue: LoadedCatalogue, built: BuiltBuild, now: Map<String, String>, outputIds: Collection<String>, chinaMode: Boolean,

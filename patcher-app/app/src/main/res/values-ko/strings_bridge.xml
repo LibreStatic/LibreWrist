@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="bridge_link_notice_pending">휴대전화와 워치가 이제 서로 연결 설정되었지만 아직 연결되지 않았습니다. 블루투스를 켜 두고 워치를 휴대전화 가까이에 두세요. 연결되면 자체 테스트에 표시됩니다.</string>
-    <string name="bridge_link_notice_update_phone">휴대전화 브리지가 오래되어 워치와의 연결을 보호하지 못했습니다. 휴대전화에 다시 설치해 업데이트한 다음 이 단계를 반복하세요.</string>
-    <string name="bridge_link_notice_update_watch">워치 브리지가 오래되어 휴대전화와의 연결을 보호하지 못했습니다. 이 단계를 반복해 업데이트하세요.</string>
+    <string name="bridge_link_notice_update_phone">휴대전화 브리지가 오래되어 워치와의 연결을 보호할 수 없었습니다. 다시 빌드하고 설치해 업데이트한 다음 이 단계를 반복하세요.</string>
+    <string name="bridge_link_notice_update_watch">워치 브리지가 오래되어 휴대전화와의 연결을 보호할 수 없었습니다. 다시 빌드하고 설치해 업데이트한 다음 이 단계를 반복하세요.</string>
     <string name="bridge_link_notice_phone_missing">휴대전화 브리지에 연결할 수 없어 워치를 연결 설정하지 못했습니다. 휴대전화 설치를 마친 다음 이 단계를 반복하세요.</string>
     <string name="bridge_link_notice_failed">휴대전화와 워치 브리지를 연결 설정하지 못했습니다. 그때까지 알람과 알림이 워치에 전달되지 않을 수 있습니다. 이 단계를 반복하세요. 계속 발생하면 자체 테스트가 도움이 됩니다.</string>
-    <string name="bridge_selftest_update_phone">휴대전화 브리지가 오래되어 워치와의 연결이 보호되지 않습니다. 휴대전화에 다시 설치해 업데이트하세요.</string>
+    <string name="bridge_selftest_update_phone">휴대전화 브리지가 오래되어 워치와의 연결이 보호되지 않습니다. 업데이트하려면 다시 빌드하고 설치하세요.</string>
     <string name="bridge_selftest_unlinked">휴대전화와 워치 브리지가 아직 연결 설정되지 않았습니다. 워치에 다시 설치해 연결 설정하세요.</string>
     <string name="bridge_selftest_peer_changed">워치 브리지가 다시 설치되었거나 교체되어 휴대전화가 더 이상 인식하지 못합니다. 워치에 다시 설치해 다시 연결 설정하세요.</string>
     <string name="bridge_selftest_handshake">휴대전화와 워치가 보호된 연결을 만들지 못했습니다. 워치에 다시 설치해 다시 연결 설정하세요.</string>
-    <string name="bridge_selftest_update_watch">워치 브리지가 오래되어 연결이 보호되지 않습니다. 워치에 다시 설치해 업데이트하세요.</string>
+    <string name="bridge_selftest_update_watch">워치 브리지가 오래되어 연결이 보호되지 않습니다. 업데이트하려면 다시 빌드하고 설치하세요.</string>
     <string name="bridge_selftest_legacy">연결은 작동하지만 아직 보호되지 않았습니다. 워치에 다시 설치해 보호하세요.</string>
 </resources>

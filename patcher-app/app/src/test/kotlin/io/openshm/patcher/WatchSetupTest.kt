@@ -247,6 +247,10 @@ private class FakeDevice : WatchDevice {
     val signers = mutableMapOf<String, Set<String>>()
 
     override suspend fun signatureHashes(pkg: String): Set<String>? = signers[pkg]
+
+    val globals = mutableMapOf<String, String>()
+
+    override suspend fun globalSetting(key: String): String? = globals[key]
 }
 
 class WatchInstallRunnerTest {
@@ -294,6 +298,52 @@ class WatchInstallRunnerTest {
             ownSignatures = { setOf("ours") })
 
     private val old = "io.openshm.u98ff48"
+
+    @Test
+    fun nothingRunsWithoutAConfirmationThatCoversThePlan() = runBlocking {
+        val device = FakeDevice()
+        val s = state(item("a", required)).apply { value = value.copy(consentCovered = true) }
+        val runner = WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, consented = { false })
+        runner.run(s)
+        runner.reinstall(s)
+        assertTrue(device.installed.isEmpty())
+        assertTrue(device.grantCalls.isEmpty())
+        assertFalse(s.value.consentCovered)
+        assertFalse(s.value.running)
+    }
+
+    @Test
+    fun theValueOfASettingBeforeTheFirstChangeIsJournaled() = runBlocking {
+        val setting = grant(GrantKind.GlobalSetting, "hidden_api_blacklist_exemptions", engineGrant("globalSetting", "key" to "hidden_api_blacklist_exemptions", "value" to "Lx/"))
+        val device = FakeDevice().apply { globals["hidden_api_blacklist_exemptions"] = "Lother/" }
+        val journal = io.openshm.patcher.data.MemorySetupJournal()
+        val s = state(item("a", setting))
+        WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, journal = journal).run(s)
+        assertEquals("Lother/", journal.read().previousSetting(Device.Watch, "hidden_api_blacklist_exemptions"))
+        // A second run does not overwrite the first value.
+        device.globals["hidden_api_blacklist_exemptions"] = "Lother/,Lx/"
+        WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, journal = journal).run(state(item("a", setting)))
+        assertEquals("Lother/", journal.read().previousSetting(Device.Watch, "hidden_api_blacklist_exemptions"))
+    }
+
+    @Test
+    fun aFreshInstallAndARemovedLeftoverAreJournaled() = runBlocking {
+        val device = FakeDevice().apply {
+            kinds["$prefix.a"] = PackageKind.Missing
+            listed += "$old.shmbridge.watch"
+            kinds["$old.shmbridge.watch"] = PackageKind.User
+            signers["$old.shmbridge.watch"] = setOf("ours")
+        }
+        val journal = io.openshm.patcher.data.MemorySetupJournal()
+        journal.installed(Device.Watch, "$old.shmbridge.watch", io.openshm.patcher.data.SignerRecord("x", "ours"))
+        val runner = WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, outputs = bridgeOutputs, ownPackage = "io.openshm.patcher",
+            ownSignatures = { setOf("ours") }, journal = journal)
+        val s = state(item("a"))
+        runner.run(s)
+        assertTrue(journal.read().freshlyInstalled(Device.Watch, "$prefix.a"))
+        runner.removeLeftoversOnly(s)
+        assertNull(journal.read().signer(Device.Watch, "$old.shmbridge.watch"))
+    }
     private val older = "io.openshm.u77aa11"
 
     @Test

@@ -1,5 +1,6 @@
 package io.openshm.patcher.ui.screens.selftest
 
+import io.openshm.patcher.ui.screens.install.grantKey
 import io.openshm.patcher.R
 import io.openshm.patcher.adb.AdbException
 import io.openshm.patcher.adb.Grant as AdbGrant
@@ -198,6 +199,8 @@ internal class SelfTestRunner(
     private val logFailure: (String, Throwable) -> Unit = { _, _ -> },
     /** The apps the user skipped: grants tagged for one of them (`forApp`) are not expected. */
     private val skippedApps: Set<String> = emptySet(),
+    /** The grant keys ([grantKey]) each output got from earlier runs: one of them that reads missing was turned off since. */
+    private val applied: (String) -> Set<String> = { emptySet() },
 ) {
     private val outputs = catalogue.outputs.filter { it.id in outputIds }
 
@@ -381,9 +384,12 @@ internal class SelfTestRunner(
             .filter { it.kind != GrantKind.SecureSetting && it.kind != GrantKind.GlobalSetting && it.kind != GrantKind.BatteryExemption }
             .map { GrantRow(it, CheckStatus.Pending) }
         val refreshed = withContext(io) { phoneGrants.refresh(pkg, rows) }
-        val missing = refreshed.filter { it.status != CheckStatus.Passed && it.status != CheckStatus.Warning }.map { it.grant.name }
+        val recorded = applied(out.id)
+        val notGranted = refreshed.filter { it.status != CheckStatus.Passed && it.status != CheckStatus.Warning }
+        val (revoked, missing) = notGranted.partition { grantKey(it.grant) in recorded }
         val optional = refreshed.filter { it.status == CheckStatus.Warning }.map { it.grant.name }
-        return accessOutcome(missing, optional, emptyList(), SelfTestFix.InstallPhone)
+        // The install screen offers "Allow again" for what was turned off.
+        return accessOutcome(missing.map { it.grant.name }, optional, emptyList(), SelfTestFix.InstallPhone, revoked.map { it.grant.name }, SelfTestFix.InstallPhone)
     }
 
     private suspend fun phoneLeftovers(): Outcome {
@@ -398,14 +404,14 @@ internal class SelfTestRunner(
             is BridgeStatus.Reading -> when {
                 !status.serviceRunning -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_bridge_not_running), SelfTestFix.InstallPhone)
                 // Secure link (protocol 2): what keeps the bridges from talking comes first.
-                status.proto < 2 -> Outcome(CheckStatus.Warning, text(R.string.bridge_selftest_update_phone), SelfTestFix.InstallPhone)
+                status.proto < 2 -> Outcome(CheckStatus.Warning, text(R.string.bridge_selftest_update_phone), SelfTestFix.Build)
                 status.auth == AUTH_UNASSOCIATED -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_unlinked), SelfTestFix.InstallWatch)
                 status.auth == AUTH_PEER_MISMATCH -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_peer_changed), SelfTestFix.InstallWatch)
                 status.auth == AUTH_HANDSHAKE_FAILED -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_handshake), SelfTestFix.InstallWatch)
                 !status.linkUp -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_bridge_link_down))
                 !status.hello -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_bridge_no_hello))
                 status.auth == AUTH_LEGACY && status.update == "watch" ->
-                    Outcome(CheckStatus.Warning, text(R.string.bridge_selftest_update_watch), SelfTestFix.InstallWatch)
+                    Outcome(CheckStatus.Warning, text(R.string.bridge_selftest_update_watch), SelfTestFix.Build)
                 status.auth == AUTH_LEGACY -> Outcome(CheckStatus.Warning, text(R.string.bridge_selftest_legacy), SelfTestFix.InstallWatch)
                 else -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_bridge_ok))
             }
@@ -468,15 +474,22 @@ internal class SelfTestRunner(
         val checks = GrantChecker { command -> context.shell(command) }.check(pkg, mapped.map { it.second })
         val missing = ArrayList<String>()
         val optional = ArrayList<String>()
+        val revoked = ArrayList<String>()
+        val recorded = applied(out.id)
         checks.forEachIndexed { i, check ->
             val (grant, _) = mapped[i]
             when (check.state) {
                 GrantState.Granted -> Unit
-                GrantState.Missing -> if (grant.optional) optional += grant.name else missing += grant.name
+                GrantState.Missing -> when {
+                    grant.optional -> optional += grant.name
+                    grantKey(grant) in recorded -> revoked += grant.name
+                    else -> missing += grant.name
+                }
                 GrantState.Unknown -> unknown += grant.name
             }
         }
-        return accessOutcome(missing, optional, unknown, SelfTestFix.WatchGrants)
+        // What was turned off since is not applied by the fix: the watch install screen offers "Allow again".
+        return accessOutcome(missing, optional, unknown, SelfTestFix.WatchGrants, revoked, SelfTestFix.InstallWatch)
     }
 
     private suspend fun watchStock(context: RunContext, pkg: String, optional: Boolean): Outcome {
@@ -498,8 +511,17 @@ internal class SelfTestRunner(
     private fun recordOf(outputId: String): BuiltRecord? =
         build()?.takeIf { it.prefix == prefix }?.outputs?.firstOrNull { it.outputId == outputId }
 
-    private fun accessOutcome(missing: List<String>, optional: List<String>, unknown: List<String>, fix: SelfTestFix): Outcome = when {
+    private fun accessOutcome(
+        missing: List<String>,
+        optional: List<String>,
+        unknown: List<String>,
+        fix: SelfTestFix,
+        revoked: List<String> = emptyList(),
+        revokedFix: SelfTestFix = fix,
+    ): Outcome = when {
         missing.isNotEmpty() -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_grants_missing, missing.joinToString(", ")), fix)
+        // Turned off since the last setup (by the user or the system): a warning, never a blocker.
+        revoked.isNotEmpty() -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_grants_turned_off, revoked.joinToString(", ")), revokedFix)
         unknown.isNotEmpty() -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_grants_unknown, unknown.joinToString(", ")), fix)
         optional.isNotEmpty() -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_grants_optional, optional.joinToString(", ")), fix)
         else -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_grants_ok))
@@ -523,3 +545,18 @@ internal fun SelfTestUiState.askAgain(): SelfTestUiState = copy(
     sections = sections.map { s -> s.copy(rows = s.rows.map { if (it.isHuman) it.copy(status = CheckStatus.Pending, detail = null) else it }) },
     manualReused = false,
 )
+
+/** What the self-test's watch access fix may do for one output: apply [apply], or send the user to the review first. */
+internal data class WatchGrantFix(val apply: List<Grant>, val needsReview: Boolean)
+
+/**
+ * The watch access fix follows the install's rules: a grant an earlier run applied ([applied] lists its
+ * key) is never applied again here (granted, nothing to do; missing, it was turned off since and only
+ * "Allow again" brings it back), and a grant the stored confirmation does not cover ([covers]) needs the
+ * review first, in which case nothing is applied.
+ */
+internal fun watchGrantFix(outputId: String, grants: List<Grant>, covers: (Set<String>) -> Boolean, applied: Set<String>): WatchGrantFix {
+    val open = grants.filter { grantKey(it) !in applied }
+    val needsReview = open.any { !covers(setOf("grant:$outputId:${grantKey(it)}")) }
+    return WatchGrantFix(if (needsReview) emptyList() else open, needsReview)
+}
