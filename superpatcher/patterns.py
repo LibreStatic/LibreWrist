@@ -46,6 +46,23 @@ _TEXT_RE = re.compile(r'^[^\x00-\x1f\x7f]{1,4000}$')
 _SETTINGS_COMPONENT_RE = re.compile(r'^[A-Za-z]\w*(\.[A-Za-z]\w*)+/(\.[A-Za-z]\w*)+$', re.ASCII)
 _VIEW_ID_RE = re.compile(r'^[a-z]+:id/[a-z_][a-z0-9_]*$', re.ASCII)
 _INSTALL_STEPS = ('userOnboarding',)   # values allowed in installOrder[].then
+# Code injected by a profile (`profiles[].inject`): the own-code trees the builds ship
+# (watch-mod/, the alarm fork's injection), a closed set like the op names.
+INJECTIONS = ('watch-mod', 'alarm-fork')
+# inputs[] (the vendor APK pins, a copy of apks/inputs.json): closed key set and types.
+_INPUT_REQUIRED = ('id', 'file', 'sha256', 'package', 'versionName', 'versionCode', 'minSdk',
+                   'abis', 'dpi', 'format', 'target', 'role', 'obtain')
+_INPUT_OPTIONAL = ('label', 'targetSdk')
+_INPUT_ROLES = ('patched', 'installed-stock')
+_SHA256_RE = re.compile(r'^[0-9a-f]{64}$', re.ASCII)
+_FILE_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$', re.ASCII)
+_VERSION_NAME_RE = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._+-]{0,63}$', re.ASCII)
+_ABI_RE = re.compile(r'^[a-z0-9_-]+$', re.ASCII)
+_DPI_RE = re.compile(r'^[a-z0-9-]{1,32}$', re.ASCII)
+_SLUG_PATH_RE = re.compile(r'^[a-z0-9-]+(/[a-z0-9-]+)*$', re.ASCII)   # obtain.apkmirror
+_SLUG_RE = re.compile(r'^[a-z0-9-]+$', re.ASCII)                      # obtain.apkmirrorRelease
+_YYB_RE = re.compile(r'^[a-z0-9._-]+$', re.ASCII)
+_OBTAIN_KEYS = ('apkmirror', 'apkmirrorRelease', 'onApkMirror', 'yyb', 'note')
 # Closed set of grant kinds: kind -> required fields (besides "kind"); "optional" (bool) and
 # "note" (str) are accepted on every kind.
 _GRANT_KINDS = {
@@ -521,6 +538,81 @@ def _validate_strings(cat, out_ids):
     return problems
 
 
+def _is_int(v):
+    return isinstance(v, int) and not isinstance(v, bool)
+
+
+def _validate_obtain(where, ob):
+    if not isinstance(ob, dict):
+        return [f'{where}: obtain must be an object']
+    out = []
+    unknown = set(ob) - set(_OBTAIN_KEYS)
+    if unknown:
+        out.append(f'{where}: unknown obtain keys {sorted(unknown)}')
+    checks = (('apkmirror', _SLUG_PATH_RE), ('apkmirrorRelease', _SLUG_RE))
+    for k, rx in checks:
+        if k in ob and not (isinstance(ob[k], str) and rx.fullmatch(ob[k])):
+            out.append(f'{where}: obtain.{k} must match {rx.pattern}')
+    if 'onApkMirror' in ob and not isinstance(ob['onApkMirror'], bool):
+        out.append(f'{where}: obtain.onApkMirror must be a boolean')
+    if 'yyb' in ob and not (isinstance(ob['yyb'], bool) or
+                            (isinstance(ob['yyb'], str) and _YYB_RE.fullmatch(ob['yyb']))):
+        out.append(f'{where}: obtain.yyb must be a boolean or match {_YYB_RE.pattern}')
+    if 'note' in ob and not (isinstance(ob['note'], str) and _NOTE_RE.fullmatch(ob['note'])):
+        out.append(f'{where}: obtain.note must be a single-line string of 1..300 characters')
+    return out
+
+
+def _validate_inputs(inputs):
+    """inputs[]: the checks of scripts/gen_sha256sums.py validate plus a closed key set and
+    typed values (the app builds URLs and file names from some of them)."""
+    if not isinstance(inputs, list):
+        return ['inputs must be a list']
+    problems, ids = [], set()
+    for n, e in enumerate(inputs):
+        where = f'inputs[{n}]'
+        if not isinstance(e, dict):
+            problems.append(f'{where}: must be an object')
+            continue
+        missing = [k for k in _INPUT_REQUIRED if k not in e]
+        if missing:
+            problems.append(f'{where}: missing keys {missing}')
+        unknown = set(e) - set(_INPUT_REQUIRED) - set(_INPUT_OPTIONAL)
+        if unknown:
+            problems.append(f'{where}: unknown keys {sorted(unknown)}')
+        i = e.get('id')
+        if not (isinstance(i, str) and _ID_RE.fullmatch(i)):
+            problems.append(f'{where}: id must match {_ID_RE.pattern}')
+        elif i in ids:
+            problems.append(f'{where}: duplicate id {i!r}')
+        else:
+            ids.add(i)
+        regexes = (('file', _FILE_RE), ('sha256', _SHA256_RE), ('package', _PACKAGE_RE),
+                   ('versionName', _VERSION_NAME_RE), ('dpi', _DPI_RE))
+        for k, rx in regexes:
+            if k in e and not (isinstance(e[k], str) and rx.fullmatch(e[k])):
+                problems.append(f'{where}: {k} must match {rx.pattern}')
+        if 'versionCode' in e and not (_is_int(e['versionCode']) and e['versionCode'] >= 1):
+            problems.append(f'{where}: versionCode must be an integer >= 1')
+        for k in ('minSdk', 'targetSdk'):
+            if k in e and not (_is_int(e[k]) and 1 <= e[k] <= 99):
+                problems.append(f'{where}: {k} must be an integer in 1..99')
+        if 'abis' in e and not (isinstance(e['abis'], list) and
+                                all(isinstance(a, str) and _ABI_RE.fullmatch(a) for a in e['abis'])):
+            problems.append(f'{where}: abis must be a list of names matching {_ABI_RE.pattern}')
+        if 'format' in e and e['format'] != 'apk':
+            problems.append(f'{where}: only plain APKs are supported (format "apk")')
+        if 'target' in e and e['target'] not in _DEVICES:
+            problems.append(f'{where}: target must be one of {list(_DEVICES)}')
+        if 'role' in e and e['role'] not in _INPUT_ROLES:
+            problems.append(f'{where}: role must be one of {list(_INPUT_ROLES)}')
+        if 'label' in e and not (isinstance(e['label'], str) and _NOTE_RE.fullmatch(e['label'])):
+            problems.append(f'{where}: label must be a single-line string of 1..300 characters')
+        if 'obtain' in e:
+            problems.extend(_validate_obtain(where, e['obtain']))
+    return problems
+
+
 def validate_catalogue(cat):
     """List of problems of the catalogue structure, profiles/patterns cross references and
     every op step (name, arguments, types). Empty list = valid. Does not run anything."""
@@ -540,8 +632,7 @@ def validate_catalogue(cat):
     for k in ('serial', 'minAppVersion'):
         if not (isinstance(cat[k], int) and not isinstance(cat[k], bool) and cat[k] >= 1):
             problems.append(f'{k} must be an integer >= 1')
-    if not isinstance(cat['inputs'], list):
-        problems.append('inputs must be a list')
+    problems.extend(_validate_inputs(cat['inputs']))
 
     fam_ids = []
     if not isinstance(cat['families'], list) or not cat['families']:
@@ -629,6 +720,13 @@ def validate_catalogue(cat):
                 problems.append(f'{where}: inject for family {fam!r} without patterns')
             if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
                 problems.append(f'{where}/inject/{fam}: must be a list of names')
+                continue
+            for n in names:
+                if n not in INJECTIONS:
+                    problems.append(f'{where}/inject/{fam}: unknown injection {n!r} '
+                                    f'(known: {", ".join(INJECTIONS)})')
+            if len(names) != len(set(names)):
+                problems.append(f'{where}/inject/{fam}: must be a list without duplicates')
     for pid in patterns:
         if pid not in used:
             problems.append(f'pattern {pid}: not used by any profile')
