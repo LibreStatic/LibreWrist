@@ -508,10 +508,14 @@ open class WatchLink(
         val model = lines.getOrNull(0)?.trim()?.takeIf { DeviceIdentity.MODEL.matches(it) }
         val serial = lines.getOrNull(1)?.trim()?.takeIf { DeviceIdentity.SERIAL.matches(it) }
         val characteristics = lines.getOrNull(2)?.trim().orEmpty()
+        // `pm has-feature` prints "true" or "false"; anything else (old pm, error text) is unreadable.
+        val watchFeature = lines.getOrNull(3)?.trim()?.toBooleanStrictOrNull()
+        val notWatchByProps = characteristics.isNotEmpty() && characteristics.split(',').none { it.trim() == "watch" }
         val expected = store.serial
         val reason = when {
-            requireWatch && characteristics.isNotEmpty() && characteristics.split(',').none { it.trim() == "watch" } ->
-                WrongDeviceReason.NOT_A_WATCH
+            // Both signals must say "not a watch" when both are readable: a watch build with unusual
+            // characteristics still declares the watch feature, so it is never refused for that alone.
+            requireWatch && notWatchByProps && watchFeature != true -> WrongDeviceReason.NOT_A_WATCH
             serial != null && expected != null && serial != expected -> WrongDeviceReason.DIFFERENT_SERIAL
             else -> null
         }
@@ -535,8 +539,9 @@ open class WatchLink(
         /** A connection with no real command for this long is closed (keep-alive pings do not count). */
         const val IDLE_MS = 15L * 60 * 1000
 
-        /** Model, serial and form factor in one round trip, one value per line. */
-        internal const val VERIFY_COMMAND = "getprop ro.product.model; getprop ro.serialno; getprop ro.build.characteristics"
+        /** Model, serial and form factor (build characteristics, then the watch feature) in one round trip, one value per line. */
+        internal const val VERIFY_COMMAND =
+            "getprop ro.product.model; getprop ro.serialno; getprop ro.build.characteristics; pm has-feature android.hardware.type.watch"
         private const val VERIFY_TIMEOUT_MS = 10_000L
 
         @Volatile

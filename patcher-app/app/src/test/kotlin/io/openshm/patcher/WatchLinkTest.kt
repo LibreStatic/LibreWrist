@@ -36,8 +36,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** Device properties answered to the link's verification command, one per line (model, serial, characteristics). */
-private const val WATCH_PROPS = "SM-R910\nR5CT123ABC\nnosdcard,watch\n"
+/** Device properties answered to the link's verification command, one per line (model, serial, characteristics, watch feature). */
+private const val WATCH_PROPS = "SM-R910\nR5CT123ABC\nnosdcard,watch\ntrue\n"
 
 private class FakeWatchBackend(
     private val refusedPorts: Set<Int> = emptySet(),
@@ -392,6 +392,25 @@ class WatchLinkTest {
         // The debug fixed watch (an emulator) is exempt from the form-factor check.
         val relaxed = link(backend, MemoryHostStore("192.0.2.9"), watch, requireWatch = false)
         relaxed.withLease(AdbPurpose.Install) { assertTrue(it.client().isConnected) }
+    }
+
+    @Test
+    fun aWatchWithUnusualCharacteristicsIsAcceptedThroughItsFeature() = runBlocking {
+        val backend = FakeWatchBackend(props = "SM-R910\nR5CT123ABC\nnosdcard\ntrue\n")
+        val l = link(backend, MemoryHostStore("192.0.2.9"), watch)
+        l.withLease(AdbPurpose.Install) { assertTrue(it.client().isConnected) }
+    }
+
+    @Test
+    fun aPhoneThatDeniesTheWatchFeatureIsRefused() = runBlocking {
+        val backend = FakeWatchBackend(props = "Pixel 8\nPHONE12345\nnosdcard\nfalse\n")
+        val l = link(backend, MemoryHostStore("192.0.2.9"), watch)
+        try {
+            l.withLease(AdbPurpose.Install) { it.client() }
+            fail("expected an error")
+        } catch (e: AdbException.WrongDevice) {
+            assertEquals(WrongDeviceReason.NOT_A_WATCH, e.reason)
+        }
     }
 
     @Test
