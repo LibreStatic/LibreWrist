@@ -83,6 +83,7 @@ import io.openshm.patcher.ui.screens.acquire.GuidedBrowserHost
 import io.openshm.patcher.data.CredentialManagerPasswords
 import io.openshm.patcher.ui.screens.build.BuildDoneScreen
 import io.openshm.patcher.ui.screens.build.KeyBackupViewModel
+import io.openshm.patcher.ui.screens.build.CloudPromptActions
 import io.openshm.patcher.ui.screens.build.BuildEvent
 import io.openshm.patcher.ui.screens.build.BuildScreen
 import io.openshm.patcher.ui.screens.build.LocalAppIconLoader
@@ -110,6 +111,7 @@ import io.openshm.patcher.ui.screens.selftest.SelfTestEvent
 import io.openshm.patcher.ui.screens.selftest.SelfTestFix
 import io.openshm.patcher.ui.screens.selftest.SelfTestScreen
 import io.openshm.patcher.ui.screens.selftest.SelfTestViewModel
+import io.openshm.patcher.ui.screens.selftest.ReportPreviewDialog
 import io.openshm.patcher.ui.screens.watchpair.WatchPairScreen
 import io.openshm.patcher.ui.screens.watchpair.WatchPairViewModel
 import io.openshm.patcher.ui.screens.wearable.WearablePairingEvent
@@ -408,6 +410,7 @@ fun PatcherNavHost(
                             if (state.cancelled) vm.onEvent(BuildEvent.Dismiss)
                             back()
                         },
+                        onImportKey = { navController.navigate(Route.SigningKey.path) },
                     )
                 }
             }
@@ -418,15 +421,21 @@ fun PatcherNavHost(
                 val backupVm: KeyBackupViewModel = viewModel()
                 val scope = rememberCoroutineScope()
                 val backup by backupVm.status.collectAsStateWithLifecycle()
+                val cloudPrompt by backupVm.cloud.collectAsStateWithLifecycle()
                 val activity = LocalActivity.current
                 LaunchedEffect(backupVm) { activity?.let { backupVm.run(it) } }
                 BuildDoneScreen(
-                    base.copy(backup = backup),
+                    base.copy(backup = backup, cloud = cloudPrompt),
                     onInstall = { next(Route.BuildDone) },
                     onBack = back,
                     onBackUpKey = { navController.navigate(Route.SigningKey.path) },
                     onSaveWithPassword = backupVm::saveWithPassword,
                     onSaveBackup = { activity?.let { a -> scope.launch { backupVm.run(a, force = true) } } },
+                    cloudActions = CloudPromptActions(
+                        onKeep = backupVm::keepCloudCopy,
+                        onDecline = backupVm::declineCloudCopy,
+                        onNoticeSeen = backupVm::cloudNoticeSeen,
+                    ),
                 )
             }
             composable(Route.InstallPhone.path) {
@@ -493,12 +502,20 @@ fun PatcherNavHost(
                 val context = LocalContext.current
                 // After a fix the checks run again when this screen is back in front.
                 LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
+                var previewReport by remember { mutableStateOf(false) }
+                if (previewReport) {
+                    ReportPreviewDialog(
+                        textFor = vm::reportText,
+                        onShare = { text -> previewReport = false; shareReport(context, text) },
+                        onDismiss = { previewReport = false },
+                    )
+                }
                 SelfTestScreen(
                     state,
                     onEvent = { event ->
                         when (event) {
                             is SelfTestEvent.Fix -> vm.fixFor(event.rowId)?.let { navController.navigate(it.route().path) }
-                            SelfTestEvent.Share -> shareReport(context, vm.reportText())
+                            SelfTestEvent.Share -> previewReport = true
                             else -> vm.onEvent(event)
                         }
                     },
@@ -511,11 +528,19 @@ fun PatcherNavHost(
                 val vm: SelfTestViewModel = viewModel(selfTest)
                 val state by vm.state.collectAsStateWithLifecycle()
                 val context = LocalContext.current
+                var previewReport by remember { mutableStateOf(false) }
+                if (previewReport) {
+                    ReportPreviewDialog(
+                        textFor = vm::reportText,
+                        onShare = { text -> previewReport = false; shareReport(context, text) },
+                        onDismiss = { previewReport = false },
+                    )
+                }
                 // The device logs link shows once a device was paired; the logs screen connects and says what is missing.
                 AllSetScreen(
                     AllSetUiState(state.passedCount, state.totalCount, logsAvailable = AdbPresence.hasEverPaired(context)),
                     onDone = { next(Route.AllSet) },
-                    onShare = { shareReport(context, vm.reportText()) },
+                    onShare = { previewReport = true },
                     onDeviceLogs = { navController.navigate(Route.DeviceLogs.path) },
                     onRevert = { navController.navigate(Route.Revert.path) },
                 )
@@ -594,6 +619,7 @@ fun PatcherNavHost(
                     onCheckNow = appUpdate::checkNow,
                     onSigningKey = { navController.navigate(Route.SigningKey.path) },
                     onBack = back,
+                    onCatalogueAutoCheck = vm::setCatalogueAutoCheck,
                 )
             }
             columnComposable(Route.DeviceLogs.path) {
@@ -613,7 +639,7 @@ fun PatcherNavHost(
                     state,
                     onEvent = { event ->
                         when (event) {
-                            DeviceLogsEvent.Export -> createDocument.launch(DeviceLogs.exportFileName())
+                            DeviceLogsEvent.SaveExport -> createDocument.launch(DeviceLogs.exportFileName())
                             DeviceLogsEvent.OpenWatchPair -> {
                                 vm.onEvent(event)
                                 navController.navigate(Route.WatchPair.path)

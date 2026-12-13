@@ -566,6 +566,8 @@ internal object PreviewData {
     fun deviceLogs(tab: LogDevice = LogDevice.Watch, watchStatus: LogLinkStatus = LogLinkStatus.Streaming) = DeviceLogsUiState(
         logs = DeviceLogsState(
             capturing = true,
+            startedAtMillis = System.currentTimeMillis() - 6 * 60_000L,
+            deadlineMillis = System.currentTimeMillis() + 24 * 60_000L,
             watch = DeviceLogState(
                 LogDevice.Watch, watchStatus, lineCount = 1284,
                 packages = listOf(SampleApps.watchMain.packageName(PREFIX), SampleApps.watchLinked.packageName(PREFIX)) +
@@ -576,6 +578,28 @@ internal object PreviewData {
         ),
         tab = tab,
     )
+
+    /** Device logs before any recording: the start card with "Include health data" off. */
+    fun deviceLogsIdle() = deviceLogs().let { state ->
+        state.copy(logs = state.logs.copy(capturing = false, startedAtMillis = null, deadlineMillis = null, watch = state.logs.watch.copy(status = LogLinkStatus.Idle)))
+    }
+
+    /** The export review with personal details hidden, as the redactor writes them. */
+    fun deviceLogsReview(): DeviceLogsUiState {
+        val redactor = io.openshm.patcher.device.logs.LogRedactor(PREFIX)
+        val lines = deviceLogLines().map(redactor::redact)
+        return deviceLogsIdle().copy(
+            logs = deviceLogsIdle().logs.copy(healthCaptured = true),
+            review = io.openshm.patcher.ui.screens.devicelogs.ExportReviewState(
+                redact = true,
+                includeHealth = false,
+                preview = listOf(
+                    io.openshm.patcher.device.logs.LogExport.SectionPreview("WATCH", "SM-L320 · Android 15", lines.take(8), lines.takeLast(4), 1284),
+                    io.openshm.patcher.device.logs.LogExport.SectionPreview("PHONE", null, emptyList(), emptyList(), 0),
+                ),
+            ),
+        )
+    }
 
     /** [restoreSheet] opens the restore sheet for the build [restoreOf] (the watch Health Monitor by default). */
     fun home(update: Boolean = true, restoreSheet: Boolean = false, menu: Boolean = false, patchesOnly: Boolean = false, restoreOf: String = SampleApps.watchMain.id): HomeUiState {
@@ -611,4 +635,14 @@ internal object PreviewData {
         formError = formError,
         confirmation = if (confirmation) ImportConfirmation(SAMPLE_SHA, OTHER_SHA) else null,
     )
+
+    /** The signing key screen with the Google account switch on and the one-time notice for an earlier upload. */
+    fun signingKeyCloud(notice: Boolean = true, choice: io.openshm.patcher.data.CloudChoice = io.openshm.patcher.data.CloudChoice.Allowed) =
+        signingKey(backedUp = true).copy(
+            cloudAvailable = true,
+            cloudChoice = choice,
+            cloud = if (choice == io.openshm.patcher.data.CloudChoice.Allowed) io.openshm.patcher.ui.screens.signingkey.CloudStatus.Saved else io.openshm.patcher.ui.screens.signingkey.CloudStatus.None,
+            cloudStored = true,
+            cloudNotice = notice,
+        )
 }
