@@ -8,6 +8,11 @@ here="$(cd "$(dirname "$0")" && pwd)"
 props="$here/gradle/wrapper/gradle-wrapper.properties"
 url="$(sed -n 's/^distributionUrl=//p' "$props" | sed 's/\\:/:/g')"
 sum="$(sed -n 's/^distributionSha256Sum=//p' "$props")"
+# Fail closed: never run a distribution that was not checked against a pinned checksum.
+if ! printf '%s' "$sum" | grep -Eq '^[0-9a-f]{64}$'; then
+  echo "error: distributionSha256Sum is missing or malformed in $props" >&2
+  exit 1
+fi
 name="$(basename "$url" .zip)"            # gradle-X.Y.Z-bin
 version="${name#gradle-}"; version="${version%-bin}"; version="${version%-all}"
 base="${GRADLE_USER_HOME:-$HOME/.gradle}/wrapper/dists/$name"
@@ -16,10 +21,13 @@ if [ -z "$gradle_bin" ]; then
   dest="$base/shminterop-launcher"
   mkdir -p "$dest"
   echo "Downloading $url" >&2
-  curl -fsSL "$url" -o "$dest/$name.zip"
-  if [ -n "$sum" ]; then
-    echo "$sum  $dest/$name.zip" | sha256sum -c - >&2
+  curl -fsSL "$url" -o "$dest/$name.zip.part"
+  if ! echo "$sum  $dest/$name.zip.part" | sha256sum -c - >&2; then
+    rm -f "$dest/$name.zip.part"
+    echo "error: checksum mismatch for $url" >&2
+    exit 1
   fi
+  mv "$dest/$name.zip.part" "$dest/$name.zip"
   unzip -q "$dest/$name.zip" -d "$dest"
   rm -f "$dest/$name.zip"
   gradle_bin="$dest/gradle-$version/bin/gradle"
