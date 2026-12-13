@@ -131,6 +131,24 @@ sleep-state driver is inert unless a debug system property is set on the watch.
 
 LibreWrist never sends logs or reports anywhere by itself.
 
+## The interactive guide (guide APK only)
+
+The default APK (`io.openshm.patcher`) and the `noguide` APK declare no accessibility service and
+read no other app's screen. Only the opt-in guide APK (`io.openshm.patcher.guide`) declares one, for
+Tic's interactive guide:
+
+- It does nothing until you turn it on yourself in Android's accessibility settings. LibreWrist
+  explains it first and only opens that settings page for you; it never turns it on.
+- Once on, it stays inert unless LibreWrist has just sent you to a setup screen (Settings, a
+  permission page, the package installer or Google Play services). Its configuration limits it to
+  those apps and LibreWrist itself.
+- On those screens it reads the labels and layout to find the row of the current step, reads the
+  pairing code from the Wireless debugging dialog to pair, and does the safe taps itself; security
+  confirmations, your PIN and anything that deletes data stay with you. Nothing it reads is stored
+  or sent anywhere.
+- Turn it off at any time in **Settings › Accessibility › Interactive guide**. With **Show Tic's
+  tips** off, LibreWrist also stops handing screens to it.
+
 ## Network connections of the patcher
 
 Only the patcher app and its ADB library have the internet permission.
