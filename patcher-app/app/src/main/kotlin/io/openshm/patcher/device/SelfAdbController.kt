@@ -99,9 +99,17 @@ object SelfAdbController {
         }
     }
 
-    fun fail(message: String?, needsNotifications: Boolean = false) {
-        pendingCode = null
-        _state.update { SelfAdbSnapshot(it.purpose, SelfAdbPhase.Failed, error = message, needsNotifications = needsNotifications) }
+    /**
+     * Ends the attempt as failed. Once its owner took the connection ([SelfAdbSnapshot.granting]) only
+     * the owner ends it (with [finish]), or [force] when the connection is gone anyway (the service is
+     * being destroyed): a timeout or a late failure must not cut an install or a grant run.
+     */
+    fun fail(message: String?, needsNotifications: Boolean = false, force: Boolean = false) {
+        _state.update {
+            if (it.granting && !force) return@update it
+            pendingCode = null
+            SelfAdbSnapshot(it.purpose, SelfAdbPhase.Failed, error = message, needsNotifications = needsNotifications)
+        }
     }
 
     /** The attempt is over (grants done, or the user cancelled): back to idle; the service stops. */

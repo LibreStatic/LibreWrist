@@ -21,8 +21,8 @@ interface AwakeHolder {
     suspend fun holdOnce()
 }
 
-/** [AwakeHolder] over a [WatchLink]: the client is fetched again on every call so a reconnect is picked up. */
-class HelperAwakeHolder(private val link: WatchLink, private val dex: () -> ByteArray) : AwakeHolder {
+/** [AwakeHolder] over the flow's watch client: it is fetched again on every call so a reconnect is picked up. */
+class HelperAwakeHolder(private val link: WatchClientSource, private val dex: () -> ByteArray) : AwakeHolder {
     override suspend fun prepare() {
         val bytes = withContext(Dispatchers.IO) { dex() }
         KeepAwakeHelper(link.client()).install(bytes)
@@ -100,7 +100,7 @@ class WatchAwake(
         private const val ASSET = "owncode/tools/keep-awake.dex"
 
         /** The real thing for [link], with the helper read from the app's assets on first use. */
-        fun forWatch(context: Context, link: WatchLink): WatchAwake {
+        fun forWatch(context: Context, link: WatchClientSource): WatchAwake {
             val app = context.applicationContext
             val holder = HelperAwakeHolder(link) { app.assets.open(ASSET).use { it.readBytes() } }
             return WatchAwake(holder, log = { Log.i("WatchAwake", it) })

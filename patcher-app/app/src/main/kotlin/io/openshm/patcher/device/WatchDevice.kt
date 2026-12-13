@@ -105,7 +105,8 @@ interface WatchDevice {
     suspend fun isDozeExempt(pkg: String): Boolean? = null
 }
 
-class AdbWatchDevice(private val link: WatchLink, private val awake: WatchAwake? = null) : WatchDevice {
+/** [WatchDevice] over ADB. [link] is normally the flow's [WatchLeaseHolder]: the connection exists only for its lease. */
+class AdbWatchDevice(private val link: WatchClientSource, private val awake: WatchAwake? = null) : WatchDevice {
     override suspend fun <T> stayAwake(block: suspend () -> T): T = if (awake != null) awake.around(block) else block()
 
     override suspend fun install(apk: File, onProgress: (Float) -> Unit): InstallResult {
@@ -117,10 +118,10 @@ class AdbWatchDevice(private val link: WatchLink, private val awake: WatchAwake?
 
     override suspend fun isUpToDate(pkg: String, apk: File): Boolean {
         val adb = link.client()
-        val paths = adb.shell("pm path $pkg").takeIf { it.isSuccess }?.let { PmParsers.parsePaths(it.stdout) }.orEmpty()
+        val paths = adb.shell("pm path ${io.openshm.patcher.adb.Names.requirePackage(pkg)}").takeIf { it.isSuccess }?.let { PmParsers.parsePaths(it.stdout) }.orEmpty()
         // A split install was not sent by us: send ours.
         val path = paths.singleOrNull()?.takeIf { SelfTestParsers.isSafePath(it) } ?: return false
-        val remote = adb.shell("sha256sum $path", HASH_TIMEOUT_MS).takeIf { it.isSuccess }?.let { SelfTestParsers.sha256sum(it.stdout) }
+        val remote = adb.shell("sha256sum $path", HASH_TIMEOUT_MS, io.openshm.patcher.adb.OpKind.Critical).takeIf { it.isSuccess }?.let { SelfTestParsers.sha256sum(it.stdout) }
             ?: return false
         return remote == withContext(Dispatchers.IO) { BuildRunner.sha256(apk) }
     }

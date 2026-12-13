@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.device.HealthPlatformDevMode
+import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.WatchLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -29,7 +30,8 @@ import kotlinx.coroutines.sync.withLock
 class DevModeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val platform = AppCatalogue.current.platform.healthPlatform
-    private val probe = HealthPlatformDevMode(platform) { WatchLink.get(application).client() }
+    private val watchLease = WatchLink.get(application).holder(AdbPurpose.DevMode)
+    private val probe = HealthPlatformDevMode(platform) { watchLease.client() }
 
     /** One watch command at a time: the poll and the buttons share the connection. */
     private val watchLock = Mutex()
@@ -104,6 +106,12 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
     fun stopWatching() {
         watcher?.cancel()
         watcher = null
+        watchLease.release() // a running button action takes it again on its next command
+    }
+
+    override fun onCleared() {
+        watchLease.release()
+        super.onCleared()
     }
 
     private suspend fun poll(): Boolean = watchLock.withLock {

@@ -7,6 +7,7 @@ import io.openshm.patcher.R
 import io.openshm.patcher.adb.AdbException
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.Device
+import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.WatchDevice
 import io.openshm.patcher.device.WatchLink
@@ -101,19 +102,27 @@ class DisableStockViewModel(application: Application) : AndroidViewModel(applica
     )
     val state: StateFlow<DisableStockUiState> = _state.asStateFlow()
 
-    private val device = AdbWatchDevice(WatchLink.get(application))
+    private val watchLease = WatchLink.get(application).holder(AdbPurpose.DisableStock)
+    private val device = AdbWatchDevice(watchLease)
 
     init {
-        viewModelScope.launch(Dispatchers.IO) { probeStockApps(device, _state) }
+        viewModelScope.launch(Dispatchers.IO) { try { probeStockApps(device, _state) } finally { watchLease.release() } }
     }
 
     fun onEvent(event: DisableStockEvent) {
         val s = _state.value
         if (event is DisableStockEvent.Disable && (s.running || s.selectedCount == 0)) return
         _state.update { it.reduce(event) }
-        if (event is DisableStockEvent.Disable) viewModelScope.launch(Dispatchers.IO) { disableSelected(device, _state) }
+        if (event is DisableStockEvent.Disable) {
+            viewModelScope.launch(Dispatchers.IO) { try { disableSelected(device, _state) } finally { watchLease.release() } }
+        }
     }
 
     /** The screen moved on. */
     fun onNavigated() = _state.update { it.copy(done = false) }
+
+    override fun onCleared() {
+        watchLease.release()
+        super.onCleared()
+    }
 }

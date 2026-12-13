@@ -34,7 +34,8 @@ sealed interface SelfAdbState {
     data object Pairing : SelfAdbState
     data object WaitingForConnectService : SelfAdbState
     data object Connecting : SelfAdbState
-    data class Connected(val client: AdbClient) : SelfAdbState
+    /** [viaPairing]: the connection followed a new pairing (so it used the pairing backend's key). */
+    data class Connected(val client: AdbClient, val viaPairing: Boolean = false) : SelfAdbState
     data class Failed(val error: AdbException) : SelfAdbState
 }
 
@@ -64,6 +65,11 @@ class SelfAdbSession(
     /** Last working endpoint, tried before mDNS discovery and updated on every successful connect. */
     private val endpointStore: SelfAdbEndpointStore? = null,
     private val storedEndpointTimeoutMillis: Long = 3_000,
+    /**
+     * The key a new pairing uses, and the connection right after it. Reconnects keep using [backend],
+     * the key the device already trusts; they differ while the phone moves to a key of its own.
+     */
+    private val pairingBackend: AdbBackend = backend,
 ) {
     private val mutableState = MutableStateFlow<SelfAdbState>(SelfAdbState.Idle)
     val state: StateFlow<SelfAdbState> = mutableState
@@ -225,14 +231,14 @@ class SelfAdbSession(
      * address only, so a refusal on [localHost] is retried on the announced address (this
      * device's own, [isLocalHost] was checked). A refusal on both means a stale announcement.
      */
-    private suspend fun dial(service: AdbService): AdbClient {
+    private suspend fun dial(service: AdbService, with: AdbBackend = backend): AdbClient {
         try {
-            return AdbClient.connect(backend, localHost, service.port).also { remember(localHost, service.port) }
+            return AdbClient.connect(with, localHost, service.port).also { remember(localHost, service.port) }
         } catch (e: AdbException.ConnectionFailed) {
             if (!AdbErrors.isRefused(e) || service.host == localHost) throw e
             log("connect: $localHost refused, trying the announced address")
         }
-        return AdbClient.connect(backend, service.host, service.port).also { remember(service.host, service.port) }
+        return AdbClient.connect(with, service.host, service.port).also { remember(service.host, service.port) }
     }
 
     private fun remember(host: String, port: Int) {
@@ -296,11 +302,11 @@ class SelfAdbSession(
     private suspend fun pairAndConnect(gen: Int, announcedHost: String, port: Int, code: String) {
         try {
             try {
-                AdbPairing(backend).pair(localHost, port, code)
+                AdbPairing(pairingBackend).pair(localHost, port, code)
             } catch (e: AdbException.Pairing) {
                 if (e.reason != PairingFailure.NETWORK || announcedHost == localHost) throw e
                 log("pairing: $localHost unreachable, trying the announced address")
-                AdbPairing(backend).pair(announcedHost, port, code)
+                AdbPairing(pairingBackend).pair(announcedHost, port, code)
             }
         } catch (e: AdbException.Pairing) {
             log("pairing failed: ${e.reason}")
@@ -329,7 +335,7 @@ class SelfAdbSession(
             return
         } ?: return
         // A late result must never replace a newer state, and must not leak the connection.
-        if (!transition(gen, SelfAdbState.Connected(client))) runCatching { client.close() }
+        if (!transition(gen, SelfAdbState.Connected(client, viaPairing = true))) runCatching { client.close() }
     }
 
     /**
@@ -355,7 +361,7 @@ class SelfAdbSession(
                         return@first true
                     }
                     try {
-                        client = dial(service)
+                        client = dial(service, pairingBackend)
                         return@first true
                     } catch (e: AdbException.ConnectionFailed) {
                         if (!AdbErrors.isRefused(e)) throw e

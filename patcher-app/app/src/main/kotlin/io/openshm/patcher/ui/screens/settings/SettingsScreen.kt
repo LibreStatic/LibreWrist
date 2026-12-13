@@ -18,6 +18,7 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material3.Icon
@@ -60,6 +61,7 @@ fun SettingsScreen(
     onSigningKey: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onDevices: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -168,6 +170,25 @@ fun SettingsScreen(
                         Text(stringResource(R.string.home_menu_signing_key), style = MaterialTheme.typography.bodyLarge)
                         Text(
                             stringResource(R.string.settings_signing_key_summary),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(role = Role.Button, onClick = onDevices)
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(Icons.Rounded.Devices, contentDescription = null, tint = colors.onSurfaceVariant)
+                    Column(Modifier.weight(1f)) {
+                        Text(stringResource(R.string.devices_title), style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            stringResource(R.string.devices_settings_summary),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant,
                         )

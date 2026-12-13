@@ -5,13 +5,14 @@ import android.util.Log
 import io.openshm.patcher.adb.AdbClient
 import io.openshm.patcher.adb.AdbDiscovery
 import io.openshm.patcher.adb.AdbException
-import io.openshm.patcher.adb.AdbKeyStore
 import io.openshm.patcher.adb.AdbServiceType
 import io.openshm.patcher.adb.AndroidOwnAddresses
 import io.openshm.patcher.adb.LibAdbBackend
 import io.openshm.patcher.adb.PrefsSelfAdbEndpointStore
 import io.openshm.patcher.adb.SelfAdbSession
 import io.openshm.patcher.adb.SelfAdbState
+import io.openshm.patcher.device.AdbDevices
+import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.DisconnectReason
 import io.openshm.patcher.device.SelfAdbTrust
 import io.openshm.patcher.device.WatchLink
@@ -35,12 +36,23 @@ internal class AdbLogSession(private val client: AdbClient, private val onClose:
     override fun close() = onClose()
 }
 
-/** The paired watch, through the shared [WatchLink]. The link is shared, so closing a session leaves it open. */
+/**
+ * The paired watch, through the shared [WatchLink] under a [AdbPurpose.Diagnostics] lease. Closing a
+ * session gives the lease back: the link closes unless another flow holds it, and nothing here ever
+ * closes a connection another flow is using.
+ */
 internal class WatchLogSource(private val link: WatchLink) : DeviceLogSource {
+    private val lease = link.holder(AdbPurpose.Diagnostics)
+
+    @Volatile
+    private var last: AdbClient? = null
+
     override suspend fun connect(): LogSession {
         if (link.rememberedHost == null) throw LogLinkException(DisconnectReason.NotPaired)
         try {
-            return AdbLogSession(link.client())
+            val client = lease.client()
+            last = client
+            return AdbLogSession(client) { lease.release() }
         } catch (e: CancellationException) {
             throw e
         } catch (e: AdbException.PairingRequired) {
@@ -54,7 +66,12 @@ internal class WatchLogSource(private val link: WatchLink) : DeviceLogSource {
         }
     }
 
-    override fun reset() = link.forget()
+    /** The session ended or failed: drop the connection only if no other flow is using it. */
+    override fun reset() {
+        last?.let(link::reportBroken)
+        last = null
+        lease.release()
+    }
 }
 
 /**
@@ -70,8 +87,10 @@ internal class PhoneLogSource(context: Context) : DeviceLogSource {
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         val discovery = AdbDiscovery(app)
         val keyRejected = java.util.concurrent.atomic.AtomicBoolean(false)
+        val identity = AdbDevices.identities(app).phoneConnect()
         val session = SelfAdbSession(
-            backend = LibAdbBackend(AdbKeyStore.forContext(app)),
+            // Reconnect only: the key this phone already trusts.
+            backend = LibAdbBackend(identity),
             pairingServices = discovery.discover(AdbServiceType.PAIRING),
             connectServices = discovery.discover(AdbServiceType.CONNECT),
             scope = scope,
@@ -92,7 +111,7 @@ internal class PhoneLogSource(context: Context) : DeviceLogSource {
             }
             when (settled) {
                 is SelfAdbState.Connected -> {
-                    SelfAdbTrust.record(app)
+                    SelfAdbTrust.record(app, identity)
                     handedOut = true
                     return AdbLogSession(settled.client) {
                         session.stop() // also closes the client

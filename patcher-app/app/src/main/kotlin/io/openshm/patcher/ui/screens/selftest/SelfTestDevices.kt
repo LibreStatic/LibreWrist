@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import io.openshm.patcher.adb.ShellResult
 import io.openshm.patcher.data.signingKeyStore
+import io.openshm.patcher.device.AdbPurpose
+import io.openshm.patcher.device.WatchClientSource
 import io.openshm.patcher.device.WatchLink
 import java.io.File
 import java.io.IOException
@@ -88,19 +90,25 @@ class ContentResolverBridgeStatus(context: Context) : BridgeStatusSource {
     }
 }
 
-/** The watch over the shared [WatchLink]. Not paired, or not reachable, is simply "not connected". */
-class LinkWatchShell(private val link: WatchLink) : WatchShell {
+/**
+ * The watch over the shared [WatchLink], under [lease] (the self-test's; release it when the run ends).
+ * Not paired, or not reachable, is simply "not connected".
+ */
+class LinkWatchShell(
+    private val link: WatchLink,
+    private val lease: WatchClientSource = link.holder(AdbPurpose.SelfTest),
+) : WatchShell {
     override suspend fun connect(): Boolean {
         if (link.rememberedHost == null) return false
         return try {
-            link.client()
+            lease.client()
             true
         } catch (e: IOException) {
             false
         }
     }
 
-    override suspend fun run(command: String): ShellResult = link.client().shell(command)
+    override suspend fun run(command: String): ShellResult = lease.client().shell(command)
 }
 
 /** The certificate digest of the user's signing key, or null when there is no key or it cannot be read. */

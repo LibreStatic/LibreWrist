@@ -53,7 +53,7 @@ class KeepAwakeHelper(private val client: AdbClient) {
         if (remoteHash() == expected) return
 
         val command = KeepAwakeCommands.push(dex.size.toLong())
-        val result = client.useChannel(command, PUSH_TIMEOUT_MS) { channel ->
+        val result = client.useChannel(command, PUSH_TIMEOUT_MS, OpKind.Critical) { channel ->
             val buf = ByteArray(ShellV2.HEADER_SIZE + CHUNK)
             var sent = 0
             while (sent < dex.size) {
@@ -90,7 +90,8 @@ class KeepAwakeHelper(private val client: AdbClient) {
         require(heartbeatIntervalMillis > 0) { "heartbeatIntervalMillis must be positive" }
         val command = KeepAwakeCommands.run(maxMillis, heartbeatTimeoutMillis)
         val job = currentCoroutineContext()[Job]
-        client.useChannel(command, Long.MAX_VALUE) { channel ->
+        // Background: the heartbeat stream is not activity, and the link may be closed under it.
+        client.useChannel(command, Long.MAX_VALUE, OpKind.Background) { channel ->
             val timedOut = AtomicBoolean(false)
             val watchdog = Executors.newSingleThreadScheduledExecutor(DaemonThreads)
             val ackTimer = watchdog.schedule({ timedOut.set(true); runCatching { channel.close() } }, ackTimeoutMillis, TimeUnit.MILLISECONDS)

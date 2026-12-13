@@ -29,6 +29,8 @@ enum class Route(val path: String) {
     SigningKey("signing-key"),
     /** Reached from Home and Welcome; not part of [SetupFlow]. */
     Settings("settings"),
+    /** Settings > Devices: the paired watch and this phone; not part of [SetupFlow]. */
+    Devices("devices"),
     /** Reached from Welcome, AllSet and the device logs notification; not part of [SetupFlow]. */
     DeviceLogs("device-logs"),
     /**

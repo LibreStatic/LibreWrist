@@ -12,7 +12,9 @@ import io.openshm.patcher.adb.AdbService
 import io.openshm.patcher.adb.AdbServiceType
 import io.openshm.patcher.adb.PairingFailure
 import io.openshm.patcher.adb.SelfAdbSession
+import io.openshm.patcher.adb.WrongDeviceReason
 import io.openshm.patcher.data.SetupSession
+import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.WatchDetector
 import io.openshm.patcher.device.WatchLink
 import io.openshm.patcher.ui.components.PAIRING_CODE_LENGTH
@@ -83,7 +85,8 @@ internal fun freshReconnectTargets(
     host: String,
     serialPrefix: String?,
     tried: Set<String>,
-): List<String> = WatchLink.candidates(services, host, serialPrefix).map { "${it.host}:${it.port}" }.distinct().filter { it !in tried }
+): List<String> = WatchLink.candidates(services, host, serialPrefix, SelfAdbSession::isOwnAddress)
+    .map { "${it.host}:${it.port}" }.distinct().filter { it !in tried }
 
 /** The model the remembered watch announces in its connect service (`name` TXT record), or null. */
 internal fun announcedModel(services: List<AdbService>, host: String, serialPrefix: String?): String? =
@@ -104,6 +107,12 @@ internal fun pairErrorRes(e: Throwable): Int = when (e) {
     is AdbException.Timeout -> R.string.watchpair_error_timeout
     is AdbException.ConnectionFailed -> R.string.watchpair_error_network
     is AdbException.RestartRequired -> R.string.watchpair_error_restart
+    is AdbException.WrongDevice -> when (e.reason) {
+        WrongDeviceReason.OWN_ADDRESS -> R.string.devices_error_own_address
+        WrongDeviceReason.NOT_A_WATCH -> R.string.devices_error_not_a_watch
+        WrongDeviceReason.DIFFERENT_SERIAL -> R.string.devices_error_wrong_watch
+    }
+    is AdbException.IdentityUnreadable -> R.string.devices_error_key_unreadable
     else -> R.string.watchpair_error_other
 }
 
@@ -192,8 +201,10 @@ class WatchPairViewModel(application: Application) : AndroidViewModel(applicatio
         attempting = true
         attempt = viewModelScope.launch(Dispatchers.IO) {
             try {
-                link.client()
-                val correction = detectCorrection()
+                val correction = link.withLease(AdbPurpose.Pair) { lease ->
+                    lease.client()
+                    detectCorrection()
+                }
                 val model = announcedModel(latestConnect, link.rememberedHost ?: host, link.rememberedSerialPrefix)
                 Log.d("WatchPair", "reconnected with the remembered pairing")
                 attempting = false
@@ -228,8 +239,18 @@ class WatchPairViewModel(application: Application) : AndroidViewModel(applicatio
         Log.d("WatchPair", "pairing attempt")
         viewModelScope.launch(Dispatchers.IO) {
             try {
-                link.pair(host, port, snapshot.code)
-                val correction = detectCorrection()
+                val correction = link.withLease(AdbPurpose.Pair) { lease ->
+                    link.pair(host, port, snapshot.code)
+                    // The code is used up: a failed first connect is not an error here; the next flow retries it.
+                    try {
+                        lease.client()
+                    } catch (e: AdbException.WrongDevice) {
+                        throw e
+                    } catch (e: AdbException) {
+                        Log.d("WatchPair", "first connect after pairing failed: ${e::class.simpleName}")
+                    }
+                    detectCorrection()
+                }
                 _state.update {
                     if (correction == null) it.copy(pairing = false, paired = true) else it.copy(pairing = false, correction = correction)
                 }
