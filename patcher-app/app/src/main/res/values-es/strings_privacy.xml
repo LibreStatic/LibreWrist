@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">¿Guardar también una copia en tu cuenta de Google?</string>
+    <string name="privacy_cloud_ask_body">Una copia cifrada en tu cuenta de Google recupera la clave tras una reinstalación o en un teléfono nuevo. Está cifrada de extremo a extremo si este teléfono tiene bloqueo de pantalla. Puedes borrarla más tarde en Clave de firma.</string>
+    <string name="privacy_cloud_ask_keep">Guardar una copia</string>
+    <string name="privacy_cloud_ask_no">No, gracias</string>
+    <string name="privacy_cloud_manage">Gestionar</string>
+    <string name="privacy_cloud_notice">Las versiones anteriores guardaban una copia de tu clave en tu cuenta de Google sin preguntar. Sigue ahí y se mantiene al día. Puedes conservarla o borrarla.</string>
+    <string name="privacy_cloud_notice_keep">Conservar</string>
+    <string name="privacy_cloud_switch">Copia en tu cuenta de Google</string>
+    <string name="privacy_cloud_state_saved">Guardada, cifrada de extremo a extremo</string>
+    <string name="privacy_cloud_state_pending">Activada. Se guarda en cuanto responda Google Play Services.</string>
+    <string name="privacy_cloud_state_off">Desactivada. No se sube nada.</string>
+    <string name="privacy_cloud_state_off_stored">Desactivada. Aún hay guardada una copia anterior.</string>
+    <string name="privacy_cloud_state_differs">Tu cuenta de Google tiene una copia de otra clave. Se deja tal como está.</string>
+    <string name="privacy_cloud_delete">Borrar la copia</string>
+    <string name="privacy_cloud_off_title">¿Borrar la copia de tu cuenta de Google?</string>
+    <string name="privacy_cloud_off_body">No se sube nada más y se borra la copia guardada. La clave sigue en este teléfono. Tras una reinstalación o en un teléfono nuevo necesitarías otra de tus copias de seguridad.</string>
+    <string name="privacy_cloud_off_other_key">La copia guardada es de una clave distinta de la de este teléfono. Borrarla puede eliminar la única copia de esa clave, y las apps firmadas con ella ya no se podrían actualizar.</string>
+    <string name="privacy_cloud_off_confirm">Borrar</string>
+    <string name="privacy_cloud_deleted">Copia borrada de tu cuenta de Google</string>
+    <string name="privacy_cloud_delete_failed">Ahora no se pudo borrar la copia. No se sube nada más; inténtalo más tarde.</string>
+    <string name="privacy_key_check_title">No se pudo comprobar si tu cuenta de Google tiene una clave guardada</string>
+    <string name="privacy_key_check_body">Si ya usaste LibreWrist, tus apps necesitan la misma clave para actualizarse. Vuelve a intentarlo o importa una copia de seguridad. Crea una clave nueva solo si es la primera vez.</string>
+    <string name="privacy_key_check_import">Importar una copia de seguridad</string>
+    <string name="privacy_key_check_new">Crear una clave nueva</string>
+    <string name="privacy_key_check_new_confirm">Las apps creadas antes con otra clave no se pueden actualizar con una nueva. Habría que desinstalarlas primero, lo que borra sus datos. ¿Crear una clave nueva de todos modos?</string>
+    <string name="privacy_logs_intro_body">Graba lo que registran las apps parcheadas en el reloj y en este teléfono, para un informe de errores. Los registros se quedan en este teléfono y no se envía nada. La grabación se detiene sola a los 30 minutos y los registros se borran 24 horas después de que termine.</string>
+    <string name="privacy_logs_include_health">Incluir datos de salud</string>
+    <string name="privacy_logs_include_health_hint">Añade los datos de frecuencia cardiaca, ECG y oxígeno en sangre que registra el código propio de LibreWrist. Las apps del fabricante pueden registrar valores de salud que LibreWrist no reconoce.</string>
+    <string name="privacy_logs_start">Empezar a grabar</string>
+    <string name="privacy_logs_recording_left">Grabando · quedan %1$s</string>
+    <string name="privacy_logs_extend">+30 min</string>
+    <string name="privacy_logs_timed_out">La última grabación se detuvo al llegar a su límite de tiempo.</string>
+    <string name="privacy_logs_delete">Borrar registros</string>
+    <string name="privacy_logs_deleted">Registros borrados</string>
+    <string name="privacy_export_title">Revisa antes de guardar</string>
+    <string name="privacy_export_counts">%1$d líneas del reloj · %2$d líneas del teléfono</string>
+    <string name="privacy_export_redact">Ocultar datos personales</string>
+    <string name="privacy_export_redact_hint">Sustituye tu prefijo de paquete, las direcciones de red y de dispositivos, números de serie, direcciones de correo, códigos y textos de notificaciones. El modelo del dispositivo y la versión de Android se mantienen.</string>
+    <string name="privacy_export_save">Guardar .txt…</string>
+    <string name="privacy_report_title">Revisa el informe</string>
+    <string name="privacy_report_hide_prefix">Ocultar prefijo de paquete</string>
+    <string name="privacy_report_hint">Este es el texto que se compartirá. No se envía nada hasta que elijas una app.</string>
+    <string name="privacy_settings_catalogue_check">Buscar actualizaciones del catálogo de parches</string>
+    <string name="privacy_settings_catalogue_hint">Una vez al día, Inicio pide al repositorio de GitHub de este proyecto un catálogo de parches firmado más reciente. La búsqueda desde el menú de Inicio sigue funcionando aunque esto esté desactivado.</string>
+</resources>

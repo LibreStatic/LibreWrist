@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Zachować też kopię na koncie Google?</string>
+    <string name="privacy_cloud_ask_body">Zaszyfrowana kopia na koncie Google przywraca klucz po ponownej instalacji lub na nowym telefonie. Jest szyfrowana end-to-end, gdy ten telefon ma blokadę ekranu. Możesz ją później usunąć w sekcji Klucz podpisu.</string>
+    <string name="privacy_cloud_ask_keep">Zachowaj kopię</string>
+    <string name="privacy_cloud_ask_no">Nie, dziękuję</string>
+    <string name="privacy_cloud_manage">Zarządzaj</string>
+    <string name="privacy_cloud_notice">Wcześniejsze wersje bez pytania przechowywały kopię Twojego klucza na koncie Google. Nadal tam jest i jest aktualizowana. Możesz ją zachować lub usunąć.</string>
+    <string name="privacy_cloud_notice_keep">Zachowaj</string>
+    <string name="privacy_cloud_switch">Kopia na koncie Google</string>
+    <string name="privacy_cloud_state_saved">Zapisana, szyfrowana end-to-end</string>
+    <string name="privacy_cloud_state_pending">Włączone. Zostanie zapisana, gdy tylko odpowiedzą Usługi Google Play.</string>
+    <string name="privacy_cloud_state_off">Wyłączone. Nic nie jest wysyłane.</string>
+    <string name="privacy_cloud_state_off_stored">Wyłączone. Wcześniejsza kopia jest nadal zapisana.</string>
+    <string name="privacy_cloud_state_differs">Na Twoim koncie Google jest kopia innego klucza. Pozostaje bez zmian.</string>
+    <string name="privacy_cloud_delete">Usuń kopię</string>
+    <string name="privacy_cloud_off_title">Usunąć kopię z konta Google?</string>
+    <string name="privacy_cloud_off_body">Nic więcej nie będzie wysyłane, a zapisana kopia zostanie usunięta. Klucz zostaje na tym telefonie. Po ponownej instalacji lub na nowym telefonie potrzebna będzie inna kopia zapasowa.</string>
+    <string name="privacy_cloud_off_other_key">Zapisana kopia dotyczy innego klucza niż ten na tym telefonie. Jej usunięcie może skasować jedyną kopię tego klucza, a podpisanych nim aplikacji nie będzie już można aktualizować.</string>
+    <string name="privacy_cloud_off_confirm">Usuń</string>
+    <string name="privacy_cloud_deleted">Kopia usunięta z konta Google</string>
+    <string name="privacy_cloud_delete_failed">Nie udało się teraz usunąć kopii. Nic więcej nie jest wysyłane; spróbuj ponownie później.</string>
+    <string name="privacy_key_check_title">Nie udało się sprawdzić, czy na koncie Google jest zapisany klucz</string>
+    <string name="privacy_key_check_body">Jeśli już używałeś LibreWrist, Twoje aplikacje potrzebują tego samego klucza do aktualizacji. Spróbuj ponownie lub zaimportuj kopię zapasową. Utwórz nowy klucz tylko wtedy, gdy robisz to pierwszy raz.</string>
+    <string name="privacy_key_check_import">Importuj kopię zapasową</string>
+    <string name="privacy_key_check_new">Utwórz nowy klucz</string>
+    <string name="privacy_key_check_new_confirm">Aplikacji zbudowanych wcześniej innym kluczem nie da się zaktualizować nowym. Trzeba by je najpierw odinstalować, co usuwa ich dane. Mimo to utworzyć nowy klucz?</string>
+    <string name="privacy_logs_intro_body">Nagrywa to, co poprawione aplikacje zapisują w dziennikach na zegarku i na tym telefonie, do zgłoszenia błędu. Dzienniki zostają na tym telefonie i nic nie jest wysyłane. Nagrywanie zatrzymuje się samo po 30 minutach, a dzienniki są usuwane 24 godziny po jego zakończeniu.</string>
+    <string name="privacy_logs_include_health">Uwzględnij dane o zdrowiu</string>
+    <string name="privacy_logs_include_health_hint">Dodaje szczegóły tętna, EKG i natlenienia krwi, które zapisuje własny kod LibreWrist. Aplikacje producenta mogą zapisywać wartości zdrowotne, których LibreWrist nie rozpozna.</string>
+    <string name="privacy_logs_start">Rozpocznij nagrywanie</string>
+    <string name="privacy_logs_recording_left">Nagrywanie · zostało %1$s</string>
+    <string name="privacy_logs_extend">+30 min</string>
+    <string name="privacy_logs_timed_out">Ostatnie nagrywanie zatrzymało się po osiągnięciu limitu czasu.</string>
+    <string name="privacy_logs_delete">Usuń dzienniki</string>
+    <string name="privacy_logs_deleted">Dzienniki usunięte</string>
+    <string name="privacy_export_title">Sprawdź przed zapisaniem</string>
+    <string name="privacy_export_counts">Wiersze zegarka: %1$d · wiersze telefonu: %2$d</string>
+    <string name="privacy_export_redact">Ukryj dane osobowe</string>
+    <string name="privacy_export_redact_hint">Zastępuje prefiks pakietu, adresy sieciowe i urządzeń, numery seryjne, adresy e-mail, kody i treść powiadomień. Model urządzenia i wersja Androida zostają.</string>
+    <string name="privacy_export_save">Zapisz .txt…</string>
+    <string name="privacy_report_title">Sprawdź raport</string>
+    <string name="privacy_report_hide_prefix">Ukryj prefiks pakietu</string>
+    <string name="privacy_report_hint">To jest tekst, który zostanie udostępniony. Nic nie zostanie wysłane, dopóki nie wybierzesz aplikacji.</string>
+    <string name="privacy_settings_catalogue_check">Sprawdzaj aktualizacje katalogu poprawek</string>
+    <string name="privacy_settings_catalogue_hint">Raz dziennie ekran główny pyta repozytorium GitHub tego projektu o nowszy podpisany katalog poprawek. Sprawdzanie z menu ekranu głównego działa także wtedy, gdy to jest wyłączone.</string>
+</resources>

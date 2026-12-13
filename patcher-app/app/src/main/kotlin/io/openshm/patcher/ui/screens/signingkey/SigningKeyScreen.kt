@@ -110,11 +110,7 @@ fun SigningKeyScreen(
                     color = colors.onSurfaceVariant,
                 )
             }
-            when (state.cloud) {
-                CloudStatus.Saved -> CloudLine(R.string.key_backup_cloud_saved)
-                CloudStatus.LocalOnly -> CloudLine(R.string.key_backup_cloud_local_only)
-                CloudStatus.None -> Unit
-            }
+            CloudCopySection(state, onEvent)
             state.message?.let { MessageCard(it, onDismiss = { onEvent(SigningKeyEvent.DismissMessage) }) }
             Text(
                 stringResource(R.string.key_backup_manual_heading),
@@ -152,6 +148,7 @@ fun SigningKeyScreen(
         SigningKeyForm.None -> Unit
     }
     state.confirmation?.let { ConfirmDialog(it, state.savedPasswordMismatch, onEvent) }
+    if (state.cloudConfirmDelete) DeleteCloudCopyDialog(state.cloudStoredOtherKey, onEvent)
 }
 
 /** The private copy in app storage: its password only on demand (and with screenshots blocked), and the file for export. */
@@ -312,11 +309,6 @@ private fun ExportDialog(state: SigningKeyUiState, onEvent: (SigningKeyEvent) ->
             TextButton(onClick = { onEvent(SigningKeyEvent.CloseForm) }, enabled = !state.busy) { Text(stringResource(R.string.action_cancel)) }
         },
     )
-}
-
-@Composable
-private fun CloudLine(@androidx.annotation.StringRes text: Int) {
-    Text(stringResource(text), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** Progress and failures while a dialog is open; a failure would otherwise land on the screen behind it. */

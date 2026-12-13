@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Auch eine Kopie in deinem Google-Konto behalten?</string>
+    <string name="privacy_cloud_ask_body">Eine verschlüsselte Kopie in deinem Google-Konto bringt den Schlüssel nach einer Neuinstallation oder auf einem neuen Telefon zurück. Sie ist Ende-zu-Ende-verschlüsselt, wenn dieses Telefon eine Displaysperre hat. Du kannst sie später unter Signaturschlüssel löschen.</string>
+    <string name="privacy_cloud_ask_keep">Kopie behalten</string>
+    <string name="privacy_cloud_ask_no">Nein, danke</string>
+    <string name="privacy_cloud_manage">Verwalten</string>
+    <string name="privacy_cloud_notice">Frühere Versionen haben ohne Nachfrage eine Kopie deines Schlüssels in deinem Google-Konto gespeichert. Sie ist noch da und wird aktuell gehalten. Du kannst sie behalten oder löschen.</string>
+    <string name="privacy_cloud_notice_keep">Behalten</string>
+    <string name="privacy_cloud_switch">Kopie in deinem Google-Konto</string>
+    <string name="privacy_cloud_state_saved">Gespeichert, Ende-zu-Ende-verschlüsselt</string>
+    <string name="privacy_cloud_state_pending">An. Sie wird gespeichert, sobald die Google Play-Dienste antworten.</string>
+    <string name="privacy_cloud_state_off">Aus. Es wird nichts hochgeladen.</string>
+    <string name="privacy_cloud_state_off_stored">Aus. Eine frühere Kopie ist noch gespeichert.</string>
+    <string name="privacy_cloud_state_differs">Dein Google-Konto enthält eine Kopie eines anderen Schlüssels. Sie bleibt unverändert.</string>
+    <string name="privacy_cloud_delete">Kopie löschen</string>
+    <string name="privacy_cloud_off_title">Kopie in deinem Google-Konto löschen?</string>
+    <string name="privacy_cloud_off_body">Es wird nichts mehr hochgeladen und die gespeicherte Kopie wird gelöscht. Der Schlüssel bleibt auf diesem Telefon. Nach einer Neuinstallation oder auf einem neuen Telefon bräuchtest du eine deiner anderen Sicherungen.</string>
+    <string name="privacy_cloud_off_other_key">Die gespeicherte Kopie gehört zu einem anderen Schlüssel als dem auf diesem Telefon. Wenn du sie löschst, verschwindet vielleicht die einzige Kopie dieses Schlüssels, und damit signierte Apps ließen sich nicht mehr aktualisieren.</string>
+    <string name="privacy_cloud_off_confirm">Löschen</string>
+    <string name="privacy_cloud_deleted">Kopie aus deinem Google-Konto gelöscht</string>
+    <string name="privacy_cloud_delete_failed">Die Kopie konnte gerade nicht gelöscht werden. Es wird nichts mehr hochgeladen; versuche es später erneut.</string>
+    <string name="privacy_key_check_title">Dein Google-Konto konnte nicht nach einem gespeicherten Schlüssel durchsucht werden</string>
+    <string name="privacy_key_check_body">Wenn du LibreWrist schon benutzt hast, brauchen deine Apps für Updates denselben Schlüssel. Versuche es erneut oder importiere eine Sicherung. Erstelle nur dann einen neuen Schlüssel, wenn du LibreWrist zum ersten Mal verwendest.</string>
+    <string name="privacy_key_check_import">Sicherung importieren</string>
+    <string name="privacy_key_check_new">Neuen Schlüssel erstellen</string>
+    <string name="privacy_key_check_new_confirm">Apps, die früher mit einem anderen Schlüssel erstellt wurden, lassen sich mit einem neuen nicht aktualisieren. Sie müssten zuerst deinstalliert werden, wodurch ihre Daten gelöscht werden. Trotzdem einen neuen Schlüssel erstellen?</string>
+    <string name="privacy_logs_intro_body">Zeichnet auf, was die gepatchten Apps auf der Uhr und auf diesem Telefon protokollieren, für einen Fehlerbericht. Die Protokolle bleiben auf diesem Telefon, es wird nichts gesendet. Die Aufzeichnung endet nach 30 Minuten von selbst, und die Protokolle werden 24 Stunden nach dem Ende gelöscht.</string>
+    <string name="privacy_logs_include_health">Gesundheitsdaten einbeziehen</string>
+    <string name="privacy_logs_include_health_hint">Fügt die Angaben zu Herzfrequenz, EKG und Blutsauerstoff hinzu, die der eigene Code von LibreWrist protokolliert. Apps der Hersteller können Gesundheitswerte protokollieren, die LibreWrist nicht erkennt.</string>
+    <string name="privacy_logs_start">Aufzeichnung starten</string>
+    <string name="privacy_logs_recording_left">Aufzeichnung · noch %1$s</string>
+    <string name="privacy_logs_extend">+30 Min.</string>
+    <string name="privacy_logs_timed_out">Die letzte Aufzeichnung endete am Zeitlimit.</string>
+    <string name="privacy_logs_delete">Protokolle löschen</string>
+    <string name="privacy_logs_deleted">Protokolle gelöscht</string>
+    <string name="privacy_export_title">Vor dem Speichern prüfen</string>
+    <string name="privacy_export_counts">%1$d Zeilen Uhr · %2$d Zeilen Telefon</string>
+    <string name="privacy_export_redact">Persönliche Angaben ausblenden</string>
+    <string name="privacy_export_redact_hint">Ersetzt dein Paketpräfix, Netzwerk- und Geräteadressen, Seriennummern, E-Mail-Adressen, Codes und Benachrichtigungstexte. Gerätemodell und Android-Version bleiben.</string>
+    <string name="privacy_export_save">Als .txt speichern…</string>
+    <string name="privacy_report_title">Bericht prüfen</string>
+    <string name="privacy_report_hide_prefix">Paketpräfix ausblenden</string>
+    <string name="privacy_report_hint">Dieser Text wird geteilt. Es wird nichts gesendet, bevor du eine App auswählst.</string>
+    <string name="privacy_settings_catalogue_check">Nach Updates des Patch-Katalogs suchen</string>
+    <string name="privacy_settings_catalogue_hint">Einmal am Tag fragt der Startbildschirm das GitHub-Repository dieses Projekts nach einem neueren signierten Patch-Katalog. Die Suche über das Menü des Startbildschirms funktioniert auch, wenn dies aus ist.</string>
+</resources>

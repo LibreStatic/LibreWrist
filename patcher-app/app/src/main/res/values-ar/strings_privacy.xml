@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">هل تريد الاحتفاظ بنسخة في حسابك على Google أيضًا؟</string>
+    <string name="privacy_cloud_ask_body">تعيد النسخة المشفّرة في حسابك على Google المفتاح بعد إعادة التثبيت أو على هاتف جديد. وتكون مشفّرة تشفيرًا تامًا بين الطرفين إذا كان لهذا الهاتف قفل شاشة. يمكنك حذفها لاحقًا من «مفتاح التوقيع».</string>
+    <string name="privacy_cloud_ask_keep">الاحتفاظ بنسخة</string>
+    <string name="privacy_cloud_ask_no">لا، شكرًا</string>
+    <string name="privacy_cloud_manage">إدارة</string>
+    <string name="privacy_cloud_notice">كانت الإصدارات السابقة تحتفظ بنسخة من مفتاحك في حسابك على Google دون سؤالك. وما زالت هناك وتُحدَّث. يمكنك الاحتفاظ بها أو حذفها.</string>
+    <string name="privacy_cloud_notice_keep">الاحتفاظ</string>
+    <string name="privacy_cloud_switch">نسخة في حسابك على Google</string>
+    <string name="privacy_cloud_state_saved">محفوظة ومشفّرة تشفيرًا تامًا بين الطرفين</string>
+    <string name="privacy_cloud_state_pending">مفعّل. ستُحفظ بمجرد أن تستجيب خدمات Google Play.</string>
+    <string name="privacy_cloud_state_off">متوقف. لا يُرفع أي شيء.</string>
+    <string name="privacy_cloud_state_off_stored">متوقف. ما زالت نسخة سابقة محفوظة.</string>
+    <string name="privacy_cloud_state_differs">يحتوي حسابك على Google على نسخة من مفتاح مختلف. ستبقى كما هي.</string>
+    <string name="privacy_cloud_delete">حذف النسخة</string>
+    <string name="privacy_cloud_off_title">هل تريد حذف النسخة من حسابك على Google؟</string>
+    <string name="privacy_cloud_off_body">لن يُرفع أي شيء بعد الآن وستُحذف النسخة المحفوظة. يبقى المفتاح على هذا الهاتف. بعد إعادة التثبيت أو على هاتف جديد ستحتاج إلى إحدى نسخك الاحتياطية الأخرى.</string>
+    <string name="privacy_cloud_off_other_key">النسخة المحفوظة تخص مفتاحًا مختلفًا عن المفتاح الموجود على هذا الهاتف. قد يؤدي حذفها إلى إزالة النسخة الوحيدة من ذلك المفتاح، ولن يعود بالإمكان تحديث التطبيقات الموقّعة به.</string>
+    <string name="privacy_cloud_off_confirm">حذف</string>
+    <string name="privacy_cloud_deleted">حُذفت النسخة من حسابك على Google</string>
+    <string name="privacy_cloud_delete_failed">تعذّر حذف النسخة الآن. لن يُرفع أي شيء بعد الآن؛ حاول مرة أخرى لاحقًا.</string>
+    <string name="privacy_key_check_title">تعذّر التحقق من وجود مفتاح محفوظ في حسابك على Google</string>
+    <string name="privacy_key_check_body">إذا كنت قد استخدمت LibreWrist من قبل، فإن تطبيقاتك تحتاج إلى المفتاح نفسه لتتحدّث. حاول مرة أخرى أو استورد نسخة احتياطية. أنشئ مفتاحًا جديدًا فقط إذا كانت هذه أول مرة.</string>
+    <string name="privacy_key_check_import">استيراد نسخة احتياطية</string>
+    <string name="privacy_key_check_new">إنشاء مفتاح جديد</string>
+    <string name="privacy_key_check_new_confirm">لا يمكن تحديث التطبيقات التي أُنشئت سابقًا بمفتاح آخر باستخدام مفتاح جديد. سيلزم إلغاء تثبيتها أولًا، وهذا يحذف بياناتها. هل تريد إنشاء مفتاح جديد رغم ذلك؟</string>
+    <string name="privacy_logs_intro_body">يسجّل ما تكتبه التطبيقات المعدّلة في السجلات على الساعة وعلى هذا الهاتف، من أجل تقرير خطأ. تبقى السجلات على هذا الهاتف ولا يُرسل أي شيء. يتوقف التسجيل تلقائيًا بعد 30 دقيقة، وتُحذف السجلات بعد 24 ساعة من توقفه.</string>
+    <string name="privacy_logs_include_health">تضمين البيانات الصحية</string>
+    <string name="privacy_logs_include_health_hint">يضيف تفاصيل نبض القلب وتخطيط القلب وأكسجين الدم التي يسجّلها رمز LibreWrist نفسه. قد تسجّل تطبيقات الشركة المصنّعة قيمًا صحية لا يستطيع LibreWrist التعرّف عليها.</string>
+    <string name="privacy_logs_start">بدء التسجيل</string>
+    <string name="privacy_logs_recording_left">جارٍ التسجيل · متبقٍ %1$s</string>
+    <string name="privacy_logs_extend">+30 دقيقة</string>
+    <string name="privacy_logs_timed_out">توقف التسجيل الأخير عند حدّه الزمني.</string>
+    <string name="privacy_logs_delete">حذف السجلات</string>
+    <string name="privacy_logs_deleted">حُذفت السجلات</string>
+    <string name="privacy_export_title">راجِع قبل الحفظ</string>
+    <string name="privacy_export_counts">أسطر الساعة: %1$d · أسطر الهاتف: %2$d</string>
+    <string name="privacy_export_redact">إخفاء البيانات الشخصية</string>
+    <string name="privacy_export_redact_hint">يستبدل بادئة الحزمة وعناوين الشبكة والأجهزة والأرقام التسلسلية وعناوين البريد الإلكتروني والرموز ونصوص الإشعارات. يبقى طراز الجهاز وإصدار Android.</string>
+    <string name="privacy_export_save">حفظ بصيغة .txt…</string>
+    <string name="privacy_report_title">راجِع التقرير</string>
+    <string name="privacy_report_hide_prefix">إخفاء بادئة الحزمة</string>
+    <string name="privacy_report_hint">هذا هو النص الذي ستتم مشاركته. لا يُرسل أي شيء حتى تختار تطبيقًا.</string>
+    <string name="privacy_settings_catalogue_check">التحقق من تحديثات كتالوج التصحيحات</string>
+    <string name="privacy_settings_catalogue_hint">مرة واحدة يوميًا، تطلب الشاشة الرئيسية من مستودع GitHub لهذا المشروع كتالوج تصحيحات موقّعًا أحدث. يظل التحقق من قائمة الشاشة الرئيسية يعمل عند إيقاف هذا الخيار.</string>
+</resources>

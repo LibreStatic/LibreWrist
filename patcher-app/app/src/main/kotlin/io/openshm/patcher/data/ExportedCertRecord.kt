@@ -23,6 +23,38 @@ interface KeyBackupRecord : ExportedCertRecord {
 
     /** The certificate digest whose copy reached the Google account (end-to-end encrypted Block Store backup). */
     var cloudSha256: String?
+
+    /** Whether the user wants a copy of the key in the Google account. Nothing is uploaded unless it is [CloudChoice.Allowed]. */
+    var cloudChoice: CloudChoice
+
+    /** An earlier version uploaded the key without asking: the user is told once and offered Keep or Delete. */
+    var cloudNoticePending: Boolean
+}
+
+/** The user's answer about the optional Google account copy of the signing key. */
+enum class CloudChoice {
+    /** Never asked: no upload. */
+    Unasked,
+    Allowed,
+    Declined,
+    ;
+
+    companion object {
+        fun parse(value: String?): CloudChoice? = entries.firstOrNull { it.name == value }
+    }
+}
+
+/** The stored choice, or what an install from before the choice existed gets: see [migrateCloudChoice]. */
+data class CloudChoiceMigration(val choice: CloudChoice, val noticePending: Boolean)
+
+/**
+ * The choice for a record written before [KeyBackupRecord.cloudChoice] existed. Earlier versions uploaded
+ * the key without asking, so a record that says a copy reached the account ([cloudSha256] set) keeps it as
+ * [CloudChoice.Allowed] and gets a one-time notice; anything else is [CloudChoice.Unasked].
+ */
+fun migrateCloudChoice(stored: String?, cloudSha256: String?): CloudChoiceMigration {
+    CloudChoice.parse(stored)?.let { return CloudChoiceMigration(it, false) }
+    return if (cloudSha256 != null) CloudChoiceMigration(CloudChoice.Allowed, true) else CloudChoiceMigration(CloudChoice.Unasked, false)
 }
 
 /** [ExportedCertRecord] in the "signing" SharedPreferences. Holds a public digest only. */
@@ -53,7 +85,26 @@ class PrefsExportedCertRecord(context: Context) : KeyBackupRecord {
         get() = prefs.getString(CLOUD, null)
         set(value) = prefs.edit().putString(CLOUD, value).apply()
 
+    override var cloudChoice: CloudChoice
+        get() {
+            val stored = prefs.getString(CHOICE, null)
+            CloudChoice.parse(stored)?.let { return it }
+            val migrated = migrateCloudChoice(stored, cloudSha256)
+            prefs.edit().putString(CHOICE, migrated.choice.name).putBoolean(NOTICE, migrated.noticePending).apply()
+            return migrated.choice
+        }
+        set(value) = prefs.edit().putString(CHOICE, value.name).apply()
+
+    override var cloudNoticePending: Boolean
+        get() {
+            cloudChoice // runs the migration first
+            return prefs.getBoolean(NOTICE, false)
+        }
+        set(value) = prefs.edit().putBoolean(NOTICE, value).apply()
+
     private companion object {
+        const val CHOICE = "keyBackupCloudChoice"
+        const val NOTICE = "keyBackupCloudNotice"
         const val CLOUD = "keyBackupCloudSha256"
         const val KEY = "exportedCertSha256"
         const val BACKUP_FILE = "keyBackupFile"

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">也在 Google 账号中保留一份副本吗？</string>
+    <string name="privacy_cloud_ask_body">Google 账号中的加密副本可以在重新安装后或在新手机上找回密钥。如果这部手机设置了屏幕锁定，副本会采用端到端加密。你之后可以在“签名密钥”中删除它。</string>
+    <string name="privacy_cloud_ask_keep">保留副本</string>
+    <string name="privacy_cloud_ask_no">不用了</string>
+    <string name="privacy_cloud_manage">管理</string>
+    <string name="privacy_cloud_notice">早期版本在未询问的情况下将你的密钥副本保存在 Google 账号中。它仍在那里并保持更新。你可以保留或删除它。</string>
+    <string name="privacy_cloud_notice_keep">保留</string>
+    <string name="privacy_cloud_switch">Google 账号中的副本</string>
+    <string name="privacy_cloud_state_saved">已保存，端到端加密</string>
+    <string name="privacy_cloud_state_pending">已开启。Google Play 服务响应后即会保存。</string>
+    <string name="privacy_cloud_state_off">已关闭。不会上传任何内容。</string>
+    <string name="privacy_cloud_state_off_stored">已关闭。之前的副本仍然保存着。</string>
+    <string name="privacy_cloud_state_differs">你的 Google 账号中保存的是另一个密钥的副本。它将保持原样。</string>
+    <string name="privacy_cloud_delete">删除副本</string>
+    <string name="privacy_cloud_off_title">要删除 Google 账号中的副本吗？</string>
+    <string name="privacy_cloud_off_body">之后不再上传任何内容，已保存的副本将被删除。密钥会留在这部手机上。重新安装后或在新手机上，你需要使用其他备份。</string>
+    <string name="privacy_cloud_off_other_key">已保存的副本属于另一个密钥，而不是这部手机上的密钥。删除它可能会移除该密钥唯一的副本，用它签名的应用将无法再更新。</string>
+    <string name="privacy_cloud_off_confirm">删除</string>
+    <string name="privacy_cloud_deleted">已从 Google 账号中删除副本</string>
+    <string name="privacy_cloud_delete_failed">暂时无法删除副本。之后不再上传任何内容；请稍后重试。</string>
+    <string name="privacy_key_check_title">无法检查 Google 账号中是否保存了密钥</string>
+    <string name="privacy_key_check_body">如果你以前用过 LibreWrist，你的应用需要同一个密钥才能更新。请重试，或导入备份。只有第一次使用时才创建新密钥。</string>
+    <string name="privacy_key_check_import">导入备份</string>
+    <string name="privacy_key_check_new">创建新密钥</string>
+    <string name="privacy_key_check_new_confirm">之前用另一个密钥构建的应用无法用新密钥更新。必须先卸载它们，这会删除其数据。仍要创建新密钥吗？</string>
+    <string name="privacy_logs_intro_body">记录已修补的应用在手表和这部手机上写入的日志，用于提交问题报告。日志保留在这部手机上，不会发送任何内容。记录在 30 分钟后自动停止，日志会在停止 24 小时后删除。</string>
+    <string name="privacy_logs_include_health">包含健康数据</string>
+    <string name="privacy_logs_include_health_hint">加入 LibreWrist 自身代码记录的心率、心电图和血氧详情。厂商应用可能会记录 LibreWrist 无法识别的健康数值。</string>
+    <string name="privacy_logs_start">开始记录</string>
+    <string name="privacy_logs_recording_left">正在记录 · 剩余 %1$s</string>
+    <string name="privacy_logs_extend">+30 分钟</string>
+    <string name="privacy_logs_timed_out">上次记录在达到时间限制时停止。</string>
+    <string name="privacy_logs_delete">删除日志</string>
+    <string name="privacy_logs_deleted">日志已删除</string>
+    <string name="privacy_export_title">保存前检查</string>
+    <string name="privacy_export_counts">手表 %1$d 行 · 手机 %2$d 行</string>
+    <string name="privacy_export_redact">隐藏个人信息</string>
+    <string name="privacy_export_redact_hint">替换你的软件包前缀、网络和设备地址、序列号、电子邮件地址、代码和通知文本。设备型号和 Android 版本会保留。</string>
+    <string name="privacy_export_save">保存为 .txt…</string>
+    <string name="privacy_report_title">检查报告</string>
+    <string name="privacy_report_hide_prefix">隐藏软件包前缀</string>
+    <string name="privacy_report_hint">这就是将要分享的文本。在你选择应用之前不会发送任何内容。</string>
+    <string name="privacy_settings_catalogue_check">检查补丁目录更新</string>
+    <string name="privacy_settings_catalogue_hint">主页每天一次向本项目的 GitHub 仓库请求更新的已签名补丁目录。关闭此项后，仍可从主页菜单手动检查。</string>
+</resources>

@@ -1,5 +1,6 @@
 package io.openshm.patcher.preview
 
+import io.openshm.patcher.ui.screens.build.BuildDoneScreen
 import io.openshm.patcher.ui.screens.install.AdbOutcome
 import io.openshm.patcher.ui.screens.build.KeyBackupStatus
 import io.openshm.patcher.ui.screens.build.ManualBackupDialog
@@ -137,6 +138,35 @@ fun DeviceLogsDriver() = PreviewHost(ColorMode.Fallback) { DeviceLogsSample() }
 /** Device logs on the phone tab, disconnected because Wireless debugging is off. */
 @Composable
 fun DeviceLogsPhoneDriver() = PreviewHost(ColorMode.Fallback) { DeviceLogsSample(PreviewData.deviceLogs(tab = LogDevice.Phone)) }
+
+/** Device logs before a recording: nothing records until Start. */
+@Composable
+fun DeviceLogsIdleDriver() = PreviewHost(ColorMode.Fallback) { DeviceLogsSample(PreviewData.deviceLogsIdle()) }
+
+/** The export review sheet with personal details hidden. */
+@Composable
+fun DeviceLogsExportReviewDriver() = PreviewHost(ColorMode.Fallback) { DeviceLogsSample(PreviewData.deviceLogsReview()) }
+
+/** The done screen asking once about the Google account copy of the key. */
+@Composable
+fun BuildDoneCloudAskDriver() = PreviewHost(ColorMode.Fallback) {
+    BuildDoneScreen(PreviewData.buildDone(io.openshm.patcher.ui.screens.build.KeyBackupStatus.Saved).copy(cloud = io.openshm.patcher.ui.screens.build.CloudPrompt.Ask), {}, {})
+}
+
+/** The signing key screen with the Google account switch and the notice for an earlier automatic upload. */
+@Composable
+fun SigningKeyCloudDriver() = PreviewHost(ColorMode.Fallback) {
+    io.openshm.patcher.ui.screens.signingkey.SigningKeyScreen(PreviewData.signingKeyCloud(), {}, {})
+}
+
+/** The Build screen after the Google account could not be checked for an earlier key. */
+@Composable
+fun BuildKeyCheckDriver() = PreviewHost(ColorMode.Fallback) {
+    io.openshm.patcher.ui.screens.build.BuildScreen(
+        PreviewData.build(io.openshm.patcher.ui.screens.build.BuildStage.Apply).copy(running = false, failed = true, keyCheckBlocked = true, currentApp = null),
+        {}, {},
+    )
+}
 
 /** Device logs on the watch tab while reconnecting. */
 @Composable

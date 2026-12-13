@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">अपने Google खाते में भी एक कॉपी रखें?</string>
+    <string name="privacy_cloud_ask_body">आपके Google खाते में एन्क्रिप्ट की गई कॉपी दोबारा इंस्टॉल करने के बाद या नए फ़ोन पर कुंजी वापस ले आती है। अगर इस फ़ोन पर स्क्रीन लॉक है तो यह एंड-टू-एंड एन्क्रिप्टेड होती है। आप इसे बाद में साइनिंग कुंजी में जाकर हटा सकते हैं।</string>
+    <string name="privacy_cloud_ask_keep">कॉपी रखें</string>
+    <string name="privacy_cloud_ask_no">नहीं, धन्यवाद</string>
+    <string name="privacy_cloud_manage">प्रबंधित करें</string>
+    <string name="privacy_cloud_notice">पिछले वर्ज़न बिना पूछे आपकी कुंजी की एक कॉपी आपके Google खाते में रखते थे। वह अब भी वहीं है और अपडेट होती रहती है। आप उसे रख सकते हैं या हटा सकते हैं।</string>
+    <string name="privacy_cloud_notice_keep">रखें</string>
+    <string name="privacy_cloud_switch">आपके Google खाते में कॉपी</string>
+    <string name="privacy_cloud_state_saved">सहेजी गई, एंड-टू-एंड एन्क्रिप्टेड</string>
+    <string name="privacy_cloud_state_pending">चालू। Google Play सेवाओं के जवाब देते ही सहेजी जाएगी।</string>
+    <string name="privacy_cloud_state_off">बंद। कुछ भी अपलोड नहीं होता।</string>
+    <string name="privacy_cloud_state_off_stored">बंद। पहले की एक कॉपी अब भी सहेजी हुई है।</string>
+    <string name="privacy_cloud_state_differs">आपके Google खाते में किसी दूसरी कुंजी की कॉपी है। उसे वैसे ही छोड़ दिया गया है।</string>
+    <string name="privacy_cloud_delete">कॉपी हटाएं</string>
+    <string name="privacy_cloud_off_title">आपके Google खाते से कॉपी हटाएं?</string>
+    <string name="privacy_cloud_off_body">अब कुछ भी अपलोड नहीं होगा और सहेजी गई कॉपी हटा दी जाएगी। कुंजी इस फ़ोन पर बनी रहेगी। दोबारा इंस्टॉल करने के बाद या नए फ़ोन पर आपको अपने किसी दूसरे बैकअप की ज़रूरत होगी।</string>
+    <string name="privacy_cloud_off_other_key">सहेजी गई कॉपी इस फ़ोन वाली कुंजी से अलग कुंजी की है। इसे हटाने से उस कुंजी की इकलौती कॉपी मिट सकती है, और उससे साइन किए गए ऐप फिर अपडेट नहीं हो पाएंगे।</string>
+    <string name="privacy_cloud_off_confirm">हटाएं</string>
+    <string name="privacy_cloud_deleted">आपके Google खाते से कॉपी हटा दी गई</string>
+    <string name="privacy_cloud_delete_failed">अभी कॉपी हटाई नहीं जा सकी। अब कुछ भी अपलोड नहीं होता; बाद में फिर कोशिश करें।</string>
+    <string name="privacy_key_check_title">आपके Google खाते में सहेजी गई कुंजी की जांच नहीं हो सकी</string>
+    <string name="privacy_key_check_body">अगर आपने पहले LibreWrist इस्तेमाल किया है, तो आपके ऐप्स को अपडेट होने के लिए वही कुंजी चाहिए। फिर से कोशिश करें या कोई बैकअप इंपोर्ट करें। नई कुंजी तभी बनाएं जब आप पहली बार इस्तेमाल कर रहे हों।</string>
+    <string name="privacy_key_check_import">बैकअप इंपोर्ट करें</string>
+    <string name="privacy_key_check_new">नई कुंजी बनाएं</string>
+    <string name="privacy_key_check_new_confirm">किसी दूसरी कुंजी से पहले बनाए गए ऐप्स नई कुंजी से अपडेट नहीं हो सकते। पहले उन्हें अनइंस्टॉल करना होगा, जिससे उनका डेटा मिट जाएगा। फिर भी नई कुंजी बनाएं?</string>
+    <string name="privacy_logs_intro_body">बग रिपोर्ट के लिए, पैच किए गए ऐप्स घड़ी और इस फ़ोन पर जो लॉग लिखते हैं उसे रिकॉर्ड करता है। लॉग इसी फ़ोन पर रहते हैं और कुछ भी भेजा नहीं जाता। रिकॉर्डिंग 30 मिनट बाद अपने आप रुक जाती है, और रुकने के 24 घंटे बाद लॉग हटा दिए जाते हैं।</string>
+    <string name="privacy_logs_include_health">स्वास्थ्य डेटा शामिल करें</string>
+    <string name="privacy_logs_include_health_hint">LibreWrist का अपना कोड जो हृदय गति, ECG और रक्त ऑक्सीजन का विवरण लॉग करता है, उसे जोड़ता है। निर्माता के ऐप्स ऐसे स्वास्थ्य मान लॉग कर सकते हैं जिन्हें LibreWrist पहचान नहीं सकता।</string>
+    <string name="privacy_logs_start">रिकॉर्डिंग शुरू करें</string>
+    <string name="privacy_logs_recording_left">रिकॉर्डिंग · %1$s बाकी</string>
+    <string name="privacy_logs_extend">+30 मिनट</string>
+    <string name="privacy_logs_timed_out">पिछली रिकॉर्डिंग अपनी समय सीमा पर रुक गई।</string>
+    <string name="privacy_logs_delete">लॉग हटाएं</string>
+    <string name="privacy_logs_deleted">लॉग हटा दिए गए</string>
+    <string name="privacy_export_title">सहेजने से पहले जांचें</string>
+    <string name="privacy_export_counts">घड़ी की %1$d पंक्तियां · फ़ोन की %2$d पंक्तियां</string>
+    <string name="privacy_export_redact">निजी जानकारी छिपाएं</string>
+    <string name="privacy_export_redact_hint">आपका पैकेज प्रीफ़िक्स, नेटवर्क और डिवाइस पते, सीरियल नंबर, ईमेल पते, कोड और सूचना के टेक्स्ट बदल देता है। डिवाइस मॉडल और Android वर्ज़न बने रहते हैं।</string>
+    <string name="privacy_export_save">.txt सहेजें…</string>
+    <string name="privacy_report_title">रिपोर्ट जांचें</string>
+    <string name="privacy_report_hide_prefix">पैकेज प्रीफ़िक्स छिपाएं</string>
+    <string name="privacy_report_hint">यही टेक्स्ट शेयर किया जाएगा। जब तक आप कोई ऐप नहीं चुनते, कुछ भी नहीं भेजा जाता।</string>
+    <string name="privacy_settings_catalogue_check">पैच कैटलॉग के अपडेट जांचें</string>
+    <string name="privacy_settings_catalogue_hint">दिन में एक बार, होम इस प्रोजेक्ट की GitHub रिपॉज़िटरी से नया साइन किया हुआ पैच कैटलॉग मांगता है। इसके बंद होने पर भी होम मेनू से जांच काम करती है।</string>
+</resources>

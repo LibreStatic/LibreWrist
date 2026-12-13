@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import io.openshm.patcher.R
 import io.openshm.patcher.build.BuildStorage
 import io.openshm.patcher.data.AppCatalogue
+import io.openshm.patcher.data.CatalogueCheckPrefs
 import io.openshm.patcher.data.CatalogueUpdates
 import io.openshm.patcher.data.RebuildScope
 import io.openshm.patcher.data.UpdateResult
@@ -63,7 +64,8 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         RebuildScope.clear()
         CatalogueUpdates.adoptPendingIfIdle(getApplication())
         _state.update { snapshot(it) }
-        checkCatalogue(force = false)
+        // The daily check only when the Settings switch allows it; the menu's manual check always runs.
+        if (CatalogueCheckPrefs(getApplication()).autoCheck) checkCatalogue(force = false)
     }
 
     private fun checkCatalogue(force: Boolean) {

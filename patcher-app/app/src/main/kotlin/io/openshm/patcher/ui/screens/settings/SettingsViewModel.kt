@@ -7,6 +7,7 @@ import io.openshm.patcher.BuildConfig
 import io.openshm.patcher.data.ADVANCE_SECONDS_DEFAULT
 import io.openshm.patcher.data.AppUpdatePrefs
 import io.openshm.patcher.data.Automation
+import io.openshm.patcher.data.CatalogueCheckPrefs
 import io.openshm.patcher.update.AppUpdateScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -24,6 +25,8 @@ data class SettingsUiState(
     val versionCode: Int = 0,
     /** Seconds the unattended countdown takes between steps. */
     val advanceSeconds: Int = ADVANCE_SECONDS_DEFAULT,
+    /** The daily patch catalogue check on Home. */
+    val catalogueAutoCheck: Boolean = true,
 )
 
 /** The values behind the Settings screen; the update checks themselves are in the activity-scoped update view model. */
@@ -36,6 +39,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             versionName = BuildConfig.VERSION_NAME,
             versionCode = BuildConfig.VERSION_CODE,
             advanceSeconds = Automation.state.value.advanceSeconds,
+            catalogueAutoCheck = CatalogueCheckPrefs(application).autoCheck,
         ),
     )
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
@@ -53,4 +57,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun setAdvanceSeconds(value: Int) = Automation.setAdvanceSeconds(value)
+
+    fun setCatalogueAutoCheck(value: Boolean) {
+        CatalogueCheckPrefs(getApplication()).autoCheck = value
+        _state.update { it.copy(catalogueAutoCheck = value) }
+    }
 }

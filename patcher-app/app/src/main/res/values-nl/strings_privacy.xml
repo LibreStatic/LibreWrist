@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Ook een kopie in je Google-account bewaren?</string>
+    <string name="privacy_cloud_ask_body">Een versleutelde kopie in je Google-account haalt de sleutel terug na een herinstallatie of op een nieuwe telefoon. Hij is end-to-end versleuteld als deze telefoon een schermvergrendeling heeft. Je kunt hem later verwijderen onder Ondertekeningssleutel.</string>
+    <string name="privacy_cloud_ask_keep">Kopie bewaren</string>
+    <string name="privacy_cloud_ask_no">Nee, bedankt</string>
+    <string name="privacy_cloud_manage">Beheren</string>
+    <string name="privacy_cloud_notice">Eerdere versies bewaarden zonder te vragen een kopie van je sleutel in je Google-account. Die staat er nog en wordt bijgewerkt. Je kunt hem houden of verwijderen.</string>
+    <string name="privacy_cloud_notice_keep">Houden</string>
+    <string name="privacy_cloud_switch">Kopie in je Google-account</string>
+    <string name="privacy_cloud_state_saved">Opgeslagen, end-to-end versleuteld</string>
+    <string name="privacy_cloud_state_pending">Aan. Hij wordt opgeslagen zodra Google Play-services antwoordt.</string>
+    <string name="privacy_cloud_state_off">Uit. Er wordt niets geüpload.</string>
+    <string name="privacy_cloud_state_off_stored">Uit. Er staat nog een eerdere kopie.</string>
+    <string name="privacy_cloud_state_differs">Je Google-account bevat een kopie van een andere sleutel. Die blijft zoals hij is.</string>
+    <string name="privacy_cloud_delete">Kopie verwijderen</string>
+    <string name="privacy_cloud_off_title">Kopie in je Google-account verwijderen?</string>
+    <string name="privacy_cloud_off_body">Er wordt niets meer geüpload en de opgeslagen kopie wordt verwijderd. De sleutel blijft op deze telefoon. Na een herinstallatie of op een nieuwe telefoon heb je dan een van je andere back-ups nodig.</string>
+    <string name="privacy_cloud_off_other_key">De opgeslagen kopie hoort bij een andere sleutel dan die op deze telefoon. Als je hem verwijdert, verdwijnt misschien de enige kopie van die sleutel, en apps die ermee ondertekend zijn, kunnen dan niet meer worden bijgewerkt.</string>
+    <string name="privacy_cloud_off_confirm">Verwijderen</string>
+    <string name="privacy_cloud_deleted">Kopie verwijderd uit je Google-account</string>
+    <string name="privacy_cloud_delete_failed">De kopie kon nu niet worden verwijderd. Er wordt niets meer geüpload; probeer het later opnieuw.</string>
+    <string name="privacy_key_check_title">Je Google-account kon niet worden gecontroleerd op een opgeslagen sleutel</string>
+    <string name="privacy_key_check_body">Als je LibreWrist al eerder hebt gebruikt, hebben je apps dezelfde sleutel nodig om bij te werken. Probeer het opnieuw of importeer een back-up. Maak alleen een nieuwe sleutel als dit de eerste keer is.</string>
+    <string name="privacy_key_check_import">Back-up importeren</string>
+    <string name="privacy_key_check_new">Nieuwe sleutel maken</string>
+    <string name="privacy_key_check_new_confirm">Apps die eerder met een andere sleutel zijn gemaakt, kunnen niet met een nieuwe worden bijgewerkt. Ze moeten dan eerst worden verwijderd, waarbij hun gegevens verloren gaan. Toch een nieuwe sleutel maken?</string>
+    <string name="privacy_logs_intro_body">Neemt op wat de gepatchte apps loggen op het horloge en op deze telefoon, voor een foutmelding. De logs blijven op deze telefoon en er wordt niets verstuurd. De opname stopt vanzelf na 30 minuten en de logs worden 24 uur na het stoppen verwijderd.</string>
+    <string name="privacy_logs_include_health">Gezondheidsgegevens meenemen</string>
+    <string name="privacy_logs_include_health_hint">Voegt de gegevens over hartslag, ECG en zuurstof in het bloed toe die de eigen code van LibreWrist logt. Apps van de fabrikant kunnen gezondheidswaarden loggen die LibreWrist niet herkent.</string>
+    <string name="privacy_logs_start">Opname starten</string>
+    <string name="privacy_logs_recording_left">Opname · nog %1$s</string>
+    <string name="privacy_logs_extend">+30 min</string>
+    <string name="privacy_logs_timed_out">De laatste opname stopte bij de tijdslimiet.</string>
+    <string name="privacy_logs_delete">Logs verwijderen</string>
+    <string name="privacy_logs_deleted">Logs verwijderd</string>
+    <string name="privacy_export_title">Controleer voor het opslaan</string>
+    <string name="privacy_export_counts">%1$d regels horloge · %2$d regels telefoon</string>
+    <string name="privacy_export_redact">Persoonlijke gegevens verbergen</string>
+    <string name="privacy_export_redact_hint">Vervangt je pakketvoorvoegsel, netwerk- en apparaatadressen, serienummers, e-mailadressen, codes en meldingsteksten. Het apparaatmodel en de Android-versie blijven staan.</string>
+    <string name="privacy_export_save">Opslaan als .txt…</string>
+    <string name="privacy_report_title">Controleer het rapport</string>
+    <string name="privacy_report_hide_prefix">Pakketvoorvoegsel verbergen</string>
+    <string name="privacy_report_hint">Dit is de tekst die wordt gedeeld. Er wordt niets verstuurd voordat je een app kiest.</string>
+    <string name="privacy_settings_catalogue_check">Zoeken naar updates van de patchcatalogus</string>
+    <string name="privacy_settings_catalogue_hint">Eén keer per dag vraagt het startscherm de GitHub-repository van dit project om een nieuwere ondertekende patchcatalogus. Controleren via het menu van het startscherm werkt ook als dit uit staat.</string>
+</resources>

@@ -18,6 +18,7 @@ import io.openshm.patcher.data.InputStore
 import io.openshm.patcher.data.RebuildScope
 import io.openshm.patcher.data.SetupSession
 import io.openshm.patcher.data.cloudKeyBackup
+import io.openshm.patcher.data.playServicesInstalled
 import io.openshm.patcher.data.effectiveChinaMode
 import io.openshm.patcher.data.sourceInputId
 import io.openshm.patcher.data.CloudRestoreResult
@@ -147,8 +148,16 @@ class BuildService : Service() {
                 null
             }
             if (restored is CloudRestoreResult.Restored) BuildController.onLog("signing key restored from the Google account backup")
+            val decision = firstKeyDecision(keyStore.exists(), restored, playServicesInstalled(this), FirstKeyGate.newKeyConfirmed)
+            if (decision == FirstKeyDecision.Block) {
+                // Never a silent new key while an earlier one may be waiting in the Google account.
+                BuildController.onLog("FAILED: the Google account could not be checked for an earlier signing key")
+                BuildController.failKeyCheck("The Google account could not be checked for an earlier signing key.")
+                return
+            }
         }
         val signingKey = keyStore.load()
+        FirstKeyGate.consumed()
         val storage = BuildStorage(this)
         // The previous record tells which outputs can be kept; read it before it is cleared.
         val reusable = storage.record.read()?.takeIf { it.prefix == prefix }?.outputs?.associateBy { it.outputId }.orEmpty()

@@ -39,6 +39,8 @@ class KeyBackupTest {
         override var cloudSha256: String? = null,
         override var backupPrivate: Boolean = false,
         override var privateBackupFile: String? = null,
+        override var cloudChoice: io.openshm.patcher.data.CloudChoice = io.openshm.patcher.data.CloudChoice.Unasked,
+        override var cloudNoticePending: Boolean = false,
     ) : KeyBackupRecord
 
     private class FakeSaver(var result: PasswordSaveResult = PasswordSaveResult.Saved) : PasswordSaver {

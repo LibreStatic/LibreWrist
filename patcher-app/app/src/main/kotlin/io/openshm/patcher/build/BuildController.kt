@@ -25,6 +25,8 @@ data class BuildRunState(
     val error: String? = null,
     /** The user asked to stop; the build ends at the next engine event or between two outputs. */
     val cancelRequested: Boolean = false,
+    /** Failed before a first signing key was created: an earlier key may exist in the Google account (see [firstKeyDecision]). */
+    val keyCheckBlocked: Boolean = false,
 )
 
 /**
@@ -87,6 +89,9 @@ object BuildController {
     fun succeed() = _state.update { it.copy(phase = BuildRunPhase.Succeeded, stage = null, progress = 1f) }
 
     fun fail(message: String) = _state.update { it.copy(phase = BuildRunPhase.Failed, error = message) }
+
+    /** Fails the build because the account copy of the key could not be checked; the screen offers retry, import or a new key. */
+    fun failKeyCheck(message: String) = _state.update { it.copy(phase = BuildRunPhase.Failed, error = message, keyCheckBlocked = true) }
 
     /** Overall progress: finished outputs plus the share of the current one that its stage stands for. */
     internal fun progressOf(index: Int, count: Int, stage: BuildStage): Float =
