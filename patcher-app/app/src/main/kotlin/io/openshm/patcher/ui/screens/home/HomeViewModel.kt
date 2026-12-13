@@ -47,6 +47,10 @@ internal fun homeStatusOf(last: SelfTestResult?, nowMillis: Long): HomeStatus =
  */
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val record: SelfTestRecord = PrefsSelfTestRecord(application)
+
+    /** LibreWrist's own apps whose last build is older than what this version would build (read off the main thread). */
+    @Volatile
+    private var staleOwn: List<String> = emptyList()
     private val _state = MutableStateFlow(initial())
     val state: StateFlow<HomeUiState> = _state.asStateFlow()
 
@@ -64,6 +68,10 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         RebuildScope.clear()
         CatalogueUpdates.adoptPendingIfIdle(getApplication())
         _state.update { snapshot(it) }
+        viewModelScope.launch {
+            staleOwn = withContext(Dispatchers.IO) { readStaleOwnApps() }
+            _state.update { snapshot(it) }
+        }
         // The daily check only when the Settings switch allows it; the menu's manual check always runs.
         if (CatalogueCheckPrefs(getApplication()).autoCheck) checkCatalogue(force = false)
     }
@@ -106,11 +114,22 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val outputIds = session.activeOutputIds
         return current.copy(
             status = homeStatusOf(record.last(), System.currentTimeMillis()),
-            update = updateOfferFor(AppCatalogue.current, BuildStorage(getApplication()).record.read(), outputIds, effectiveChinaMode(), session.skippedApps),
+            update = updateOfferFor(AppCatalogue.current, BuildStorage(getApplication()).record.read(), outputIds, effectiveChinaMode(), session.skippedApps, staleOwn),
             builds = AppCatalogue.current.outputs
                 .filter { it.id in outputIds }
                 .map { InstalledBuild(it.id, it.label, it.packageName(session.packagePrefix), it.device, customizable = it.inputId != null) },
         )
+    }
+
+    private fun readStaleOwnApps(): List<String> = try {
+        val session = SetupSession.state.value
+        val catalogue = AppCatalogue.current
+        val built = BuildStorage(getApplication()).record.read()
+        val own = ownAppOutputs(catalogue, session.activeOutputIds, effectiveChinaMode())
+        if (built == null || built.prefix != session.packagePrefix || own.isEmpty()) emptyList()
+        else staleOwnApps(built, own, io.openshm.patcher.build.currentFingerprints(getApplication(), catalogue, built.prefix, own, emptyList(), effectiveChinaMode()))
+    } catch (e: Exception) {
+        emptyList() // no key or an unreadable asset: nothing to offer
     }
 
     private fun initial(): HomeUiState = snapshot(HomeUiState())

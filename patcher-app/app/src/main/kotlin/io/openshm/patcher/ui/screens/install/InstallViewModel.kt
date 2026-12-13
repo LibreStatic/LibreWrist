@@ -117,6 +117,21 @@ private fun trackConsent(scope: kotlinx.coroutines.CoroutineScope, application: 
     }
 }
 
+private fun installNotes(application: Application) =
+    application.getSharedPreferences("install_notes", android.content.Context.MODE_PRIVATE)
+
+/** The similar apps (another key's) the user already acknowledged on an install step. */
+private fun foreignLeftoversSeen(application: Application): Set<String> =
+    installNotes(application).getStringSet(KEY_FOREIGN_SEEN, emptySet()).orEmpty().toSet()
+
+private fun dismissForeignLeftovers(application: Application, state: MutableStateFlow<InstallUiState>) {
+    val seen = foreignLeftoversSeen(application) + state.value.leftoversForeign
+    installNotes(application).edit().putStringSet(KEY_FOREIGN_SEEN, seen).apply()
+    state.update { it.copy(leftoversForeignSeen = seen) }
+}
+
+private const val KEY_FOREIGN_SEEN = "foreignLeftoversSeen"
+
 /** Records the signer of an output the setup installed, for the revert's signer check. */
 private fun journalInstall(application: Application, device: Device, outputId: String) {
     val signer = ownSigner(application) ?: return
@@ -173,11 +188,14 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
         },
         applied = applied,
         signerCheck = ::signerCheck,
+        consented = { InstallConsent.covers(runConsentItems()) },
+        journal = PrefsSetupJournal.get(application),
     )
 
     init {
         viewModelScope.launch { SelfAdbController.state.collect(::onAdb) }
         trackConsent(viewModelScope, application, _state)
+        _state.update { it.copy(leftoversForeignSeen = foreignLeftoversSeen(application)) }
     }
 
     override fun onCleared() {
@@ -192,6 +210,7 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
             InstallEvent.Refresh -> viewModelScope.launch(Dispatchers.IO) { runner.refresh(_state) }
             InstallEvent.RemoveLeftovers -> _state.update { if (it.leftoversFound.isNotEmpty() && !it.running) it.copy(confirmingLeftovers = true) else it }
             InstallEvent.CancelRemoveLeftovers -> _state.update { it.copy(confirmingLeftovers = false) }
+            InstallEvent.DismissForeignLeftovers -> dismissForeignLeftovers(getApplication(), _state)
             InstallEvent.ConfirmRemoveLeftovers -> removeLeftovers()
             is InstallEvent.AllowGrantAgain -> allowGrantAgain(_state, event.outputId, event.grantName, applied)
             is InstallEvent.OpenGrantSettings -> openSettings(event)
@@ -450,10 +469,13 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
                 ?.statusAuthority(session.packagePrefix)
                 ?.let { ContentResolverPhoneBridge.forAuthority(application, it) }
         },
+        consented = { InstallConsent.covers(runConsentItems()) },
+        journal = PrefsSetupJournal.get(application),
     )
 
     init {
         trackConsent(viewModelScope, application, _state)
+        _state.update { it.copy(leftoversForeignSeen = foreignLeftoversSeen(application)) }
         // The keep-alive of the build only matters until the watch install is complete.
         viewModelScope.launch {
             _state.first { it.done }
@@ -469,6 +491,7 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
             InstallEvent.ConfirmReinstall -> reinstall()
             InstallEvent.RemoveLeftovers -> _state.update { if (it.leftoversFound.isNotEmpty() && !it.running) it.copy(confirmingLeftovers = true) else it }
             InstallEvent.CancelRemoveLeftovers -> _state.update { it.copy(confirmingLeftovers = false) }
+            InstallEvent.DismissForeignLeftovers -> dismissForeignLeftovers(getApplication(), _state)
             InstallEvent.ConfirmRemoveLeftovers -> removeLeftovers()
             is InstallEvent.AllowGrantAgain -> viewModelScope.launch(Dispatchers.IO) { watchLease.using { runner.allowAgain(_state, event.outputId, event.grantName) } }
             else -> Unit

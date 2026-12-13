@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">Keep unattended mode on?</string>
+    <string name="automation_migration_title">Unattended mode is on</string>
     <string name="automation_migration_body">Unattended mode installs apps, gives them access and moves on between steps by itself. Earlier versions turned it on by default, so it may never have been your choice. It now only runs changes you confirmed first.</string>
     <string name="automation_migration_keep">Keep it on</string>
     <string name="automation_migration_ask_first">Ask me first</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">Turn on</string>
     <string name="changes_intro_review">Every app that gets installed, what it is for and what it is allowed to do. Nothing is erased without asking you first. Before anything starts you see the full list, including what cannot be undone.</string>
     <string name="grant_allow_again">Allow again</string>
-    <string name="grant_turned_off_by_you">Turned off by you. LibreWrist leaves it off.</string>
+    <string name="grant_turned_off_by_you">Turned off since the last setup. LibreWrist leaves it off.</string>
     <string name="install_review_action">Review the changes</string>
     <string name="leftover_confirm_body_phone">These apps are uninstalled together with their data. An old Samsung Health+ copy may hold measurements not synced yet. Android asks you to confirm each one.</string>
     <string name="leftover_confirm_body_watch">These old bridge copies are uninstalled from the watch together with their data. The watch does not ask again.</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">Your data</string>
     <string name="review_grant_granted">Already allowed</string>
     <string name="review_grant_new">Will be allowed</string>
-    <string name="review_grant_revoked">Turned off by you; it stays off</string>
+    <string name="review_grant_revoked">Turned off since the last setup; it stays off</string>
     <string name="review_intro">Everything the next steps change on your phone and your watch. Nothing starts until you confirm.</string>
     <string name="review_intro_update">What is new since you last confirmed is marked. Nothing starts until you confirm.</string>
     <string name="review_loading">Checking what is already installed…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">Settings that change</string>
     <string name="review_title">Review the changes</string>
     <string name="review_undo_manual">Not undone automatically: the Health Platform developer mode and the Wireless debugging pairing of this phone and the watch.</string>
-    <string name="review_undo_reversible">“Undo all changes” removes the apps (their access goes with them), turns back on the stock apps LibreWrist turned off and removes its entry from the watch\'s sensor list.</string>
     <string name="review_undo_title">Undoing it later</string>
     <string name="review_version">Version %1$s</string>
     <string name="review_version_install">New install, version %1$s</string>
     <string name="review_version_update">Update from %1$s to %2$s</string>
+    <string name="selftest_detail_grants_turned_off">Turned off since the last setup: %1$s</string>
+    <string name="revert_unverified_note">LibreWrist could not check which key signed this app, so it may be the original app. It is removed only if you turn this on.</string>
+    <string name="revert_stock_assumed_note">An earlier LibreWrist turned it off when it installed its replacement. It is turned back on because that copy is removed.</string>
+    <string name="revert_result_not_verified">Left alone: its signer could not be checked</string>
+    <string name="revert_manual_cloud_key">A copy of your signing key is still in your Google account. Delete it under Signing key before you uninstall LibreWrist if you no longer need it.</string>
+    <string name="grant_title_body_sensors">Body sensors</string>
+    <string name="grant_title_body_sensors_background">Body sensors in the background</string>
+    <string name="grant_title_heart_rate">Heart rate</string>
+    <string name="grant_title_blood_oxygen">Blood oxygen</string>
+    <string name="grant_title_activity">Physical activity</string>
+    <string name="grant_title_health_data">Additional health data</string>
+    <string name="grant_title_usage_access">Usage access</string>
+    <string name="review_undo_apps">“Undo all changes” removes the apps; their access goes with them.</string>
+    <string name="review_undo_stock">It also turns back on the stock apps LibreWrist turned off.</string>
+    <string name="review_undo_exemption">It also removes LibreWrist\'s entry from the watch\'s sensor list.</string>
+    <string name="review_undo_manual_pairing">Not undone automatically: the Wireless debugging pairing of this phone and the watch.</string>
+    <string name="home_update_own_apps">LibreWrist\'s own apps were updated: %1$s. Build them again and install them to get the new version.</string>
 </resources>

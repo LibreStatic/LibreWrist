@@ -274,11 +274,22 @@ internal fun signerMatch(found: Set<String>?, expected: Set<String>): SignerMatc
 /** Leftover copies of an earlier prefix: [ours] (our key signed them, removable after confirmation) and [foreign] (left alone). */
 data class LeftoverScan(val ours: List<String> = emptyList(), val foreign: List<String> = emptyList())
 
-/** Splits [candidates] by [check]; an unknown signer goes with the foreign ones. */
+/**
+ * The one answer to "may LibreWrist remove this package?": always when our key signed it, never when
+ * another key did, and with an unreadable signer only when [unverifiedAllowed] (a package of the setup's
+ * own prefix in the revert, or one the user explicitly included). Leftovers never allow it.
+ */
+internal fun mayRemove(match: SignerMatch, unverifiedAllowed: Boolean): Boolean = when (match) {
+    SignerMatch.Ours -> true
+    SignerMatch.Foreign -> false
+    SignerMatch.Unknown -> unverifiedAllowed
+}
+
+/** Splits [candidates] by [check]; an unknown signer goes with the foreign ones (see [mayRemove]). */
 internal fun splitBySigner(candidates: List<String>, check: (String) -> SignerMatch): LeftoverScan {
     val ours = ArrayList<String>()
     val foreign = ArrayList<String>()
-    for (pkg in candidates) if (check(pkg) == SignerMatch.Ours) ours += pkg else foreign += pkg
+    for (pkg in candidates) if (mayRemove(check(pkg), unverifiedAllowed = false)) ours += pkg else foreign += pkg
     return LeftoverScan(ours, foreign)
 }
 
@@ -370,3 +381,13 @@ private val HEX = Regex("[0-9a-f]{1,8}")
  * from another one, never as a security check on its own.
  */
 internal fun certificateShortHash(der: ByteArray): String = Integer.toHexString(der.contentHashCode())
+
+/**
+ * The single consent check of the runners: true when [consented] (the stored confirmation covers this
+ * run). Otherwise nothing runs and the screen offers the review instead.
+ */
+internal fun consentGate(state: MutableStateFlow<InstallUiState>, consented: () -> Boolean): Boolean {
+    if (consented()) return true
+    state.update { it.copy(consentCovered = false) }
+    return false
+}

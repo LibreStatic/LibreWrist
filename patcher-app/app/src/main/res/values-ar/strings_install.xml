@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">هل تريد إبقاء الوضع التلقائي مفعّلًا؟</string>
+    <string name="automation_migration_title">الوضع غير المراقَب مُفعّل</string>
     <string name="automation_migration_body">يثبّت الوضع التلقائي التطبيقات ويمنحها الوصول وينتقل بين الخطوات من تلقاء نفسه. كانت الإصدارات السابقة تفعّله افتراضيًا، لذا ربما لم يكن اختيارك. أصبح الآن ينفّذ فقط التغييرات التي أكّدتها مسبقًا.</string>
     <string name="automation_migration_keep">إبقاؤه مفعّلًا</string>
     <string name="automation_migration_ask_first">اسألني أولًا</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">تفعيل</string>
     <string name="changes_intro_review">كل تطبيق سيُثبّت، والغرض منه، وما يُسمح له بفعله. لا يُمحى أي شيء دون سؤالك أولًا. قبل أن يبدأ أي شيء سترى القائمة الكاملة، بما في ذلك ما لا يمكن التراجع عنه.</string>
     <string name="grant_allow_again">السماح مجددًا</string>
-    <string name="grant_turned_off_by_you">أوقفته أنت. يتركه LibreWrist متوقفًا.</string>
+    <string name="grant_turned_off_by_you">أُوقف منذ آخر إعداد. يتركه LibreWrist موقوفًا.</string>
     <string name="install_review_action">مراجعة التغييرات</string>
     <string name="leftover_confirm_body_phone">ستُلغى تثبيت هذه التطبيقات مع بياناتها. قد تحتوي نسخة قديمة من Samsung Health+ على قياسات لم تتم مزامنتها بعد. سيطلب منك Android تأكيد كل واحدة.</string>
     <string name="leftover_confirm_body_watch">ستُلغى تثبيت نسخ الجسر القديمة هذه من الساعة مع بياناتها. لن تسأل الساعة مرة أخرى.</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">بياناتك</string>
     <string name="review_grant_granted">مسموح به مسبقًا</string>
     <string name="review_grant_new">سيُسمح به</string>
-    <string name="review_grant_revoked">أوقفته أنت، ويبقى متوقفًا</string>
+    <string name="review_grant_revoked">أُوقف منذ آخر إعداد؛ ويبقى موقوفًا</string>
     <string name="review_intro">كل ما ستغيّره الخطوات التالية على هاتفك وساعتك. لا يبدأ شيء قبل أن تؤكّد.</string>
     <string name="review_intro_update">تم تمييز ما هو جديد منذ آخر تأكيد لك. لا يبدأ شيء قبل أن تؤكّد.</string>
     <string name="review_loading">جارٍ التحقق مما هو مثبّت بالفعل…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">الإعدادات التي تتغيّر</string>
     <string name="review_title">مراجعة التغييرات</string>
     <string name="review_undo_manual">لا يُتراجع عنه تلقائيًا: وضع المطوّر في Health Platform، واقتران تصحيح الأخطاء اللاسلكي لهذا الهاتف والساعة.</string>
-    <string name="review_undo_reversible">«التراجع عن كل التغييرات» يزيل التطبيقات (ويزول وصولها معها)، ويعيد تشغيل التطبيقات المدمجة التي أوقفها LibreWrist، ويزيل خانته من قائمة مستشعرات الساعة.</string>
     <string name="review_undo_title">التراجع لاحقًا</string>
     <string name="review_version">الإصدار %1$s</string>
     <string name="review_version_install">تثبيت جديد، الإصدار %1$s</string>
     <string name="review_version_update">تحديث من %1$s إلى %2$s</string>
+    <string name="selftest_detail_grants_turned_off">أُوقف منذ آخر إعداد: %1$s</string>
+    <string name="revert_unverified_note">تعذّر على LibreWrist التحقق من المفتاح الذي وقّع هذا التطبيق، لذا قد يكون التطبيق الأصلي. لا يُزال إلا إذا فعّلت هذا الخيار.</string>
+    <string name="revert_stock_assumed_note">أوقفه إصدار سابق من LibreWrist عندما ثبّت بديله. يُعاد تشغيله لأن تلك النسخة تُزال.</string>
+    <string name="revert_result_not_verified">تُرك كما هو: تعذّر التحقق من موقّعه</string>
+    <string name="revert_manual_cloud_key">لا تزال نسخة من مفتاح التوقيع في حساب Google. احذفها من قسم مفتاح التوقيع قبل إلغاء تثبيت LibreWrist إن لم تعد تحتاج إليها.</string>
+    <string name="grant_title_body_sensors">أجهزة استشعار الجسم</string>
+    <string name="grant_title_body_sensors_background">أجهزة استشعار الجسم في الخلفية</string>
+    <string name="grant_title_heart_rate">معدل ضربات القلب</string>
+    <string name="grant_title_blood_oxygen">أكسجين الدم</string>
+    <string name="grant_title_activity">النشاط البدني</string>
+    <string name="grant_title_health_data">بيانات صحية إضافية</string>
+    <string name="grant_title_usage_access">الوصول إلى بيانات الاستخدام</string>
+    <string name="review_undo_apps">«التراجع عن كل التغييرات» يزيل التطبيقات، ويزول وصولها معها.</string>
+    <string name="review_undo_stock">ويعيد أيضًا تشغيل التطبيقات الأصلية التي أوقفها LibreWrist.</string>
+    <string name="review_undo_exemption">ويزيل أيضًا إدخال LibreWrist من قائمة المستشعرات في الساعة.</string>
+    <string name="review_undo_manual_pairing">لا يُتراجع عنه تلقائيًا: اقتران تصحيح الأخطاء اللاسلكي لهذا الهاتف والساعة.</string>
+    <string name="home_update_own_apps">تم تحديث تطبيقات LibreWrist الخاصة: %1$s. أنشئها وثبّتها من جديد للحصول على الإصدار الجديد.</string>
 </resources>

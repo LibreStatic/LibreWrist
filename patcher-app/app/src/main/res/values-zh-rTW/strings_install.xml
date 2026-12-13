@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">要讓無人值守模式保持開啟嗎？</string>
+    <string name="automation_migration_title">無人值守模式已開啟</string>
     <string name="automation_migration_body">無人值守模式會自動安裝應用程式、授予存取權並進入下一步。早期版本預設開啟它，所以這可能不是你的選擇。現在它只會執行你事先確認過的變更。</string>
     <string name="automation_migration_keep">保持開啟</string>
     <string name="automation_migration_ask_first">先詢問我</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">開啟</string>
     <string name="changes_intro_review">每個將要安裝的應用程式、它的用途，以及它可以做什麼。不會在未經詢問的情況下刪除任何內容。開始之前你會看到完整清單，包括無法復原的部分。</string>
     <string name="grant_allow_again">再次允許</string>
-    <string name="grant_turned_off_by_you">已由你關閉。LibreWrist 會保持關閉。</string>
+    <string name="grant_turned_off_by_you">自上次設定後已關閉。LibreWrist 會保持關閉。</string>
     <string name="install_review_action">檢視變更</string>
     <string name="leftover_confirm_body_phone">這些應用程式會連同資料一起解除安裝。舊的 Samsung Health+ 副本可能含有尚未同步的測量資料。Android 會逐一請你確認。</string>
     <string name="leftover_confirm_body_watch">這些舊的橋接副本會連同資料一起從手錶解除安裝。手錶不會再次詢問。</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">你的資料</string>
     <string name="review_grant_granted">已允許</string>
     <string name="review_grant_new">將會允許</string>
-    <string name="review_grant_revoked">已由你關閉；保持關閉</string>
+    <string name="review_grant_revoked">自上次設定後已關閉；保持關閉</string>
     <string name="review_intro">接下來的步驟會在手機和手錶上變更的所有內容。在你確認之前不會開始任何動作。</string>
     <string name="review_intro_update">自你上次確認以來的新項目已標示。在你確認之前不會開始任何動作。</string>
     <string name="review_loading">正在檢查已安裝的項目…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">會變更的設定</string>
     <string name="review_title">檢視變更</string>
     <string name="review_undo_manual">不會自動復原：Health Platform 開發人員模式，以及這支手機和手錶的無線偵錯配對。</string>
-    <string name="review_undo_reversible">「復原所有變更」會移除這些應用程式（它們的存取權隨之消失），重新開啟 LibreWrist 關閉的預載應用程式，並從手錶的感應器清單中移除它的項目。</string>
     <string name="review_undo_title">日後復原</string>
     <string name="review_version">版本 %1$s</string>
     <string name="review_version_install">全新安裝，版本 %1$s</string>
     <string name="review_version_update">從 %1$s 更新至 %2$s</string>
+    <string name="selftest_detail_grants_turned_off">自上次設定後已關閉：%1$s</string>
+    <string name="revert_unverified_note">LibreWrist 無法確認此應用程式由哪個金鑰簽署，因此它可能是原版應用程式。只有你開啟此項時才會移除。</string>
+    <string name="revert_stock_assumed_note">舊版 LibreWrist 在安裝其替代應用程式時將其關閉。由於該副本將被移除，它會重新開啟。</string>
+    <string name="revert_result_not_verified">未處理：無法確認其簽署者</string>
+    <string name="revert_manual_cloud_key">你的簽署金鑰副本仍在你的 Google 帳戶中。如果不再需要，請在解除安裝 LibreWrist 之前於「簽署金鑰」中刪除它。</string>
+    <string name="grant_title_body_sensors">身體感應器</string>
+    <string name="grant_title_body_sensors_background">在背景使用身體感應器</string>
+    <string name="grant_title_heart_rate">心率</string>
+    <string name="grant_title_blood_oxygen">血氧</string>
+    <string name="grant_title_activity">體能活動</string>
+    <string name="grant_title_health_data">其他健康資料</string>
+    <string name="grant_title_usage_access">使用情況存取權</string>
+    <string name="review_undo_apps">「復原所有變更」會移除這些應用程式，它們的存取權隨之消失。</string>
+    <string name="review_undo_stock">它也會重新開啟 LibreWrist 關閉的內建應用程式。</string>
+    <string name="review_undo_exemption">它也會從手錶的感應器清單中移除 LibreWrist 的項目。</string>
+    <string name="review_undo_manual_pairing">不會自動復原：此手機與手錶之間的無線偵錯配對。</string>
+    <string name="home_update_own_apps">LibreWrist 本身的應用程式已更新：%1$s。請重新建置並安裝以取得新版本。</string>
 </resources>

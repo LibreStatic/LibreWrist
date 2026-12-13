@@ -58,10 +58,15 @@ internal class WatchInstallRunner(
     private val ownSignatures: () -> Set<String> = { emptySet() },
     /** The phone bridge, to link the two bridges ([BridgePairer]); null skips the linking. */
     private val phoneBridge: () -> PhoneBridgeLink? = { null },
+    /** Whether the stored confirmation covers this run; checked before anything is installed or granted. */
+    private val consented: () -> Boolean = { true },
+    /** Where the setting values before the first change and the removed leftovers are recorded. */
+    private val journal: io.openshm.patcher.data.SetupJournal? = null,
 ) {
     private var locked = false
 
     suspend fun run(state: MutableStateFlow<InstallUiState>) {
+        if (!consentGate(state, consented)) return
         locked = false
         state.update { it.copy(running = true, errorRes = null, errorDetail = null, conflict = null, confirmingReinstall = false, confirmingLeftovers = false, leftoversKept = emptyList()) }
         try {
@@ -142,7 +147,7 @@ internal class WatchInstallRunner(
                     } catch (e: UnsupportedOperationException) {
                         false.also { log("leftover bridge $pkg not removed: unsupported") }
                     }
-                    if (!removed) state.update { it.copy(leftoversKept = it.leftoversKept + pkg) }
+                    if (removed) journal?.removed(Device.Watch, pkg) else state.update { it.copy(leftoversKept = it.leftoversKept + pkg) }
                 }
                 val after = findLeftovers()
                 state.update { it.copy(leftoversFound = after.ours, leftoversForeign = after.foreign) }
@@ -216,8 +221,12 @@ internal class WatchInstallRunner(
             return markInstalled(state, index)
         }
         // A fresh install starts without grants: what earlier runs applied went with the old copy.
+        var fresh = false
         try {
-            if (device.packageKind(item.packageName) == PackageKind.Missing) applied.forget(item.outputId)
+            if (device.packageKind(item.packageName) == PackageKind.Missing) {
+                applied.forget(item.outputId)
+                fresh = true
+            }
         } catch (e: IOException) {
             // the install below reports a broken link
         }
@@ -231,7 +240,10 @@ internal class WatchInstallRunner(
             return false
         }
         return when (result) {
-            is InstallResult.Success -> markInstalled(state, index)
+            is InstallResult.Success -> {
+                if (fresh) journal?.freshInstall(Device.Watch, item.packageName)
+                markInstalled(state, index)
+            }
             is InstallResult.Failure -> {
                 state.update { it.updateItem(index) { item -> item.copy(status = CheckStatus.Failed, progress = null) } }
                 val detail = listOfNotNull(result.code, result.message).distinct().joinToString(": ")
@@ -266,6 +278,7 @@ internal class WatchInstallRunner(
      * again so the install is retried. Does nothing without an offered conflict.
      */
     suspend fun reinstall(state: MutableStateFlow<InstallUiState>) {
+        if (!consentGate(state, consented)) return
         state.update { it.copy(running = true) }
         val conflictOutput = state.value.conflict?.outputId
         val removed = try {
@@ -288,11 +301,38 @@ internal class WatchInstallRunner(
 
     private suspend fun grant(state: MutableStateFlow<InstallUiState>, index: Int): Boolean {
         readGrants(state, index)
+        journalSettings(state.value.items[index])
         val ok = applyItemGrants(state, index, device::applyGrants) { e ->
             if (e is AdbException) watchErrorRes(e) else R.string.install_error_grant
         }
         recordPassed(state, index, applied)
         return ok
+    }
+
+    /**
+     * Records in the journal the value each setting of [item] has before this run writes it (only the
+     * first value is kept, see [io.openshm.patcher.data.SetupJournal.settingChanged]), so the revert can
+     * put it back. A setting that cannot be read is not recorded: the revert then asks.
+     */
+    private suspend fun journalSettings(item: InstallItem) {
+        val journal = journal ?: return
+        for (row in item.grants) {
+            if (row.status == CheckStatus.Passed || row.revoked) continue
+            val global = when (row.grant.kind) {
+                io.openshm.patcher.data.GrantKind.SecureSetting -> false
+                io.openshm.patcher.data.GrantKind.GlobalSetting -> true
+                else -> continue
+            }
+            val key = row.grant.engine?.fields?.get("key") ?: continue
+            try {
+                val previous = if (global) device.globalSetting(key) else device.secureSetting(key)
+                journal.settingChanged(Device.Watch, key, previous)
+            } catch (e: IOException) {
+                log("setting $key not read before the change: ${e.javaClass.simpleName}")
+            } catch (e: UnsupportedOperationException) {
+                Unit
+            }
+        }
     }
 
     /**
@@ -329,7 +369,7 @@ internal class WatchInstallRunner(
      * (with the other rows of that app that are still open). Does nothing while a run is in progress.
      */
     suspend fun allowAgain(state: MutableStateFlow<InstallUiState>, outputId: String, grantName: String) {
-        if (state.value.running) return
+        if (state.value.running || !consentGate(state, consented)) return
         val index = allowGrantAgain(state, outputId, grantName, applied)
         if (index < 0 || state.value.items[index].status != CheckStatus.Passed) return
         state.update { it.copy(running = true, errorRes = null, errorDetail = null) }

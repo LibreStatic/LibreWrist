@@ -46,7 +46,7 @@
     <string name="welcome_title">你的應用程式，你的手錶，由你做主</string>
     <string name="welcome_promise_download">官方應用程式需要由你自行取得，這裡不會附帶任何應用程式。</string>
     <string name="welcome_promise_patch">修補程式可讓 Samsung Health Monitor 在非三星製造的手機上運作，修補過的手錶應用程式會與內建的應用程式並存安裝。</string>
-    <string name="welcome_promise_undo">所有變更都可以復原，原始應用程式絕不會被解除安裝。</string>
+    <string name="welcome_promise_undo">幾乎所有變更之後都能在此應用程式中復原，且絕不會解除安裝原版應用程式。</string>
     <string name="welcome_get_started">開始使用</string>
     <string name="welcome_what_changes">我的裝置會有什麼變化？</string>
     <string name="automation_unattended_title">無人值守模式</string>
@@ -57,7 +57,7 @@
         <item quantity="other">%d 秒</item>
     </plurals>
     <string name="automation_free_run_title">不停頓地前進</string>
-    <string name="automation_free_run_help">在操作確認（修正設定檔、通知）處不會停下，直到完成或發生失敗。</string>
+    <string name="automation_free_run_help">在到達終點或發生失敗之前，不會在通知或步驟確認（修正設定檔、已略過的步驟）處停下。但仍會在審查新變更時以及任何會刪除資料的動作之前停下。</string>
     <string name="automation_uninstall_title">刪除其他金鑰簽署的應用程式</string>
     <string name="automation_uninstall_help">如果手機或手錶上的應用程式使用了其他金鑰簽署，LibreWrist 會&lt;b&gt;不經詢問將其解除安裝，其所有資料都會遺失&lt;/b&gt;（例如該應用程式中儲存的測量記錄）。這是安裝已修補副本的唯一方式。&lt;b&gt;此操作無法復原。&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">不停頓地前進？</string>

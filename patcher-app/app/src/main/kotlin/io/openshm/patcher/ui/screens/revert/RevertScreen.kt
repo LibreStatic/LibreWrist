@@ -146,10 +146,10 @@ private fun RevertBody(state: RevertUiState, onEvent: (RevertEvent) -> Unit) {
         NoteRow(Icons.Rounded.Info, stringResource(R.string.revert_system_apps, state.systemApps.map { it.label }.distinct().joinToString(", ")))
     }
     if (state.foreignApps.isNotEmpty()) {
-        NoteRow(Icons.Rounded.Info, stringResource(R.string.revert_foreign_apps, state.foreignApps.joinToString(", ") { it.pkg }))
+        NoteRow(Icons.Rounded.Info, stringResource(R.string.revert_foreign_apps, state.foreignApps.map { it.label }.distinct().joinToString(", ")))
     }
     if (state.phase == RevertPhase.Done && state.scope != RevertScope.All && state.scope != RevertScope.Watch) return
-    if (state.phase == RevertPhase.Done) ManualSteps(phone = state.scope == RevertScope.All)
+    if (state.phase == RevertPhase.Done) ManualSteps(phone = state.scope == RevertScope.All, cloudKeyCopy = state.cloudKeyCopy)
 }
 
 @Composable
@@ -215,6 +215,8 @@ private fun RevertRowItem(row: RevertRow, index: Int, count: Int, canToggle: Boo
                 val outcome = row.outcome
                 val note = when {
                     outcome != null -> outcomeText(outcome, item.action)
+                    item.unverified -> stringResource(R.string.revert_unverified_note)
+                    item.assumedOurs -> stringResource(R.string.revert_stock_assumed_note)
                     item.askFirst && item.action == RevertAction.Enable -> stringResource(R.string.revert_stock_unknown_note)
                     item.askFirst && item.action == RevertAction.RestoreSetting -> stringResource(R.string.revert_setting_unknown_note)
                     item.action == RevertAction.Enable -> stringResource(R.string.revert_enable_note)
@@ -278,6 +280,7 @@ private fun outcomeText(outcome: StepOutcome, action: RevertAction): String = wh
             SkipReason.SystemApp -> R.string.revert_result_system
             SkipReason.NothingToDo -> R.string.revert_result_unchanged
             SkipReason.NotOurs -> R.string.revert_result_not_ours
+            SkipReason.NotVerified -> R.string.revert_result_not_verified
         },
     )
     StepOutcome.Cancelled -> stringResource(R.string.revert_result_cancelled)
@@ -287,13 +290,14 @@ private fun outcomeText(outcome: StepOutcome, action: RevertAction): String = wh
 
 /** What LibreWrist cannot undo itself; [phone] adds what only concerns this phone (a whole-setup revert). */
 @Composable
-private fun ManualSteps(phone: Boolean) {
+private fun ManualSteps(phone: Boolean, cloudKeyCopy: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle(stringResource(R.string.revert_manual_title))
         NoteRow(Icons.Rounded.Info, stringResource(R.string.revert_manual_devmode))
         NoteRow(Icons.Rounded.Wifi, stringResource(R.string.revert_manual_adb))
         if (phone) {
             NoteRow(Icons.Rounded.Key, stringResource(R.string.revert_manual_keys))
+            if (cloudKeyCopy) NoteRow(Icons.Rounded.Key, stringResource(R.string.revert_manual_cloud_key))
             NoteRow(Icons.Rounded.Info, stringResource(R.string.revert_manual_own_access))
         }
     }

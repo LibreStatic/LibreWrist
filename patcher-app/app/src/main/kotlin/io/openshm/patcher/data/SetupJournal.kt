@@ -25,11 +25,14 @@ data class SetupJournalState(
     val previousSettings: Map<String, String> = emptyMap(),
     /** `DEVICE:package` to the signer of the copy the setup installed. */
     val signers: Map<String, SignerRecord> = emptyMap(),
+    /** `DEVICE:package` of apps this journal saw installed where there was none (not updates of an earlier copy). */
+    val freshInstalls: Set<String> = emptySet(),
 ) {
     fun stockDisabledByUs(device: Device, pkg: String) = key(device, pkg) in stockDisabledByUs
     fun stockOffBefore(device: Device, pkg: String) = key(device, pkg) in stockOffBefore
     fun previousSetting(device: Device, setting: String): String? = previousSettings[key(device, setting)]
     fun signer(device: Device, pkg: String): SignerRecord? = signers[key(device, pkg)]
+    fun freshlyInstalled(device: Device, pkg: String) = key(device, pkg) in freshInstalls
 
     companion object {
         fun key(device: Device, name: String) = "${device.name}:$name"
@@ -50,6 +53,12 @@ interface SetupJournal {
 
     /** The setup installed [pkg] signed by [signer]. */
     fun installed(device: Device, pkg: String, signer: SignerRecord)
+
+    /**
+     * [pkg] was installed where no copy was before, so whatever the setup finds off right after it was off
+     * before LibreWrist touched anything (an earlier LibreWrist did not install it).
+     */
+    fun freshInstall(device: Device, pkg: String)
 
     /** [pkg] is gone (uninstalled by the revert or as a leftover). */
     fun removed(device: Device, pkg: String)
@@ -96,7 +105,12 @@ open class MemorySetupJournal(initial: SetupJournalState = SetupJournalState()) 
         s.copy(signers = s.signers + (SetupJournalState.key(device, pkg) to signer))
     }
 
-    override fun removed(device: Device, pkg: String) = change { s -> s.copy(signers = s.signers - SetupJournalState.key(device, pkg)) }
+    override fun freshInstall(device: Device, pkg: String) = change { s -> s.copy(freshInstalls = s.freshInstalls + SetupJournalState.key(device, pkg)) }
+
+    override fun removed(device: Device, pkg: String) = change { s ->
+        val k = SetupJournalState.key(device, pkg)
+        s.copy(signers = s.signers - k, freshInstalls = s.freshInstalls - k)
+    }
 
     override fun stockEnabled(device: Device, pkg: String) = change { s ->
         val k = SetupJournalState.key(device, pkg)
@@ -106,15 +120,22 @@ open class MemorySetupJournal(initial: SetupJournalState = SetupJournalState()) 
     override fun clear() = change { SetupJournalState() }
 }
 
-/** [MemorySetupJournal] backed by the `setup_journal` preferences. */
+/**
+ * [MemorySetupJournal] backed by the `setup_journal` preferences. A journal written in a newer format
+ * (by a later LibreWrist) is neither read nor overwritten: the revert then asks before each change, as
+ * it does without a journal.
+ */
 class PrefsSetupJournal internal constructor(private val prefs: SharedPreferences) : MemorySetupJournal(load(prefs)) {
     override fun persist(state: SetupJournalState) {
+        if (storedFormat(prefs) > RECORDS_FORMAT) return
         prefs.edit()
             .clear()
+            .putInt(KEY_FORMAT, RECORDS_FORMAT)
             .putStringSet(KEY_STOCK_BY_US, state.stockDisabledByUs)
             .putStringSet(KEY_STOCK_BEFORE, state.stockOffBefore)
             .putStringSet(KEY_SETTINGS, state.previousSettings.map { (k, v) -> "$k=$v" }.toSet())
             .putStringSet(KEY_SIGNERS, state.signers.map { (k, v) -> "$k=${v.sha256}/${v.short}" }.toSet())
+            .putStringSet(KEY_FRESH, state.freshInstalls)
             .apply()
     }
 
@@ -124,6 +145,7 @@ class PrefsSetupJournal internal constructor(private val prefs: SharedPreference
         private const val KEY_STOCK_BEFORE = "stockOffBefore"
         private const val KEY_SETTINGS = "previousSettings"
         private const val KEY_SIGNERS = "signers"
+        private const val KEY_FRESH = "freshInstalls"
 
         @Volatile
         private var instance: PrefsSetupJournal? = null
@@ -133,7 +155,7 @@ class PrefsSetupJournal internal constructor(private val prefs: SharedPreference
             instance ?: PrefsSetupJournal(context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)).also { instance = it }
         }
 
-        private fun load(p: SharedPreferences) = SetupJournalState(
+        private fun load(p: SharedPreferences) = if (storedFormat(p) > RECORDS_FORMAT) SetupJournalState() else SetupJournalState(
             stockDisabledByUs = p.getStringSet(KEY_STOCK_BY_US, emptySet()).orEmpty().toSet(),
             stockOffBefore = p.getStringSet(KEY_STOCK_BEFORE, emptySet()).orEmpty().toSet(),
             previousSettings = p.getStringSet(KEY_SETTINGS, emptySet()).orEmpty()
@@ -143,6 +165,7 @@ class PrefsSetupJournal internal constructor(private val prefs: SharedPreference
                 val parts = if (at > 0) e.substring(at + 1).split('/') else emptyList()
                 if (parts.size == 2) e.substring(0, at) to SignerRecord(parts[0], parts[1]) else null
             }.toMap(),
+            freshInstalls = p.getStringSet(KEY_FRESH, emptySet()).orEmpty().toSet(),
         )
     }
 }

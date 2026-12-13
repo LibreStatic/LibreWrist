@@ -25,6 +25,14 @@ internal fun grantTitle(grant: Grant): Int = when (grant.name) {
     "USE_FULL_SCREEN_INTENT" -> R.string.grant_title_full_screen
     "MANAGE_ONGOING_CALLS" -> R.string.grant_title_ongoing_calls
     "doze_always_on" -> R.string.grant_title_always_on
+    "BLUETOOTH_SCAN" -> R.string.grant_title_bluetooth // Android groups both under "Nearby devices"
+    "BODY_SENSORS" -> R.string.grant_title_body_sensors
+    "BODY_SENSORS_BACKGROUND" -> R.string.grant_title_body_sensors_background
+    "READ_HEART_RATE" -> R.string.grant_title_heart_rate
+    "READ_OXYGEN_SATURATION" -> R.string.grant_title_blood_oxygen
+    "ACTIVITY_RECOGNITION" -> R.string.grant_title_activity
+    "READ_ADDITIONAL_HEALTH_DATA" -> R.string.grant_title_health_data
+    "GET_USAGE_STATS" -> R.string.grant_title_usage_access
     else -> when (grant.kind) {
         GrantKind.NotificationListener -> R.string.grant_title_listener
         GrantKind.BatteryExemption -> R.string.grant_title_battery

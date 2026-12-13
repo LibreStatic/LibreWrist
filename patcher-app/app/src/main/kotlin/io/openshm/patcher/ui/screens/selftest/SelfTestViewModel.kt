@@ -38,6 +38,9 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
 
     private val watchLease = WatchLink.get(application).holder(AdbPurpose.SelfTest)
 
+    /** The grants earlier install runs applied: the self-test and its fix leave the ones turned off since alone. */
+    private val appliedGrants = io.openshm.patcher.data.PrefsAppliedGrants(application)
+
     private val runner = SelfTestRunner(
         catalogue = catalogue,
         outputIds = session.activeOutputIds,
@@ -54,6 +57,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         manualAnswers = manualAnswers,
         logFailure = { message, e -> Log.w(TAG, message, e) },
         skippedApps = session.skippedApps,
+        applied = appliedGrants::applied,
     )
 
     private val _state = MutableStateFlow(runner.initial())
@@ -64,6 +68,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     private var rerunOnResume = false
 
     init {
+        io.openshm.patcher.data.InstallConsent.attach(io.openshm.patcher.data.PrefsConsent(application))
         start()
     }
 
@@ -90,29 +95,44 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         if (row.status != CheckStatus.Failed && row.status != CheckStatus.Warning) return null
         val fix = row.fix ?: return null
         if (fix == SelfTestFix.WatchGrants) {
-            outputOfWatchGrantsRow(rowId)?.let { applyWatchGrants(rowId, it) }
+            val outputId = outputOfWatchGrantsRow(rowId) ?: return null
+            val plan = watchGrantFix(
+                outputId,
+                catalogue.grantsFor(outputId, session.skippedApps),
+                io.openshm.patcher.data.InstallConsent::covers,
+                appliedGrants.applied(outputId),
+            )
+            if (plan.needsReview) {
+                // New access goes through the review first, as in the install.
+                rerunOnResume = true
+                return SelfTestFix.Review
+            }
+            applyWatchGrants(rowId, outputId, plan.apply)
             return null
         }
         rerunOnResume = true
         return fix
     }
 
-    private fun applyWatchGrants(rowId: String, outputId: String) {
+    private fun applyWatchGrants(rowId: String, outputId: String, toApply: List<io.openshm.patcher.data.Grant>) {
         val out = catalogue.outputs.firstOrNull { it.id == outputId } ?: return
         job?.cancel()
         _state.update { it.withRow(rowId) { row -> row.copy(status = CheckStatus.Running, detail = null) } }
         job = viewModelScope.launch {
             val pkg = out.packageName(session.packagePrefix)
-            val grants = catalogue.grantsFor(outputId, session.skippedApps).mapNotNull { grant ->
+            val grants = toApply.mapNotNull { grant ->
                 try {
-                    grant.toAdbGrant()
+                    grant to grant.toAdbGrant()
                 } catch (e: IllegalArgumentException) {
                     null
                 }
             }
             try {
-                val report = watchLease.using { AdbWatchDevice(watchLease).applyGrants(pkg, grants) }
+                val report = watchLease.using { AdbWatchDevice(watchLease).applyGrants(pkg, grants.map { it.second }) }
                 Log.i(TAG, "watch grants for $pkg: $report")
+                // Recorded like the install does, so a grant turned off later is recognised.
+                val passed = report.outcomes.filter { it.applied }.mapNotNull { o -> grants.firstOrNull { it.second == o.grant }?.first }
+                appliedGrants.record(outputId, passed.mapTo(mutableSetOf()) { io.openshm.patcher.ui.screens.install.grantKey(it) })
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

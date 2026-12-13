@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="bridge_link_notice_pending">El teléfono y el reloj ya están vinculados entre sí, pero todavía no se conectaron. Mantén el Bluetooth activado y el reloj cerca del teléfono; la autoprueba muestra cuándo está activo el enlace.</string>
-    <string name="bridge_link_notice_update_phone">El puente del teléfono está desactualizado, así que su enlace con el reloj no se pudo proteger. Vuelve a instalar en el teléfono para actualizarlo y repite este paso.</string>
-    <string name="bridge_link_notice_update_watch">El puente del reloj está desactualizado, así que su enlace con el teléfono no se pudo proteger. Repite este paso para actualizarlo.</string>
+    <string name="bridge_link_notice_update_phone">El puente del teléfono está desactualizado, así que no se pudo proteger su enlace con el reloj. Vuelve a compilar e instalar para actualizarlo y luego repite este paso.</string>
+    <string name="bridge_link_notice_update_watch">El puente del reloj está desactualizado, así que no se pudo proteger su enlace con el teléfono. Vuelve a compilar e instalar para actualizarlo y luego repite este paso.</string>
     <string name="bridge_link_notice_phone_missing">No se pudo acceder al puente del teléfono, así que el reloj no se vinculó con él. Termina la instalación en el teléfono y repite este paso.</string>
     <string name="bridge_link_notice_failed">No se pudieron vincular los puentes del teléfono y del reloj. Hasta entonces, las alarmas y notificaciones pueden no llegar al reloj. Repite este paso; la autoprueba puede ayudar si vuelve a pasar.</string>
-    <string name="bridge_selftest_update_phone">El puente del teléfono está desactualizado y su enlace con el reloj no está protegido. Vuelve a instalar en el teléfono para actualizarlo.</string>
+    <string name="bridge_selftest_update_phone">El puente del teléfono está desactualizado y su enlace con el reloj no está protegido. Vuelve a compilar e instalar para actualizarlo.</string>
     <string name="bridge_selftest_unlinked">Los puentes del teléfono y del reloj todavía no están vinculados. Vuelve a instalar en el reloj para vincularlos.</string>
     <string name="bridge_selftest_peer_changed">El puente del reloj se reinstaló o se reemplazó, así que el teléfono ya no lo reconoce. Vuelve a instalar en el reloj para vincularlos.</string>
     <string name="bridge_selftest_handshake">El teléfono y el reloj no pudieron establecer su enlace seguro. Vuelve a instalar en el reloj para vincularlos.</string>
-    <string name="bridge_selftest_update_watch">El puente del reloj está desactualizado y el enlace no está protegido. Vuelve a instalar en el reloj para actualizarlo.</string>
+    <string name="bridge_selftest_update_watch">El puente del reloj está desactualizado y el enlace no está protegido. Vuelve a compilar e instalar para actualizarlo.</string>
     <string name="bridge_selftest_legacy">El enlace funciona, pero todavía no está protegido. Vuelve a instalar en el reloj para protegerlo.</string>
     <string name="bridge_link_notice_half_linked">El reloj ya está vinculado al teléfono, pero el puente del teléfono todavía no aceptó al reloj, así que no pueden conectarse. Repite este paso para terminar de vincularlos.</string>
     <string name="bridge_selftest_half_linked">El puente del teléfono sigue con la conexión antigua y no está conectado al reloj. Vuelve a instalar en el reloj para vincularlos de forma segura.</string>

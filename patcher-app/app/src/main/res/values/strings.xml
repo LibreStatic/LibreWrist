@@ -48,7 +48,7 @@
     <string name="welcome_title">Your apps, your watch, your way</string>
     <string name="welcome_promise_download">You get the official apps yourself; nothing is bundled here.</string>
     <string name="welcome_promise_patch">The patches let Samsung Health Monitor work on a phone that is not made by Samsung, and the patched watch app installs next to the stock one.</string>
-    <string name="welcome_promise_undo">Every change can be undone, and the original apps are never uninstalled.</string>
+    <string name="welcome_promise_undo">Almost everything can be undone later from this app, and the original apps are never uninstalled.</string>
     <string name="welcome_get_started">Get started</string>
     <string name="welcome_what_changes">What will change on my devices?</string>
     <string name="automation_unattended_title">Unattended mode</string>
@@ -60,7 +60,7 @@
         <item quantity="other">%d seconds</item>
     </plurals>
     <string name="automation_free_run_title">Advance freely</string>
-    <string name="automation_free_run_help">It will not stop at operation confirmations (correcting the profile, notices) until it reaches the end or something fails.</string>
+    <string name="automation_free_run_help">It does not stop at notices or step confirmations (correcting the profile, skipped steps) until it reaches the end or something fails. It still stops for the review of new changes and before anything that deletes data.</string>
     <string name="automation_uninstall_title">Remove apps with another key</string>
     <string name="automation_uninstall_help">If an app on the phone or the watch is signed with another key, LibreWrist &lt;b&gt;uninstalls it without asking and all its data is lost&lt;/b&gt; (for example, the measurements saved in that app). That is the only way to install the patched copy. &lt;b&gt;This cannot be undone.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">Advance without stopping?</string>

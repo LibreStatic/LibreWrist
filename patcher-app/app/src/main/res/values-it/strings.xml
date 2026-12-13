@@ -46,7 +46,7 @@
     <string name="welcome_title">Le tue app, il tuo orologio, a modo tuo</string>
     <string name="welcome_promise_download">Le app ufficiali le scarichi tu; qui non è incluso nulla.</string>
     <string name="welcome_promise_patch">Le patch permettono a Samsung Health Monitor di funzionare su un telefono non prodotto da Samsung, e l\'app modificata per l\'orologio si installa accanto a quella originale.</string>
-    <string name="welcome_promise_undo">Ogni modifica si può annullare, e le app originali non vengono mai disinstallate.</string>
+    <string name="welcome_promise_undo">Quasi tutto si può annullare in seguito da questa app, e le app originali non vengono mai disinstallate.</string>
     <string name="welcome_get_started">Inizia</string>
     <string name="welcome_what_changes">Cosa cambierà sui miei dispositivi?</string>
     <string name="automation_unattended_title">Modalità automatica</string>
@@ -59,7 +59,7 @@
         <item quantity="other">%d secondi</item>
     </plurals>
     <string name="automation_free_run_title">Avanza senza fermarti</string>
-    <string name="automation_free_run_help">Non si fermerà alle conferme delle operazioni (correggere il profilo, avvisi) finché non arriva alla fine o qualcosa non va a buon fine.</string>
+    <string name="automation_free_run_help">Non si ferma agli avvisi né alle conferme dei passaggi (correzione del profilo, passaggi saltati) finché non arriva alla fine o qualcosa non riesce. Si ferma comunque per la revisione delle nuove modifiche e prima di qualsiasi cosa che elimini dati.</string>
     <string name="automation_uninstall_title">Rimuovi app con altra chiave</string>
     <string name="automation_uninstall_help">Se un\'app sul telefono o sull\'orologio è firmata con un\'altra chiave, LibreWrist &lt;b&gt;la disinstalla senza chiedere e tutti i suoi dati vanno persi&lt;/b&gt; (per esempio le misurazioni salvate in quell\'app). È l\'unico modo per installare la copia modificata. &lt;b&gt;Non si può annullare.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">Avanzare senza fermarsi?</string>

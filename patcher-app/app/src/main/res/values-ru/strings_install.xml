@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">Оставить автономный режим включённым?</string>
+    <string name="automation_migration_title">Автономный режим включён</string>
     <string name="automation_migration_body">Автономный режим сам устанавливает приложения, выдаёт им доступ и переходит между шагами. Прежние версии включали его по умолчанию, так что, возможно, вы его не выбирали. Теперь он выполняет только изменения, которые вы сначала подтвердили.</string>
     <string name="automation_migration_keep">Оставить включённым</string>
     <string name="automation_migration_ask_first">Сначала спрашивать</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">Включить</string>
     <string name="changes_intro_review">Каждое устанавливаемое приложение, для чего оно нужно и что ему разрешено. Ничего не удаляется без вашего согласия. Прежде чем что-то начнётся, вы увидите полный список, включая то, что нельзя отменить.</string>
     <string name="grant_allow_again">Разрешить снова</string>
-    <string name="grant_turned_off_by_you">Выключено вами. LibreWrist оставляет это выключенным.</string>
+    <string name="grant_turned_off_by_you">Отключено после последней настройки. LibreWrist оставляет это выключенным.</string>
     <string name="install_review_action">Проверить изменения</string>
     <string name="leftover_confirm_body_phone">Эти приложения удаляются вместе с данными. Старая копия Samsung Health+ может содержать ещё не синхронизированные измерения. Android попросит подтвердить каждое удаление.</string>
     <string name="leftover_confirm_body_watch">Эти старые копии моста удаляются с часов вместе с данными. Часы больше не спрашивают.</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">Ваши данные</string>
     <string name="review_grant_granted">Уже разрешено</string>
     <string name="review_grant_new">Будет разрешено</string>
-    <string name="review_grant_revoked">Выключено вами; останется выключенным</string>
+    <string name="review_grant_revoked">Отключено после последней настройки; остаётся выключенным</string>
     <string name="review_intro">Всё, что следующие шаги изменят на телефоне и часах. Ничего не начнётся, пока вы не подтвердите.</string>
     <string name="review_intro_update">Отмечено то, что появилось после вашего последнего подтверждения. Ничего не начнётся, пока вы не подтвердите.</string>
     <string name="review_loading">Проверяем, что уже установлено…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">Изменяемые настройки</string>
     <string name="review_title">Проверить изменения</string>
     <string name="review_undo_manual">Не отменяется автоматически: режим разработчика Health Platform и сопряжение беспроводной отладки этого телефона и часов.</string>
-    <string name="review_undo_reversible">«Отменить все изменения» удаляет приложения (их доступ исчезает вместе с ними), снова включает стандартные приложения, которые выключил LibreWrist, и удаляет его запись из списка сенсоров часов.</string>
     <string name="review_undo_title">Отмена позже</string>
     <string name="review_version">Версия %1$s</string>
     <string name="review_version_install">Новая установка, версия %1$s</string>
     <string name="review_version_update">Обновление с %1$s до %2$s</string>
+    <string name="selftest_detail_grants_turned_off">Отключено после последней настройки: %1$s</string>
+    <string name="revert_unverified_note">LibreWrist не смог проверить, каким ключом подписано это приложение, поэтому это может быть оригинальное приложение. Оно удаляется, только если вы включите этот переключатель.</string>
+    <string name="revert_stock_assumed_note">Прежняя версия LibreWrist отключила его при установке замены. Оно снова включается, потому что эта копия удаляется.</string>
+    <string name="revert_result_not_verified">Не тронуто: не удалось проверить, кем оно подписано</string>
+    <string name="revert_manual_cloud_key">Копия вашего ключа подписи всё ещё хранится в аккаунте Google. Если она больше не нужна, удалите её в разделе «Ключ подписи» до удаления LibreWrist.</string>
+    <string name="grant_title_body_sensors">Датчики тела</string>
+    <string name="grant_title_body_sensors_background">Датчики тела в фоне</string>
+    <string name="grant_title_heart_rate">Пульс</string>
+    <string name="grant_title_blood_oxygen">Кислород в крови</string>
+    <string name="grant_title_activity">Физическая активность</string>
+    <string name="grant_title_health_data">Дополнительные данные о здоровье</string>
+    <string name="grant_title_usage_access">Доступ к истории использования</string>
+    <string name="review_undo_apps">«Отменить все изменения» удаляет приложения; их доступ исчезает вместе с ними.</string>
+    <string name="review_undo_stock">Также снова включаются стандартные приложения, которые отключил LibreWrist.</string>
+    <string name="review_undo_exemption">Также удаляется запись LibreWrist из списка датчиков часов.</string>
+    <string name="review_undo_manual_pairing">Не отменяется автоматически: сопряжение для отладки по Wi-Fi между этим телефоном и часами.</string>
+    <string name="home_update_own_apps">Собственные приложения LibreWrist обновлены: %1$s. Соберите и установите их заново, чтобы получить новую версию.</string>
 </resources>

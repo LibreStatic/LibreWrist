@@ -9,6 +9,7 @@ import io.openshm.patcher.data.SetupJournalState
 import io.openshm.patcher.data.SignerRecord
 import io.openshm.patcher.ui.screens.install.SignerMatch
 import io.openshm.patcher.ui.screens.install.signerMatch
+import io.openshm.patcher.ui.screens.install.mayRemove
 import io.openshm.patcher.data.StockApp
 import io.openshm.patcher.device.PackageKind
 import io.openshm.patcher.device.PhoneInstaller
@@ -37,7 +38,12 @@ sealed interface WatchReach {
 /** What the probe found: the entries to show and whether the watch answered. */
 data class RevertProbe(val items: List<RevertItem>, val watch: WatchReach)
 
-enum class SkipReason { NotInstalled, SystemApp, NothingToDo, NotOurs }
+enum class SkipReason {
+    NotInstalled, SystemApp, NothingToDo, NotOurs,
+
+    /** The signer of a package with a vendor name could not be read and the user did not include it. */
+    NotVerified,
+}
 
 /** How one step ended. A user cancelling the phone's removal prompt is [Cancelled], an outcome, not an error. */
 sealed interface StepOutcome {
@@ -73,6 +79,8 @@ data class RevertReport(val outcomes: Map<String, StepOutcome>, val watchCovered
  * it. Without a record the entry is offered with [RevertItem.askFirst] (the user includes it or not).
  * [ownSigner] (our current key) and the signers in [journal] decide whether a package is ours.
  */
+private const val PREFIX_PLACEHOLDER = "\${PKG_PREFIX}"
+
 class RevertRunner(
     private val phone: PhoneInstaller,
     private val watch: WatchDevice,
@@ -141,10 +149,10 @@ class RevertRunner(
         val items = ArrayList<RevertItem>()
         for (c in candidates.filter { it.device == Device.Phone }) {
             val presence = when (val r = guarded { phone.packageKind(c.pkg) }) {
-                is Call.Ok -> presenceWithSigner(Device.Phone, c.pkg, presenceOf(r.value))
-                else -> Presence.Unknown
+                is Call.Ok -> presenceWithSigner(Device.Phone, c, presenceOf(r.value))
+                else -> Presence.Unknown to false
             }
-            items += RevertItem(Device.Phone, c.label, c.pkg, RevertAction.Uninstall, presence, c.outputId)
+            items += uninstallItem(Device.Phone, c, presence)
         }
         if (reach == WatchReach.Reached) {
             val watchItems = probeWatch(candidates.filter { it.device == Device.Watch })
@@ -160,11 +168,11 @@ class RevertRunner(
         val items = ArrayList<RevertItem>()
         for (c in candidates) {
             val presence = when (val r = guarded { watch.packageKind(c.pkg) }) {
-                is Call.Ok -> presenceWithSigner(Device.Watch, c.pkg, presenceOf(r.value))
+                is Call.Ok -> presenceWithSigner(Device.Watch, c, presenceOf(r.value))
                 is Call.Unreachable -> return null
-                is Call.Error -> Presence.Unknown
+                is Call.Error -> Presence.Unknown to false
             }
-            items += RevertItem(Device.Watch, c.label, c.pkg, RevertAction.Uninstall, presence, c.outputId)
+            items += uninstallItem(Device.Watch, c, presence)
         }
         if (!scope.includesWatchExtras(catalogue.watchExtraOutputs)) return items
         for (stock in stockApps.filter { it.device == Device.Watch }) {
@@ -173,12 +181,18 @@ class RevertRunner(
                 is Call.Unreachable -> return null
                 is Call.Error -> false
             }
-            // Off before the setup looked: the user's choice, left alone. No record at all (older setups): ask.
+            // Off before the setup looked: the user's choice, left alone.
             if (journal.stockOffBefore(Device.Watch, stock.packageName) && !journal.stockDisabledByUs(Device.Watch, stock.packageName)) continue
+            val byUs = journal.stockDisabledByUs(Device.Watch, stock.packageName)
+            // No record, but the app that replaces it is installed: an earlier LibreWrist (before the journal)
+            // turned it off along with that install, so it comes back with the revert. Otherwise: ask.
+            val replacement = stock.replacedBy?.let { id -> items.firstOrNull { it.outputId == id && it.action == RevertAction.Uninstall } }
+            val assumed = !byUs && replacement != null && (replacement.presence == Presence.Present || replacement.presence == Presence.Unknown)
             items += RevertItem(
                 Device.Watch, stock.label, stock.packageName, RevertAction.Enable,
                 if (disabled) Presence.Present else Presence.Absent,
-                askFirst = !journal.stockDisabledByUs(Device.Watch, stock.packageName),
+                askFirst = !byUs && !assumed,
+                assumedOurs = assumed,
             )
         }
         for (setting in settings) {
@@ -215,8 +229,8 @@ class RevertRunner(
 
     /**
      * Whether our key signed [pkg] on [device]: compared with our current key and the signer the journal
-     * recorded for it. An unreadable signer is not a mismatch (the phone still asks before each removal;
-     * on the watch this keeps today's behaviour for setups made before the signer was recorded).
+     * recorded for it. What an unreadable signer allows is decided by [mayRemove]: our own prefixed
+     * packages are still removed, a package with a vendor name is only removed when the user includes it.
      */
     private suspend fun signer(device: Device, pkg: String): SignerMatch {
         val recorded = journal.signer(device, pkg)
@@ -236,13 +250,26 @@ class RevertRunner(
         }
     }
 
-    private suspend fun presenceWithSigner(device: Device, pkg: String, presence: Presence): Presence {
-        if (presence != Presence.Present) return presence
+    /** True when [outputId]'s package name carries the build prefix (our own namespace, never a vendor app's). */
+    private fun prefixed(outputId: String?): Boolean =
+        outputId != null && outputs.firstOrNull { it.id == outputId }?.packageTemplate?.contains(PREFIX_PLACEHOLDER) == true
+
+    /** The presence of candidate [c] after its signer check, and whether that signer could not be verified. */
+    private suspend fun presenceWithSigner(device: Device, c: RevertCandidate, presence: Presence): Pair<Presence, Boolean> {
+        if (presence != Presence.Present) return presence to false
         return try {
-            if (signer(device, pkg) == SignerMatch.Foreign) Presence.Foreign else presence
+            when (val match = signer(device, c.pkg)) {
+                SignerMatch.Foreign -> Presence.Foreign to false
+                else -> presence to !mayRemove(match, unverifiedAllowed = prefixed(c.outputId))
+            }
         } catch (e: Down) {
-            Presence.Unknown
+            Presence.Unknown to false
         }
+    }
+
+    private fun uninstallItem(device: Device, c: RevertCandidate, probed: Pair<Presence, Boolean>): RevertItem {
+        val (presence, unverified) = probed
+        return RevertItem(device, c.label, c.pkg, RevertAction.Uninstall, presence, c.outputId, askFirst = unverified, unverified = unverified)
     }
 
     private fun presenceOf(kind: PackageKind) = when (kind) {
@@ -319,7 +346,10 @@ class RevertRunner(
             PackageKind.User -> Unit
         }
         // Checked again right before acting: a copy another key signed is never removed.
-        if (signer(item.device, item.pkg) == SignerMatch.Foreign) return StepOutcome.Skipped(SkipReason.NotOurs)
+        val match = signer(item.device, item.pkg)
+        if (match == SignerMatch.Foreign) return StepOutcome.Skipped(SkipReason.NotOurs)
+        // An unverifiable vendor-named package goes only when the user included it (ask-first rows run only then).
+        if (!mayRemove(match, unverifiedAllowed = prefixed(item.outputId) || item.askFirst)) return StepOutcome.Skipped(SkipReason.NotVerified)
         if (onWatch) dropCompanionAssociations(item.pkg)
         revokeBridgeLink(item, onWatch)
         return when (val result = guarded { if (onWatch) watch.uninstall(item.pkg) else phone.uninstall(item.pkg) }.get()) {

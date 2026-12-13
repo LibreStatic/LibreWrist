@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="bridge_link_notice_pending">Il telefono e l’orologio ora sono collegati tra loro, ma non si sono ancora connessi. Tieni attivo il Bluetooth e l’orologio vicino al telefono; l’autotest mostra quando il collegamento è attivo.</string>
-    <string name="bridge_link_notice_update_phone">Il bridge del telefono non è aggiornato, quindi il collegamento con l’orologio non è stato protetto. Installa di nuovo sul telefono per aggiornarlo, poi ripeti questo passaggio.</string>
-    <string name="bridge_link_notice_update_watch">Il bridge dell’orologio non è aggiornato, quindi il collegamento con il telefono non è stato protetto. Ripeti questo passaggio per aggiornarlo.</string>
+    <string name="bridge_link_notice_update_phone">Il bridge del telefono non è aggiornato, quindi non è stato possibile proteggere il collegamento con l’orologio. Ricompila e reinstalla per aggiornarlo, poi ripeti questo passaggio.</string>
+    <string name="bridge_link_notice_update_watch">Il bridge dell’orologio non è aggiornato, quindi non è stato possibile proteggere il collegamento con il telefono. Ricompila e reinstalla per aggiornarlo, poi ripeti questo passaggio.</string>
     <string name="bridge_link_notice_phone_missing">Il bridge del telefono non è raggiungibile, quindi l’orologio non è stato collegato. Completa l’installazione sul telefono, poi ripeti questo passaggio.</string>
     <string name="bridge_link_notice_failed">Non è stato possibile collegare i bridge del telefono e dell’orologio. Fino ad allora sveglie e notifiche potrebbero non arrivare all’orologio. Ripeti questo passaggio; l’autotest può aiutare se succede ancora.</string>
-    <string name="bridge_selftest_update_phone">Il bridge del telefono non è aggiornato e il collegamento con l’orologio non è protetto. Installa di nuovo sul telefono per aggiornarlo.</string>
+    <string name="bridge_selftest_update_phone">Il bridge del telefono non è aggiornato e il collegamento con l’orologio non è protetto. Ricompila e reinstalla per aggiornarlo.</string>
     <string name="bridge_selftest_unlinked">I bridge del telefono e dell’orologio non sono ancora collegati. Installa di nuovo sull’orologio per collegarli.</string>
     <string name="bridge_selftest_peer_changed">Il bridge dell’orologio è stato reinstallato o sostituito, quindi il telefono non lo riconosce più. Installa di nuovo sull’orologio per collegarli.</string>
     <string name="bridge_selftest_handshake">Il telefono e l’orologio non sono riusciti a stabilire il collegamento protetto. Installa di nuovo sull’orologio per collegarli.</string>
-    <string name="bridge_selftest_update_watch">Il bridge dell’orologio non è aggiornato e il collegamento non è protetto. Installa di nuovo sull’orologio per aggiornarlo.</string>
+    <string name="bridge_selftest_update_watch">Il bridge dell’orologio non è aggiornato e il collegamento non è protetto. Ricompila e reinstalla per aggiornarlo.</string>
     <string name="bridge_selftest_legacy">Il collegamento funziona ma non è ancora protetto. Installa di nuovo sull’orologio per proteggerlo.</string>
     <string name="bridge_link_notice_half_linked">L’orologio ora è collegato al telefono, ma il bridge del telefono non l’ha ancora accettato, quindi non possono connettersi. Ripeti questo passaggio per completare il collegamento.</string>
     <string name="bridge_selftest_half_linked">Il bridge del telefono usa ancora il vecchio collegamento e non è connesso all’orologio. Installa di nuovo sull’orologio per collegarli in modo protetto.</string>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">保持无人值守模式开启？</string>
+    <string name="automation_migration_title">无人值守模式已开启</string>
     <string name="automation_migration_body">无人值守模式会自动安装应用、授予权限并进入下一步。早期版本默认开启它，所以这可能并不是你的选择。现在它只会执行你事先确认过的更改。</string>
     <string name="automation_migration_keep">保持开启</string>
     <string name="automation_migration_ask_first">先询问我</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">开启</string>
     <string name="changes_intro_review">每个将要安装的应用、它的用途以及它被允许做什么。不会在未经询问的情况下删除任何内容。开始之前你会看到完整列表，包括无法撤销的部分。</string>
     <string name="grant_allow_again">再次允许</string>
-    <string name="grant_turned_off_by_you">已被你关闭。LibreWrist 会保持关闭。</string>
+    <string name="grant_turned_off_by_you">自上次设置后已关闭。LibreWrist 会保持关闭。</string>
     <string name="install_review_action">查看更改</string>
     <string name="leftover_confirm_body_phone">这些应用会连同数据一起被卸载。旧的 Samsung Health+ 副本可能包含尚未同步的测量数据。Android 会逐个请你确认。</string>
     <string name="leftover_confirm_body_watch">这些旧的桥接副本会连同数据一起从手表上卸载。手表不会再次询问。</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">你的数据</string>
     <string name="review_grant_granted">已允许</string>
     <string name="review_grant_new">将被允许</string>
-    <string name="review_grant_revoked">已被你关闭；保持关闭</string>
+    <string name="review_grant_revoked">自上次设置后已关闭；保持关闭</string>
     <string name="review_intro">接下来的步骤会在手机和手表上更改的全部内容。在你确认之前什么都不会开始。</string>
     <string name="review_intro_update">自你上次确认以来的新内容已标出。在你确认之前什么都不会开始。</string>
     <string name="review_loading">正在检查已安装的内容…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">会更改的设置</string>
     <string name="review_title">查看更改</string>
     <string name="review_undo_manual">不会自动撤销：Health Platform 开发者模式，以及这部手机和手表的无线调试配对。</string>
-    <string name="review_undo_reversible">“撤销所有更改”会删除这些应用（它们的权限随之消失），重新开启 LibreWrist 关闭的预装应用，并从手表的传感器列表中删除它的条目。</string>
     <string name="review_undo_title">以后撤销</string>
     <string name="review_version">版本 %1$s</string>
     <string name="review_version_install">全新安装，版本 %1$s</string>
     <string name="review_version_update">从 %1$s 更新到 %2$s</string>
+    <string name="selftest_detail_grants_turned_off">自上次设置后已关闭：%1$s</string>
+    <string name="revert_unverified_note">LibreWrist 无法确认此应用由哪个密钥签名，因此它可能是原版应用。只有你开启此项时才会删除。</string>
+    <string name="revert_stock_assumed_note">旧版 LibreWrist 在安装其替代应用时将其关闭。由于该副本将被删除，它会重新开启。</string>
+    <string name="revert_result_not_verified">未处理：无法确认其签名者</string>
+    <string name="revert_manual_cloud_key">你的签名密钥副本仍在你的 Google 账号中。如果不再需要，请在卸载 LibreWrist 之前在“签名密钥”中删除它。</string>
+    <string name="grant_title_body_sensors">身体传感器</string>
+    <string name="grant_title_body_sensors_background">在后台使用身体传感器</string>
+    <string name="grant_title_heart_rate">心率</string>
+    <string name="grant_title_blood_oxygen">血氧</string>
+    <string name="grant_title_activity">身体活动</string>
+    <string name="grant_title_health_data">其他健康数据</string>
+    <string name="grant_title_usage_access">使用情况访问权限</string>
+    <string name="review_undo_apps">“撤销所有更改”会删除这些应用，它们的权限随之消失。</string>
+    <string name="review_undo_stock">它还会重新开启 LibreWrist 关闭的系统自带应用。</string>
+    <string name="review_undo_exemption">它还会从手表的传感器列表中删除 LibreWrist 的条目。</string>
+    <string name="review_undo_manual_pairing">不会自动撤销：此手机与手表之间的无线调试配对。</string>
+    <string name="home_update_own_apps">LibreWrist 自带的应用已更新：%1$s。请重新构建并安装以获取新版本。</string>
 </resources>

@@ -46,7 +46,7 @@
     <string name="welcome_title">Seus apps, seu relógio, do seu jeito</string>
     <string name="welcome_promise_download">Você mesmo obtém os apps oficiais; nada vem incluído aqui.</string>
     <string name="welcome_promise_patch">Os patches fazem o Samsung Health Monitor funcionar em um celular que não é da Samsung, e o app modificado do relógio é instalado ao lado do original.</string>
-    <string name="welcome_promise_undo">Toda alteração pode ser desfeita, e os apps originais nunca são desinstalados.</string>
+    <string name="welcome_promise_undo">Quase tudo pode ser desfeito depois neste app, e os apps originais nunca são desinstalados.</string>
     <string name="welcome_get_started">Começar</string>
     <string name="welcome_what_changes">O que vai mudar nos meus dispositivos?</string>
     <string name="automation_unattended_title">Modo autônomo</string>
@@ -59,7 +59,7 @@
         <item quantity="other">%d segundos</item>
     </plurals>
     <string name="automation_free_run_title">Avançar sem parar</string>
-    <string name="automation_free_run_help">Ele não vai parar nas confirmações de operações (corrigir o perfil, avisos) até chegar ao fim ou algo falhar.</string>
+    <string name="automation_free_run_help">Não para em avisos nem em confirmações de etapas (correção do perfil, etapas puladas) até chegar ao fim ou algo falhar. Mas ainda para na revisão de alterações novas e antes de qualquer coisa que apague dados.</string>
     <string name="automation_uninstall_title">Apagar apps com outra chave</string>
     <string name="automation_uninstall_help">Se um app do telefone ou do relógio estiver assinado com outra chave, o LibreWrist &lt;b&gt;o desinstala sem perguntar e todos os dados dele são perdidos&lt;/b&gt; (por exemplo, as medições salvas nesse app). É a única forma de instalar a cópia modificada. &lt;b&gt;Isso não pode ser desfeito.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">Avançar sem parar?</string>

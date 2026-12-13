@@ -412,7 +412,7 @@ internal fun ChangesContent(
     intro: String = stringResource(R.string.changes_intro_review),
     trailing: @Composable () -> Unit = {},
 ) {
-    var technical by rememberSaveable { mutableStateOf(true) }
+    var technical by rememberSaveable { mutableStateOf(false) }
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),

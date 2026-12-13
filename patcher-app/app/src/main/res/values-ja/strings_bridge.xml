@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="bridge_link_notice_pending">スマートフォンとウォッチは互いにリンクされましたが、まだ接続されていません。Bluetooth をオンにしたまま、ウォッチをスマートフォンの近くに置いてください。リンクがつながるとセルフテストに表示されます。</string>
-    <string name="bridge_link_notice_update_phone">スマートフォンのブリッジが古いため、ウォッチとのリンクを保護できませんでした。スマートフォンに再インストールして更新してから、この手順をやり直してください。</string>
-    <string name="bridge_link_notice_update_watch">ウォッチのブリッジが古いため、スマートフォンとのリンクを保護できませんでした。この手順をやり直して更新してください。</string>
+    <string name="bridge_link_notice_update_phone">スマートフォンのブリッジが古いため、ウォッチとのリンクを保護できませんでした。もう一度ビルドしてインストールして更新し、この手順を繰り返してください。</string>
+    <string name="bridge_link_notice_update_watch">ウォッチのブリッジが古いため、スマートフォンとのリンクを保護できませんでした。もう一度ビルドしてインストールして更新し、この手順を繰り返してください。</string>
     <string name="bridge_link_notice_phone_missing">スマートフォンのブリッジに接続できなかったため、ウォッチとリンクできませんでした。スマートフォンへのインストールを完了してから、この手順をやり直してください。</string>
     <string name="bridge_link_notice_failed">スマートフォンとウォッチのブリッジをリンクできませんでした。リンクされるまで、アラームや通知がウォッチに届かないことがあります。この手順をやり直してください。繰り返し起きる場合はセルフテストが役立ちます。</string>
-    <string name="bridge_selftest_update_phone">スマートフォンのブリッジが古く、ウォッチとのリンクは保護されていません。スマートフォンに再インストールして更新してください。</string>
+    <string name="bridge_selftest_update_phone">スマートフォンのブリッジが古く、ウォッチとのリンクは保護されていません。更新するには、もう一度ビルドしてインストールしてください。</string>
     <string name="bridge_selftest_unlinked">スマートフォンとウォッチのブリッジはまだリンクされていません。ウォッチに再インストールしてリンクしてください。</string>
     <string name="bridge_selftest_peer_changed">ウォッチのブリッジが再インストールまたは置き換えられたため、スマートフォンが認識できなくなりました。ウォッチに再インストールして、もう一度リンクしてください。</string>
     <string name="bridge_selftest_handshake">スマートフォンとウォッチは保護されたリンクを確立できませんでした。ウォッチに再インストールして、もう一度リンクしてください。</string>
-    <string name="bridge_selftest_update_watch">ウォッチのブリッジが古く、リンクは保護されていません。ウォッチに再インストールして更新してください。</string>
+    <string name="bridge_selftest_update_watch">ウォッチのブリッジが古く、リンクは保護されていません。更新するには、もう一度ビルドしてインストールしてください。</string>
     <string name="bridge_selftest_legacy">リンクは動作していますが、まだ保護されていません。ウォッチに再インストールして保護してください。</string>
     <string name="bridge_link_notice_half_linked">ウォッチはスマートフォンにリンクされましたが、スマートフォンのブリッジがまだウォッチを受け入れていないため、接続できません。この手順をやり直してリンクを完了してください。</string>
     <string name="bridge_selftest_half_linked">スマートフォンのブリッジはまだ古い接続のままで、ウォッチに接続されていません。ウォッチに再インストールして、保護された状態でリンクしてください。</string>

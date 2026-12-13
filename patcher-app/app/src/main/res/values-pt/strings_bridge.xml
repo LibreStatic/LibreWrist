@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="bridge_link_notice_pending">O telefone e o relógio já estão vinculados um ao outro, mas ainda não se conectaram. Mantenha o Bluetooth ligado e o relógio perto do telefone; o autoteste mostra quando a ligação estiver ativa.</string>
-    <string name="bridge_link_notice_update_phone">A ponte do telefone está desatualizada, por isso a ligação com o relógio não pôde ser protegida. Instale novamente no telefone para atualizá-la e repita esta etapa.</string>
-    <string name="bridge_link_notice_update_watch">A ponte do relógio está desatualizada, por isso a ligação com o telefone não pôde ser protegida. Repita esta etapa para atualizá-la.</string>
+    <string name="bridge_link_notice_update_phone">A ponte do telefone está desatualizada, então não foi possível proteger a ligação com o relógio. Gere e instale de novo para atualizá-la e repita esta etapa.</string>
+    <string name="bridge_link_notice_update_watch">A ponte do relógio está desatualizada, então não foi possível proteger a ligação com o telefone. Gere e instale de novo para atualizá-la e repita esta etapa.</string>
     <string name="bridge_link_notice_phone_missing">Não foi possível acessar a ponte do telefone, por isso o relógio não foi vinculado a ela. Conclua a instalação no telefone e repita esta etapa.</string>
     <string name="bridge_link_notice_failed">Não foi possível vincular as pontes do telefone e do relógio. Até lá, alarmes e notificações podem não chegar ao relógio. Repita esta etapa; o autoteste pode ajudar se continuar acontecendo.</string>
-    <string name="bridge_selftest_update_phone">A ponte do telefone está desatualizada e a ligação com o relógio não está protegida. Instale novamente no telefone para atualizá-la.</string>
+    <string name="bridge_selftest_update_phone">A ponte do telefone está desatualizada e a ligação com o relógio não está protegida. Gere e instale de novo para atualizá-la.</string>
     <string name="bridge_selftest_unlinked">As pontes do telefone e do relógio ainda não estão vinculadas. Instale novamente no relógio para vinculá-las.</string>
     <string name="bridge_selftest_peer_changed">A ponte do relógio foi reinstalada ou substituída, por isso o telefone já não a reconhece. Instale novamente no relógio para vinculá-las.</string>
     <string name="bridge_selftest_handshake">O telefone e o relógio não conseguiram estabelecer a ligação segura. Instale novamente no relógio para vinculá-los.</string>
-    <string name="bridge_selftest_update_watch">A ponte do relógio está desatualizada e a ligação não está protegida. Instale novamente no relógio para atualizá-la.</string>
+    <string name="bridge_selftest_update_watch">A ponte do relógio está desatualizada e a ligação não está protegida. Gere e instale de novo para atualizá-la.</string>
     <string name="bridge_selftest_legacy">A ligação funciona, mas ainda não está protegida. Instale novamente no relógio para protegê-la.</string>
     <string name="bridge_link_notice_half_linked">O relógio já está vinculado ao telefone, mas a ponte do telefone ainda não aceitou o relógio, por isso eles não conseguem se conectar. Repita esta etapa para concluir a vinculação.</string>
     <string name="bridge_selftest_half_linked">A ponte do telefone ainda usa a ligação antiga e não está conectada ao relógio. Instale novamente no relógio para vinculá-los com segurança.</string>

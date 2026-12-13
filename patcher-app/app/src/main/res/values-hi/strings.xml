@@ -46,7 +46,7 @@
     <string name="welcome_title">आपके ऐप, आपकी घड़ी, आपका तरीका</string>
     <string name="welcome_promise_download">आधिकारिक ऐप आप खुद डाउनलोड करते हैं; यहाँ कुछ भी साथ नहीं आता।</string>
     <string name="welcome_promise_patch">पैच Samsung Health Monitor को ऐसे फ़ोन पर चलने देते हैं जो Samsung का बना नहीं है, और पैच किया गया घड़ी ऐप स्टॉक ऐप के बगल में इंस्टॉल होता है।</string>
-    <string name="welcome_promise_undo">हर बदलाव को वापस किया जा सकता है, और स्टॉक ऐप कभी अनइंस्टॉल नहीं किए जाते।</string>
+    <string name="welcome_promise_undo">लगभग हर बदलाव बाद में इस ऐप से वापस किया जा सकता है, और मूल ऐप कभी अनइंस्टॉल नहीं होते।</string>
     <string name="welcome_get_started">शुरू करें</string>
     <string name="welcome_what_changes">मेरे डिवाइस पर क्या बदलेगा?</string>
     <string name="automation_unattended_title">बिना निगरानी मोड</string>
@@ -58,7 +58,7 @@
         <item quantity="other">%d सेकंड</item>
     </plurals>
     <string name="automation_free_run_title">बिना रुके आगे बढ़ें</string>
-    <string name="automation_free_run_help">यह ऑपरेशन की पुष्टियों (प्रोफ़ाइल सुधारना, सूचनाएँ) पर तब तक नहीं रुकेगा जब तक अंत तक न पहुँच जाए या कुछ विफल न हो जाए।</string>
+    <string name="automation_free_run_help">यह सूचनाओं या चरण पुष्टियों (प्रोफ़ाइल सुधारना, छोड़े गए चरण) पर नहीं रुकता, जब तक अंत तक न पहुँचे या कुछ विफल न हो। फिर भी यह नए बदलावों की समीक्षा के लिए और डेटा मिटाने वाली किसी भी चीज़ से पहले रुकता है।</string>
     <string name="automation_uninstall_title">दूसरी कुंजी वाले ऐप हटाएँ</string>
     <string name="automation_uninstall_help">अगर फ़ोन या घड़ी का कोई ऐप किसी दूसरी कुंजी से हस्ताक्षरित है, तो LibreWrist &lt;b&gt;बिना पूछे उसे अनइंस्टॉल कर देता है और उसका सारा डेटा मिट जाता है&lt;/b&gt; (जैसे उस ऐप में सहेजे गए माप)। पैच की हुई कॉपी इंस्टॉल करने का यही एकमात्र तरीका है। &lt;b&gt;इसे पूर्ववत नहीं किया जा सकता।&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">बिना रुके आगे बढ़ें?</string>

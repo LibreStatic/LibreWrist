@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">Zostawić tryb bez nadzoru włączony?</string>
+    <string name="automation_migration_title">Tryb bez nadzoru jest włączony</string>
     <string name="automation_migration_body">Tryb bez nadzoru instaluje aplikacje, nadaje im dostęp i sam przechodzi do kolejnych kroków. Wcześniejsze wersje włączały go domyślnie, więc być może nigdy go nie wybrałeś. Teraz wykonuje tylko zmiany, które najpierw potwierdziłeś.</string>
     <string name="automation_migration_keep">Zostaw włączony</string>
     <string name="automation_migration_ask_first">Najpierw zapytaj</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">Włącz</string>
     <string name="changes_intro_review">Każda instalowana aplikacja, do czego służy i co może robić. Nic nie jest usuwane bez pytania. Zanim cokolwiek się zacznie, zobaczysz pełną listę, także tego, czego nie da się cofnąć.</string>
     <string name="grant_allow_again">Zezwól ponownie</string>
-    <string name="grant_turned_off_by_you">Wyłączone przez Ciebie. LibreWrist zostawia to wyłączone.</string>
+    <string name="grant_turned_off_by_you">Wyłączone od ostatniej konfiguracji. LibreWrist zostawia to wyłączone.</string>
     <string name="install_review_action">Przejrzyj zmiany</string>
     <string name="leftover_confirm_body_phone">Te aplikacje zostaną odinstalowane razem z danymi. Stara kopia Samsung Health+ może zawierać jeszcze niezsynchronizowane pomiary. Android poprosi o potwierdzenie każdej.</string>
     <string name="leftover_confirm_body_watch">Te stare kopie mostka zostaną odinstalowane z zegarka razem z danymi. Zegarek nie zapyta ponownie.</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">Twoje dane</string>
     <string name="review_grant_granted">Już dozwolone</string>
     <string name="review_grant_new">Zostanie dozwolone</string>
-    <string name="review_grant_revoked">Wyłączone przez Ciebie; pozostaje wyłączone</string>
+    <string name="review_grant_revoked">Wyłączone od ostatniej konfiguracji; pozostaje wyłączone</string>
     <string name="review_intro">Wszystko, co kolejne kroki zmienią w telefonie i zegarku. Nic się nie zacznie, dopóki nie potwierdzisz.</string>
     <string name="review_intro_update">Oznaczono to, co nowe od ostatniego potwierdzenia. Nic się nie zacznie, dopóki nie potwierdzisz.</string>
     <string name="review_loading">Sprawdzanie, co jest już zainstalowane…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">Zmieniane ustawienia</string>
     <string name="review_title">Przejrzyj zmiany</string>
     <string name="review_undo_manual">Nie cofa się automatycznie: tryb dewelopera Health Platform i parowanie debugowania bezprzewodowego tego telefonu i zegarka.</string>
-    <string name="review_undo_reversible">„Cofnij wszystkie zmiany” usuwa aplikacje (ich dostęp znika razem z nimi), włącza z powrotem fabryczne aplikacje wyłączone przez LibreWrist i usuwa jego wpis z listy czujników zegarka.</string>
     <string name="review_undo_title">Cofanie później</string>
     <string name="review_version">Wersja %1$s</string>
     <string name="review_version_install">Nowa instalacja, wersja %1$s</string>
     <string name="review_version_update">Aktualizacja z %1$s do %2$s</string>
+    <string name="selftest_detail_grants_turned_off">Wyłączone od ostatniej konfiguracji: %1$s</string>
+    <string name="revert_unverified_note">LibreWrist nie mógł sprawdzić, jaki klucz podpisał tę aplikację, więc może to być oryginalna aplikacja. Zostanie usunięta tylko, jeśli to włączysz.</string>
+    <string name="revert_stock_assumed_note">Wcześniejsza wersja LibreWrist wyłączyła ją podczas instalowania jej zamiennika. Zostanie włączona ponownie, bo ta kopia jest usuwana.</string>
+    <string name="revert_result_not_verified">Pozostawiono: nie udało się sprawdzić podpisującego</string>
+    <string name="revert_manual_cloud_key">Kopia Twojego klucza podpisywania nadal jest na Twoim koncie Google. Jeśli już jej nie potrzebujesz, usuń ją w sekcji Klucz podpisywania przed odinstalowaniem LibreWrist.</string>
+    <string name="grant_title_body_sensors">Czujniki ciała</string>
+    <string name="grant_title_body_sensors_background">Czujniki ciała w tle</string>
+    <string name="grant_title_heart_rate">Tętno</string>
+    <string name="grant_title_blood_oxygen">Tlen we krwi</string>
+    <string name="grant_title_activity">Aktywność fizyczna</string>
+    <string name="grant_title_health_data">Dodatkowe dane o zdrowiu</string>
+    <string name="grant_title_usage_access">Dostęp do danych o użyciu</string>
+    <string name="review_undo_apps">„Cofnij wszystkie zmiany” usuwa aplikacje; ich dostęp znika razem z nimi.</string>
+    <string name="review_undo_stock">Ponownie włącza też aplikacje fabryczne, które wyłączył LibreWrist.</string>
+    <string name="review_undo_exemption">Usuwa też wpis LibreWrist z listy czujników zegarka.</string>
+    <string name="review_undo_manual_pairing">Nie cofa się automatycznie: parowanie debugowania bezprzewodowego tego telefonu i zegarka.</string>
+    <string name="home_update_own_apps">Własne aplikacje LibreWrist zostały zaktualizowane: %1$s. Zbuduj je i zainstaluj ponownie, aby mieć nową wersję.</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">Unbeaufsichtigten Modus eingeschaltet lassen?</string>
+    <string name="automation_migration_title">Der unbeaufsichtigte Modus ist eingeschaltet</string>
     <string name="automation_migration_body">Der unbeaufsichtigte Modus installiert Apps, gibt ihnen Zugriff und geht selbstständig zum nächsten Schritt. Frühere Versionen hatten ihn standardmäßig eingeschaltet, vielleicht war es also nie deine Wahl. Jetzt führt er nur noch Änderungen aus, die du vorher bestätigt hast.</string>
     <string name="automation_migration_keep">Eingeschaltet lassen</string>
     <string name="automation_migration_ask_first">Vorher fragen</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">Einschalten</string>
     <string name="changes_intro_review">Jede App, die installiert wird, wofür sie da ist und was sie darf. Nichts wird gelöscht, ohne dich vorher zu fragen. Bevor etwas beginnt, siehst du die vollständige Liste, auch was sich nicht rückgängig machen lässt.</string>
     <string name="grant_allow_again">Wieder erlauben</string>
-    <string name="grant_turned_off_by_you">Von dir ausgeschaltet. LibreWrist lässt es aus.</string>
+    <string name="grant_turned_off_by_you">Seit der letzten Einrichtung ausgeschaltet. LibreWrist lässt es aus.</string>
     <string name="install_review_action">Änderungen prüfen</string>
     <string name="leftover_confirm_body_phone">Diese Apps werden samt ihren Daten deinstalliert. Eine alte Samsung Health+-Kopie kann noch nicht synchronisierte Messungen enthalten. Android fragt bei jeder einzelnen nach.</string>
     <string name="leftover_confirm_body_watch">Diese alten Bridge-Kopien werden samt ihren Daten von der Uhr deinstalliert. Die Uhr fragt nicht noch einmal nach.</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">Deine Daten</string>
     <string name="review_grant_granted">Bereits erlaubt</string>
     <string name="review_grant_new">Wird erlaubt</string>
-    <string name="review_grant_revoked">Von dir ausgeschaltet; bleibt aus</string>
+    <string name="review_grant_revoked">Seit der letzten Einrichtung ausgeschaltet; bleibt aus</string>
     <string name="review_intro">Alles, was die nächsten Schritte auf deinem Telefon und deiner Uhr ändern. Nichts beginnt, bevor du bestätigst.</string>
     <string name="review_intro_update">Neu seit deiner letzten Bestätigung ist markiert. Nichts beginnt, bevor du bestätigst.</string>
     <string name="review_loading">Prüfe, was bereits installiert ist…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">Einstellungen, die sich ändern</string>
     <string name="review_title">Änderungen prüfen</string>
     <string name="review_undo_manual">Nicht automatisch rückgängig gemacht: der Entwicklermodus von Health Platform und die Kopplung für kabelloses Debugging von diesem Telefon und der Uhr.</string>
-    <string name="review_undo_reversible">„Alle Änderungen rückgängig machen“ entfernt die Apps (ihr Zugriff verschwindet mit ihnen), schaltet die vorinstallierten Apps wieder ein, die LibreWrist ausgeschaltet hat, und entfernt seinen Eintrag aus der Sensorliste der Uhr.</string>
     <string name="review_undo_title">Später rückgängig machen</string>
     <string name="review_version">Version %1$s</string>
     <string name="review_version_install">Neue Installation, Version %1$s</string>
     <string name="review_version_update">Update von %1$s auf %2$s</string>
+    <string name="selftest_detail_grants_turned_off">Seit der letzten Einrichtung ausgeschaltet: %1$s</string>
+    <string name="revert_unverified_note">LibreWrist konnte nicht prüfen, welcher Schlüssel diese App signiert hat; es kann also die Original-App sein. Sie wird nur entfernt, wenn du das einschaltest.</string>
+    <string name="revert_stock_assumed_note">Eine frühere LibreWrist-Version hat sie beim Installieren ihres Ersatzes ausgeschaltet. Sie wird wieder eingeschaltet, weil diese Kopie entfernt wird.</string>
+    <string name="revert_result_not_verified">Unverändert: Der Signierer konnte nicht geprüft werden</string>
+    <string name="revert_manual_cloud_key">Eine Kopie deines Signaturschlüssels liegt noch in deinem Google-Konto. Lösche sie unter Signaturschlüssel, bevor du LibreWrist deinstallierst, wenn du sie nicht mehr brauchst.</string>
+    <string name="grant_title_body_sensors">Körpersensoren</string>
+    <string name="grant_title_body_sensors_background">Körpersensoren im Hintergrund</string>
+    <string name="grant_title_heart_rate">Herzfrequenz</string>
+    <string name="grant_title_blood_oxygen">Blutsauerstoff</string>
+    <string name="grant_title_activity">Körperliche Aktivität</string>
+    <string name="grant_title_health_data">Weitere Gesundheitsdaten</string>
+    <string name="grant_title_usage_access">Zugriff auf Nutzungsdaten</string>
+    <string name="review_undo_apps">„Alle Änderungen rückgängig machen“ entfernt die Apps; ihr Zugriff verschwindet mit ihnen.</string>
+    <string name="review_undo_stock">Außerdem werden die Standard-Apps wieder eingeschaltet, die LibreWrist ausgeschaltet hat.</string>
+    <string name="review_undo_exemption">Außerdem wird der Eintrag von LibreWrist aus der Sensorliste der Uhr entfernt.</string>
+    <string name="review_undo_manual_pairing">Nicht automatisch rückgängig gemacht: die Kopplung für kabelloses Debugging zwischen diesem Telefon und der Uhr.</string>
+    <string name="home_update_own_apps">Die eigenen Apps von LibreWrist wurden aktualisiert: %1$s. Erstelle und installiere sie neu, um die neue Version zu erhalten.</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">Ponechat režim bez dohledu zapnutý?</string>
+    <string name="automation_migration_title">Režim bez dohledu je zapnutý</string>
     <string name="automation_migration_body">Režim bez dohledu instaluje aplikace, dává jim přístup a sám přechází mezi kroky. Dřívější verze ho zapínaly ve výchozím stavu, takže to možná nikdy nebyla vaše volba. Teď provádí jen změny, které jste předem potvrdili.</string>
     <string name="automation_migration_keep">Ponechat zapnutý</string>
     <string name="automation_migration_ask_first">Nejdřív se zeptat</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">Zapnout</string>
     <string name="changes_intro_review">Každá instalovaná aplikace, k čemu slouží a co smí dělat. Nic se nesmaže, aniž byste byli dotázáni. Než cokoli začne, uvidíte úplný seznam včetně toho, co nelze vrátit zpět.</string>
     <string name="grant_allow_again">Znovu povolit</string>
-    <string name="grant_turned_off_by_you">Vypnuto vámi. LibreWrist to nechá vypnuté.</string>
+    <string name="grant_turned_off_by_you">Vypnuto od posledního nastavení. LibreWrist to nechá vypnuté.</string>
     <string name="install_review_action">Zkontrolovat změny</string>
     <string name="leftover_confirm_body_phone">Tyto aplikace se odinstalují i s daty. Stará kopie Samsung Health+ může obsahovat dosud nesynchronizovaná měření. Android vás požádá o potvrzení každé z nich.</string>
     <string name="leftover_confirm_body_watch">Tyto staré kopie mostu se odinstalují z hodinek i s daty. Hodinky se znovu neptají.</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">Vaše data</string>
     <string name="review_grant_granted">Už povoleno</string>
     <string name="review_grant_new">Bude povoleno</string>
-    <string name="review_grant_revoked">Vypnuto vámi; zůstává vypnuté</string>
+    <string name="review_grant_revoked">Vypnuto od posledního nastavení; zůstane vypnuté</string>
     <string name="review_intro">Vše, co další kroky změní v telefonu a hodinkách. Nic nezačne, dokud nepotvrdíte.</string>
     <string name="review_intro_update">Co je nové od posledního potvrzení, je označeno. Nic nezačne, dokud nepotvrdíte.</string>
     <string name="review_loading">Kontroluje se, co už je nainstalováno…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">Měněná nastavení</string>
     <string name="review_title">Zkontrolovat změny</string>
     <string name="review_undo_manual">Nevrací se automaticky: vývojářský režim Health Platform a párování bezdrátového ladění tohoto telefonu a hodinek.</string>
-    <string name="review_undo_reversible">„Vrátit všechny změny“ odebere aplikace (jejich přístup zmizí s nimi), znovu zapne výchozí aplikace, které LibreWrist vypnul, a odebere jeho položku ze seznamu senzorů hodinek.</string>
     <string name="review_undo_title">Pozdější vrácení</string>
     <string name="review_version">Verze %1$s</string>
     <string name="review_version_install">Nová instalace, verze %1$s</string>
     <string name="review_version_update">Aktualizace z %1$s na %2$s</string>
+    <string name="selftest_detail_grants_turned_off">Vypnuto od posledního nastavení: %1$s</string>
+    <string name="revert_unverified_note">LibreWrist nemohl ověřit, jaký klíč tuto aplikaci podepsal, takže to může být původní aplikace. Odebere se jen tehdy, když toto zapnete.</string>
+    <string name="revert_stock_assumed_note">Starší LibreWrist ji vypnul, když instaloval její náhradu. Znovu se zapne, protože se tato kopie odebírá.</string>
+    <string name="revert_result_not_verified">Ponecháno: jejího podepisovatele nešlo ověřit</string>
+    <string name="revert_manual_cloud_key">Kopie vašeho podpisového klíče je stále ve vašem účtu Google. Pokud ji už nepotřebujete, smažte ji v části Podpisový klíč dříve, než LibreWrist odinstalujete.</string>
+    <string name="grant_title_body_sensors">Tělesné senzory</string>
+    <string name="grant_title_body_sensors_background">Tělesné senzory na pozadí</string>
+    <string name="grant_title_heart_rate">Tepová frekvence</string>
+    <string name="grant_title_blood_oxygen">Kyslík v krvi</string>
+    <string name="grant_title_activity">Fyzická aktivita</string>
+    <string name="grant_title_health_data">Další zdravotní údaje</string>
+    <string name="grant_title_usage_access">Přístup k údajům o využití</string>
+    <string name="review_undo_apps">„Vrátit všechny změny“ odebere aplikace; jejich přístup zmizí s nimi.</string>
+    <string name="review_undo_stock">Také znovu zapne původní aplikace, které LibreWrist vypnul.</string>
+    <string name="review_undo_exemption">Také odebere záznam LibreWrist ze seznamu senzorů v hodinkách.</string>
+    <string name="review_undo_manual_pairing">Nevrací se automaticky: párování bezdrátového ladění tohoto telefonu a hodinek.</string>
+    <string name="home_update_own_apps">Vlastní aplikace LibreWrist byly aktualizovány: %1$s. Sestavte je a nainstalujte znovu, abyste získali novou verzi.</string>
 </resources>

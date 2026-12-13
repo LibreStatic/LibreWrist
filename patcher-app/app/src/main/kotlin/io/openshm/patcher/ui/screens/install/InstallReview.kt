@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.DeleteForever
+import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material3.MaterialTheme
@@ -142,7 +142,7 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
         val record = InstallConsent.record.value
         val newItems = newSinceConsent(record, plan.consentItems)
         _state.update {
-            it.copy(plan = plan, changes = reviewChanges(plan, newItems, catalogue), newItems = newItems, update = record?.intact == true)
+            it.copy(plan = plan, changes = reviewChanges(plan, reviewMarks(record, newItems), catalogue), newItems = newItems, update = record?.intact == true)
         }
     }
 
@@ -199,9 +199,23 @@ private fun ReviewNotes(plan: InstallPlan) {
             if (plan.devMode) NoteRow(Icons.Rounded.Settings, stringResource(R.string.review_settings_devmode))
         }
         SectionTitle(stringResource(R.string.review_data_title))
-        NoteRow(Icons.Rounded.DeleteForever, stringResource(R.string.review_data_body))
+        NoteRow(Icons.Rounded.Inventory2, stringResource(R.string.review_data_body))
         SectionTitle(stringResource(R.string.review_undo_title))
-        NoteRow(Icons.Rounded.Undo, stringResource(R.string.review_undo_reversible))
-        NoteRow(Icons.Rounded.Undo, stringResource(R.string.review_undo_manual))
+        val undo = undoNotes(plan).map { stringResource(it) }
+        NoteRow(Icons.Rounded.Undo, undo.joinToString(" "))
+        NoteRow(Icons.Rounded.Undo, stringResource(if (plan.devMode) R.string.review_undo_manual else R.string.review_undo_manual_pairing))
     }
+}
+
+/**
+ * What the review marks as new: only what an intact earlier confirmation did not cover. Without one (a
+ * first install, or the first review after updating LibreWrist) nothing is marked: everything would be.
+ */
+internal fun reviewMarks(record: ConsentRecord?, newItems: Set<String>): Set<String> = if (record?.intact == true) newItems else emptySet()
+
+/** The sentences about undoing [plan] later, only those that apply to it. */
+internal fun undoNotes(plan: InstallPlan): List<Int> = buildList {
+    add(R.string.review_undo_apps)
+    if (plan.disables.isNotEmpty()) add(R.string.review_undo_stock)
+    if (plan.systemWide.isNotEmpty()) add(R.string.review_undo_exemption)
 }

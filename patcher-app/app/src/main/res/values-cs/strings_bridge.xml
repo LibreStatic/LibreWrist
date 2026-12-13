@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="bridge_link_notice_pending">Telefon a hodinky jsou teď navzájem propojené, ale zatím se nespojily. Nechte zapnutý Bluetooth a hodinky u telefonu; autotest ukáže, kdy spojení funguje.</string>
-    <string name="bridge_link_notice_update_phone">Most v telefonu je zastaralý, takže jeho spojení s hodinkami nešlo zabezpečit. Nainstalujte znovu do telefonu, aby se aktualizoval, a pak tento krok zopakujte.</string>
-    <string name="bridge_link_notice_update_watch">Most v hodinkách je zastaralý, takže jeho spojení s telefonem nešlo zabezpečit. Zopakujte tento krok, aby se aktualizoval.</string>
+    <string name="bridge_link_notice_update_phone">Most v telefonu je zastaralý, takže jeho spojení s hodinkami nešlo zabezpečit. Aktualizujte ho novým sestavením a instalací a pak tento krok zopakujte.</string>
+    <string name="bridge_link_notice_update_watch">Most v hodinkách je zastaralý, takže jeho spojení s telefonem nešlo zabezpečit. Aktualizujte ho novým sestavením a instalací a pak tento krok zopakujte.</string>
     <string name="bridge_link_notice_phone_missing">Most v telefonu nebyl dostupný, takže s ním hodinky nebyly propojeny. Dokončete instalaci do telefonu a pak tento krok zopakujte.</string>
     <string name="bridge_link_notice_failed">Mosty v telefonu a v hodinkách se nepodařilo propojit. Do té doby nemusí budíky a oznámení na hodinky dorazit. Zopakujte tento krok; pokud se to opakuje, pomůže autotest.</string>
-    <string name="bridge_selftest_update_phone">Most v telefonu je zastaralý a jeho spojení s hodinkami není zabezpečené. Nainstalujte znovu do telefonu, aby se aktualizoval.</string>
+    <string name="bridge_selftest_update_phone">Most v telefonu je zastaralý a jeho spojení s hodinkami není zabezpečené. Aktualizujete ho novým sestavením a instalací.</string>
     <string name="bridge_selftest_unlinked">Mosty v telefonu a v hodinkách zatím nejsou propojené. Nainstalujte znovu do hodinek, aby se propojily.</string>
     <string name="bridge_selftest_peer_changed">Most v hodinkách byl přeinstalován nebo nahrazen, takže ho telefon už nepozná. Nainstalujte znovu do hodinek, aby se znovu propojily.</string>
     <string name="bridge_selftest_handshake">Telefon a hodinky nedokázaly navázat zabezpečené spojení. Nainstalujte znovu do hodinek, aby se znovu propojily.</string>
-    <string name="bridge_selftest_update_watch">Most v hodinkách je zastaralý a spojení není zabezpečené. Nainstalujte znovu do hodinek, aby se aktualizoval.</string>
+    <string name="bridge_selftest_update_watch">Most v hodinkách je zastaralý a spojení není zabezpečené. Aktualizujete ho novým sestavením a instalací.</string>
     <string name="bridge_selftest_legacy">Spojení funguje, ale zatím není zabezpečené. Nainstalujte znovu do hodinek, aby se zabezpečilo.</string>
     <string name="bridge_link_notice_half_linked">Hodinky jsou teď propojené s telefonem, ale most v telefonu je zatím nepřijal, takže se nemohou spojit. Zopakujte tento krok, aby se propojení dokončilo.</string>
     <string name="bridge_selftest_half_linked">Most v telefonu stále používá staré spojení a není spojený s hodinkami. Nainstalujte znovu do hodinek, aby se bezpečně propojily.</string>

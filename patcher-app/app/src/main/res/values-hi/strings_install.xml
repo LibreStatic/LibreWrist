@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">बिना निगरानी मोड चालू रखें?</string>
+    <string name="automation_migration_title">बिना निगरानी मोड चालू है</string>
     <string name="automation_migration_body">बिना निगरानी मोड ऐप इंस्टॉल करता है, उन्हें एक्सेस देता है और खुद ही अगले चरण पर बढ़ता है। पिछले संस्करण इसे डिफ़ॉल्ट रूप से चालू रखते थे, इसलिए हो सकता है यह आपकी पसंद न रहा हो। अब यह केवल वही बदलाव करता है जिनकी आपने पहले पुष्टि की हो।</string>
     <string name="automation_migration_keep">चालू रखें</string>
     <string name="automation_migration_ask_first">पहले मुझसे पूछें</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">चालू करें</string>
     <string name="changes_intro_review">हर ऐप जो इंस्टॉल होता है, वह किस लिए है और उसे क्या करने की अनुमति है। पहले पूछे बिना कुछ भी मिटाया नहीं जाता। कुछ भी शुरू होने से पहले आपको पूरी सूची दिखती है, जिसमें वह भी शामिल है जिसे वापस नहीं किया जा सकता।</string>
     <string name="grant_allow_again">फिर से अनुमति दें</string>
-    <string name="grant_turned_off_by_you">आपने बंद किया। LibreWrist इसे बंद ही रखता है।</string>
+    <string name="grant_turned_off_by_you">पिछले सेटअप के बाद से बंद। LibreWrist इसे बंद ही रहने देता है।</string>
     <string name="install_review_action">बदलावों की समीक्षा करें</string>
     <string name="leftover_confirm_body_phone">ये ऐप उनके डेटा के साथ अनइंस्टॉल होंगे। Samsung Health+ की पुरानी कॉपी में अभी तक सिंक न हुए माप हो सकते हैं। Android हर एक की पुष्टि माँगता है।</string>
     <string name="leftover_confirm_body_watch">ब्रिज की ये पुरानी कॉपियाँ घड़ी से उनके डेटा के साथ अनइंस्टॉल होंगी। घड़ी दोबारा नहीं पूछती।</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">आपका डेटा</string>
     <string name="review_grant_granted">पहले से अनुमति है</string>
     <string name="review_grant_new">अनुमति दी जाएगी</string>
-    <string name="review_grant_revoked">आपने बंद किया; बंद ही रहेगा</string>
+    <string name="review_grant_revoked">पिछले सेटअप के बाद से बंद; यह बंद ही रहता है</string>
     <string name="review_intro">अगले चरण आपके फ़ोन और घड़ी पर जो कुछ भी बदलेंगे, वह सब। आपकी पुष्टि से पहले कुछ भी शुरू नहीं होता।</string>
     <string name="review_intro_update">आपकी पिछली पुष्टि के बाद जो नया है, उसे चिह्नित किया गया है। आपकी पुष्टि से पहले कुछ भी शुरू नहीं होता।</string>
     <string name="review_loading">जाँचा जा रहा है कि क्या पहले से इंस्टॉल है…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">बदलने वाली सेटिंग</string>
     <string name="review_title">बदलावों की समीक्षा करें</string>
     <string name="review_undo_manual">अपने-आप वापस नहीं होता: Health Platform का डेवलपर मोड और इस फ़ोन और घड़ी की वायरलेस डीबगिंग पेयरिंग।</string>
-    <string name="review_undo_reversible">“सभी बदलाव वापस करें” ऐप हटाता है (उनका एक्सेस भी साथ चला जाता है), LibreWrist के बंद किए गए स्टॉक ऐप फिर से चालू करता है और घड़ी की सेंसर सूची से अपनी एंट्री हटाता है।</string>
     <string name="review_undo_title">बाद में वापस करना</string>
     <string name="review_version">संस्करण %1$s</string>
     <string name="review_version_install">नया इंस्टॉल, संस्करण %1$s</string>
     <string name="review_version_update">%1$s से %2$s पर अपडेट</string>
+    <string name="selftest_detail_grants_turned_off">पिछले सेटअप के बाद से बंद: %1$s</string>
+    <string name="revert_unverified_note">LibreWrist यह नहीं जाँच सका कि इस ऐप पर किस कुंजी के हस्ताक्षर हैं, इसलिए यह मूल ऐप हो सकता है। इसे तभी हटाया जाता है जब आप इसे चालू करें।</string>
+    <string name="revert_stock_assumed_note">LibreWrist के पिछले संस्करण ने इसका विकल्प इंस्टॉल करते समय इसे बंद किया था। वह कॉपी हटाई जा रही है, इसलिए इसे फिर से चालू किया जाता है।</string>
+    <string name="revert_result_not_verified">छोड़ दिया गया: इसके हस्ताक्षरकर्ता की जाँच नहीं हो सकी</string>
+    <string name="revert_manual_cloud_key">आपकी साइनिंग कुंजी की एक कॉपी अब भी आपके Google खाते में है। अगर अब ज़रूरत नहीं है, तो LibreWrist अनइंस्टॉल करने से पहले उसे साइनिंग कुंजी में हटा दें।</string>
+    <string name="grant_title_body_sensors">बॉडी सेंसर</string>
+    <string name="grant_title_body_sensors_background">बैकग्राउंड में बॉडी सेंसर</string>
+    <string name="grant_title_heart_rate">हृदय गति</string>
+    <string name="grant_title_blood_oxygen">रक्त ऑक्सीजन</string>
+    <string name="grant_title_activity">शारीरिक गतिविधि</string>
+    <string name="grant_title_health_data">अतिरिक्त स्वास्थ्य डेटा</string>
+    <string name="grant_title_usage_access">उपयोग की जानकारी का एक्सेस</string>
+    <string name="review_undo_apps">“सभी बदलाव वापस करें” ऐप हटाता है; उनका एक्सेस भी साथ चला जाता है।</string>
+    <string name="review_undo_stock">यह उन स्टॉक ऐप को भी फिर से चालू करता है जिन्हें LibreWrist ने बंद किया था।</string>
+    <string name="review_undo_exemption">यह घड़ी की सेंसर सूची से LibreWrist की प्रविष्टि भी हटाता है।</string>
+    <string name="review_undo_manual_pairing">अपने-आप वापस नहीं होता: इस फ़ोन और घड़ी की वायरलेस डीबगिंग पेयरिंग।</string>
+    <string name="home_update_own_apps">LibreWrist के अपने ऐप अपडेट हुए हैं: %1$s। नया संस्करण पाने के लिए उन्हें फिर से बनाएँ और इंस्टॉल करें।</string>
 </resources>

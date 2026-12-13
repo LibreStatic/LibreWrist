@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="automation_migration_title">Lasciare attiva la modalità automatica?</string>
+    <string name="automation_migration_title">La modalità automatica è attiva</string>
     <string name="automation_migration_body">La modalità automatica installa le app, dà loro gli accessi e passa da un passaggio all\'altro da sola. Le versioni precedenti la attivavano per impostazione predefinita, quindi forse non l\'hai mai scelta tu. Ora esegue solo modifiche che hai confermato prima.</string>
     <string name="automation_migration_keep">Lasciala attiva</string>
     <string name="automation_migration_ask_first">Chiedimelo prima</string>
@@ -9,7 +9,7 @@
     <string name="automation_uninstall_warning_confirm">Attiva</string>
     <string name="changes_intro_review">Ogni app che viene installata, a cosa serve e cosa può fare. Niente viene cancellato senza chiedertelo prima. Prima che inizi qualcosa vedi l\'elenco completo, compreso ciò che non si può annullare.</string>
     <string name="grant_allow_again">Consenti di nuovo</string>
-    <string name="grant_turned_off_by_you">Disattivato da te. LibreWrist lo lascia disattivato.</string>
+    <string name="grant_turned_off_by_you">Disattivato dall’ultima configurazione. LibreWrist lo lascia disattivato.</string>
     <string name="install_review_action">Controlla le modifiche</string>
     <string name="leftover_confirm_body_phone">Queste app vengono disinstallate insieme ai loro dati. Una vecchia copia di Samsung Health+ può contenere misurazioni non ancora sincronizzate. Android ti chiede di confermare ognuna.</string>
     <string name="leftover_confirm_body_watch">Queste vecchie copie del bridge vengono disinstallate dall\'orologio insieme ai loro dati. L\'orologio non chiede di nuovo.</string>
@@ -36,7 +36,7 @@
     <string name="review_data_title">I tuoi dati</string>
     <string name="review_grant_granted">Già consentito</string>
     <string name="review_grant_new">Verrà consentito</string>
-    <string name="review_grant_revoked">Disattivato da te; resta disattivato</string>
+    <string name="review_grant_revoked">Disattivato dall’ultima configurazione; resta disattivato</string>
     <string name="review_intro">Tutto ciò che i prossimi passaggi cambiano su telefono e orologio. Niente inizia finché non confermi.</string>
     <string name="review_intro_update">Ciò che è nuovo dall\'ultima conferma è evidenziato. Niente inizia finché non confermi.</string>
     <string name="review_loading">Controllo di ciò che è già installato…</string>
@@ -46,9 +46,25 @@
     <string name="review_settings_title">Impostazioni che cambiano</string>
     <string name="review_title">Controlla le modifiche</string>
     <string name="review_undo_manual">Non annullati automaticamente: la modalità sviluppatore di Health Platform e l\'associazione del debug wireless di questo telefono e dell\'orologio.</string>
-    <string name="review_undo_reversible">«Annulla tutte le modifiche» rimuove le app (i loro accessi spariscono con loro), riattiva le app di sistema che LibreWrist ha disattivato e rimuove la sua voce dall\'elenco dei sensori dell\'orologio.</string>
     <string name="review_undo_title">Annullare in seguito</string>
     <string name="review_version">Versione %1$s</string>
     <string name="review_version_install">Nuova installazione, versione %1$s</string>
     <string name="review_version_update">Aggiornamento da %1$s a %2$s</string>
+    <string name="selftest_detail_grants_turned_off">Disattivato dall’ultima configurazione: %1$s</string>
+    <string name="revert_unverified_note">LibreWrist non ha potuto verificare quale chiave ha firmato questa app, quindi potrebbe essere l’app originale. Viene rimossa solo se attivi questa opzione.</string>
+    <string name="revert_stock_assumed_note">Una versione precedente di LibreWrist l’ha disattivata installando la sua sostituta. Viene riattivata perché quella copia viene rimossa.</string>
+    <string name="revert_result_not_verified">Lasciata com’è: non è stato possibile verificare chi l’ha firmata</string>
+    <string name="revert_manual_cloud_key">Una copia della tua chiave di firma è ancora nel tuo account Google. Eliminala in Chiave di firma prima di disinstallare LibreWrist se non ti serve più.</string>
+    <string name="grant_title_body_sensors">Sensori del corpo</string>
+    <string name="grant_title_body_sensors_background">Sensori del corpo in background</string>
+    <string name="grant_title_heart_rate">Frequenza cardiaca</string>
+    <string name="grant_title_blood_oxygen">Ossigeno nel sangue</string>
+    <string name="grant_title_activity">Attività fisica</string>
+    <string name="grant_title_health_data">Dati sanitari aggiuntivi</string>
+    <string name="grant_title_usage_access">Accesso ai dati di utilizzo</string>
+    <string name="review_undo_apps">«Annulla tutte le modifiche» rimuove le app; i loro accessi spariscono con loro.</string>
+    <string name="review_undo_stock">Riattiva anche le app di sistema che LibreWrist ha disattivato.</string>
+    <string name="review_undo_exemption">Rimuove anche la voce di LibreWrist dall’elenco dei sensori dell’orologio.</string>
+    <string name="review_undo_manual_pairing">Non annullato automaticamente: l’associazione del debug wireless tra questo telefono e l’orologio.</string>
+    <string name="home_update_own_apps">Le app di LibreWrist sono state aggiornate: %1$s. Ricompilale e reinstallale per avere la nuova versione.</string>
 </resources>
