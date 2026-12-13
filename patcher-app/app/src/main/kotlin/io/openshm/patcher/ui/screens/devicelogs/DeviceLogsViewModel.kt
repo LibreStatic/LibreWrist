@@ -9,6 +9,9 @@ import io.openshm.patcher.device.DeviceLogsState
 import io.openshm.patcher.device.LaunchRequest
 import io.openshm.patcher.device.LogDevice
 import io.openshm.patcher.device.PhoneSettings
+import io.openshm.patcher.device.logs.LogExport
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,7 +24,15 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** A short result shown in a snackbar. */
-enum class DeviceLogsMessage { Exported, ExportFailed }
+enum class DeviceLogsMessage { Exported, ExportFailed, Deleted }
+
+/** The export review sheet: what will be written, with personal details hidden by default. */
+data class ExportReviewState(
+    val redact: Boolean = true,
+    val includeHealth: Boolean = false,
+    /** Null while the preview is being read. */
+    val preview: List<LogExport.SectionPreview>? = null,
+)
 
 data class DeviceLogsUiState(
     val logs: DeviceLogsState = DeviceLogsState(),
@@ -30,6 +41,10 @@ data class DeviceLogsUiState(
     /** The bottom sheet that explains a disconnected device. */
     val helpOpen: Boolean = false,
     val message: DeviceLogsMessage? = null,
+    /** "Include health data" for the next recording; off by default. */
+    val includeHealth: Boolean = false,
+    /** The export review sheet, when open. */
+    val review: ExportReviewState? = null,
 )
 
 sealed interface DeviceLogsEvent {
@@ -42,14 +57,34 @@ sealed interface DeviceLogsEvent {
 
     /** Handled by the nav host: it owns the document picker and the navigation. */
     data object OpenWatchPair : DeviceLogsEvent
+
+    /** Opens the export review sheet. */
     data object Export : DeviceLogsEvent
+
+    /** "Save .txt…" in the review sheet; handled by the nav host (document picker), then [DeviceLogsViewModel.export]. */
+    data object SaveExport : DeviceLogsEvent
+    data object CloseExport : DeviceLogsEvent
+    data class SetRedact(val enabled: Boolean) : DeviceLogsEvent
+    data class SetExportHealth(val enabled: Boolean) : DeviceLogsEvent
+
+    /** Start (with [DeviceLogsUiState.includeHealth]) when idle, Stop when recording. */
     data object ToggleCapture : DeviceLogsEvent
+    data class SetIncludeHealth(val enabled: Boolean) : DeviceLogsEvent
+    data object Extend : DeviceLogsEvent
+
+    /** "Delete logs". */
     data object Clear : DeviceLogsEvent
     data object DismissMessage : DeviceLogsEvent
 }
 
 class DeviceLogsViewModel(application: Application) : AndroidViewModel(application) {
-    private data class Local(val tab: LogDevice = LogDevice.Watch, val helpOpen: Boolean = false, val message: DeviceLogsMessage? = null)
+    private data class Local(
+        val tab: LogDevice = LogDevice.Watch,
+        val helpOpen: Boolean = false,
+        val message: DeviceLogsMessage? = null,
+        val includeHealth: Boolean = false,
+        val review: ExportReviewState? = null,
+    )
 
     private val local = MutableStateFlow(Local())
     private val outgoing = Channel<LaunchRequest>(Channel.BUFFERED)
@@ -58,12 +93,14 @@ class DeviceLogsViewModel(application: Application) : AndroidViewModel(applicati
     val launches: Flow<LaunchRequest> = outgoing.receiveAsFlow()
 
     val state: StateFlow<DeviceLogsUiState> = combine(DeviceLogs.state, local) { logs, l ->
-        DeviceLogsUiState(logs, l.tab, l.helpOpen, l.message)
+        DeviceLogsUiState(logs, l.tab, l.helpOpen, l.message, l.includeHealth, l.review)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, DeviceLogsUiState(DeviceLogs.state.value))
 
+    private var previewJob: Job? = null
+
     init {
-        // Opening the screen records; Stop is an explicit choice made on this screen or in the notification.
-        if (!DeviceLogs.state.value.capturing) DeviceLogs.start(application)
+        // Opening the screen never records: Start is an explicit choice. Old logs expire here too.
+        viewModelScope.launch(Dispatchers.IO) { DeviceLogs.purgeExpired(application) }
     }
 
     fun onEvent(event: DeviceLogsEvent) {
@@ -85,20 +122,56 @@ class DeviceLogsViewModel(application: Application) : AndroidViewModel(applicati
                 local.update { it.copy(helpOpen = false) }
             }
             DeviceLogsEvent.ToggleCapture ->
-                if (DeviceLogs.state.value.capturing) DeviceLogs.stop(app) else DeviceLogs.start(app)
-            DeviceLogsEvent.Clear -> DeviceLogs.clear()
+                if (DeviceLogs.state.value.capturing) DeviceLogs.stop(app) else DeviceLogs.start(app, local.value.includeHealth)
+            is DeviceLogsEvent.SetIncludeHealth -> local.update { it.copy(includeHealth = event.enabled) }
+            DeviceLogsEvent.Extend -> DeviceLogs.extend()
+            DeviceLogsEvent.Clear -> {
+                DeviceLogs.deleteLogs(app)
+                local.update { it.copy(message = DeviceLogsMessage.Deleted) }
+            }
             DeviceLogsEvent.DismissMessage -> local.update { it.copy(message = null) }
             DeviceLogsEvent.OpenWatchPair -> local.update { it.copy(helpOpen = false) }
-            DeviceLogsEvent.Export -> Unit
+            DeviceLogsEvent.Export -> openReview()
+            DeviceLogsEvent.CloseExport -> {
+                previewJob?.cancel()
+                local.update { it.copy(review = null) }
+            }
+            is DeviceLogsEvent.SetRedact -> updateReview { it.copy(redact = event.enabled) }
+            is DeviceLogsEvent.SetExportHealth -> updateReview { it.copy(includeHealth = event.enabled) }
+            DeviceLogsEvent.SaveExport -> Unit
         }
     }
 
-    /** The document picker answered: [uri] is null when it was cancelled. */
+    /** Health lines go out only when the recording kept them and the user includes them; the recording's choice is the default. */
+    private fun openReview() {
+        val logs = DeviceLogs.state.value
+        local.update { it.copy(review = ExportReviewState(redact = true, includeHealth = logs.healthCaptured && logs.includeHealth)) }
+        loadPreview()
+    }
+
+    private fun updateReview(change: (ExportReviewState) -> ExportReviewState) {
+        local.update { l -> l.copy(review = l.review?.let { change(it).copy(preview = null) }) }
+        loadPreview()
+    }
+
+    private fun loadPreview() {
+        val review = local.value.review ?: return
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch {
+            val preview = runCatching { DeviceLogs.preview(getApplication(), DeviceLogs.exportOptions(review.includeHealth, review.redact)) }
+                .getOrDefault(emptyList())
+            local.update { l -> l.copy(review = l.review?.takeIf { it.redact == review.redact && it.includeHealth == review.includeHealth }?.copy(preview = preview) ?: l.review) }
+        }
+    }
+
+    /** The document picker answered: [uri] is null when it was cancelled. Writes with the options of the review sheet. */
     fun export(uri: Uri?) {
         if (uri == null) return
+        val review = local.value.review ?: ExportReviewState()
+        val options = DeviceLogs.exportOptions(review.includeHealth, review.redact)
         viewModelScope.launch {
-            val ok = runCatching { DeviceLogs.exportTo(getApplication(), uri) }.isSuccess
-            local.update { it.copy(message = if (ok) DeviceLogsMessage.Exported else DeviceLogsMessage.ExportFailed) }
+            val ok = runCatching { DeviceLogs.exportTo(getApplication(), uri, options) }.isSuccess
+            local.update { it.copy(review = null, message = if (ok) DeviceLogsMessage.Exported else DeviceLogsMessage.ExportFailed) }
         }
     }
 }

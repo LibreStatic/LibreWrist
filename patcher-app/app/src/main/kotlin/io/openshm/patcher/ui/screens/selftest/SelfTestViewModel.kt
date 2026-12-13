@@ -126,8 +126,16 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** The text "Share report" sends: versions, ids, results and the engine log summary only. */
-    fun reportText(): String {
+    /**
+     * The text "Share report" sends: versions, ids, results and the engine log summary only. [hidePrefix]
+     * (on in the preview by default) replaces the package prefix, a stable identifier of the user's builds.
+     */
+    fun reportText(hidePrefix: Boolean): String {
+        val text = buildReportText()
+        return if (hidePrefix) hidePackagePrefix(text, session.packagePrefix) else text
+    }
+
+    private fun buildReportText(): String {
         val app = getApplication<Application>()
         val header = ReportHeader(
             appVersion = "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
@@ -175,4 +183,10 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     private companion object {
         const val TAG = "SelfTest"
     }
+}
+
+/** [text] with every occurrence of [prefix] replaced by `<prefix>`; a blank or very short prefix is left alone. */
+internal fun hidePackagePrefix(text: String, prefix: String?): String {
+    val p = prefix?.trim().orEmpty()
+    return if (p.length < 3) text else text.replace(p, "<prefix>")
 }

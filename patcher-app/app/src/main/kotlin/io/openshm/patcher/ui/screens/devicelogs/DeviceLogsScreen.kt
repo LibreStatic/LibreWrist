@@ -25,11 +25,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.LinkOff
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -87,7 +85,13 @@ fun DeviceLogsScreen(
     val selected = if (state.tab == LogDevice.Watch) state.logs.watch else state.logs.phone
     val snackbar = remember { SnackbarHostState() }
     val messageText = state.message?.let {
-        stringResource(if (it == DeviceLogsMessage.Exported) R.string.device_logs_exported else R.string.device_logs_export_failed)
+        stringResource(
+            when (it) {
+                DeviceLogsMessage.Exported -> R.string.device_logs_exported
+                DeviceLogsMessage.ExportFailed -> R.string.device_logs_export_failed
+                DeviceLogsMessage.Deleted -> R.string.privacy_logs_deleted
+            },
+        )
     }
     LaunchedEffect(state.message) {
         if (messageText != null) {
@@ -103,6 +107,7 @@ fun DeviceLogsScreen(
                 style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).semantics { heading() },
             )
+            RecordingCard(state, onEvent)
             PrimaryTabRow(selectedTabIndex = LogDevice.entries.indexOf(state.tab), containerColor = Color.Transparent) {
                 LogDevice.entries.forEach { device ->
                     val log = if (device == LogDevice.Watch) state.logs.watch else state.logs.phone
@@ -122,19 +127,12 @@ fun DeviceLogsScreen(
             Packages(selected)
             LogBody(selected, Modifier.weight(1f))
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 12.dp)) {
-                ActionRow {
-                    PrimaryAction(
-                        stringResource(R.string.device_logs_export),
-                        { onEvent(DeviceLogsEvent.Export) },
-                        icon = Icons.Rounded.SaveAlt,
-                    )
-                    OutlinedAction(
-                        stringResource(if (state.logs.capturing) R.string.device_logs_stop else R.string.device_logs_resume),
-                        { onEvent(DeviceLogsEvent.ToggleCapture) },
-                        if (state.logs.capturing) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                    )
-                }
-                QuietAction(stringResource(R.string.device_logs_clear), { onEvent(DeviceLogsEvent.Clear) })
+                PrimaryAction(
+                    stringResource(R.string.device_logs_export),
+                    { onEvent(DeviceLogsEvent.Export) },
+                    icon = Icons.Rounded.SaveAlt,
+                )
+                QuietAction(stringResource(R.string.privacy_logs_delete), { onEvent(DeviceLogsEvent.Clear) })
             }
         }
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing))
@@ -143,6 +141,7 @@ fun DeviceLogsScreen(
     if (state.helpOpen && status is LogLinkStatus.Disconnected) {
         HelpSheet(state.tab, status.reason, onEvent)
     }
+    state.review?.let { ExportReviewSheet(it, state.logs.healthCaptured, onEvent) }
 }
 
 /** The link icon of a tab: success when streaming, error when not connected, warning while (re)connecting. */
