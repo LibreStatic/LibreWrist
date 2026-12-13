@@ -41,13 +41,15 @@ internal fun Set<String>.symmetricDifference(id: String): Set<String> = if (id i
 
 /**
  * The switches of the optional catalogue apps that have at least one output for a watch with SDK
- * [watchSdk], on unless listed in [skipped].
+ * [watchSdk], on unless listed in [skipped]; those in [newApps] (added by a catalogue update) are marked new.
  */
-internal fun optionalToggles(catalogue: LoadedCatalogue, watchSdk: Int, skipped: Set<String>): List<OptionalAppToggle> {
+internal fun optionalToggles(
+    catalogue: LoadedCatalogue, watchSdk: Int, skipped: Set<String>, newApps: Set<String> = emptySet(),
+): List<OptionalAppToggle> {
     val available = catalogue.selectedOutputs(watchSdk, emptySet()).map { it.id }.toSet()
     val effective = catalogue.effectiveSkipped(skipped)
     return catalogue.apps.filter { app -> app.optional && app.outputIds.any { it in available } }
-        .map { OptionalAppToggle(it, it.id !in effective) }
+        .map { OptionalAppToggle(it, it.id !in effective, isNew = it.id in newApps) }
 }
 
 /**
@@ -102,7 +104,7 @@ class AcquireViewModel(application: Application) : AndroidViewModel(application)
     init {
         _state.value = AcquireUiState(
             cards = cardsFor(emptyList()),
-            optionalApps = optionalToggles(AppCatalogue.current, SetupSession.state.value.watchProfile.sdk, SetupSession.state.value.skippedApps),
+            optionalApps = optionalToggles(AppCatalogue.current, SetupSession.state.value.watchProfile.sdk, SetupSession.state.value.skippedApps, SetupSession.newApps.value),
             chinaMode = Automation.state.value.chinaModeActive(Region.detected),
         )
         viewModelScope.launch {
@@ -121,7 +123,7 @@ class AcquireViewModel(application: Application) : AndroidViewModel(application)
         if (event is AcquireEvent.ToggleApp) {
             SetupSession.update { it.copy(skippedApps = toggledSkips(AppCatalogue.current, it.skippedApps, event.appId)) }
             _state.update {
-                it.copy(cards = cardsFor(it.cards), optionalApps = optionalToggles(AppCatalogue.current, SetupSession.state.value.watchProfile.sdk, SetupSession.state.value.skippedApps))
+                it.copy(cards = cardsFor(it.cards), optionalApps = optionalToggles(AppCatalogue.current, SetupSession.state.value.watchProfile.sdk, SetupSession.state.value.skippedApps, SetupSession.newApps.value))
             }
             return
         }

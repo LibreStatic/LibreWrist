@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acquire_app_new">새 항목</string>
+    <string name="home_update_new_access">%1$s에서 다음도 요청합니다:</string>
+    <string name="home_update_new_apps">추가되는 앱: %1$s</string>
+    <string name="home_update_access_only">일부 앱에 새 접근 권한이 필요합니다. 업데이트하기 전에 아래에서 확인하세요.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acquire_app_new">新</string>
+    <string name="home_update_new_access">%1$s 还会请求：</string>
+    <string name="home_update_new_apps">还会添加：%1$s</string>
+    <string name="home_update_access_only">你的部分应用需要新的访问权限。更新前请在下方查看。</string>
+</resources>

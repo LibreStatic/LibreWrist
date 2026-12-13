@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acquire_app_new">Nowa</string>
+    <string name="home_update_new_access">%1$s poprosi też o:</string>
+    <string name="home_update_new_apps">Dodaje też: %1$s</string>
+    <string name="home_update_access_only">Niektóre aplikacje potrzebują nowych uprawnień. Sprawdź je poniżej przed aktualizacją.</string>
+</resources>

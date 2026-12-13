@@ -67,7 +67,8 @@ data class AcquireCard(
     val moreWaysExpanded: Boolean = false,
 )
 
-data class OptionalAppToggle(val app: AppGroup, val enabled: Boolean)
+/** [isNew]: a catalogue update added this app and left it off for this setup (shows a "New" chip). */
+data class OptionalAppToggle(val app: AppGroup, val enabled: Boolean, val isNew: Boolean = false)
 
 data class AcquireUiState(
     val cards: List<AcquireCard> = emptyList(),
@@ -130,7 +131,10 @@ private fun OptionalAppCard(toggle: OptionalAppToggle, onEvent: (AcquireEvent) -
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(toggle.app.title, style = MaterialTheme.typography.titleSmall)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(toggle.app.title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f, fill = false))
+                    if (toggle.isNew) InfoChip(stringResource(R.string.acquire_app_new))
+                }
                 Text(
                     toggle.app.summary,
                     style = MaterialTheme.typography.bodyMedium,
