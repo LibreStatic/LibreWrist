@@ -69,7 +69,6 @@
     <string name="automation_apps_notice_title">Eerst de officiële apps</string>
     <string name="automation_apps_notice_body">De onbeheerde modus kan pas van begin tot eind doorlopen &lt;b&gt;nadat je de te patchen apps een keer hebt gedownload&lt;/b&gt;. LibreWrist downloadt ze niet zelf: bij de stap ‘Haal de officiële apps op’ download je elke app of kies je een bestand dat je al hebt. Als je de APK\'s nog niet hebt, of als de lijst met apps verandert (bijvoorbeeld met een nieuwe versie), &lt;b&gt;stopt de onbeheerde modus bij die stap tot je ze hebt gedownload&lt;/b&gt; en gaat daarna vanzelf verder.</string>
     <string name="changes_title">Wat verandert er</string>
-    <string name="changes_intro">Elke app die wordt geïnstalleerd, waarvoor die dient en wat die mag doen. Er wordt niets gewist zonder het je eerst te vragen, en alles kan ongedaan worden gemaakt.</string>
     <string name="changes_on_phone">Op deze telefoon</string>
     <string name="changes_on_watch">Op je horloge</string>
     <string name="changes_allowed_to">Het mag</string>
@@ -285,11 +284,9 @@
     <string name="install_phone_title">Installeren op deze telefoon</string>
     <string name="install_phone_intro">Android vraagt je elke installatie te bevestigen. De toegang die de apps nodig hebben, wordt daarna gecontroleerd; wat ontbreekt, zet je zelf aan in **Instellingen**.</string>
     <string name="leftover_removing_title">Oude kopieën worden verwijderd</string>
-    <string name="leftover_removing_body">Android vraagt je elke verwijdering te bevestigen. Oude bridge-kopieën concurreren met de huidige om de verbinding met het horloge; een oude Samsung Health+-kopie is een duplicaat van de huidige.</string>
     <string name="leftover_kept_title">Oude kopieën bewaard</string>
     <string name="leftover_kept_body">Ze kunnen de verbinding met het horloge storen of dubbel in de launcher verschijnen. Je kunt ze later verwijderen via de app-instellingen van Android.</string>
     <string name="leftover_remove_action">Oude kopieën verwijderen</string>
-    <string name="leftover_found_body">Een eerdere installatie heeft deze apps achtergelaten onder een andere pakketnaam. Oude bridge-kopieën concurreren met de huidige om de verbinding met het horloge; een oude Samsung Health+-kopie is een duplicaat van de huidige, die dezelfde gegevens van je Samsung-account krijgt. Android vraagt je elke verwijdering te bevestigen.</string>
     <string name="leftover_found_title">Oude kopieën van een eerdere installatie</string>
     <string name="install_phone_note">Machtigingen, weergeven over andere apps, toegang tot meldingen, onbeperkt batterijgebruik en beperkte instellingen zet je zelf aan. Kom daarna terug naar dit scherm, dan wordt het opnieuw gecontroleerd.</string>
     <string name="bridge_open_body">Op sommige telefoons blijft de bridge gestopt tot je hem één keer opent. Kom daarna terug naar dit scherm, dan wordt het opnieuw gecontroleerd.</string>
@@ -704,7 +701,6 @@
     <string name="revert_action_enable">Weer inschakelen</string>
     <string name="revert_action_restore">Herstellen</string>
     <string name="revert_setting_label">Instelling Always-on display</string>
-    <string name="revert_setting_note">Een eerdere versie van de patcher heeft het uitgezet; het wordt weer ingeschakeld.</string>
     <string name="revert_exemption_label">Uitzondering voor sensortoegang</string>
     <string name="revert_exemption_note">Onze vermelding in de uitzonderingslijst voor verborgen API\'s van het horloge wordt verwijderd; vermeldingen van andere apps blijven staan.</string>
     <string name="revert_enable_note">De configuratie heeft het uitgezet; het wordt weer ingeschakeld.</string>
@@ -726,8 +722,6 @@
     <string name="revert_result_cancelled">Door jou geannuleerd</string>
     <string name="revert_result_failed">Mislukt: %1$s</string>
     <string name="revert_result_watch">Horloge niet bereikt</string>
-    <string name="revert_done_complete_title">Alles is ongedaan gemaakt</string>
-    <string name="revert_done_complete_body">De apps zijn van je telefoon en horloge verdwenen en de instellingen staan weer zoals ze waren.</string>
     <string name="revert_done_partial_title">Sommige wijzigingen zijn nog actief</string>
     <string name="revert_done_partial_body">Niet alles kon ongedaan worden gemaakt. Los op wat vermeld staat en controleer opnieuw; de configuratiegegevens blijven bewaard zodat je kunt afronden.</string>
     <string name="revert_title_watch">Horloge herstellen</string>
@@ -740,7 +734,6 @@
     <string name="revert_confirm_action_watch">Herstellen</string>
     <string name="revert_start_app">Verwijderen</string>
     <string name="revert_done_scoped_title">Hersteld</string>
-    <string name="revert_done_watch_body">De apps zijn van je horloge verdwenen en de instellingen zijn terug zoals ze waren. Je telefoon blijft zoals hij is.</string>
     <string name="revert_done_app_body">%1$s is verwijderd. De rest van je instellingen blijft zoals het is.</string>
     <string name="revert_check_again">Opnieuw controleren</string>
     <string name="revert_manual_title">Nog handmatig te doen</string>

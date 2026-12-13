@@ -70,7 +70,6 @@
     <string name="automation_apps_notice_title">Primeiro, os apps oficiais</string>
     <string name="automation_apps_notice_body">O modo sem supervisão só pode ir do início ao fim &lt;b&gt;depois que você baixar os apps a modificar pela primeira vez&lt;/b&gt;. O LibreWrist não os baixa sozinho: na etapa “Obtenha os apps oficiais” você baixa cada um ou escolhe um arquivo que já tem. Se você ainda não tem os APKs, ou se a lista de apps mudar (por exemplo, com uma versão nova), o modo autônomo &lt;b&gt;para nessa etapa até você baixá-los&lt;/b&gt; e depois continua sozinho.</string>
     <string name="changes_title">O que vai mudar</string>
-    <string name="changes_intro">Cada app que é instalado, para que serve e o que tem permissão para fazer. Nada é apagado sem perguntar a você antes, e tudo pode ser desfeito.</string>
     <string name="changes_on_phone">Neste celular</string>
     <string name="changes_on_watch">No seu relógio</string>
     <string name="changes_allowed_to">Pode</string>
@@ -286,11 +285,9 @@
     <string name="install_phone_title">Instalar neste celular</string>
     <string name="install_phone_intro">O Android pede que você confirme cada instalação. O acesso de que os apps precisam é verificado depois; você ativa o que estiver faltando em **Configurações**.</string>
     <string name="leftover_removing_title">Removendo cópias antigas</string>
-    <string name="leftover_removing_body">O Android pedirá que você confirme cada desinstalação. As cópias antigas da ponte competem com a atual pelo vínculo com o relógio; uma cópia antiga do Samsung Health+ é uma duplicata da atual.</string>
     <string name="leftover_kept_title">Cópias antigas mantidas</string>
     <string name="leftover_kept_body">Elas podem interferir no vínculo com o relógio ou aparecer duas vezes no launcher. Você pode desinstalá-las depois nas configurações de apps do Android.</string>
     <string name="leftover_remove_action">Remover cópias antigas</string>
-    <string name="leftover_found_body">Uma configuração anterior deixou estes apps com outro nome de pacote. As cópias antigas da ponte competem com a atual pelo vínculo com o relógio; uma cópia antiga do Samsung Health+ é uma duplicata da atual, que recebe os mesmos dados da sua conta Samsung. O Android pede que você confirme cada desinstalação.</string>
     <string name="leftover_found_title">Cópias antigas de uma configuração anterior</string>
     <string name="install_phone_note">As permissões, a sobreposição a outros apps, o acesso às notificações, o uso irrestrito da bateria e as configurações restritas são ativados por você. Depois, volte a esta tela e ela verifica de novo.</string>
     <string name="bridge_open_body">Em alguns telefones a ponte fica parada até você abri-la uma vez. Depois, volte a esta tela e ela verifica de novo.</string>
@@ -705,7 +702,6 @@
     <string name="revert_action_enable">Reativar</string>
     <string name="revert_action_restore">Restaurar</string>
     <string name="revert_setting_label">Configuração da tela sempre ativa</string>
-    <string name="revert_setting_note">Uma versão anterior do patcher a desativou; ela será reativada.</string>
     <string name="revert_exemption_label">Exceção de acesso aos sensores</string>
     <string name="revert_exemption_note">Nossa entrada na lista de exceções de API ocultas do relógio será removida; as entradas de outros apps continuam.</string>
     <string name="revert_enable_note">A configuração o desativou; ele será reativado.</string>
@@ -727,8 +723,6 @@
     <string name="revert_result_cancelled">Cancelado por você</string>
     <string name="revert_result_failed">Falha: %1$s</string>
     <string name="revert_result_watch">Relógio inacessível</string>
-    <string name="revert_done_complete_title">Tudo desfeito</string>
-    <string name="revert_done_complete_body">Os apps não estão mais no seu celular nem no seu relógio, e as configurações voltaram ao que eram.</string>
     <string name="revert_done_partial_title">Algumas alterações continuam em vigor</string>
     <string name="revert_done_partial_body">Nem tudo pôde ser desfeito. Resolva o que está indicado e verifique de novo; as informações da configuração são mantidas para que você possa concluir.</string>
     <string name="revert_title_watch">Restaurar o relógio</string>
@@ -741,7 +735,6 @@
     <string name="revert_confirm_action_watch">Restaurar</string>
     <string name="revert_start_app">Remover</string>
     <string name="revert_done_scoped_title">Restaurado</string>
-    <string name="revert_done_watch_body">Os apps não estão mais no seu relógio, e as configurações dele voltaram ao que eram. Seu celular continua como está.</string>
     <string name="revert_done_app_body">%1$s foi removido. O resto da sua configuração continua como está.</string>
     <string name="revert_check_again">Verificar novamente</string>
     <string name="revert_manual_title">Para fazer manualmente</string>

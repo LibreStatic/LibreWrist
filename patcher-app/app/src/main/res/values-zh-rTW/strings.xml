@@ -68,7 +68,6 @@
     <string name="automation_apps_notice_title">先準備官方應用程式</string>
     <string name="automation_apps_notice_body">無人值守模式要&lt;b&gt;在你第一次下載好要修補的應用程式之後&lt;/b&gt;才能從頭執行到尾。LibreWrist 不會自行下載：在「取得官方應用程式」這一步，你需要逐一下載，或選擇手邊已有的檔案。如果你還沒有這些 APK，或應用程式清單有變動（例如推出新版本），無人值守模式會&lt;b&gt;停在這一步，直到你下載完成&lt;/b&gt;，之後再自動繼續。</string>
     <string name="changes_title">將會有的變化</string>
-    <string name="changes_intro">顯示所有會安裝的應用程式、它們的用途以及允許執行的操作。未經你確認不會清除任何內容，所有變更都可以復原。</string>
     <string name="changes_on_phone">在這支手機上</string>
     <string name="changes_on_watch">在你的手錶上</string>
     <string name="changes_allowed_to">允許執行的操作</string>
@@ -278,11 +277,9 @@
     <string name="install_phone_title">安裝到這支手機</string>
     <string name="install_phone_intro">Android 會要求你確認每次安裝。應用程式所需的存取權限會在之後檢查；缺少的權限需要你在**設定**中開啟。</string>
     <string name="leftover_removing_title">正在移除舊副本</string>
-    <string name="leftover_removing_body">Android 會要求您確認每次解除安裝。舊的橋接應用程式副本會與目前副本爭用手錶連線；舊的 Samsung Health+ 副本是目前副本的重複項。</string>
     <string name="leftover_kept_title">已保留舊副本</string>
     <string name="leftover_kept_body">它們可能干擾手錶連線，或在啟動器中顯示兩次。您可以稍後在 Android 的應用程式設定中解除安裝。</string>
     <string name="leftover_remove_action">移除舊副本</string>
-    <string name="leftover_found_body">先前的設定以不同的套件名稱留下了這些應用程式。舊的橋接應用程式副本會與目前副本爭用手錶連線；舊的 Samsung Health+ 副本是目前副本的重複項，目前副本會從您的 Samsung 帳號取得相同的資料。Android 會要求您確認每次解除安裝。</string>
     <string name="leftover_found_title">先前設定留下的舊副本</string>
     <string name="install_phone_note">權限、顯示在其他應用程式上層、通知存取權、電池使用不受限制以及受限制的設定，都需要由你自行開啟。之後回到此畫面，它會重新檢查。</string>
     <string name="bridge_open_body">在某些手機上，橋接會一直停著，直到你開啟一次。之後回到此畫面，它會重新檢查。</string>
@@ -695,7 +692,6 @@
     <string name="revert_action_enable">重新開啟</string>
     <string name="revert_action_restore">還原</string>
     <string name="revert_setting_label">Always On Display 設定</string>
-    <string name="revert_setting_note">舊版修補工具曾關閉此設定；它將重新開啟。</string>
     <string name="revert_exemption_label">感測器存取例外</string>
     <string name="revert_exemption_note">將從手錶的隱藏 API 例外清單中移除 LibreWrist 的項目；其他應用程式的項目維持不變。</string>
     <string name="revert_enable_note">設定過程中將其關閉，將重新開啟。</string>
@@ -717,8 +713,6 @@
     <string name="revert_result_cancelled">已由你取消</string>
     <string name="revert_result_failed">失敗：%1$s</string>
     <string name="revert_result_watch">無法連線至手錶</string>
-    <string name="revert_done_complete_title">所有變更均已復原</string>
-    <string name="revert_done_complete_body">這些應用程式已從你的手機和手錶中移除，設定也已還原。</string>
     <string name="revert_done_partial_title">仍有部分變更未復原</string>
     <string name="revert_done_partial_body">並非所有內容都能復原。請解決列出的問題後重新檢查；設定資訊已保留，你可以繼續完成。</string>
     <string name="revert_title_watch">還原手錶</string>
@@ -731,7 +725,6 @@
     <string name="revert_confirm_action_watch">還原</string>
     <string name="revert_start_app">移除</string>
     <string name="revert_done_scoped_title">已還原</string>
-    <string name="revert_done_watch_body">這些應用程式已從手錶中移除，手錶設定已還原。手機維持不變。</string>
     <string name="revert_done_app_body">%1$s 已移除。其餘設定維持不變。</string>
     <string name="revert_check_again">重新檢查</string>
     <string name="revert_manual_title">仍需手動完成</string>

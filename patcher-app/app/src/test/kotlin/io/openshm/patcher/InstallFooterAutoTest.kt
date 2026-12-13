@@ -13,8 +13,25 @@ import org.junit.Assert.assertTrue
 
 class InstallFooterAutoTest {
     @Test
-    fun startIsAutoWithoutError() {
-        assertTrue(installFooterAuto(InstallUiState(), phone = false))
+    fun startIsAutoWithoutErrorOnlyOnceTheChangesWereConfirmed() {
+        assertTrue(installFooterAuto(InstallUiState(consentCovered = true), phone = false))
+        assertTrue(installFooterAuto(InstallUiState(consentCovered = true), phone = true))
+        // Without a stored confirmation that covers this exact set nothing starts by itself.
+        assertFalse(installFooterAuto(InstallUiState(), phone = false))
+        assertFalse(installFooterAuto(InstallUiState(), phone = true))
+    }
+
+    @Test
+    fun anUnconfirmedRunWaitsForTheUserButContinueAfterADoneRunStillAdvances() {
+        assertTrue(installNeedsUser(InstallUiState(), phone = false))
+        val done = InstallUiState(items = listOf(InstallItem("shm-watch", "SHM", "p", CheckStatus.Passed)))
+        assertTrue(installFooterAuto(done, phone = false))
+        assertFalse(installNeedsUser(done, phone = false))
+    }
+
+    @Test
+    fun theLeftoverConfirmationWaitsForTheUser() {
+        assertTrue(installNeedsUser(InstallUiState(consentCovered = true, confirmingLeftovers = true), phone = false))
     }
 
     @Test
@@ -40,9 +57,9 @@ class InstallFooterAutoTest {
 
     @Test
     fun waitsForTheUserOnlyWhereNothingRunsByItself() {
-        assertFalse(installNeedsUser(InstallUiState(), phone = true))
+        assertFalse(installNeedsUser(InstallUiState(consentCovered = true), phone = true))
         assertFalse(installNeedsUser(InstallUiState(running = true, needsUnknownSources = true), phone = false))
-        assertTrue(installNeedsUser(InstallUiState(needsUnknownSources = true), phone = false))
+        assertTrue(installNeedsUser(InstallUiState(consentCovered = true, needsUnknownSources = true), phone = false))
         // An error ends the run instead of pausing it.
         assertFalse(installNeedsUser(InstallUiState(needsUnknownSources = true, errorRes = R.string.action_retry), phone = false))
         for (phase in SelfAdbPhase.entries) {

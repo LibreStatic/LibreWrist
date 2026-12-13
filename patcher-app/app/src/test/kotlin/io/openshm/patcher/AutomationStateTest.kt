@@ -13,9 +13,10 @@ import org.junit.Assert.assertTrue
 
 class AutomationStateTest {
     @Test
-    fun defaultsAreUnattendedOnAndTheRestOff() {
+    fun defaultsAreAllAutomationOff() {
         val s = AutomationState()
-        assertTrue(s.unattended)
+        assertFalse(s.unattended)
+        assertFalse(s.unattendedQuestionPending)
         assertFalse(s.freeRun)
         assertFalse(s.uninstallMismatch)
         assertFalse(s.freeRunWarningHidden)
@@ -35,7 +36,7 @@ class AutomationStateTest {
             assertFalse(Automation.state.value.unattended)
         } finally {
             Automation.setGuidePet(true)
-            Automation.setUnattended(true)
+            Automation.setUnattended(false)
         }
     }
 
@@ -68,9 +69,10 @@ class AutomationStateTest {
     }
 
     @Test
-    fun appsNoticeShowsOnAFirstLaunchUntilAcknowledged() {
-        assertTrue(AutomationState().appsNoticePending)
-        assertFalse(AutomationState(appsNoticeSeen = true).appsNoticePending)
+    fun appsNoticeShowsOnceUnattendedIsOnUntilAcknowledged() {
+        assertFalse(AutomationState().appsNoticePending)
+        assertTrue(AutomationState(unattended = true).appsNoticePending)
+        assertFalse(AutomationState(unattended = true, appsNoticeSeen = true).appsNoticePending)
     }
 
     @Test

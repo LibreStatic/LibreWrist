@@ -18,6 +18,8 @@ enum class Route(val path: String) {
     Customize("customize"),
     Build("build"),
     BuildDone("build-done"),
+    /** The one confirmation of the run's changes (both devices); passed over while the stored one covers them. */
+    Review("review"),
     InstallPhone("install-phone"),
     WatchInstall("watch-install"),
     DevMode("dev-mode"),
@@ -74,6 +76,7 @@ object SetupFlow {
         Route.Customize,
         Route.Build,
         Route.BuildDone,
+        Route.Review,
         Route.InstallPhone,
         Route.WatchInstall,
         Route.DevMode,

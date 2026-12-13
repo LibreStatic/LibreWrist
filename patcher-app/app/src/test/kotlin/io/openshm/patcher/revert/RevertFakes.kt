@@ -5,6 +5,8 @@ import io.openshm.patcher.adb.GrantReport
 import io.openshm.patcher.adb.InstallResult
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.Device
+import io.openshm.patcher.data.SetupJournalState
+import io.openshm.patcher.data.SignerRecord
 import io.openshm.patcher.device.PackageKind
 import io.openshm.patcher.device.PhoneInstaller
 import io.openshm.patcher.device.UninstallResult
@@ -50,6 +52,11 @@ internal class FakePhone(
         reads += "listeners"
         return listeners
     }
+
+    /** SHA-256 signer digests per package; unlisted packages have no readable signer. */
+    val signers = mutableMapOf<String, Set<String>>()
+
+    override fun signingCertificates(packageName: String): Set<String>? = signers[packageName]
 
     override suspend fun uninstall(packageName: String): UninstallResult {
         calls += "uninstall:$packageName"
@@ -171,6 +178,14 @@ internal class FakeWatch(
     override suspend fun isInstalled(pkg: String) = kinds[pkg] != null && kinds[pkg] != PackageKind.Missing
     override suspend fun startBridge(pkg: String, receiver: String, action: String, extras: Map<String, Boolean>) {}
     override suspend fun disable(pkg: String) = error("never disables here")
+
+    /** Short signer digests per package; unlisted packages have no readable signer. */
+    val signers = mutableMapOf<String, Set<String>>()
+
+    override suspend fun signatureHashes(pkg: String): Set<String>? {
+        check()
+        return signers[pkg]
+    }
 }
 
 internal fun runner(
@@ -178,6 +193,8 @@ internal fun runner(
     watch: FakeWatch,
     stored: String? = PREFIX,
     scope: RevertScope = RevertScope.All,
+    journal: SetupJournalState = SetupJournalState(),
+    ownSigner: SignerRecord? = null,
 ) = RevertRunner(
     phone = phone,
     watch = watch,
@@ -185,6 +202,8 @@ internal fun runner(
     storedPrefix = stored,
     ownPackage = OWN,
     scope = scope,
+    journal = journal,
+    ownSigner = ownSigner,
 )
 
 /** A phone and a watch as a full install under [PREFIX] leaves them (stock Health Monitor turned off, always-on display off). */

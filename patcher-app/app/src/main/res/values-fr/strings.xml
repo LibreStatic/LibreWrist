@@ -70,7 +70,6 @@
     <string name="automation_apps_notice_title">D\'abord, les apps officielles</string>
     <string name="automation_apps_notice_body">Le mode autonome ne peut aller du début à la fin &lt;b&gt;qu\'à partir du moment où vous avez téléchargé les apps à patcher&lt;/b&gt;. LibreWrist ne les télécharge pas tout seul : à l\'étape « Procurez-vous les apps officielles », vous téléchargez chacune d\'elles ou choisissez un fichier que vous avez déjà. Si vous n\'avez pas encore les APK, ou si la liste des apps change (par exemple avec une nouvelle version), le mode autonome &lt;b&gt;s\'arrête à cette étape jusqu\'à ce que vous les téléchargiez&lt;/b&gt;, puis continue tout seul.</string>
     <string name="changes_title">Ce qui va changer</string>
-    <string name="changes_intro">Chaque app installée, à quoi elle sert et ce qu\'elle est autorisée à faire. Rien n\'est effacé sans vous le demander d\'abord, et tout peut être annulé.</string>
     <string name="changes_on_phone">Sur ce téléphone</string>
     <string name="changes_on_watch">Sur votre montre</string>
     <string name="changes_allowed_to">Elle est autorisée à</string>
@@ -292,11 +291,9 @@
     <string name="install_phone_title">Installer sur ce téléphone</string>
     <string name="install_phone_intro">Android vous demande de confirmer chaque installation. Les accès dont les apps ont besoin sont vérifiés ensuite ; vous activez ce qui manque dans les **paramètres**.</string>
     <string name="leftover_removing_title">Suppression des anciennes copies</string>
-    <string name="leftover_removing_body">Android vous demandera de confirmer chaque désinstallation. Les anciennes copies du pont entrent en concurrence avec l\'actuelle pour la liaison avec la montre ; une ancienne copie de Samsung Health+ est un doublon de l\'actuelle.</string>
     <string name="leftover_kept_title">Anciennes copies conservées</string>
     <string name="leftover_kept_body">Elles peuvent perturber la liaison avec la montre ou apparaître en double dans le lanceur. Vous pourrez les désinstaller plus tard depuis les paramètres des applications d\'Android.</string>
     <string name="leftover_remove_action">Supprimer les anciennes copies</string>
-    <string name="leftover_found_body">Une configuration précédente a laissé ces applications sous un autre nom de paquet. Les anciennes copies du pont entrent en concurrence avec l\'actuelle pour la liaison avec la montre ; une ancienne copie de Samsung Health+ est un doublon de l\'actuelle, qui reçoit les mêmes données de votre compte Samsung. Android vous demande de confirmer chaque désinstallation.</string>
     <string name="leftover_found_title">Anciennes copies d\'une configuration précédente</string>
     <string name="install_phone_note">Les autorisations, l\'affichage par-dessus d\'autres applis, l\'accès aux notifications, l\'utilisation illimitée de la batterie et les paramètres restreints sont à activer par vous. Revenez ensuite sur cet écran, il vérifiera à nouveau.</string>
     <string name="bridge_open_body">Sur certains téléphones, le pont reste arrêté tant que vous ne l\'ouvrez pas une fois. Revenez ensuite sur cet écran, il vérifiera à nouveau.</string>
@@ -713,7 +710,6 @@
     <string name="revert_action_enable">Réactiver</string>
     <string name="revert_action_restore">Rétablir</string>
     <string name="revert_setting_label">Paramètre Écran toujours actif</string>
-    <string name="revert_setting_note">Une version précédente du patcher l\'a désactivé ; il sera réactivé.</string>
     <string name="revert_exemption_label">Exception d\'accès aux capteurs</string>
     <string name="revert_exemption_note">Notre entrée dans la liste d\'exceptions d\'API masquées de la montre sera supprimée ; celles des autres apps restent.</string>
     <string name="revert_enable_note">La configuration l\'a désactivée ; elle sera réactivée.</string>
@@ -735,8 +731,6 @@
     <string name="revert_result_cancelled">Annulé par vous</string>
     <string name="revert_result_failed">Échec : %1$s</string>
     <string name="revert_result_watch">Montre non atteinte</string>
-    <string name="revert_done_complete_title">Tout est annulé</string>
-    <string name="revert_done_complete_body">Les apps ont disparu de votre téléphone et de votre montre, et les paramètres sont revenus comme avant.</string>
     <string name="revert_done_partial_title">Certaines modifications sont toujours en place</string>
     <string name="revert_done_partial_body">Tout n\'a pas pu être annulé. Corrigez ce qui est indiqué et vérifiez à nouveau ; les informations de configuration sont conservées pour que vous puissiez terminer.</string>
     <string name="revert_title_watch">Restaurer la montre</string>
@@ -749,7 +743,6 @@
     <string name="revert_confirm_action_watch">Restaurer</string>
     <string name="revert_start_app">Supprimer</string>
     <string name="revert_done_scoped_title">Restaurée</string>
-    <string name="revert_done_watch_body">Les applications ont disparu de votre montre et ses réglages sont revenus comme avant. Votre téléphone reste tel quel.</string>
     <string name="revert_done_app_body">%1$s est supprimée. Le reste de votre configuration reste tel quel.</string>
     <string name="revert_check_again">Vérifier à nouveau</string>
     <string name="revert_manual_title">Reste à faire à la main</string>

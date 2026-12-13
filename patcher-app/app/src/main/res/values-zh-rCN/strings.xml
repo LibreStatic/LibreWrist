@@ -68,7 +68,6 @@
     <string name="automation_apps_notice_title">先准备官方应用</string>
     <string name="automation_apps_notice_body">无人值守模式要&lt;b&gt;在你第一次下载好要修补的应用之后&lt;/b&gt;才能从头运行到尾。LibreWrist 不会自己下载它们：在“获取官方应用”这一步，你需要逐个下载，或选择已有的文件。如果你还没有这些 APK，或者应用列表发生变化（例如有了新版本），无人值守模式会&lt;b&gt;停在这一步，直到你下载完成&lt;/b&gt;，之后再自动继续。</string>
     <string name="changes_title">将会发生的变化</string>
-    <string name="changes_intro">显示所有会安装的应用、它们的用途以及允许执行的操作。未经你确认不会删除任何内容，所有更改都可以撤销。</string>
     <string name="changes_on_phone">在这部手机上</string>
     <string name="changes_on_watch">在你的手表上</string>
     <string name="changes_allowed_to">允许执行的操作</string>
@@ -278,11 +277,9 @@
     <string name="install_phone_title">安装到这部手机</string>
     <string name="install_phone_intro">Android 会要求你确认每次安装。应用所需的访问权限会在之后检查；缺少的权限需要你在**设置**中开启。</string>
     <string name="leftover_removing_title">正在移除旧副本</string>
-    <string name="leftover_removing_body">Android 会要求您确认每次卸载。旧的桥接应用副本会与当前副本争用手表连接；旧的 Samsung Health+ 副本是当前副本的重复项。</string>
     <string name="leftover_kept_title">已保留旧副本</string>
     <string name="leftover_kept_body">它们可能干扰手表连接，或在启动器中显示两次。您可以稍后在 Android 的应用设置中卸载它们。</string>
     <string name="leftover_remove_action">移除旧副本</string>
-    <string name="leftover_found_body">早先的设置以不同的包名留下了这些应用。旧的桥接应用副本会与当前副本争用手表连接；旧的 Samsung Health+ 副本是当前副本的重复项，当前副本会从您的 Samsung 账号获取相同的数据。Android 会要求您确认每次卸载。</string>
     <string name="leftover_found_title">早先设置留下的旧副本</string>
     <string name="install_phone_note">权限、显示在其他应用的上层、通知使用权、不受限制的电池使用以及受限制的设置，都需要由你自行开启。之后回到此界面，它会重新检查。</string>
     <string name="bridge_open_body">在一些手机上，桥接会一直停着，直到你打开一次。之后回到此界面，它会重新检查。</string>
@@ -695,7 +692,6 @@
     <string name="revert_action_enable">重新开启</string>
     <string name="revert_action_restore">还原</string>
     <string name="revert_setting_label">息屏显示设置</string>
-    <string name="revert_setting_note">早期版本的补丁工具关闭了此设置；它将被重新开启。</string>
     <string name="revert_exemption_label">传感器访问例外</string>
     <string name="revert_exemption_note">将从手表的隐藏 API 例外列表中移除 LibreWrist 的条目；其他应用的条目保持不变。</string>
     <string name="revert_enable_note">设置过程中将其关闭，将重新开启。</string>
@@ -717,8 +713,6 @@
     <string name="revert_result_cancelled">已被你取消</string>
     <string name="revert_result_failed">失败：%1$s</string>
     <string name="revert_result_watch">未能连接手表</string>
-    <string name="revert_done_complete_title">所有更改均已撤销</string>
-    <string name="revert_done_complete_body">这些应用已从你的手机和手表中移除，设置也已还原。</string>
     <string name="revert_done_partial_title">仍有部分更改未撤销</string>
     <string name="revert_done_partial_body">并非所有内容都能撤销。请解决列出的问题后重新检查；设置信息已保留，你可以继续完成。</string>
     <string name="revert_title_watch">恢复手表</string>
@@ -731,7 +725,6 @@
     <string name="revert_confirm_action_watch">恢复</string>
     <string name="revert_start_app">移除</string>
     <string name="revert_done_scoped_title">已恢复</string>
-    <string name="revert_done_watch_body">这些应用已从手表中移除，手表设置已还原。手机保持不变。</string>
     <string name="revert_done_app_body">%1$s 已移除。其余设置保持不变。</string>
     <string name="revert_check_again">重新检查</string>
     <string name="revert_manual_title">仍需手动完成</string>

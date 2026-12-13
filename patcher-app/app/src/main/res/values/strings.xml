@@ -71,7 +71,6 @@
     <string name="automation_apps_notice_title">First, the official apps</string>
     <string name="automation_apps_notice_body">Unattended mode can only run from start to finish &lt;b&gt;once you have downloaded the apps to patch&lt;/b&gt;. LibreWrist does not download them by itself: in the “Bring the official apps” step you get each one or pick a file you already have. If you don\'t have the APKs yet, or the list of apps changes (for example, with a new version), unattended mode &lt;b&gt;stops at that step until you download them&lt;/b&gt;, and then goes on by itself.</string>
     <string name="changes_title">What will change</string>
-    <string name="changes_intro">Every app that gets installed, what it is for and what it is allowed to do. Nothing is erased without asking you first, and all of it can be undone.</string>
     <string name="changes_on_phone">On this phone</string>
     <string name="changes_on_watch">On your watch</string>
     <string name="changes_allowed_to">It is allowed to</string>
@@ -392,11 +391,9 @@
     <string name="install_phone_title">Install on this phone</string>
     <string name="install_phone_intro">Android asks you to confirm each install. Access the apps need is checked afterwards; you switch on what is missing in **Settings**.</string>
     <string name="leftover_removing_title">Removing old copies</string>
-    <string name="leftover_removing_body">Android will ask you to confirm each uninstall. Old bridge copies compete with the current one for the watch link; an old Samsung Health+ copy is a duplicate of the current one.</string>
     <string name="leftover_kept_title">Old copies kept</string>
     <string name="leftover_kept_body">They may interfere with the watch link or show up twice in the launcher. You can uninstall them later from Android\'s app settings.</string>
     <string name="leftover_remove_action">Remove old copies</string>
-    <string name="leftover_found_body">An earlier setup left these apps under a different package name. Old bridge copies compete with the current one for the watch link; an old Samsung Health+ copy is a duplicate of the current one, which gets the same data from your Samsung account. Android asks you to confirm each uninstall.</string>
     <string name="leftover_found_title">Old copies from an earlier setup</string>
     <string name="install_phone_note">Permissions, display over other apps, notification access, unrestricted battery use and restricted settings are switched on by you. Come back to this screen afterwards and it checks again.</string>
     <string name="bridge_open_body">On some phones the bridge stays stopped until you open it once. Come back to this screen afterwards and it checks again.</string>
@@ -706,7 +703,6 @@
     <string name="revert_action_enable">Turn back on</string>
     <string name="revert_action_restore">Restore</string>
     <string name="revert_setting_label">Always-on display setting</string>
-    <string name="revert_setting_note">An earlier version of the patcher turned it off; it will be turned back on.</string>
     <string name="revert_exemption_label">Sensor access exemption</string>
     <string name="revert_exemption_note">Our entry in the watch\'s hidden-API exemption list will be removed; entries from other apps stay.</string>
     <string name="revert_enable_note">The setup turned it off; it will be turned back on.</string>
@@ -728,8 +724,6 @@
     <string name="revert_result_cancelled">Cancelled by you</string>
     <string name="revert_result_failed">Failed: %1$s</string>
     <string name="revert_result_watch">Watch not reached</string>
-    <string name="revert_done_complete_title">Everything is undone</string>
-    <string name="revert_done_complete_body">The apps are gone from your phone and your watch, and the settings are back as they were.</string>
     <string name="revert_done_partial_title">Some changes are still in place</string>
     <string name="revert_done_partial_body">Not everything could be undone. Fix what is listed and check again; the setup information is kept so you can finish.</string>
     <string name="revert_title_watch">Restore the watch</string>
@@ -742,7 +736,6 @@
     <string name="revert_confirm_action_watch">Restore</string>
     <string name="revert_start_app">Remove</string>
     <string name="revert_done_scoped_title">Restored</string>
-    <string name="revert_done_watch_body">The apps are gone from your watch and its settings are back as they were. Your phone stays as it is.</string>
     <string name="revert_done_app_body">%1$s is gone. The rest of your setup stays as it is.</string>
     <string name="revert_check_again">Check again</string>
     <string name="revert_manual_title">Still to do by hand</string>

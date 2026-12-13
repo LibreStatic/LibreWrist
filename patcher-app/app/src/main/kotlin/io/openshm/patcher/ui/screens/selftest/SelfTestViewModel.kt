@@ -50,6 +50,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         phoneBuild = { Build.FINGERPRINT },
         manualAnswers = manualAnswers,
         logFailure = { message, e -> Log.w(TAG, message, e) },
+        skippedApps = session.skippedApps,
     )
 
     private val _state = MutableStateFlow(runner.initial())
@@ -99,7 +100,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.withRow(rowId) { row -> row.copy(status = CheckStatus.Running, detail = null) } }
         job = viewModelScope.launch {
             val pkg = out.packageName(session.packagePrefix)
-            val grants = catalogue.grants[outputId].orEmpty().mapNotNull { grant ->
+            val grants = catalogue.grantsFor(outputId, session.skippedApps).mapNotNull { grant ->
                 try {
                     grant.toAdbGrant()
                 } catch (e: IllegalArgumentException) {

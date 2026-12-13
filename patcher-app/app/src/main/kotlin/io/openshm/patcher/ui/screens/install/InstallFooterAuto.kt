@@ -2,13 +2,15 @@ package io.openshm.patcher.ui.screens.install
 
 /**
  * Whether the primary footer button of an install step advances by itself when unattended:
- * Continue once done, and "Start installing" while there is no error. Retry, "Check again" and
- * "Continue anyway" never do.
+ * Continue once done, and "Start installing" while there is no error and the user confirmed exactly
+ * this set of changes on the review screen ([InstallUiState.consentCovered]). Retry, "Check again",
+ * "Continue anyway" and "Review the changes" never do.
  */
 internal fun installFooterAuto(state: InstallUiState, phone: Boolean): Boolean = when {
     state.running -> false
     phone && state.bridgeNeedsOpen -> false
     state.done -> true
+    !state.consentCovered -> false
     phone && state.canSkipGrants -> false
     else -> state.errorRes == null
 }
@@ -23,7 +25,8 @@ internal fun installFooterAuto(state: InstallUiState, phone: Boolean): Boolean =
 internal fun installNeedsUser(state: InstallUiState, phone: Boolean): Boolean = when {
     state.selfAdb in SELF_ADB_USER_PHASES -> true
     state.running || state.selfAdb != null || state.errorRes != null -> false
-    else -> state.needsUnknownSources || state.conflict != null || (phone && (state.canSkipGrants || state.bridgeNeedsOpen))
+    else -> state.needsUnknownSources || state.conflict != null || (!state.consentCovered && !state.done) || state.confirmingLeftovers ||
+        (phone && (state.canSkipGrants || state.bridgeNeedsOpen))
 }
 
 private val SELF_ADB_USER_PHASES = setOf(

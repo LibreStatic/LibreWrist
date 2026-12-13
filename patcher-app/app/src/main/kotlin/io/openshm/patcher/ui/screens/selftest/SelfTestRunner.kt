@@ -171,14 +171,18 @@ internal class SelfTestRunner(
     private val manualAnswers: ManualAnswersStore,
     /** Where a check that threw is reported (the app's log; nothing in JVM tests). */
     private val logFailure: (String, Throwable) -> Unit = { _, _ -> },
+    /** The apps the user skipped: grants tagged for one of them (`forApp`) are not expected. */
+    private val skippedApps: Set<String> = emptySet(),
 ) {
     private val outputs = catalogue.outputs.filter { it.id in outputIds }
+
+    private fun grantsOf(outputId: String) = catalogue.grantsFor(outputId, skippedApps)
 
     private val checks: List<Check> by lazy {
         buildList {
             for (out in outputs.filter { it.device == Device.Phone }) {
                 add(Check(SECTION_PHONE, pendingRow("phone-pkg-${out.id}", text(R.string.selftest_package_title, out.label), SelfTestFix.InstallPhone)) { phonePackage(out) })
-                if (catalogue.grants[out.id].orEmpty().isNotEmpty()) {
+                if (grantsOf(out.id).isNotEmpty()) {
                     add(Check(SECTION_PHONE, pendingRow("phone-grants-${out.id}", text(R.string.selftest_grants_title, out.label), SelfTestFix.InstallPhone)) { phoneAccess(out) })
                 }
             }
@@ -187,7 +191,7 @@ internal class SelfTestRunner(
             }
             for (out in outputs.filter { it.device == Device.Watch }) {
                 add(Check(SECTION_WATCH, pendingRow("watch-pkg-${out.id}", text(R.string.selftest_package_title, out.label), SelfTestFix.InstallWatch)) { watchPackage(it, out) })
-                if (catalogue.grants[out.id].orEmpty().isNotEmpty()) {
+                if (grantsOf(out.id).isNotEmpty()) {
                     add(Check(SECTION_WATCH, pendingRow(watchGrantsRowId(out.id), text(R.string.selftest_grants_title, out.label), SelfTestFix.WatchGrants)) { watchAccess(it, out) })
                 }
             }
@@ -348,7 +352,7 @@ internal class SelfTestRunner(
             return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_skipped_not_installed), SelfTestFix.InstallPhone)
         }
         // Settings and the Doze list cannot be read by another app: those rows are left out.
-        val rows = catalogue.grants[out.id].orEmpty()
+        val rows = grantsOf(out.id)
             .filter { it.kind != GrantKind.SecureSetting && it.kind != GrantKind.GlobalSetting && it.kind != GrantKind.BatteryExemption }
             .map { GrantRow(it, CheckStatus.Pending) }
         val refreshed = withContext(io) { phoneGrants.refresh(pkg, rows) }
@@ -418,7 +422,7 @@ internal class SelfTestRunner(
         if (watchPath(context, pkg) == null) {
             return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_skipped_not_installed), SelfTestFix.InstallWatch)
         }
-        val grants: List<Grant> = catalogue.grants[out.id].orEmpty()
+        val grants: List<Grant> = grantsOf(out.id)
         val mapped = ArrayList<Pair<Grant, AdbGrant>>()
         val unknown = ArrayList<String>()
         for (grant in grants) {

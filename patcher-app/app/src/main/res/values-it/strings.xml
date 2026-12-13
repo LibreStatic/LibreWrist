@@ -70,7 +70,6 @@
     <string name="automation_apps_notice_title">Prima, le app ufficiali</string>
     <string name="automation_apps_notice_body">La modalità non presidiata può andare dall\'inizio alla fine &lt;b&gt;solo dopo che hai scaricato le app da modificare la prima volta&lt;/b&gt;. LibreWrist non le scarica da solo: nel passaggio «Procurati le app ufficiali» scarichi ognuna o scegli un file che hai già. Se non hai ancora gli APK, o se l\'elenco delle app cambia (per esempio con una nuova versione), la modalità automatica &lt;b&gt;si ferma a quel passaggio finché non li scarichi&lt;/b&gt;, poi prosegue da sola.</string>
     <string name="changes_title">Cosa cambierà</string>
-    <string name="changes_intro">Ogni app che viene installata, a cosa serve e cosa le è consentito fare. Non viene cancellato nulla senza prima chiedertelo, e tutto si può annullare.</string>
     <string name="changes_on_phone">Su questo telefono</string>
     <string name="changes_on_watch">Sul tuo orologio</string>
     <string name="changes_allowed_to">Può</string>
@@ -286,11 +285,9 @@
     <string name="install_phone_title">Installa su questo telefono</string>
     <string name="install_phone_intro">Android ti chiede di confermare ogni installazione. Gli accessi necessari alle app vengono controllati dopo; attivi ciò che manca nelle **Impostazioni**.</string>
     <string name="leftover_removing_title">Rimozione delle vecchie copie</string>
-    <string name="leftover_removing_body">Android ti chiederà di confermare ogni disinstallazione. Le vecchie copie del bridge competono con quella attuale per il collegamento con lo smartwatch; una vecchia copia di Samsung Health+ è un duplicato di quella attuale.</string>
     <string name="leftover_kept_title">Vecchie copie mantenute</string>
     <string name="leftover_kept_body">Possono interferire con il collegamento con lo smartwatch o comparire due volte nel launcher. Puoi disinstallarle più tardi dalle impostazioni delle app di Android.</string>
     <string name="leftover_remove_action">Rimuovi le vecchie copie</string>
-    <string name="leftover_found_body">Una configurazione precedente ha lasciato queste app con un altro nome di pacchetto. Le vecchie copie del bridge competono con quella attuale per il collegamento con lo smartwatch; una vecchia copia di Samsung Health+ è un duplicato di quella attuale, che riceve gli stessi dati dal tuo account Samsung. Android ti chiede di confermare ogni disinstallazione.</string>
     <string name="leftover_found_title">Vecchie copie di una configurazione precedente</string>
     <string name="install_phone_note">Le autorizzazioni, la visualizzazione sopra altre app, l\'accesso alle notifiche, l\'uso della batteria senza limitazioni e le impostazioni con restrizioni li attivi tu. Poi torna a questa schermata e verrà ricontrollato tutto.</string>
     <string name="bridge_open_body">Su alcuni telefoni il bridge resta fermo finché non lo apri una volta. Poi torna a questa schermata e verrà ricontrollato.</string>
@@ -705,7 +702,6 @@
     <string name="revert_action_enable">Riattiva</string>
     <string name="revert_action_restore">Ripristina</string>
     <string name="revert_setting_label">Impostazione Always-on display</string>
-    <string name="revert_setting_note">Una versione precedente del patcher l\'ha disattivata; verrà riattivata.</string>
     <string name="revert_exemption_label">Eccezione per l\'accesso ai sensori</string>
     <string name="revert_exemption_note">La nostra voce nell\'elenco delle eccezioni per le API nascoste dell\'orologio verrà rimossa; quelle di altre app restano.</string>
     <string name="revert_enable_note">La configurazione l\'ha disattivata; verrà riattivata.</string>
@@ -727,8 +723,6 @@
     <string name="revert_result_cancelled">Annullato da te</string>
     <string name="revert_result_failed">Non riuscito: %1$s</string>
     <string name="revert_result_watch">Orologio non raggiunto</string>
-    <string name="revert_done_complete_title">Tutto annullato</string>
-    <string name="revert_done_complete_body">Le app non ci sono più sul telefono e sull\'orologio e le impostazioni sono tornate com\'erano.</string>
     <string name="revert_done_partial_title">Alcune modifiche sono ancora presenti</string>
     <string name="revert_done_partial_body">Non è stato possibile annullare tutto. Risolvi quanto indicato e ricontrolla; le informazioni della configurazione vengono conservate così puoi finire.</string>
     <string name="revert_title_watch">Ripristina l\'orologio</string>
@@ -741,7 +735,6 @@
     <string name="revert_confirm_action_watch">Ripristina</string>
     <string name="revert_start_app">Rimuovi</string>
     <string name="revert_done_scoped_title">Ripristinato</string>
-    <string name="revert_done_watch_body">Le app non sono più sul tuo orologio e le sue impostazioni sono tornate com\'erano. Il telefono resta com\'è.</string>
     <string name="revert_done_app_body">%1$s è stata rimossa. Il resto della configurazione resta com\'è.</string>
     <string name="revert_check_again">Ricontrolla</string>
     <string name="revert_manual_title">Resta da fare a mano</string>

@@ -71,6 +71,19 @@ interface PhoneInstaller {
      * [launcherPackages], without duplicates.
      */
     fun ownCandidatePackages(): List<String> = (notificationListenerPackages() + launcherPackages()).distinct()
+
+    /**
+     * Lowercase hex SHA-256 digests of the certificates that sign the installed [packageName], or null
+     * when it is not installed or they cannot be read. Leftover removal and the revert only remove a
+     * package signed by our key.
+     */
+    fun signingCertificates(packageName: String): Set<String>? = null
+
+    /** The installed version name of [packageName], or null when it is not installed or has none. */
+    fun installedVersionName(packageName: String): String? = null
+
+    /** The version name inside [apk], or null when it cannot be read. */
+    fun archiveVersionName(apk: File): String? = null
 }
 
 /**
@@ -103,6 +116,28 @@ class SessionPhoneInstaller(
         false
     } catch (e: RuntimeException) {
         false
+    }
+
+    override fun signingCertificates(packageName: String): Set<String>? = try {
+        signersOf(context.packageManager.getPackageInfo(packageName, PackageManager.GET_SIGNING_CERTIFICATES)).takeIf { it.isNotEmpty() }
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    } catch (e: RuntimeException) {
+        null
+    }
+
+    override fun installedVersionName(packageName: String): String? = try {
+        context.packageManager.getPackageInfo(packageName, 0).versionName
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    } catch (e: RuntimeException) {
+        null
+    }
+
+    override fun archiveVersionName(apk: File): String? = try {
+        context.packageManager.getPackageArchiveInfo(apk.path, 0)?.versionName
+    } catch (e: RuntimeException) {
+        null
     }
 
     private fun sameBytes(a: File, b: File): Boolean =

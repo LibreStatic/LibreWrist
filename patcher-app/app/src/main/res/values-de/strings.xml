@@ -69,7 +69,6 @@
     <string name="automation_apps_notice_title">Zuerst die offiziellen Apps</string>
     <string name="automation_apps_notice_body">Der unbeaufsichtigte Modus kann erst von Anfang bis Ende durchlaufen, &lt;b&gt;nachdem du die zu patchenden Apps einmal heruntergeladen hast&lt;/b&gt;. LibreWrist lädt sie nicht selbst herunter: Im Schritt „Die offiziellen Apps besorgen“ lädst du jede App herunter oder wählst eine Datei, die du schon hast. Wenn du die APKs noch nicht hast oder sich die Liste der Apps ändert (zum Beispiel mit einer neuen Version), &lt;b&gt;hält der unbeaufsichtigte Modus bei diesem Schritt an, bis du sie heruntergeladen hast&lt;/b&gt;, und macht danach von selbst weiter.</string>
     <string name="changes_title">Was sich ändert</string>
-    <string name="changes_intro">Jede App, die installiert wird, wofür sie da ist und was sie tun darf. Nichts wird gelöscht, ohne dich vorher zu fragen, und alles lässt sich rückgängig machen.</string>
     <string name="changes_on_phone">Auf diesem Smartphone</string>
     <string name="changes_on_watch">Auf deiner Uhr</string>
     <string name="changes_allowed_to">Sie darf</string>
@@ -285,11 +284,9 @@
     <string name="install_phone_title">Auf diesem Smartphone installieren</string>
     <string name="install_phone_intro">Android bittet dich, jede Installation zu bestätigen. Der benötigte Zugriff wird danach geprüft; fehlende Berechtigungen aktivierst du in den **Einstellungen**.</string>
     <string name="leftover_removing_title">Alte Kopien werden entfernt</string>
-    <string name="leftover_removing_body">Android bittet dich, jede Deinstallation zu bestätigen. Alte Bridge-Kopien konkurrieren mit der aktuellen um die Verbindung zur Uhr; eine alte Samsung Health+-Kopie ist ein Duplikat der aktuellen.</string>
     <string name="leftover_kept_title">Alte Kopien behalten</string>
     <string name="leftover_kept_body">Sie können die Verbindung zur Uhr stören oder im Launcher doppelt erscheinen. Du kannst sie später in den App-Einstellungen von Android deinstallieren.</string>
     <string name="leftover_remove_action">Alte Kopien entfernen</string>
-    <string name="leftover_found_body">Eine frühere Einrichtung hat diese Apps unter einem anderen Paketnamen hinterlassen. Alte Bridge-Kopien konkurrieren mit der aktuellen um die Verbindung zur Uhr; eine alte Samsung Health+-Kopie ist ein Duplikat der aktuellen, die dieselben Daten von deinem Samsung-Konto erhält. Android bittet dich, jede Deinstallation zu bestätigen.</string>
     <string name="leftover_found_title">Alte Kopien einer früheren Einrichtung</string>
     <string name="install_phone_note">Berechtigungen, Über anderen Apps einblenden, Benachrichtigungszugriff, uneingeschränkte Akkunutzung und eingeschränkte Einstellungen schaltest du selbst ein. Komm danach zu diesem Bildschirm zurück, dann wird erneut geprüft.</string>
     <string name="bridge_open_body">Auf manchen Telefonen bleibt die Bridge stehen, bis du sie einmal öffnest. Komm danach zu diesem Bildschirm zurück, dann wird erneut geprüft.</string>
@@ -704,7 +701,6 @@
     <string name="revert_action_enable">Wieder einschalten</string>
     <string name="revert_action_restore">Wiederherstellen</string>
     <string name="revert_setting_label">Einstellung Always-on-Display</string>
-    <string name="revert_setting_note">Eine frühere Version des Patchers hat es ausgeschaltet; es wird wieder eingeschaltet.</string>
     <string name="revert_exemption_label">Ausnahme für den Sensorzugriff</string>
     <string name="revert_exemption_note">Unser Eintrag in der Ausnahmeliste für verborgene APIs der Uhr wird entfernt; Einträge anderer Apps bleiben bestehen.</string>
     <string name="revert_enable_note">Die Einrichtung hat es ausgeschaltet; es wird wieder eingeschaltet.</string>
@@ -726,8 +722,6 @@
     <string name="revert_result_cancelled">Von dir abgebrochen</string>
     <string name="revert_result_failed">Fehlgeschlagen: %1$s</string>
     <string name="revert_result_watch">Uhr nicht erreicht</string>
-    <string name="revert_done_complete_title">Alles ist rückgängig gemacht</string>
-    <string name="revert_done_complete_body">Die Apps sind von deinem Smartphone und deiner Uhr verschwunden, und die Einstellungen sind wieder wie vorher.</string>
     <string name="revert_done_partial_title">Einige Änderungen bestehen noch</string>
     <string name="revert_done_partial_body">Nicht alles ließ sich rückgängig machen. Behebe das Aufgeführte und prüfe erneut; die Einrichtungsdaten bleiben erhalten, damit du fortfahren kannst.</string>
     <string name="revert_title_watch">Uhr wiederherstellen</string>
@@ -740,7 +734,6 @@
     <string name="revert_confirm_action_watch">Wiederherstellen</string>
     <string name="revert_start_app">Entfernen</string>
     <string name="revert_done_scoped_title">Wiederhergestellt</string>
-    <string name="revert_done_watch_body">Die Apps sind von deiner Uhr verschwunden und ihre Einstellungen sind wieder wie vorher. Dein Smartphone bleibt unverändert.</string>
     <string name="revert_done_app_body">%1$s wurde entfernt. Der Rest deiner Einrichtung bleibt unverändert.</string>
     <string name="revert_check_again">Erneut prüfen</string>
     <string name="revert_manual_title">Noch von Hand zu erledigen</string>

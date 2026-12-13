@@ -71,7 +71,6 @@
     <string name="automation_apps_notice_title">Nejdřív oficiální aplikace</string>
     <string name="automation_apps_notice_body">Režim bez dohledu může proběhnout od začátku do konce, až když &lt;b&gt;stáhnete aplikace k úpravě&lt;/b&gt;. LibreWrist je nestahuje sám: v kroku „Přineste oficiální aplikace“ každou získáte nebo vyberete soubor, který již máte. Pokud APK ještě nemáte nebo se změní seznam aplikací (například novou verzí), režim bez dohledu se &lt;b&gt;v tomto kroku zastaví, dokud je nestáhnete&lt;/b&gt;, a pak pokračuje sám.</string>
     <string name="changes_title">Co se změní</string>
-    <string name="changes_intro">Každá nainstalovaná aplikace, k čemu slouží a co smí dělat. Nic se nesmaže, aniž byste o tom věděli, a vše lze vrátit zpět.</string>
     <string name="changes_on_phone">V tomto telefonu</string>
     <string name="changes_on_watch">V hodinkách</string>
     <string name="changes_allowed_to">Smí</string>
@@ -404,11 +403,9 @@
     <string name="install_phone_title">Instalace do tohoto telefonu</string>
     <string name="install_phone_intro">Android vás požádá o potvrzení každé instalace. Přístupy, které aplikace potřebují, se zkontrolují až poté. Chybějící zapnete v **Nastavení**.</string>
     <string name="leftover_removing_title">Odebírám staré kopie</string>
-    <string name="leftover_removing_body">Android vás požádá o potvrzení každého odinstalování. Staré kopie mostu soupeří s aktuální o spojení s hodinkami. Stará kopie Samsung Health+ je duplikát té aktuální.</string>
     <string name="leftover_kept_title">Staré kopie ponechány</string>
     <string name="leftover_kept_body">Mohou rušit spojení s hodinkami nebo se mohou v nabídce aplikací zobrazit dvakrát. Později je můžete odinstalovat v nastavení aplikací Androidu.</string>
     <string name="leftover_remove_action">Odebrat staré kopie</string>
-    <string name="leftover_found_body">Předchozí nastavení zanechalo tyto aplikace pod jiným názvem balíčku. Staré kopie mostu soupeří s aktuální o spojení s hodinkami. Stará kopie Samsung Health+ je duplikát té aktuální, která dostává stejná data z vašeho účtu Samsung. Android vás požádá o potvrzení každého odinstalování.</string>
     <string name="leftover_found_title">Staré kopie z dřívějšího nastavení</string>
     <string name="install_phone_note">Oprávnění, zobrazení přes jiné aplikace, přístup k oznámením, neomezené používání baterie a omezená nastavení zapínáte vy. Poté se vraťte na tuto obrazovku a znovu se zkontrolují.</string>
     <string name="bridge_open_body">Na některých telefonech most zůstane zastavený, dokud ho jednou neotevřete. Poté se vraťte na tuto obrazovku a znovu se zkontroluje.</string>
@@ -722,7 +719,6 @@
     <string name="revert_action_enable">Znovu zapnout</string>
     <string name="revert_action_restore">Obnovit</string>
     <string name="revert_setting_label">Nastavení trvale zapnutého displeje</string>
-    <string name="revert_setting_note">Dřívější verze záplatovacího nástroje ho vypnula, nyní se znovu zapne.</string>
     <string name="revert_exemption_label">Výjimka pro přístup k senzorům</string>
     <string name="revert_exemption_note">Náš záznam v seznamu výjimek skrytého API v hodinkách se odebere, záznamy jiných aplikací zůstanou.</string>
     <string name="revert_enable_note">Nastavení ji vypnulo, nyní se znovu zapne.</string>
@@ -744,8 +740,6 @@
     <string name="revert_result_cancelled">Zrušeno vámi</string>
     <string name="revert_result_failed">Selhalo: %1$s</string>
     <string name="revert_result_watch">Hodinky nejsou dostupné</string>
-    <string name="revert_done_complete_title">Vše je vráceno</string>
-    <string name="revert_done_complete_body">Aplikace jsou pryč z telefonu i hodinek a nastavení je zpět tak, jak bylo.</string>
     <string name="revert_done_partial_title">Některé změny stále platí</string>
     <string name="revert_done_partial_body">Nepodařilo se vrátit všechno. Opravte, co je uvedeno, a zkontrolujte znovu. Údaje o nastavení se uchovávají, abyste to mohli dokončit.</string>
     <string name="revert_title_watch">Obnovit hodinky</string>
@@ -758,7 +752,6 @@
     <string name="revert_confirm_action_watch">Obnovit</string>
     <string name="revert_start_app">Odebrat</string>
     <string name="revert_done_scoped_title">Obnoveno</string>
-    <string name="revert_done_watch_body">Aplikace jsou pryč z hodinek a jejich nastavení je zpět tak, jak bylo. Telefon zůstává, jak je.</string>
     <string name="revert_done_app_body">%1$s je odebrána. Zbytek vašeho nastavení zůstává, jak je.</string>
     <string name="revert_check_again">Zkontrolovat znovu</string>
     <string name="revert_manual_title">Ještě je třeba udělat ručně</string>

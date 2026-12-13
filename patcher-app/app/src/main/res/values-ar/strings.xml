@@ -73,7 +73,6 @@
     <string name="automation_apps_notice_title">أولًا، التطبيقات الرسمية</string>
     <string name="automation_apps_notice_body">لا يمكن للوضع غير المراقَب أن يعمل من البداية إلى النهاية &lt;b&gt;إلا بعد أن تنزّل التطبيقات المراد تعديلها لأول مرة&lt;/b&gt;. لا ينزّلها LibreWrist بنفسه: في خطوة «أحضر التطبيقات الرسمية» تنزّل كل تطبيق أو تختار ملفًا لديك. إذا لم تكن لديك ملفات APK بعد، أو تغيّرت قائمة التطبيقات (مثلًا مع إصدار جديد)، &lt;b&gt;يتوقف الوضع التلقائي عند تلك الخطوة حتى تنزّلها&lt;/b&gt;، ثم يتابع وحده.</string>
     <string name="changes_title">ما الذي سيتغير</string>
-    <string name="changes_intro">كل تطبيق يتم تثبيته، وما الغرض منه، وما المسموح له به. لا يُحذف أي شيء دون سؤالك أولًا، ويمكن التراجع عن كل ذلك.</string>
     <string name="changes_on_phone">على هذا الهاتف</string>
     <string name="changes_on_watch">على ساعتك</string>
     <string name="changes_allowed_to">مسموح له بما يلي</string>
@@ -313,11 +312,9 @@
     <string name="install_phone_title">التثبيت على هذا الهاتف</string>
     <string name="install_phone_intro">يطلب منك Android تأكيد كل تثبيت. تُفحص الأذونات التي تحتاجها التطبيقات بعد ذلك؛ وتفعّل ما ينقص من **الإعدادات**.</string>
     <string name="leftover_removing_title">جارٍ إزالة النسخ القديمة</string>
-    <string name="leftover_removing_body">سيطلب منك Android تأكيد كل عملية إلغاء تثبيت. النسخ القديمة من الجسر تنافس النسخة الحالية على الاتصال بالساعة؛ ونسخة Samsung Health+ القديمة مكررة من النسخة الحالية.</string>
     <string name="leftover_kept_title">تم إبقاء النسخ القديمة</string>
     <string name="leftover_kept_body">قد تتداخل مع الاتصال بالساعة أو تظهر مرتين في شاشة التطبيقات. يمكنك إلغاء تثبيتها لاحقًا من إعدادات التطبيقات في Android.</string>
     <string name="leftover_remove_action">إزالة النسخ القديمة</string>
-    <string name="leftover_found_body">ترك إعداد سابق هذه التطبيقات باسم حزمة مختلف. النسخ القديمة من الجسر تنافس النسخة الحالية على الاتصال بالساعة؛ ونسخة Samsung Health+ القديمة مكررة من النسخة الحالية التي تحصل على البيانات نفسها من حساب Samsung الخاص بك. يطلب منك Android تأكيد كل عملية إلغاء تثبيت.</string>
     <string name="leftover_found_title">نسخ قديمة من إعداد سابق</string>
     <string name="install_phone_note">الأذونات والعرض فوق التطبيقات الأخرى والوصول إلى الإشعارات واستخدام البطارية دون قيود والإعدادات المقيّدة تفعّلها أنت. عُد إلى هذه الشاشة بعد ذلك وستتحقق منها مرة أخرى.</string>
     <string name="bridge_open_body">على بعض الهواتف يبقى الجسر متوقفاً حتى تفتحه مرة واحدة. عُد إلى هذه الشاشة بعد ذلك وستتحقق منه مرة أخرى.</string>
@@ -740,7 +737,6 @@
     <string name="revert_action_enable">إعادة التشغيل</string>
     <string name="revert_action_restore">استعادة</string>
     <string name="revert_setting_label">إعداد العرض الدائم</string>
-    <string name="revert_setting_note">أوقفه إصدار سابق من المُصحِّح؛ وستتم إعادة تشغيله.</string>
     <string name="revert_exemption_label">استثناء الوصول إلى المستشعرات</string>
     <string name="revert_exemption_note">ستتم إزالة إدخالنا من قائمة استثناءات واجهات API المخفية في الساعة؛ وتبقى إدخالات التطبيقات الأخرى.</string>
     <string name="revert_enable_note">أوقفه الإعداد؛ ستتم إعادة تشغيله.</string>
@@ -762,8 +758,6 @@
     <string name="revert_result_cancelled">ألغيتَ ذلك</string>
     <string name="revert_result_failed">فشل: %1$s</string>
     <string name="revert_result_watch">تعذّر الوصول إلى الساعة</string>
-    <string name="revert_done_complete_title">تم التراجع عن كل شيء</string>
-    <string name="revert_done_complete_body">لم تعد التطبيقات على هاتفك وساعتك، وعادت الإعدادات كما كانت.</string>
     <string name="revert_done_partial_title">لا تزال بعض التغييرات قائمة</string>
     <string name="revert_done_partial_body">تعذّر التراجع عن كل شيء. عالج ما هو مذكور ثم افحص مرة أخرى؛ تُحفظ معلومات الإعداد لتتمكن من الإنهاء.</string>
     <string name="revert_title_watch">استعادة الساعة</string>
@@ -776,7 +770,6 @@
     <string name="revert_confirm_action_watch">استعادة</string>
     <string name="revert_start_app">إزالة</string>
     <string name="revert_done_scoped_title">تمت الاستعادة</string>
-    <string name="revert_done_watch_body">اختفت التطبيقات من ساعتك وعادت إعداداتها كما كانت. يبقى هاتفك كما هو.</string>
     <string name="revert_done_app_body">تمت إزالة %1$s. يبقى باقي الإعداد كما هو.</string>
     <string name="revert_check_again">افحص مرة أخرى</string>
     <string name="revert_manual_title">ما يزال عليك فعله يدويًا</string>

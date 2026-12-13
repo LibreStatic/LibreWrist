@@ -69,7 +69,6 @@
     <string name="automation_apps_notice_title">पहले, आधिकारिक ऐप</string>
     <string name="automation_apps_notice_body">बिना निगरानी मोड शुरू से अंत तक &lt;b&gt;तभी चल सकता है जब आप पैच किए जाने वाले ऐप एक बार डाउनलोड कर लें&lt;/b&gt;। LibreWrist उन्हें खुद डाउनलोड नहीं करता: “आधिकारिक ऐप लाएँ” चरण में आप हर ऐप डाउनलोड करते हैं या पहले से मौजूद फ़ाइल चुनते हैं। अगर आपके पास अभी APK नहीं हैं, या ऐप की सूची बदल जाती है (जैसे नए संस्करण के साथ), तो बिना निगरानी मोड &lt;b&gt;उस चरण पर तब तक रुका रहता है जब तक आप उन्हें डाउनलोड न कर लें&lt;/b&gt;, फिर अपने आप आगे बढ़ता है।</string>
     <string name="changes_title">क्या बदलेगा</string>
-    <string name="changes_intro">इंस्टॉल होने वाला हर ऐप, वह किस काम का है और उसे क्या करने की अनुमति है। आपसे पूछे बिना कुछ भी मिटाया नहीं जाता, और यह सब वापस किया जा सकता है।</string>
     <string name="changes_on_phone">इस फ़ोन पर</string>
     <string name="changes_on_watch">आपकी घड़ी पर</string>
     <string name="changes_allowed_to">उसे इसकी अनुमति है</string>
@@ -285,11 +284,9 @@
     <string name="install_phone_title">इस फ़ोन पर इंस्टॉल करें</string>
     <string name="install_phone_intro">Android हर इंस्टॉल की पुष्टि माँगता है। ऐप को जो पहुँच चाहिए, उसे बाद में जाँचा जाता है; जो कम है उसे आप **सेटिंग** में चालू करते हैं।</string>
     <string name="leftover_removing_title">पुरानी प्रतियाँ हटाई जा रही हैं</string>
-    <string name="leftover_removing_body">Android हर अनइंस्टॉल की पुष्टि करने को कहेगा। ब्रिज की पुरानी प्रतियाँ घड़ी से कनेक्शन के लिए मौजूदा प्रति से होड़ करती हैं; Samsung Health+ की पुरानी प्रति मौजूदा प्रति की दोहरी प्रति है।</string>
     <string name="leftover_kept_title">पुरानी प्रतियाँ रखी गईं</string>
     <string name="leftover_kept_body">वे घड़ी के कनेक्शन में बाधा डाल सकती हैं या लॉन्चर में दो बार दिख सकती हैं। आप उन्हें बाद में Android की ऐप सेटिंग से अनइंस्टॉल कर सकते हैं।</string>
     <string name="leftover_remove_action">पुरानी प्रतियाँ हटाएँ</string>
-    <string name="leftover_found_body">पिछले सेटअप ने ये ऐप अलग पैकेज नाम से छोड़ दिए हैं। ब्रिज की पुरानी प्रतियाँ घड़ी से कनेक्शन के लिए मौजूदा प्रति से होड़ करती हैं; Samsung Health+ की पुरानी प्रति मौजूदा प्रति की दोहरी प्रति है, जिसे आपके Samsung खाते से वही डेटा मिलता है। Android हर अनइंस्टॉल की पुष्टि करने को कहता है।</string>
     <string name="leftover_found_title">पिछले सेटअप की पुरानी प्रतियाँ</string>
     <string name="install_phone_note">अनुमतियाँ, दूसरे ऐप के ऊपर दिखाना, सूचना एक्सेस, बैटरी का बिना पाबंदी उपयोग और प्रतिबंधित सेटिंग आप खुद चालू करते हैं। बाद में इस स्क्रीन पर लौटें, यह फिर से जाँच करेगी।</string>
     <string name="bridge_open_body">कुछ फ़ोन पर ब्रिज तब तक रुका रहता है, जब तक आप उसे एक बार नहीं खोलते। बाद में इस स्क्रीन पर लौटें, यह फिर से जाँच करेगी।</string>
@@ -704,7 +701,6 @@
     <string name="revert_action_enable">फिर से चालू करें</string>
     <string name="revert_action_restore">पहले जैसा करें</string>
     <string name="revert_setting_label">हमेशा चालू डिस्प्ले की सेटिंग</string>
-    <string name="revert_setting_note">पैचर के पिछले संस्करण ने इसे बंद किया था; इसे फिर से चालू किया जाएगा।</string>
     <string name="revert_exemption_label">सेंसर एक्सेस छूट</string>
     <string name="revert_exemption_note">घड़ी की छिपे हुए API की छूट सूची से हमारी प्रविष्टि हटा दी जाएगी; दूसरे ऐप की प्रविष्टियाँ बनी रहेंगी।</string>
     <string name="revert_enable_note">सेटअप ने इसे बंद किया था; इसे फिर से चालू किया जाएगा।</string>
@@ -726,8 +722,6 @@
     <string name="revert_result_cancelled">आपने रद्द किया</string>
     <string name="revert_result_failed">विफल: %1$s</string>
     <string name="revert_result_watch">घड़ी तक नहीं पहुँचे</string>
-    <string name="revert_done_complete_title">सब कुछ वापस हो गया</string>
-    <string name="revert_done_complete_body">ऐप आपके फ़ोन और घड़ी से हट गए हैं, और सेटिंग पहले जैसी हो गई हैं।</string>
     <string name="revert_done_partial_title">कुछ बदलाव अब भी मौजूद हैं</string>
     <string name="revert_done_partial_body">सब कुछ वापस नहीं हो सका। सूची में बताई समस्याएँ ठीक करके दोबारा जाँचें; सेटअप की जानकारी सहेजी हुई है ताकि आप पूरा कर सकें।</string>
     <string name="revert_title_watch">घड़ी को पुनर्स्थापित करें</string>
@@ -740,7 +734,6 @@
     <string name="revert_confirm_action_watch">पुनर्स्थापित करें</string>
     <string name="revert_start_app">हटाएँ</string>
     <string name="revert_done_scoped_title">पुनर्स्थापित हो गया</string>
-    <string name="revert_done_watch_body">ऐप आपकी घड़ी से हट गए हैं और उसकी सेटिंग पहले जैसी हो गई हैं। आपका फ़ोन जैसा है वैसा ही रहता है।</string>
     <string name="revert_done_app_body">%1$s हट गया है। आपका बाकी सेटअप जैसा है वैसा ही रहता है।</string>
     <string name="revert_check_again">दोबारा जाँचें</string>
     <string name="revert_manual_title">हाथ से करना बाकी</string>
