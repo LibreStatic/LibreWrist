@@ -148,6 +148,30 @@ go in the "more ways" menu).
 
 Both end in `AcquireViewModel.downloadFrom` -> `InputStore.download` over `ApkDownloader` (https only).
 
+## Patcher app builds and the interactive guide
+
+One source tree builds three packages (`patcher-app/app/build.gradle.kts`):
+
+| Flag | Package | Update asset prefix | Accessibility service |
+|---|---|---|---|
+| (none) | `io.openshm.patcher` | `openshm-patcher` | none |
+| `-PnoGuide` / `PATCHER_NO_GUIDE=1` | `io.openshm.patcher.noguide` | `openshm-patcher-noguide` | none |
+| `-Pguide` / `PATCHER_GUIDE=1` | `io.openshm.patcher.guide` | `openshm-patcher-guide` | Tic's guide |
+
+The guided Wireless debugging setup (`device/SetupProbe.kt`, the step card and the status notification)
+is the same in all three. Settings hand-offs go through `rememberSettingsLauncher`
+(`device/guide/SettingsLauncher.kt`): `guideRoute` keeps every request plain unless the build has the
+guide (`BuildConfig.GUIDE_AVAILABLE`), the request names a walk-through (`LaunchRequest.guide`) and Tic's
+tips are on; then it goes to the bound `GuideHost`.
+
+Only the guide build compiles `app/src/guide` (the `GuideAccessibilityService`, its tracker, scripts and
+overlay, their strings and `xml/guide_accessibility.xml`, and a manifest that declares the service and
+queries `com.android.settings`), plus `src/testGuide` and `src/guideDebug`. It binds `installedGuide` to
+`AccessibilityGuide`, which shows the disclosure dialog before opening Android's accessibility settings
+and starts a `GuideSession` for each guided hand-off; the service stays inert without one. Every other
+build compiles `src/guideOff`, which binds `installedGuide` to `NoGuide`, so their APKs contain neither
+the service nor its code.
+
 ## Device-free tests
 
 - `shm-bridge/watch/test/run-tests.sh` — watch mux, link policy, association store, TLS channel.

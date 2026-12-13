@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Merged only into the guide build (-Pguide, package io.openshm.patcher.guide). The default and .noguide
+  builds declare no accessibility service and no query for Settings.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <queries>
+        <!-- The interactive guide reads Settings' own labels, so it matches them in the user's language and skin. -->
+        <package android:name="com.android.settings" />
+    </queries>
+
+    <application>
+        <!-- Tic, the interactive guide: points at (and taps the safe) setup steps in Settings. Inert until the app starts a guided hand-off. -->
+        <service
+            android:name=".device.guide.GuideAccessibilityService"
+            android:exported="true"
+            android:label="@string/automation_guide_title"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/guide_accessibility" />
+        </service>
+    </application>
+</manifest>

@@ -95,12 +95,23 @@ The easiest way is **LibreWrist** (`patcher-app/`). This Android app does the wh
 phone itself; no PC is needed. Download the latest APK from the
 [Releases](https://github.com/LibreStatic/LibreWrist/releases) page and install it on the phone.
 
-Each release also carries `openshm-patcher-noguide-<version>-r<build>.apk`. It was the build without
-the interactive guide's accessibility service. No build declares an accessibility service any more
-(Tic, the guide, now only shows its tips inside the app), so both files are the same app and new
-installs should use the regular one. The `noguide` file stays for phones that already have it: it is a
-separate app (`io.openshm.patcher.noguide`), does not upgrade the regular build, and updates itself
-from its own file.
+Each release carries three APKs with the same version. Pick one:
+
+- **`openshm-patcher-<version>-r<build>.apk`**: recommended for everyone. It declares no accessibility
+  service; Tic, the guide, shows its tips and the next setup step inside the app and in its notification.
+- **`openshm-patcher-noguide-<version>-r<build>.apk`**: only for phones that already have it. It is the
+  same app as the recommended one under a separate package (`io.openshm.patcher.noguide`), kept so those
+  installs keep updating from their own file. It does not upgrade the recommended build and declares no
+  accessibility service either.
+- **`openshm-patcher-guide-<version>-r<build>.apk`**: opt-in. A separate app (`io.openshm.patcher.guide`)
+  with Tic's interactive guide on top of the same in-app steps: once you turn its accessibility service
+  on in Android's settings, Tic points at what to tap in Settings and does the safe taps itself (never
+  security confirmations or anything that deletes data). It only works on the screens LibreWrist opens
+  for a setup step and can be turned off at any time. Because it declares an accessibility service,
+  Play Protect may block it on some phones, and Android 13+ may grey its switch out until you choose
+  **Allow restricted settings** in its App info (⋮ menu).
+
+Each of the three updates itself only from its own file.
 
 The app guides you through these steps:
 
@@ -403,8 +414,8 @@ every 12 hours in the background. When there is one, the app shows an update dia
 notification if the background check found it first); tapping **Update** downloads the APK, checks
 its SHA-256 against the release's `SHA256SUMS`, checks that it is this app signed with the same key,
 and then asks Android to install it. The app closes while it updates; open it again afterwards. Only
-official releases signed with the same key can update the app. The `noguide` build looks for its own
-`openshm-patcher-noguide-…` file in the same release.
+official releases signed with the same key can update the app. The `noguide` and `guide` builds look for
+their own `openshm-patcher-noguide-…` and `openshm-patcher-guide-…` files in the same release.
 
 GitHub is asked at most once an hour; in between, the app offers the last build it found each time
 it opens. **Later** shows it again on the next opening; ticking **Don't show this version again**
@@ -562,7 +573,7 @@ the problem and tap **Export .txt**. Attach the file to the issue.
   - **Cause, second night:** the recording stopped after midnight without a trace (the app was closed, or the watch shut down). Since 0.10.14 the device log records how the app was last closed and the battery level every 15 minutes, so a log from such a night shows the cause.
   - **Workaround:** keep Health Platform developer mode on (see the setup steps) and charge the watch before sleeping.
 - :mag: **Google Play Protect blocks the installation** ([#31](https://github.com/LibreStatic/LibreWrist/issues/31))
-  - :construction: **Blocked with "This app may request access to sensitive data".** In some countries Play Protect blocks apps installed outside the store that declare an accessibility service, and LibreWrist declared one for its optional interactive guide. Confirmed. Since 0.11.1 each release also carries `openshm-patcher-noguide-….apk` without it. The fix in progress removes the accessibility service from both files: the guided setup now works from LibreWrist's own screens and notifications. An affected user still needs to report that it installs once it is released.
+  - :construction: **Blocked with "This app may request access to sensitive data".** In some countries Play Protect blocks apps installed outside the store that declare an accessibility service, and LibreWrist declared one for its optional interactive guide. Confirmed. The fix in progress takes the accessibility service out of the default APK and of `openshm-patcher-noguide-….apk`: the guided setup works from LibreWrist's own screens and notifications. The interactive guide moves to a separate, opt-in `openshm-patcher-guide-….apk`, which still declares the service and may still be blocked. An affected user still needs to report that the default APK installs once it is released.
   - :mag: **Blocked with "Harmful app blocked".** Play Protect flags the release files since 0.10.10. Confirmed on a clean device. The flag is tied to the published files, not to anything the app does on the phone, and its cause is not known. The build without the guide does not address it, and it is not yet known whether that file gets the same flag.
   - **Workaround:** install the APK from a PC over ADB with **Verify apps over USB** turned off in Developer options; Play Protect stays on for everything else.
 - :hourglass_flowing_sand: **On Android 12 the build stops at "Apply patches" with `NoSuchMethodError: readNBytes`** ([#41](https://github.com/LibreStatic/LibreWrist/issues/41))
@@ -631,12 +642,14 @@ Builds are signed with `patcher.p12` and `patcher.pass` from `OPENSHM_KEYS_DIR` 
 `PATCHER_KEY_ALIAS`, default `patcher`). Without them, builds fall back to the SDK debug key. The
 published releases are built by `.github/workflows/patcher-release.yml` and signed with the
 LibreStatic release key. `-PnoGuide` (or `PATCHER_NO_GUIDE=1`) builds the `io.openshm.patcher.noguide`
-package, which existing installs of the former build without the guide update from; the workflow
-publishes both. Neither declares an accessibility service.
+package, which existing installs of the former build without the guide update from. `-Pguide` (or
+`PATCHER_GUIDE=1`) builds the opt-in `io.openshm.patcher.guide` package, the only one that compiles
+`patcher-app/app/src/guide` and declares Tic's accessibility service; the two flags cannot be combined.
+The workflow publishes all three. The default and `noguide` builds declare no accessibility service.
 
 ### Verifying a release
 
-Every release lists the SHA-256 of both APKs in `SHA256SUMS`. Both APKs are signed with the
+Every release lists the SHA-256 of the three APKs in `SHA256SUMS`. All three are signed with the
 LibreStatic release key, whose certificate SHA-256 digest is:
 
 ```

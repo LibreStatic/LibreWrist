@@ -57,20 +57,32 @@ in `patcher-app/THIRD_PARTY.md` before it is added. `:engine:test` also compiles
 API 31 `android.jar` (the app's minSdk), so a JDK method that Android 12 lacks fails the build: install the SDK
 package `platforms;android-31`. The app's own code lives in `io.openshm.patcher`;
 code injected into vendor APKs still uses the `shminterop` placeholder.
-`-PnoGuide` (or `PATCHER_NO_GUIDE=1`) builds package `io.openshm.patcher.noguide` with update asset prefix
-`openshm-patcher-noguide`, kept so existing installs of the former build without the guide keep updating.
-The app declares no accessibility service in any build (Tic only gives in-app tips; the guided setup reads
-public settings, see `device/SetupProbe.kt`); do not add one back. The release workflow publishes both APKs
-under one `versionName` and tag.
+Three packages, one source tree (see `docs/architecture.md`, "Patcher app builds"):
+- default: `io.openshm.patcher`, update asset prefix `openshm-patcher`, no accessibility service. The
+  recommended build; the guided setup reads public settings (`device/SetupProbe.kt`) and Tic gives in-app tips.
+- `-PnoGuide` (or `PATCHER_NO_GUIDE=1`): `io.openshm.patcher.noguide`, prefix `openshm-patcher-noguide`, the
+  same app as the default, kept so existing installs of the former build without the guide keep updating.
+- `-Pguide` (or `PATCHER_GUIDE=1`): `io.openshm.patcher.guide`, prefix `openshm-patcher-guide`, opt-in, the
+  only build with Tic's accessibility service (`BuildConfig.GUIDE_AVAILABLE` is true only here). It
+  compiles `app/src/guide` (service, overlay, strings, manifest), `src/testGuide` and `src/guideDebug`;
+  the others compile `src/guideOff`, which binds the no-op `NoGuide`. Main code reaches the guide only
+  through `GuideHost` (`device/guide/GuideHost.kt`); never reference guide-only classes from `src/main`,
+  and never declare an accessibility service outside `src/guide`. Guide strings live in
+  `src/guide/res` and need all locales too (`TranslationsTest` covers them). The service is never
+  enabled by the app: it explains it, opens Android's accessibility settings, and stays inert unless the
+  app started a guided hand-off.
+`-Pguide` and `-PnoGuide` together fail the build. Run guide-only tests with
+`patcher-app/gradlew -Pguide :app:testDebugUnitTest`. The release workflow publishes the three APKs under
+one `versionName` and tag.
 To render a screen without an emulator (Compose Driver, dev-only, needs a JDK 21+): `JAVA_HOME=<jdk21+> patcher-app/tools/compose-driver/compose-driver.sh start WelcomeDriver`, then `tree` (semantics) and `shot <name>`, then `stop`; see `patcher-app/tools/compose-driver/README.md`.
 
 ## CI and supply chain
 
 - `.github/workflows/ci.yml` runs on pull requests and on pushes to every branch except `main`, with a
   read-only token and no secrets: the device-free suites above, `scripts/catalogue.py check` and
-  `verify`, `:engine:test :adb:testDebugUnitTest :app:testDebugUnitTest`, `:app:assembleDebug` for both
-  variants, and the manifest inventory check. `patcher-release.yml` runs the same Gradle tests before
-  it builds a release.
+  `verify`, `:engine:test :adb:testDebugUnitTest :app:testDebugUnitTest`, `:app:assembleDebug` for the three
+  variants (plus `:app:testDebugUnitTest` of the guide build), and the manifest inventory check. `patcher-release.yml` runs the same Gradle tests (both unit-test runs)
+  before it builds a release.
 - Workflow rules: `permissions: contents: read` at workflow level and write access only in the job
   that needs it (the release `publish` job, which runs no build code); `persist-credentials: false` on
   every checkout; every action pinned to a full commit SHA with a `# vX.Y.Z` comment (resolve a tag
@@ -79,12 +91,14 @@ To render a screen without an emulator (Compose Driver, dev-only, needs a JDK 21
   variable `PATCHER_CERT_SHA256`, defaulting to the LibreStatic certificate in the workflow).
 - Manifest inventory: `scripts/apk_manifest_inventory.py` lists requested/declared permissions
   (with `maxSdkVersion`) and exported components with their guarding permissions, and compares them
-  with `patcher-app/manifest-baseline/{regular,noguide,bridge-phone,bridge-watch}.txt`. A change that
-  adds a permission or exports a component must update the baseline in the same commit. Regenerate
-  the app baselines from the release manifest (not the debug APK, which carries debug-only preview
-  activities), once per variant because both variants share the output path:
+  with `patcher-app/manifest-baseline/{regular,noguide,guide,bridge-phone,bridge-watch}.txt`. A change that
+  adds a permission or exports a component must update the baseline in the same commit. The baselines
+  pin the accessibility service: none in `regular` and `noguide`, exactly Tic's in `guide`
+  (`scripts/test_apk_manifest_inventory.py`). Regenerate the app baselines from the release manifest (not
+  the debug APK, which carries debug-only preview activities), once per variant because the variants
+  share the output path:
   ```bash
-  patcher-app/gradlew :app:processReleaseManifestForPackage        # then again with -PnoGuide -> noguide.txt
+  patcher-app/gradlew :app:processReleaseManifestForPackage        # then again with -PnoGuide -> noguide.txt, -Pguide -> guide.txt
   M=patcher-app/app/build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml
   python3 scripts/apk_manifest_inventory.py dump "$M" > patcher-app/manifest-baseline/regular.txt
   O=patcher-app/app/build/intermediates/ownCode/owncode/apps
@@ -103,6 +117,7 @@ To render a screen without an emulator (Compose Driver, dev-only, needs a JDK 21
   ./gradlew --write-verification-metadata sha256 :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest \
     :app:assembleDebug :app:assembleRelease :app:processReleaseManifestForPackage :app:lintVitalRelease
   ./gradlew --write-verification-metadata sha256 -PnoGuide :app:assembleDebug :app:assembleRelease
+  ./gradlew --write-verification-metadata sha256 -Pguide :app:assembleDebug :app:assembleRelease :app:testDebugUnitTest
   ./gradlew --write-verification-metadata sha256 :adb:assembleDebugAndroidTest
   ./gradlew --write-verification-metadata sha256 -Popenshm.composeDriver help   # dev-only render harness
   ```
@@ -120,7 +135,7 @@ To render a screen without an emulator (Compose Driver, dev-only, needs a JDK 21
 
 ## Versioning (for `patcher-app/`)
 
-- Every uploaded build has a `versionName` that no earlier upload used. This applies to every Play track (internal, closed, open, production) and to GitHub releases. Two builds from different releases are never allowed the same name, not even a rebuild, a hotfix or a re-upload after a rejected or broken build. The default and `-PnoGuide` APKs of one release share that release's name. A new `versionCode` alone is not enough. Before uploading, check the release list for the name. If the name is already taken, bump the version again.
+- Every uploaded build has a `versionName` that no earlier upload used. This applies to every Play track (internal, closed, open, production) and to GitHub releases. Two builds from different releases are never allowed the same name, not even a rebuild, a hotfix or a re-upload after a rejected or broken build. The three APKs of one release (default, `-PnoGuide` and `-Pguide`) share that release's name. A new `versionCode` alone is not enough. Before uploading, check the release list for the name. If the name is already taken, bump the version again.
 - Every push to `main` that touches `patcher-app/`, `watch-mod/`, `shm-bridge/` or `catalogue/` publishes a GitHub release (`.github/workflows/patcher-release.yml`), so pushing such a commit is an upload. The workflow fails before building when the `versionName` was already released.
 - Bump `versionName` in `app/build.gradle.kts` in its own commit whenever you commit a change that affects the app (its code, resources or bundled data, including the directories above), right after that change, even when no upload is planned yet. Also bump it before an upload if the current name was already uploaded. Patch (`x.y.Z`) for fixes and small, self-contained changes (including a single small feature), minor (`x.Y.0`) for medium changes (several features, a reworked screen or flow), major (`X.0.0`) for a large overhaul; keep the pre-release suffix (e.g. `-beta`). The `versionCode` must also be higher than the last uploaded one.
 
