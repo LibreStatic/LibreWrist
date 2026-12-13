@@ -12,6 +12,7 @@ import io.openshm.patcher.data.SigningKeyStore
 import io.openshm.patcher.data.migrateCloudChoice
 import io.openshm.patcher.ui.screens.build.CloudCopyFlow
 import io.openshm.patcher.ui.screens.build.CloudPrompt
+import io.openshm.patcher.ui.screens.build.cloudNoticeText
 import io.openshm.patcher.ui.screens.signingkey.CloudStatus
 import io.openshm.patcher.ui.screens.signingkey.SigningKeyPresenter
 import java.io.File
@@ -41,6 +42,7 @@ class CloudConsentTest {
         override var privateBackupFile: String? = null,
         override var cloudChoice: CloudChoice = CloudChoice.Unasked,
         override var cloudNoticePending: Boolean = false,
+        override var cloudNoticeRestored: Boolean = false,
     ) : KeyBackupRecord
 
     private val wrap = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
@@ -147,6 +149,27 @@ class CloudConsentTest {
         flow.noticeSeen()
         assertEquals(CloudPrompt.Hidden, flow.afterLocalBackup(keyShown = true))
         assertEquals(CloudChoice.Allowed, record.cloudChoice)
+        assertFalse("a migrated upload is not called a restore", record.cloudNoticeRestored)
+    }
+
+    @Test fun aRestoredKeyGetsTheRestoredNoticeNotTheWithoutAskingOne() = runBlocking {
+        val donor = keyStore()
+        cloud(donor, Record(cloudChoice = CloudChoice.Allowed)).save()
+        val record = Record(cloudChoice = CloudChoice.Unasked)
+        val fresh = keyStore(withKey = false)
+        assertTrue(cloud(fresh, record).restoreIfNoKey() is CloudRestoreResult.Restored)
+        val flow = CloudCopyFlow(record, cloud(fresh, record))
+        assertEquals(CloudPrompt.RestoredNotice, flow.afterLocalBackup(keyShown = true))
+        flow.noticeSeen()
+        assertEquals(CloudPrompt.Hidden, flow.afterLocalBackup(keyShown = true))
+
+        val presenterRecord = Record(cloudChoice = CloudChoice.Allowed, cloudNoticePending = true, cloudNoticeRestored = true)
+        val presenter = SigningKeyPresenter(fresh, presenterRecord, Dispatchers.Unconfined, cloud = cloud(fresh, presenterRecord))
+        presenter.start()
+        assertTrue(presenter.state.value.cloudNotice)
+        assertTrue(presenter.state.value.cloudNoticeRestored)
+        assertEquals(R.string.privacy_cloud_notice_restored, cloudNoticeText(restored = true))
+        assertEquals(R.string.privacy_cloud_notice, cloudNoticeText(restored = false))
     }
 
     // ---- restore keeps the user's choice ----
@@ -165,6 +188,7 @@ class CloudConsentTest {
             assertEquals(CloudRestoreResult.Restored(sha), cloud(fresh, record).restoreIfNoKey())
             assertEquals("from $before", after, record.cloudChoice)
             assertEquals("notice from $before", before == CloudChoice.Unasked, record.cloudNoticePending)
+            assertEquals("restored notice from $before", before == CloudChoice.Unasked, record.cloudNoticeRestored)
         }
     }
 

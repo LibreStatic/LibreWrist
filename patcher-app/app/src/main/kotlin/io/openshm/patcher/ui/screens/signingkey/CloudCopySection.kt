@@ -23,6 +23,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.openshm.patcher.R
+import io.openshm.patcher.ui.screens.build.cloudNoticeText
 import io.openshm.patcher.data.CloudChoice
 import io.openshm.patcher.ui.components.ContainerTextAction
 import io.openshm.patcher.ui.components.PatcherAlertDialog
@@ -40,7 +41,7 @@ internal fun CloudCopySection(state: SigningKeyUiState, onEvent: (SigningKeyEven
     if (state.cloudNotice) {
         Surface(shape = RoundedCornerShape(20.dp), color = colors.secondaryContainer, contentColor = colors.onSecondaryContainer) {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 4.dp)) {
-                Text(stringResource(R.string.privacy_cloud_notice), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 12.dp))
+                Text(stringResource(cloudNoticeText(state.cloudNoticeRestored)), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(end = 12.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                     ContainerTextAction(stringResource(R.string.privacy_cloud_delete), { onEvent(SigningKeyEvent.AskDeleteCloudCopy) }, colors.onSecondaryContainer)
                     ContainerTextAction(stringResource(R.string.privacy_cloud_notice_keep), { onEvent(SigningKeyEvent.KeepCloudNotice) }, colors.onSecondaryContainer)

@@ -163,10 +163,6 @@ fun BuildScreen(
     onImportKey: () -> Unit = {},
 ) {
     var confirmCancel by rememberSaveable { mutableStateOf(false) }
-    var confirmNewKey by rememberSaveable { mutableStateOf(false) }
-    if (confirmNewKey) {
-        NewKeyDialog(onConfirm = { confirmNewKey = false; onEvent(BuildEvent.CreateNewKey) }, onDismiss = { confirmNewKey = false })
-    }
     HapticWhen(state.failed, HapticFeedbackType.Reject)
     StepScreenScaffold(
         step = SetupStep.Build,
@@ -176,7 +172,7 @@ fun BuildScreen(
         footer = {
             when {
                 state.failed && state.keyCheckBlocked -> {
-                    KeyCheckBlockedFooter(onRetry = { onEvent(BuildEvent.Retry) }, onImport = onImportKey, onNewKey = { confirmNewKey = true })
+                    KeyCheckBlockedFooter(onRetry = { onEvent(BuildEvent.Retry) }, onImport = onImportKey, onNewKey = { onEvent(BuildEvent.CreateNewKey) })
                 }
                 state.failed -> {
                     Text(

@@ -40,6 +40,9 @@ enum class CloudPrompt {
 
     /** An earlier version uploaded the key without asking: say so once, with Keep and a way to delete it. */
     Notice,
+
+    /** The key came back from the Google account copy into an install that was never asked: say so once, with Keep and Delete. */
+    RestoredNotice,
 }
 
 /**
@@ -55,7 +58,11 @@ class CloudCopyFlow(private val record: KeyBackupRecord, private val cloud: Clou
         return when (record.cloudChoice) {
             CloudChoice.Allowed -> {
                 saveQuietly()
-                if (record.cloudNoticePending) CloudPrompt.Notice else CloudPrompt.Hidden
+                when {
+                    !record.cloudNoticePending -> CloudPrompt.Hidden
+                    record.cloudNoticeRestored -> CloudPrompt.RestoredNotice
+                    else -> CloudPrompt.Notice
+                }
             }
             CloudChoice.Unasked -> if (cloud.available()) CloudPrompt.Ask else CloudPrompt.Hidden
             CloudChoice.Declined -> CloudPrompt.Hidden

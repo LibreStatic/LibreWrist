@@ -29,6 +29,13 @@ interface KeyBackupRecord : ExportedCertRecord {
 
     /** An earlier version uploaded the key without asking: the user is told once and offered Keep or Delete. */
     var cloudNoticePending: Boolean
+
+    /**
+     * Why [cloudNoticePending] is set: true when the key came back from the Google account copy into an
+     * install that had never been asked (the copy was the user's own earlier choice or an earlier
+     * version's), false when an earlier version uploaded it without asking.
+     */
+    var cloudNoticeRestored: Boolean
 }
 
 /** The user's answer about the optional Google account copy of the signing key. */
@@ -102,9 +109,14 @@ class PrefsExportedCertRecord(context: Context) : KeyBackupRecord {
         }
         set(value) = prefs.edit().putBoolean(NOTICE, value).apply()
 
+    override var cloudNoticeRestored: Boolean
+        get() = prefs.getBoolean(NOTICE_RESTORED, false)
+        set(value) = prefs.edit().putBoolean(NOTICE_RESTORED, value).apply()
+
     private companion object {
         const val CHOICE = "keyBackupCloudChoice"
         const val NOTICE = "keyBackupCloudNotice"
+        const val NOTICE_RESTORED = "keyBackupCloudNoticeRestored"
         const val CLOUD = "keyBackupCloudSha256"
         const val KEY = "exportedCertSha256"
         const val BACKUP_FILE = "keyBackupFile"

@@ -20,6 +20,10 @@ import androidx.compose.ui.unit.dp
 import io.openshm.patcher.R
 import io.openshm.patcher.ui.components.ContainerTextAction
 
+/** The one-time notice text: a copy restored into a new install, or one an earlier version made without asking. */
+internal fun cloudNoticeText(restored: Boolean): Int =
+    if (restored) R.string.privacy_cloud_notice_restored else R.string.privacy_cloud_notice
+
 /** What the Google account row on the done screen can do. */
 data class CloudPromptActions(
     val onKeep: () -> Unit = {},
@@ -28,7 +32,8 @@ data class CloudPromptActions(
 )
 
 /**
- * The one-time Google account question (or the notice about a copy an earlier version made). It never
+ * The one-time Google account question (or the notice about an existing copy: made by an earlier version,
+ * or the one the key was just restored from). It never
  * answers by itself: leaving the screen without a tap keeps the question for the next build.
  */
 @Composable
@@ -44,7 +49,7 @@ internal fun CloudPromptCard(prompt: CloudPrompt, actions: CloudPromptActions, o
                         Text(stringResource(R.string.privacy_cloud_ask_title), style = MaterialTheme.typography.titleSmall)
                         Text(stringResource(R.string.privacy_cloud_ask_body), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                     } else {
-                        Text(stringResource(R.string.privacy_cloud_notice), style = MaterialTheme.typography.bodyMedium)
+                        Text(stringResource(cloudNoticeText(prompt == CloudPrompt.RestoredNotice)), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
