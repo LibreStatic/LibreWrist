@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">В этой версии LibreWrist не может хранить отдельные ключи для часов и этого телефона, поэтому оба используют один ключ.</string>
     <string name="devices_android_note">Android удаляет сопряжение, которое не использовалось 7 дней, если это ограничение не отключено в параметрах разработчика. LibreWrist никогда не меняет эту настройку.</string>
     <string name="devices_action_disconnect">Отключить</string>
-    <string name="devices_action_forget">Забыть на этом телефоне</string>
-    <string name="devices_action_remove_access">Отозвать доступ на устройстве</string>
+    <string name="devices_action_forget">Забыть в LibreWrist</string>
+    <string name="devices_action_remove_access">Удалить в отладке по Wi-Fi</string>
     <string name="devices_action_replace_key">Создать новый ключ</string>
     <string name="devices_busy">Подождите, пока закончится текущий шаг.</string>
     <string name="devices_disconnected">Отключено. Следующий шаг подключится снова без кода.</string>
-    <string name="devices_forget_title_watch">Забыть часы на этом телефоне?</string>
-    <string name="devices_forget_title_phone">Забыть сопряжение этого телефона?</string>
+    <string name="devices_forget_title_watch">Забыть часы в LibreWrist?</string>
+    <string name="devices_forget_title_phone">Забыть этот телефон в LibreWrist?</string>
     <string name="devices_forget_body">LibreWrist удалит свой ключ и сведения об этом устройстве. Старое сопряжение больше нельзя будет использовать, но устройство будет показывать его, пока вы не удалите его там. В следующий раз понадобится новый код сопряжения.</string>
     <string name="devices_forget_shared_watch">Этот телефон использует тот же ключ, поэтому ему тоже понадобится новый код сопряжения.</string>
-    <string name="devices_forget_shared_phone">Ваши часы всё ещё используют этот ключ, поэтому LibreWrist сохранит его и выдаст этому телефону новый собственный ключ. Чтобы полностью убрать старый доступ, отзовите его и на этом телефоне (Отозвать доступ на устройстве).</string>
+    <string name="devices_forget_shared_phone">Ваши часы всё ещё используют этот ключ, поэтому LibreWrist сохраняет его и выдаёт этому телефону собственный новый ключ. Чтобы полностью удалить старый доступ, удалите его также в отладке по Wi-Fi на этом телефоне.</string>
     <string name="devices_forget_confirm">Забыть</string>
     <string name="devices_cancel">Отмена</string>
     <string name="devices_close">Закрыть</string>
-    <string name="devices_remove_title">Отозвать доступ на устройстве</string>
+    <string name="devices_remove_title">Удалить сопряжение в отладке по Wi-Fi</string>
     <string name="devices_remove_watch_steps">На часах откройте **Настройки &gt; Параметры разработчика &gt; Отладка по Wi-Fi &gt; Подключённые устройства**, нажмите **LibreWrist** и выберите «Удалить».\nЗатем выключите отладку по Wi-Fi, если она больше не нужна.</string>
     <string name="devices_remove_phone_steps">На этом телефоне откройте **Настройки &gt; Параметры разработчика &gt; Отладка по Wi-Fi &gt; Подключённые устройства**, нажмите на каждую запись **LibreWrist** и выберите «Удалить».\nЗатем выключите отладку по Wi-Fi, если она больше не нужна.</string>
     <string name="devices_remove_note">Удалить сопряжение может только само устройство. LibreWrist не может сделать это отсюда.</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">Этот адрес принадлежит этому телефону, а не часам. Введите адрес, показанный на часах.</string>
     <string name="devices_error_not_a_watch">Устройство по этому адресу — не часы. Проверьте адрес, показанный на часах.</string>
     <string name="devices_error_wrong_watch">Ответили другие часы. Чтобы использовать их, выполните сопряжение с новым кодом.</string>
-    <string name="devices_error_key_unreadable">Не удаётся прочитать ключ LibreWrist на этом телефоне. Откройте Настройки &gt; Устройства, чтобы создать новый.</string>
+    <string name="devices_error_key_unreadable">Не удаётся прочитать ключ LibreWrist на этом телефоне. Вернитесь на начальный экран и откройте «Настройки &gt; Устройства» в LibreWrist, чтобы заменить его.</string>
 </resources>

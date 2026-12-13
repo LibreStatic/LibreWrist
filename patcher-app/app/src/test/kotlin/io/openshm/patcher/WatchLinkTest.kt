@@ -58,8 +58,13 @@ private class FakeWatchBackend(
         pairError?.let { throw it }
     }
 
+    /** When set, a connect waits for it (an in-flight connect). */
+    @Volatile
+    var connectGate: java.util.concurrent.CountDownLatch? = null
+
     override fun connect(host: String, port: Int, timeoutMillis: Long, abort: AbortScope): AdbTransport {
         synchronized(this) { connects += host to port }
+        connectGate?.await(5, java.util.concurrent.TimeUnit.SECONDS)
         if (port in refusedPorts) throw ConnectException("Connection refused")
         return FakeWatchTransport(this).also { synchronized(this) { transports += it } }
     }
@@ -587,5 +592,119 @@ class WatchLinkTest {
         waitUntil { !transport.isConnected }
         assertTrue(l.status.value.purposes.isEmpty())
         assertFalse(l.status.value.criticalBusy)
+    }
+
+    @Test
+    fun aClosedHolderNeverTakesALeaseAgain() = runBlocking {
+        val backend = FakeWatchBackend()
+        val l = link(backend, MemoryHostStore("192.0.2.9"), watch)
+        val holder = l.holder(AdbPurpose.Install)
+        val client = holder.client()
+        val running = async(Dispatchers.Default) { client.shell("block", kind = OpKind.Critical) }
+        waitUntil { client.activity.criticalInFlight }
+        // onCleared while a command is still running in a cancelled view model scope.
+        holder.close()
+        assertTrue(l.status.value.purposes.isEmpty())
+        try {
+            holder.client() // the leftover coroutine's next command
+            fail("expected a cancellation")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+        }
+        try {
+            holder.using { }
+            fail("expected a cancellation")
+        } catch (e: kotlinx.coroutines.CancellationException) {
+        }
+        assertTrue(l.status.value.purposes.isEmpty())
+        backend.released = true
+        running.await()
+        waitUntil { !client.isConnected }
+    }
+
+    @Test
+    fun overlappingActionsKeepTheHolderLeaseUntilTheLastEnds() = runBlocking {
+        val backend = FakeWatchBackend()
+        val l = link(backend, MemoryHostStore("192.0.2.9"), watch)
+        val holder = l.holder(AdbPurpose.Install)
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val long = launch(Dispatchers.Default) { holder.using { holder.client(); gate.await() } }
+        waitUntil { l.status.value.connection == WatchConnection.Connected }
+        holder.using { holder.client().shell("real") } // a short action ends first
+        assertEquals(listOf(AdbPurpose.Install), l.status.value.purposes)
+        assertEquals(WatchConnection.Connected, l.status.value.connection)
+        gate.complete(Unit)
+        long.join()
+        assertTrue(l.status.value.purposes.isEmpty())
+        assertEquals(WatchConnection.Idle, l.status.value.connection)
+        // A cancelled action gives the lease back too.
+        val cancelled = launch(Dispatchers.Default) { holder.using { holder.client(); kotlinx.coroutines.awaitCancellation() } }
+        waitUntil { l.status.value.connection == WatchConnection.Connected }
+        cancelled.cancelAndJoin()
+        assertTrue(l.status.value.purposes.isEmpty())
+    }
+
+    @Test
+    fun aCancelledFlowSendsNoFurtherCommand() = runBlocking {
+        val backend = FakeWatchBackend()
+        val l = link(backend, MemoryHostStore("192.0.2.9"), watch)
+        val lease = l.acquire(AdbPurpose.Install)
+        val client = lease.client()
+        val transport = backend.transports.single()
+        val before = transport.commands.size
+        val job = launch(Dispatchers.Default) {
+            kotlinx.coroutines.currentCoroutineContext().cancel()
+            client.shell("pm uninstall x") // the leftover loop's next step
+        }
+        job.join()
+        assertEquals(before, transport.commands.size)
+        lease.release()
+    }
+
+    @Test
+    fun rePairingNeverHandsOutThePreviousWatchsConnection() = runBlocking {
+        val backend = FakeWatchBackend(props = WATCH_PROPS)
+        val store = MemoryHostStore("192.0.2.9")
+        val l = link(backend, store, listOf(connectService("192.0.2.9", 42000), connectService("192.0.2.20", 43000)))
+        val logs = l.acquire(AdbPurpose.Diagnostics)
+        val old = logs.client()
+        // A log stream (a Normal command) runs for the whole capture.
+        val stream = async(Dispatchers.Default) { old.shell("block") }
+        waitUntil { old.activity.realInFlight }
+        backend.props = "SM-R920\nNEWWATCH99\nwatch\ntrue\n"
+        l.pair("192.0.2.20", 37115, "123456")
+        val lease = l.acquire(AdbPurpose.Pair)
+        val fresh = lease.client()
+        assertFalse(fresh === old)
+        assertEquals("192.0.2.20" to 43000, backend.connects.last())
+        assertEquals("the new watch is verified and recorded", "NEWWATCH99", store.serial)
+        assertTrue("the running command finishes on the old connection", old.isConnected)
+        backend.released = true
+        stream.await()
+        waitUntil { !old.isConnected }
+        assertTrue(fresh.isConnected)
+        lease.release()
+        logs.release()
+    }
+
+    @Test
+    fun pairingWaitsForAConnectInFlightSoItCannotWriteTheOldWatchIntoTheNewRecord() = runBlocking {
+        val backend = FakeWatchBackend(props = WATCH_PROPS)
+        val store = MemoryHostStore("192.0.2.9", "adb-R5CT123ABC-")
+        val l = link(backend, store, listOf(connectService("192.0.2.9", 42000, "adb-R5CT123ABC-aaa")))
+        val gate = java.util.concurrent.CountDownLatch(1)
+        backend.connectGate = gate
+        val lease = l.acquire(AdbPurpose.Detect)
+        val connecting = async(Dispatchers.Default) { runCatching { lease.client() } }
+        waitUntil { backend.connects.isNotEmpty() }
+        val pairing = async(Dispatchers.Default) { l.pair("192.0.2.20", 37115, "123456") }
+        delay(150)
+        assertTrue("pairing waits for the connect", backend.pairs.isEmpty())
+        gate.countDown()
+        connecting.await()
+        pairing.await()
+        assertEquals("192.0.2.20", store.host)
+        assertNull(store.serial)
+        assertNull(store.serialPrefix)
+        lease.release()
     }
 }

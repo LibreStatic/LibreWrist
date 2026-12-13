@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">En esta versión, LibreWrist no puede tener claves separadas para tu reloj y este teléfono, así que ambos usan una sola clave.</string>
     <string name="devices_android_note">Android elimina una vinculación que no se usó durante 7 días, salvo que ese límite esté desactivado en Opciones de desarrollador. LibreWrist nunca cambia ese ajuste.</string>
     <string name="devices_action_disconnect">Desconectar</string>
-    <string name="devices_action_forget">Olvidar en este teléfono</string>
-    <string name="devices_action_remove_access">Quitar el acceso en el dispositivo</string>
+    <string name="devices_action_forget">Olvidar en LibreWrist</string>
+    <string name="devices_action_remove_access">Quitar en Depuración inalámbrica</string>
     <string name="devices_action_replace_key">Crear una clave nueva</string>
     <string name="devices_busy">Espera a que termine el paso actual.</string>
     <string name="devices_disconnected">Desconectado. El próximo paso se vuelve a conectar sin código.</string>
-    <string name="devices_forget_title_watch">¿Olvidar el reloj en este teléfono?</string>
-    <string name="devices_forget_title_phone">¿Olvidar la vinculación de este teléfono?</string>
+    <string name="devices_forget_title_watch">¿Olvidar el reloj en LibreWrist?</string>
+    <string name="devices_forget_title_phone">¿Olvidar este teléfono en LibreWrist?</string>
     <string name="devices_forget_body">LibreWrist borra su clave y lo que recuerda de este dispositivo. La vinculación anterior ya no se puede usar, pero el dispositivo la sigue mostrando hasta que la quites allí. La próxima vez necesitarás un código de vinculación nuevo.</string>
     <string name="devices_forget_shared_watch">Este teléfono usa la misma clave, así que también necesitará un código de vinculación nuevo.</string>
-    <string name="devices_forget_shared_phone">Tu reloj todavía usa esta clave, así que LibreWrist la conserva y le da a este teléfono una clave nueva propia. Para quitar del todo el acceso anterior, quítalo también en este teléfono (Quitar el acceso en el dispositivo).</string>
+    <string name="devices_forget_shared_phone">Tu reloj todavía usa esta clave, así que LibreWrist la conserva y le da a este teléfono una clave nueva propia. Para quitar por completo el acceso anterior, quítalo también en Depuración inalámbrica en este teléfono.</string>
     <string name="devices_forget_confirm">Olvidar</string>
     <string name="devices_cancel">Cancelar</string>
     <string name="devices_close">Cerrar</string>
-    <string name="devices_remove_title">Quitar el acceso en el dispositivo</string>
+    <string name="devices_remove_title">Quitar la vinculación en Depuración inalámbrica</string>
     <string name="devices_remove_watch_steps">En el reloj, abre **Ajustes &gt; Opciones de desarrollador &gt; Depuración inalámbrica &gt; Dispositivos vinculados**, toca **LibreWrist** y elige Olvidar.\nDespués desactiva la depuración inalámbrica si ya no la necesitas.</string>
     <string name="devices_remove_phone_steps">En este teléfono, abre **Ajustes &gt; Opciones de desarrollador &gt; Depuración inalámbrica &gt; Dispositivos vinculados**, toca cada entrada **LibreWrist** y elige Olvidar.\nDespués desactiva la depuración inalámbrica si ya no la necesitas.</string>
     <string name="devices_remove_note">Solo el propio dispositivo puede quitar una vinculación. LibreWrist no puede hacerlo desde aquí.</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">Esa dirección es de este teléfono, no del reloj. Escribe la dirección que muestra el reloj.</string>
     <string name="devices_error_not_a_watch">El dispositivo en esa dirección no es un reloj. Revisa la dirección que muestra el reloj.</string>
     <string name="devices_error_wrong_watch">Respondió otro reloj. Para usarlo, vincúlalo con un código nuevo.</string>
-    <string name="devices_error_key_unreadable">No se puede leer la clave de LibreWrist en este teléfono. Abre Ajustes &gt; Dispositivos para crear una nueva.</string>
+    <string name="devices_error_key_unreadable">No se puede leer la clave de LibreWrist en este teléfono. Vuelve a la pantalla de inicio y abre Configuración &gt; Dispositivos en LibreWrist para reemplazarla.</string>
 </resources>

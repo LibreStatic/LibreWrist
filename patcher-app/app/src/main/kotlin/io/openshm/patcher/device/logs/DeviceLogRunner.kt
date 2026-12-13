@@ -34,6 +34,9 @@ interface DeviceLogSource {
 
     /** Drops the previous link so the next [connect] starts clean. */
     fun reset()
+
+    /** The recording ended (also by cancellation): give back whatever the source still holds. */
+    fun close() = Unit
 }
 
 class LogLinkException(val reason: DisconnectReason, cause: Throwable? = null) :
@@ -83,6 +86,15 @@ class DeviceLogRunner(
     }
 
     suspend fun run() {
+        try {
+            loop()
+        } finally {
+            // Stop or the time limit cancels the runner, often while it waits: nothing may stay held.
+            withContext(NonCancellable) { runCatching { source.close() } }
+        }
+    }
+
+    private suspend fun loop() {
         var failures = 0
         listener.status(LogLinkStatus.Connecting)
         while (true) {

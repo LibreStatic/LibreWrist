@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">У цій версії LibreWrist не може зберігати окремі ключі для годинника й цього телефона, тому обидва використовують один ключ.</string>
     <string name="devices_android_note">Android видаляє підключення, яке не використовувалося 7 днів, якщо це обмеження не вимкнено в параметрах розробника. LibreWrist ніколи не змінює це налаштування.</string>
     <string name="devices_action_disconnect">Від\'єднати</string>
-    <string name="devices_action_forget">Забути на цьому телефоні</string>
-    <string name="devices_action_remove_access">Відкликати доступ на пристрої</string>
+    <string name="devices_action_forget">Забути в LibreWrist</string>
+    <string name="devices_action_remove_access">Видалити в бездротовому налагодженні</string>
     <string name="devices_action_replace_key">Створити новий ключ</string>
     <string name="devices_busy">Зачекайте, доки завершиться поточний крок.</string>
     <string name="devices_disconnected">Від\'єднано. Наступний крок з\'єднається знову без коду.</string>
-    <string name="devices_forget_title_watch">Забути годинник на цьому телефоні?</string>
-    <string name="devices_forget_title_phone">Забути підключення цього телефона?</string>
+    <string name="devices_forget_title_watch">Забути годинник у LibreWrist?</string>
+    <string name="devices_forget_title_phone">Забути цей телефон у LibreWrist?</string>
     <string name="devices_forget_body">LibreWrist видалить свій ключ і дані про цей пристрій. Старе підключення більше не можна буде використати, але пристрій показуватиме його, доки ви не видалите його там. Наступного разу знадобиться новий код підключення.</string>
     <string name="devices_forget_shared_watch">Цей телефон використовує той самий ключ, тому йому теж знадобиться новий код підключення.</string>
-    <string name="devices_forget_shared_phone">Ваш годинник досі використовує цей ключ, тому LibreWrist збереже його й видасть цьому телефону новий власний ключ. Щоб повністю прибрати старий доступ, відкличте його й на цьому телефоні (Відкликати доступ на пристрої).</string>
+    <string name="devices_forget_shared_phone">Ваш годинник досі використовує цей ключ, тому LibreWrist зберігає його й видає цьому телефону власний новий ключ. Щоб повністю видалити старий доступ, видаліть його також у бездротовому налагодженні на цьому телефоні.</string>
     <string name="devices_forget_confirm">Забути</string>
     <string name="devices_cancel">Скасувати</string>
     <string name="devices_close">Закрити</string>
-    <string name="devices_remove_title">Відкликати доступ на пристрої</string>
+    <string name="devices_remove_title">Видалити підключення в бездротовому налагодженні</string>
     <string name="devices_remove_watch_steps">На годиннику відкрийте **Налаштування &gt; Параметри розробника &gt; Бездротове налагодження &gt; Підключені пристрої**, торкніться **LibreWrist** і виберіть «Забути».\nПотім вимкніть бездротове налагодження, якщо воно більше не потрібне.</string>
     <string name="devices_remove_phone_steps">На цьому телефоні відкрийте **Налаштування &gt; Параметри розробника &gt; Бездротове налагодження &gt; Підключені пристрої**, торкніться кожного запису **LibreWrist** і виберіть «Забути».\nПотім вимкніть бездротове налагодження, якщо воно більше не потрібне.</string>
     <string name="devices_remove_note">Видалити підключення може лише сам пристрій. LibreWrist не може зробити це звідси.</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">Ця адреса належить цьому телефону, а не годиннику. Введіть адресу, показану на годиннику.</string>
     <string name="devices_error_not_a_watch">Пристрій за цією адресою не є годинником. Перевірте адресу, показану на годиннику.</string>
     <string name="devices_error_wrong_watch">Відповів інший годинник. Щоб використати його, підключіть його з новим кодом.</string>
-    <string name="devices_error_key_unreadable">Не вдається прочитати ключ LibreWrist на цьому телефоні. Відкрийте Налаштування &gt; Пристрої, щоб створити новий.</string>
+    <string name="devices_error_key_unreadable">Не вдається прочитати ключ LibreWrist на цьому телефоні. Поверніться на початковий екран і відкрийте «Налаштування &gt; Пристрої» в LibreWrist, щоб замінити його.</string>
 </resources>

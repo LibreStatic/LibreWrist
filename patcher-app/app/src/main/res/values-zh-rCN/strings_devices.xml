@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">在此版本中，LibreWrist 无法为手表和这部手机分别保留密钥，因此两者共用一个密钥。</string>
     <string name="devices_android_note">Android 会移除 7 天未使用的配对，除非在开发者选项中关闭了这一限制。LibreWrist 从不更改该设置。</string>
     <string name="devices_action_disconnect">断开连接</string>
-    <string name="devices_action_forget">在这部手机上忘记</string>
-    <string name="devices_action_remove_access">在设备上移除访问权限</string>
+    <string name="devices_action_forget">在 LibreWrist 中忘记</string>
+    <string name="devices_action_remove_access">在无线调试中移除</string>
     <string name="devices_action_replace_key">创建新密钥</string>
     <string name="devices_busy">请等待当前步骤完成。</string>
     <string name="devices_disconnected">已断开连接。下一步会无需配对码重新连接。</string>
-    <string name="devices_forget_title_watch">要在这部手机上忘记手表吗？</string>
-    <string name="devices_forget_title_phone">要忘记这部手机的配对吗？</string>
+    <string name="devices_forget_title_watch">要在 LibreWrist 中忘记手表吗？</string>
+    <string name="devices_forget_title_phone">要在 LibreWrist 中忘记这部手机吗？</string>
     <string name="devices_forget_body">LibreWrist 会删除其密钥以及它记录的有关此设备的信息。旧的配对将无法再使用，但在您于该设备上移除之前，它仍会显示在列表中。下次需要新的配对码。</string>
     <string name="devices_forget_shared_watch">这部手机使用相同的密钥，因此它也需要新的配对码。</string>
-    <string name="devices_forget_shared_phone">您的手表仍在使用此密钥，因此 LibreWrist 会保留它，并为这部手机生成一个专属的新密钥。要彻底移除旧的访问权限，请同时在这部手机上移除（在设备上移除访问权限）。</string>
+    <string name="devices_forget_shared_phone">你的手表仍在使用此密钥，因此 LibreWrist 会保留它，并为这部手机另建一个新密钥。若要彻底移除旧的访问权限，还需在这部手机的无线调试中将其移除。</string>
     <string name="devices_forget_confirm">忘记</string>
     <string name="devices_cancel">取消</string>
     <string name="devices_close">关闭</string>
-    <string name="devices_remove_title">在设备上移除访问权限</string>
+    <string name="devices_remove_title">在无线调试中移除配对</string>
     <string name="devices_remove_watch_steps">在手表上打开 **设置 &gt; 开发者选项 &gt; 无线调试 &gt; 已配对的设备**，点按 **LibreWrist**，然后选择“忘记”。\n如果不再需要，请关闭无线调试。</string>
     <string name="devices_remove_phone_steps">在这部手机上打开 **设置 &gt; 开发者选项 &gt; 无线调试 &gt; 已配对的设备**，点按每个 **LibreWrist** 条目，然后选择“忘记”。\n如果不再需要，请关闭无线调试。</string>
     <string name="devices_remove_note">只有设备本身才能移除配对。LibreWrist 无法在这里移除。</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">该地址属于这部手机，而不是手表。请输入手表上显示的地址。</string>
     <string name="devices_error_not_a_watch">该地址上的设备不是手表。请检查手表上显示的地址。</string>
     <string name="devices_error_wrong_watch">另一块手表作出了响应。要使用它，请用新的配对码配对。</string>
-    <string name="devices_error_key_unreadable">无法读取这部手机上的 LibreWrist 密钥。请打开“设置 &gt; 设备”创建新密钥。</string>
+    <string name="devices_error_key_unreadable">无法读取这部手机上 LibreWrist 的密钥。请返回开始界面，在 LibreWrist 中打开“设置 &gt; 设备”来替换它。</string>
 </resources>

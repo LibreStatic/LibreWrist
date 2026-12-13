@@ -128,7 +128,6 @@ class AdbKeyStoreTest {
         val store = AdbKeyStore(dir)
         assertEquals(KeyStatus.Missing, store.status())
         assertEquals(null, store.fingerprintIfExists())
-        assertEquals(null, store.androidFingerprintIfExists())
         assertFalse(store.exists())
         assertFalse(File(dir, AdbKeyStore.KEY_FILE).exists())
         store.fingerprint()

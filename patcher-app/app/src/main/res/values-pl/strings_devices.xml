@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">W tej wersji LibreWrist nie może używać osobnych kluczy dla zegarka i tego telefonu, więc oba używają jednego klucza.</string>
     <string name="devices_android_note">Android usuwa parowanie nieużywane przez 7 dni, chyba że ten limit jest wyłączony w Opcjach programisty. LibreWrist nigdy nie zmienia tego ustawienia.</string>
     <string name="devices_action_disconnect">Rozłącz</string>
-    <string name="devices_action_forget">Zapomnij na tym telefonie</string>
-    <string name="devices_action_remove_access">Usuń dostęp na urządzeniu</string>
+    <string name="devices_action_forget">Zapomnij w LibreWrist</string>
+    <string name="devices_action_remove_access">Usuń w Debugowaniu bezprzewodowym</string>
     <string name="devices_action_replace_key">Utwórz nowy klucz</string>
     <string name="devices_busy">Poczekaj, aż bieżący krok się zakończy.</string>
     <string name="devices_disconnected">Rozłączono. Następny krok połączy się ponownie bez kodu.</string>
-    <string name="devices_forget_title_watch">Zapomnieć zegarek na tym telefonie?</string>
-    <string name="devices_forget_title_phone">Zapomnieć parowanie tego telefonu?</string>
+    <string name="devices_forget_title_watch">Zapomnieć zegarek w LibreWrist?</string>
+    <string name="devices_forget_title_phone">Zapomnieć ten telefon w LibreWrist?</string>
     <string name="devices_forget_body">LibreWrist usuwa swój klucz i to, co wie o tym urządzeniu. Starego parowania nie da się już użyć, ale urządzenie nadal je pokazuje, dopóki go tam nie usuniesz. Następnym razem potrzebny będzie nowy kod parowania.</string>
     <string name="devices_forget_shared_watch">Ten telefon używa tego samego klucza, więc także będzie potrzebował nowego kodu parowania.</string>
-    <string name="devices_forget_shared_phone">Twój zegarek nadal używa tego klucza, więc LibreWrist go zachowuje i daje temu telefonowi nowy, własny klucz. Aby całkowicie usunąć stary dostęp, usuń go też na tym telefonie (Usuń dostęp na urządzeniu).</string>
+    <string name="devices_forget_shared_phone">Twój zegarek nadal używa tego klucza, więc LibreWrist go zachowuje i daje temu telefonowi własny nowy klucz. Aby całkowicie usunąć stary dostęp, usuń go też w Debugowaniu bezprzewodowym na tym telefonie.</string>
     <string name="devices_forget_confirm">Zapomnij</string>
     <string name="devices_cancel">Anuluj</string>
     <string name="devices_close">Zamknij</string>
-    <string name="devices_remove_title">Usuń dostęp na urządzeniu</string>
+    <string name="devices_remove_title">Usuń parowanie w Debugowaniu bezprzewodowym</string>
     <string name="devices_remove_watch_steps">Na zegarku otwórz **Ustawienia &gt; Opcje programisty &gt; Debugowanie bezprzewodowe &gt; Sparowane urządzenia**, kliknij **LibreWrist** i wybierz Zapomnij.\nPotem wyłącz debugowanie bezprzewodowe, jeśli nie jest już potrzebne.</string>
     <string name="devices_remove_phone_steps">Na tym telefonie otwórz **Ustawienia &gt; Opcje programisty &gt; Debugowanie bezprzewodowe &gt; Sparowane urządzenia**, kliknij każdy wpis **LibreWrist** i wybierz Zapomnij.\nPotem wyłącz debugowanie bezprzewodowe, jeśli nie jest już potrzebne.</string>
     <string name="devices_remove_note">Tylko samo urządzenie może usunąć parowanie. LibreWrist nie może zrobić tego stąd.</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">Ten adres należy do tego telefonu, a nie do zegarka. Wpisz adres widoczny na zegarku.</string>
     <string name="devices_error_not_a_watch">Urządzenie pod tym adresem nie jest zegarkiem. Sprawdź adres widoczny na zegarku.</string>
     <string name="devices_error_wrong_watch">Odpowiedział inny zegarek. Aby go użyć, sparuj go nowym kodem.</string>
-    <string name="devices_error_key_unreadable">Nie można odczytać klucza LibreWrist na tym telefonie. Otwórz Ustawienia &gt; Urządzenia, aby utworzyć nowy.</string>
+    <string name="devices_error_key_unreadable">Nie można odczytać klucza LibreWrist na tym telefonie. Wróć do ekranu startowego i otwórz Ustawienia &gt; Urządzenia w LibreWrist, aby go zastąpić.</string>
 </resources>

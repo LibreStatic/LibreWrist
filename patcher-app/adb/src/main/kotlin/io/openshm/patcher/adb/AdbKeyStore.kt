@@ -1,6 +1,5 @@
 package io.openshm.patcher.adb
 
-import android.content.Context
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -88,9 +87,6 @@ class AdbKeyStore(val dir: File) {
         MessageDigest.getInstance("MD5").digest(AdbPublicKeyEncoding.encode(pub))
             .joinToString(":") { "%02X".format(it) }
     }
-
-    /** [androidFingerprint] of the key on disk, or null when there is none yet. Never creates a key. */
-    fun androidFingerprintIfExists(): String? = synchronized(lock) { if (exists()) androidFingerprint() else null }
 
     /**
      * Deletes the identity ("forget on this phone"). Devices that paired with it will need to pair
@@ -207,13 +203,6 @@ class AdbKeyStore(val dir: File) {
         private val locks = ConcurrentHashMap<String, Any>()
 
         private fun lockFor(dir: File): Any = locks.computeIfAbsent(dir.absoluteFile.normalize().path) { Any() }
-
-        /**
-         * The original key store of this app, under `noBackupFilesDir/adb`. It is the watch's identity
-         * (and the phone's until it moves to its own, see [AdbIdentityRegistry]).
-         */
-        fun forContext(context: Context): AdbKeyStore =
-            AdbKeyStore(File(context.applicationContext.noBackupFilesDir, AdbIdentityRegistry.LEGACY_DIR))
     }
 }
 
