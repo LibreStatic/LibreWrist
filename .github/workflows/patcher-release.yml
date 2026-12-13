@@ -2,7 +2,7 @@
 # patcher-app/, or one of the directories it bundles, changes on main (or on demand). Each release
 # carries two APKs with the same versionName and build number: openshm-patcher-<ver>-r<N>.apk (the full
 # app) and openshm-patcher-noguide-<ver>-r<N>.apk (built with -PnoGuide: package
-# io.openshm.patcher.noguide, kept so existing installs of that package keep updating; since 0.12.0
+# io.openshm.patcher.noguide, kept so existing installs of that package keep updating; since 0.12.1
 # neither APK declares an accessibility service, for phones where Play Protect blocks apps that
 # declare one), plus SHA256SUMS.
 #
@@ -208,7 +208,7 @@ jobs:
             fi
           done
 
-      # Package names of both APKs, and no accessibility service in either manifest (removed in 0.12.0).
+      # Package names of both APKs, and no accessibility service in either manifest (removed in 0.12.1).
       - name: Check the APK without the guide
         run: |
           aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
