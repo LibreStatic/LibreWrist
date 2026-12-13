@@ -7,9 +7,12 @@
 #   - the device-free suites listed in AGENTS.md (watch bridge, watch-mod, scripts, superpatcher);
 #   - scripts/catalogue.py check and verify (catalogue structure and its signature);
 #   - Gradle :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest;
-#   - a debug build of both app variants (regular and -PnoGuide);
+#   - a debug build of all three app variants (regular, -PnoGuide and -Pguide), and the unit tests of
+#     the guide build, which compiles src/guide and its tests;
 #   - the manifest inventory check: permissions and exported components of the release manifest of
-#     both variants and of the two bridge APKs against patcher-app/manifest-baseline/.
+#     the three variants and of the two bridge APKs against patcher-app/manifest-baseline/. The
+#     baselines pin the accessibility service: none in regular and noguide, exactly Tic's in guide
+#     (scripts/test_apk_manifest_inventory.py asserts that on the committed files).
 
 name: CI
 
@@ -64,7 +67,8 @@ jobs:
   gradle:
     name: Gradle tests, debug builds and manifest inventory
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # Three builds and two unit-test runs (regular and guide).
+    timeout-minutes: 90
     env:
       BUILD_TOOLS_VERSION: "36.0.0"
       PLATFORM_API: "36"
@@ -131,4 +135,16 @@ jobs:
       - name: Check the manifest inventory (noguide)
         run: |
           python3 scripts/apk_manifest_inventory.py check --baseline patcher-app/manifest-baseline/noguide.txt \
+            patcher-app/app/build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml
+
+      # The opt-in build with Tic's accessibility service: its own sources and tests (src/guide,
+      # src/testGuide), so its unit tests run here too. Same output paths again.
+      - name: Test and build the guide build
+        run: >-
+          patcher-app/gradlew --no-daemon -Pguide
+          :app:testDebugUnitTest :app:assembleDebug :app:processReleaseManifestForPackage
+
+      - name: Check the manifest inventory (guide)
+        run: |
+          python3 scripts/apk_manifest_inventory.py check --baseline patcher-app/manifest-baseline/guide.txt \
             patcher-app/app/build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml

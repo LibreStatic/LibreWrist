@@ -1,10 +1,13 @@
 # Builds the LibreWrist app and publishes its APKs as a GitHub release whenever something under
 # patcher-app/, or one of the directories it bundles, changes on main (or on demand). Each release
-# carries two APKs with the same versionName and build number: openshm-patcher-<ver>-r<N>.apk (the full
-# app) and openshm-patcher-noguide-<ver>-r<N>.apk (built with -PnoGuide: package
-# io.openshm.patcher.noguide, kept so existing installs of that package keep updating; since 0.12.1
-# neither APK declares an accessibility service, for phones where Play Protect blocks apps that
-# declare one), plus SHA256SUMS.
+# carries three APKs with the same versionName and build number, plus SHA256SUMS:
+#   openshm-patcher-<ver>-r<N>.apk          package io.openshm.patcher, no accessibility service; the
+#                                           recommended one
+#   openshm-patcher-noguide-<ver>-r<N>.apk  -PnoGuide, package io.openshm.patcher.noguide: the same app,
+#                                           kept so existing installs of that package keep updating
+#   openshm-patcher-guide-<ver>-r<N>.apk    -Pguide, package io.openshm.patcher.guide: opt-in, declares
+#                                           Tic's accessibility service (the interactive guide)
+# Each package updates itself only from its own file (BuildConfig.UPDATE_ASSET_PREFIX).
 #
 # Two jobs: `build` (read-only token) tests, builds, signs and checks the APKs; `publish` (the only
 # job with contents: write) runs no build code, it only creates the release from the checked files.
@@ -51,7 +54,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     permissions:
       contents: read
     outputs:
@@ -71,7 +74,8 @@ jobs:
 
       # Every upload needs a versionName no earlier release used (AGENTS.md, Versioning); a push that
       # changes the app without bumping it fails here, before the build, instead of publishing a
-      # second release with the same name.
+      # second release with the same name. The tag names the one release that carries all three APKs
+      # (openshm-patcher, -noguide and -guide), so a taken name blocks all three asset names at once.
       - name: Check that the version name is new
         id: version
         run: |
@@ -142,6 +146,8 @@ jobs:
           python3 scripts/catalogue.py check
           python3 scripts/catalogue.py verify
           patcher-app/gradlew --no-daemon :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest
+          # The guide build compiles its own sources and tests (src/guide, src/testGuide).
+          patcher-app/gradlew --no-daemon -Pguide :app:testDebugUnitTest
 
       - name: Restore the signing key
         env:
@@ -174,6 +180,12 @@ jobs:
         run: |
           patcher-app/gradlew --no-daemon --no-build-cache -PnoGuide :app:assembleRelease
           cp patcher-app/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/openshm-patcher-noguide-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
+
+      # The opt-in build with Tic's accessibility service (io.openshm.patcher.guide). Same output path again.
+      - name: Build the guide APK
+        run: |
+          patcher-app/gradlew --no-daemon --no-build-cache -Pguide :app:assembleRelease
+          cp patcher-app/app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/out/openshm-patcher-guide-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
 
       # Right after the last Gradle run: nothing below needs the key.
       - name: Remove the signing key
@@ -208,21 +220,23 @@ jobs:
             fi
           done
 
-      # Package names of both APKs, and no accessibility service in either manifest (removed in 0.12.1).
-      - name: Check the APK without the guide
+      # Package names of the three APKs; no accessibility service in the default and noguide manifests
+      # (removed in 0.12.1), and exactly Tic's service in the guide one.
+      - name: Check the packages and the accessibility service
         run: |
           aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
-          full="$RUNNER_TEMP/out/openshm-patcher-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
-          noguide="$RUNNER_TEMP/out/openshm-patcher-noguide-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
-          if [ "$("$aapt2" dump packagename "$full")" != "io.openshm.patcher" ]; then
-            echo "::error::the full APK is not package io.openshm.patcher"
-            exit 1
-          fi
-          if [ "$("$aapt2" dump packagename "$noguide")" != "io.openshm.patcher.noguide" ]; then
-            echo "::error::the APK without the guide is not package io.openshm.patcher.noguide"
-            exit 1
-          fi
-          for apk in "$full" "$noguide"; do
+          out="$RUNNER_TEMP/out"
+          suffix="$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
+          for pair in "openshm-patcher:io.openshm.patcher" \
+                      "openshm-patcher-noguide:io.openshm.patcher.noguide" \
+                      "openshm-patcher-guide:io.openshm.patcher.guide"; do
+            apk="$out/${pair%%:*}-$suffix"
+            if [ "$("$aapt2" dump packagename "$apk")" != "${pair#*:}" ]; then
+              echo "::error::$(basename "$apk") is not package ${pair#*:}"
+              exit 1
+            fi
+          done
+          for apk in "$out/openshm-patcher-$suffix" "$out/openshm-patcher-noguide-$suffix"; do
             manifest="$("$aapt2" dump xmltree --file AndroidManifest.xml "$apk")"
             if [ -z "$manifest" ]; then
               echo "::error::could not read the manifest of $(basename "$apk")"
@@ -233,8 +247,14 @@ jobs:
               exit 1
             fi
           done
+          expected="exported service io.openshm.patcher.device.guide.GuideAccessibilityService permission=android.permission.BIND_ACCESSIBILITY_SERVICE actions=android.accessibilityservice.AccessibilityService"
+          actual="$(AAPT2="$aapt2" python3 scripts/apk_manifest_inventory.py dump "$out/openshm-patcher-guide-$suffix" | grep -i accessibility || true)"
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::the guide APK must declare exactly Tic's accessibility service, found: ${actual:-nothing}"
+            exit 1
+          fi
 
-      # Permissions and exported components of every shipped APK (both apps and the two bridge APKs
+      # Permissions and exported components of every shipped APK (the three apps and the two bridge APKs
       # bundled as assets) must match the committed baselines in patcher-app/manifest-baseline/.
       - name: Check the manifest inventories
         run: |
@@ -242,6 +262,7 @@ jobs:
           check() { python3 scripts/apk_manifest_inventory.py check --baseline "patcher-app/manifest-baseline/$1.txt" "$2"; }
           check regular "$RUNNER_TEMP/out/openshm-patcher-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
           check noguide "$RUNNER_TEMP/out/openshm-patcher-noguide-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
+          check guide "$RUNNER_TEMP/out/openshm-patcher-guide-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"
           check bridge-phone patcher-app/app/build/intermediates/ownCode/owncode/apps/shm-bridge-phone.apk
           check bridge-watch patcher-app/app/build/intermediates/ownCode/owncode/apps/shm-bridge-watch.apk
 
@@ -288,7 +309,8 @@ jobs:
             exit 1
           fi
           for apk in "openshm-patcher-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk" \
-                     "openshm-patcher-noguide-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"; do
+                     "openshm-patcher-noguide-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk" \
+                     "openshm-patcher-guide-$PATCHER_VERSION_NAME-r$PATCHER_VERSION_CODE.apk"; do
             if [ ! -f "$out/$apk" ]; then
               echo "::error::$apk is missing from the build artifact"
               exit 1
@@ -325,7 +347,13 @@ jobs:
               echo "- …and $((total - limit)) more"
             fi
             echo
-            echo "Install openshm-patcher-$version-r$PATCHER_VERSION_CODE.apk on the phone; it upgrades any earlier build in place. openshm-patcher-noguide-$version-r$PATCHER_VERSION_CODE.apk is the same app under a separate package, kept for phones that already use it; it installs as a separate app and does not upgrade the regular one. Neither declares an accessibility service. Checksums: SHA256SUMS."
+            echo "Which APK to install:"
+            echo
+            echo "- openshm-patcher-$version-r$PATCHER_VERSION_CODE.apk: recommended for everyone. It upgrades any earlier build of it in place and declares no accessibility service."
+            echo "- openshm-patcher-noguide-$version-r$PATCHER_VERSION_CODE.apk: the same app under a separate package, only for phones that already have that package installed, so they keep updating. It does not upgrade the recommended one and declares no accessibility service."
+            echo "- openshm-patcher-guide-$version-r$PATCHER_VERSION_CODE.apk: opt-in, under its own package, adds Tic's interactive guide, which points at (and does the safe taps of) the setup steps in Android Settings once you turn its accessibility service on. Because it declares an accessibility service, Play Protect may block it on some phones. It installs as a separate app."
+            echo
+            echo "Checksums: SHA256SUMS."
           } > "$RUNNER_TEMP/notes.md"
           gh release create "$tag" "$out"/*.apk "$out/SHA256SUMS" \
             --repo "$GITHUB_REPOSITORY" \
