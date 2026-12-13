@@ -174,6 +174,13 @@ same Wi-Fi network, then follow the guide on screen:
 The patcher finds the watch on the network by itself. Type the 6-digit code shown on the watch and
 tap **Pair**.
 
+The patcher connects to the watch only while a step needs it, and disconnects when the step is done
+or after 15 minutes without activity (it never changes your Wireless debugging settings). The watch
+and this phone each get their own LibreWrist key. **Settings → Devices** shows both devices, whether
+they are connected, what the connection is used for, and the key fingerprint as Android shows it
+under *Paired devices*. From there you can disconnect, forget a device on this phone, or see how to
+remove LibreWrist's access on the device itself (only the device can do that).
+
 <p>
   <img src="docs/images/walkthrough/05-watch-adb-pairing.png" width="260" alt="Connect to the watch">
   <img src="docs/images/walkthrough/06-wireless-debugging-guide.png" width="260" alt="Wireless debugging guide">
