@@ -121,11 +121,20 @@ repository. The catalogue is data only: the app checks its ECDSA signature and n
 it.
 
 Export the signing key from the app after the first build (the export and import forms open as
-dialogs; the app also offers an automatic backup right after the first build). The app also keeps a
-copy in your Google account (Google Play services Block Store, end-to-end encrypted when the phone
-has a screen lock) and restores it by itself when the phone has no key, for example after a
-reinstall. Upgrading the installed apps without losing data requires the **same key and the same
-package prefix**.
+dialogs; the app also offers an automatic backup right after the first build). A copy in your Google
+account (Google Play services Block Store, end-to-end encrypted when the phone has a screen lock) is
+**optional**: the done screen asks once, and the **Signing key** screen has a switch that also
+deletes it. When the phone has no key, for example after a reinstall, the app restores your Google
+account copy by itself; if the account cannot be checked, it asks before creating a new key.
+Upgrading the installed apps without losing data requires the **same key and the same package
+prefix** (the prefix moves to a new phone with Android's backup; the key never does).
+
+**Privacy:** the patcher has no account, analytics or crash reporting. It contacts GitHub (catalogue
+and app updates, each with a switch in **Settings**), the APK sites only in the guided browser you
+open, and Google Play services only for the key copy you allow. Device logs record only after you tap
+Start, leave health data out by default, and are reviewed (with personal details hidden) before you
+save them. See [docs/privacy.md](docs/privacy.md) for every stored item, every key copy and every
+connection.
 
 [↑ Back to contents](#contents)
 
@@ -397,12 +406,16 @@ To turn this off, open **Settings** (the gear on the first screen, or the Home m
 
 #### Device logs
 
-When a paired watch answers over ADB, Welcome and All set show a **View device logs** link. It
-streams logcat from the watch and from the phone (through the phone's own Wireless debugging),
-filtered to the patched apps and the system lines that name them. A foreground service keeps
-capturing in the background, and **Export** writes both logs into one `.txt` file, handy for bug
-reports. Each tab shows whether its device is connected; tap the broken link icon for help, and it
-reconnects by itself once the device shows up on the network again.
+When a paired watch answers over ADB, Welcome and All set show a **View device logs** link. Opening
+it records nothing: tap **Start recording** to stream logcat from the watch and from the phone
+(through the phone's own Wireless debugging), filtered to the patched apps and the system lines that
+name them. A recording lasts 30 minutes (**+30 min** adds time, up to 4 hours); the screen and an
+ongoing notification show the time left, and **Stop** ends it at once. Health data is left out unless
+you turn on **Include health data** first. **Export** shows a review with a preview, hides personal
+details (package prefix, addresses, serials, e-mail addresses, codes, notification texts) by default,
+and writes both logs into one `.txt` file, handy for bug reports. Logs are deleted 24 hours after the
+recording stops, or with **Delete logs**. Each tab shows whether its device is connected; tap the
+broken link icon for help, and it reconnects by itself once the device shows up on the network again.
 
 #### Undo all changes
 

@@ -213,7 +213,8 @@ engine fails, it never continues silently.
 check`, `scripts/catalogue.py sign` (bumps `serial`), commit `catalogue.json` and `catalogue.json.sig`
 and push. A patcher app built with `CATALOGUE_URL` set (config.env; an https base URL of the raw
 `catalogue/` directory, exported to Gradle) checks `<CATALOGUE_URL>/catalogue.json` and `.sig` when
-Home is shown, at most once a day, or on demand from the Home menu. It accepts a download only if
+Home is shown, at most once a day (unless **Settings → Check for patch catalogue updates** is off),
+or on demand from the Home menu; the request carries only `User-Agent: LibreWrist/<version>`. It accepts a download only if
 the signature verifies with the *bundled* `catalogue.pub` (the key is never downloaded), the serial
 is newer than the highest ever accepted, and `minAppVersion` fits (raise `minAppVersion` when an
 update needs new engine ops). Accepted files are kept in the app's private storage and used from
