@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bridge_link_notice_pending">Telefon i zegarek są już ze sobą powiązane, ale jeszcze się nie połączyły. Nie wyłączaj Bluetootha i trzymaj zegarek blisko telefonu; autotest pokaże, kiedy połączenie działa.</string>
+    <string name="bridge_link_notice_update_phone">Mostek na telefonie jest nieaktualny, więc jego połączenia z zegarkiem nie udało się zabezpieczyć. Zainstaluj ponownie na telefonie, aby go zaktualizować, a potem powtórz ten krok.</string>
+    <string name="bridge_link_notice_update_watch">Mostek na zegarku jest nieaktualny, więc jego połączenia z telefonem nie udało się zabezpieczyć. Powtórz ten krok, aby go zaktualizować.</string>
+    <string name="bridge_link_notice_phone_missing">Nie udało się połączyć z mostkiem na telefonie, więc zegarek nie został z nim powiązany. Dokończ instalację na telefonie, a potem powtórz ten krok.</string>
+    <string name="bridge_link_notice_failed">Nie udało się powiązać mostków na telefonie i zegarku. Do tego czasu alarmy i powiadomienia mogą nie docierać do zegarka. Powtórz ten krok; autotest może pomóc, jeśli to się powtarza.</string>
+    <string name="bridge_selftest_update_phone">Mostek na telefonie jest nieaktualny, a jego połączenie z zegarkiem nie jest zabezpieczone. Zainstaluj ponownie na telefonie, aby go zaktualizować.</string>
+    <string name="bridge_selftest_unlinked">Mostki na telefonie i zegarku nie są jeszcze powiązane. Zainstaluj ponownie na zegarku, aby je powiązać.</string>
+    <string name="bridge_selftest_peer_changed">Mostek na zegarku został zainstalowany ponownie lub zastąpiony, więc telefon go już nie rozpoznaje. Zainstaluj ponownie na zegarku, aby znowu je powiązać.</string>
+    <string name="bridge_selftest_handshake">Telefon i zegarek nie mogły nawiązać bezpiecznego połączenia. Zainstaluj ponownie na zegarku, aby znowu je powiązać.</string>
+    <string name="bridge_selftest_update_watch">Mostek na zegarku jest nieaktualny, a połączenie nie jest zabezpieczone. Zainstaluj ponownie na zegarku, aby go zaktualizować.</string>
+    <string name="bridge_selftest_legacy">Połączenie działa, ale nie jest jeszcze zabezpieczone. Zainstaluj ponownie na zegarku, aby je zabezpieczyć.</string>
+</resources>

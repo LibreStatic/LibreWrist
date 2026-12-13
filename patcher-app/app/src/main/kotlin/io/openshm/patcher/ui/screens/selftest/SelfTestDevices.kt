@@ -4,9 +4,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import io.openshm.patcher.adb.BridgeLinkCommands
 import io.openshm.patcher.adb.ShellResult
 import io.openshm.patcher.data.signingKeyStore
 import io.openshm.patcher.device.WatchLink
+import io.openshm.patcher.ui.screens.install.PhoneBridgeLink
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -77,7 +79,17 @@ class ContentResolverBridgeStatus(context: Context) : BridgeStatusSource {
                     BridgeStatus.ProviderMissing
                 } else {
                     fun flag(name: String) = c.getColumnIndex(name).let { it >= 0 && c.getInt(it) != 0 }
-                    BridgeStatus.Reading(flag("service_running"), flag("link_up"), flag("hello"))
+                    fun int(name: String, default: Int) = c.getColumnIndex(name).let { if (it >= 0) c.getInt(it) else default }
+                    fun text(name: String) = c.getColumnIndex(name).let { if (it >= 0) c.getString(it).orEmpty() else "" }
+                    BridgeStatus.Reading(
+                        flag("service_running"), flag("link_up"), flag("hello"),
+                        proto = int("proto", 1), linkProto = int("link_proto", 0), auth = text("auth"),
+                        update = text("update"), peerApp = int("peer_app", -1),
+                        idSpki = text("id_spki").takeIf { BridgeLinkCommands.isKey(it) }.orEmpty(),
+                        idFp = text("id_fp").takeIf { BridgeLinkCommands.isFingerprint(it) }.orEmpty(),
+                        peerFp = text("peer_fp").takeIf { BridgeLinkCommands.isFingerprint(it) }.orEmpty(),
+                        transport = text("transport"),
+                    )
                 }
             }
         }
@@ -85,6 +97,26 @@ class ContentResolverBridgeStatus(context: Context) : BridgeStatusSource {
         BridgeStatus.Denied
     } catch (e: IllegalArgumentException) {
         BridgeStatus.ProviderMissing // "Unknown URL": no such provider
+    }
+}
+
+/**
+ * The phone bridge over its status provider: the status row, and the provisioning calls
+ * (`associate` / `revoke`), which the bridge only answers for this app's certificate.
+ */
+class ContentResolverPhoneBridge(context: Context, private val authority: String) : PhoneBridgeLink {
+    private val app = context.applicationContext
+    private val statusSource = ContentResolverBridgeStatus(app)
+
+    override fun status(): BridgeStatus = statusSource.query(authority)
+
+    override fun call(method: String, arg: String?): Map<String, String>? = try {
+        val bundle = app.contentResolver.call(Uri.parse("content://$authority"), method, arg, null)
+        bundle?.keySet()?.associateWith { bundle.getString(it).orEmpty() }
+    } catch (e: SecurityException) {
+        null
+    } catch (e: IllegalArgumentException) {
+        null // no such provider, or an old bridge without the method
     }
 }
 

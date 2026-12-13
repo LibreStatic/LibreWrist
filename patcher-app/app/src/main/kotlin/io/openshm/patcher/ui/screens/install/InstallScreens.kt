@@ -131,6 +131,8 @@ data class InstallUiState(
      * it; a later refresh clears this once the status provider reports the service running.
      */
     val bridgeNeedsOpen: Boolean = false,
+    /** Watch screen: how linking the phone and watch bridges went, when there is something to say. */
+    @StringRes val bridgeNotice: Int? = null,
 ) {
     /** Everything is installed but some access is still open: the user may go on without it. */
     val canSkipGrants: Boolean get() = !running && !done && items.isNotEmpty() && items.all { it.status == CheckStatus.Passed }
@@ -340,6 +342,7 @@ private fun InstallStep(
                 BridgeOpenCard { onEvent(InstallEvent.OpenBridge) }
             }
             if (phone) SelfAdbSection(state, onEvent)
+            if (!phone) state.bridgeNotice?.let { NoteRow(Icons.Rounded.Info, stringResource(it), Modifier.padding(top = 4.dp)) }
             NoteRow(Icons.Rounded.Info, note, Modifier.padding(top = 4.dp))
         },
     ) {

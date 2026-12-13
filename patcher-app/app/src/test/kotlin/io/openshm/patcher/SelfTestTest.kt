@@ -71,7 +71,7 @@ private class World(val catalogue: LoadedCatalogue) {
     )
     val installed = (PHONE_OUTPUTS).associate { pkg(it) to InstalledPackage("1.0", setOf(CERT), "/phone/$it.apk") }.toMutableMap<String, InstalledPackage?>()
     val phoneFileSha = PHONE_OUTPUTS.associate { "/phone/$it.apk" to sha(it) }.toMutableMap<String, String?>()
-    var bridgeStatus: BridgeStatus = BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = true)
+    var bridgeStatus: BridgeStatus = BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = true, proto = 2, auth = "ok")
     val queriedAuthorities = ArrayList<String>()
     var watchConnected = true
     val watchCommands = ArrayList<String>()
@@ -404,15 +404,36 @@ class SelfTestRunnerTest {
     fun `bridge link states are reported one by one`() {
         val cases = listOf(
             BridgeStatus.Reading(serviceRunning = false, linkUp = false, hello = false) to (CheckStatus.Failed to R.string.selftest_detail_bridge_not_running),
-            BridgeStatus.Reading(serviceRunning = true, linkUp = false, hello = false) to (CheckStatus.Failed to R.string.selftest_detail_bridge_link_down),
-            BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = false) to (CheckStatus.Warning to R.string.selftest_detail_bridge_no_hello),
-            BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = true) to (CheckStatus.Passed to R.string.selftest_detail_bridge_ok),
+            BridgeStatus.Reading(serviceRunning = true, linkUp = false, hello = false, proto = 2, auth = "associated") to (CheckStatus.Failed to R.string.selftest_detail_bridge_link_down),
+            BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = false, proto = 2, auth = "ok") to (CheckStatus.Warning to R.string.selftest_detail_bridge_no_hello),
+            BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = true, proto = 2, auth = "ok") to (CheckStatus.Passed to R.string.selftest_detail_bridge_ok),
         )
         for ((status, expected) in cases) {
             world.bridgeStatus = status
             val row = run().row("link-bridge")
             assertEquals(expected.first, row.status)
             assertEquals(expected.second, row.detail?.res)
+        }
+    }
+
+    @Test
+    fun `bridge link security states are reported with the step that fixes them`() {
+        fun reading(proto: Int = 2, auth: String, linkUp: Boolean = true, update: String = "") =
+            BridgeStatus.Reading(serviceRunning = true, linkUp = linkUp, hello = linkUp, proto = proto, auth = auth, update = update)
+        val cases = listOf(
+            reading(proto = 1, auth = "") to Triple(CheckStatus.Warning, R.string.bridge_selftest_update_phone, SelfTestFix.InstallPhone),
+            reading(auth = "unassociated", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_unlinked, SelfTestFix.InstallWatch),
+            reading(auth = "peer_mismatch", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_peer_changed, SelfTestFix.InstallWatch),
+            reading(auth = "handshake_failed", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_handshake, SelfTestFix.InstallWatch),
+            reading(auth = "legacy", update = "watch") to Triple(CheckStatus.Warning, R.string.bridge_selftest_update_watch, SelfTestFix.InstallWatch),
+            reading(auth = "legacy") to Triple(CheckStatus.Warning, R.string.bridge_selftest_legacy, SelfTestFix.InstallWatch),
+        )
+        for ((status, expected) in cases) {
+            world.bridgeStatus = status
+            val row = run().row("link-bridge")
+            assertEquals(status.toString(), expected.first, row.status)
+            assertEquals(status.toString(), expected.second, row.detail?.res)
+            assertEquals(status.toString(), expected.third, row.fix)
         }
     }
 

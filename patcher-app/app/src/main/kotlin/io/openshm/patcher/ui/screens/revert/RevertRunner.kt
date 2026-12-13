@@ -11,6 +11,8 @@ import io.openshm.patcher.device.PhoneInstaller
 import io.openshm.patcher.device.UninstallResult
 import io.openshm.patcher.device.WatchDevice
 import io.openshm.patcher.engine.RevertSetting
+import io.openshm.patcher.ui.screens.install.BridgePairer
+import io.openshm.patcher.ui.screens.install.PhoneBridgeLink
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
@@ -70,6 +72,8 @@ class RevertRunner(
     private val ownPackage: String,
     private val scope: RevertScope = RevertScope.All,
     private val log: (String) -> Unit = {},
+    /** The phone bridge at a status authority, for revoking the bridges' link; null when it cannot be reached. */
+    private val phoneBridge: (String) -> PhoneBridgeLink? = { null },
 ) {
     private val outputs: List<OutputApp> = catalogue.outputs
     private val stockApps: List<StockApp> = catalogue.stockAppsToDisable
@@ -259,6 +263,7 @@ class RevertRunner(
             PackageKind.User -> Unit
         }
         if (onWatch) dropCompanionAssociations(item.pkg)
+        revokeBridgeLink(item, onWatch)
         return when (val result = guarded { if (onWatch) watch.uninstall(item.pkg) else phone.uninstall(item.pkg) }.get()) {
             UninstallResult.Success -> StepOutcome.Done
             is UninstallResult.Failure ->
@@ -285,6 +290,39 @@ class RevertRunner(
                 is Call.Unreachable -> throw Down(r.cause)
                 is Call.Error -> log("revert: companion association of $pkg not removed: ${r.message}")
             }
+        }
+    }
+
+    /**
+     * Before a bridge goes, the bridges' secure link is revoked: the removed bridge forgets its peer,
+     * and when the watch bridge goes the phone bridge stops trusting it (it stops listening). The
+     * uninstall wipes the removed bridge's keys anyway; this keeps the bridge that stays from
+     * waiting for a peer that is gone. Errors are only logged; a lost watch is [Down].
+     */
+    private suspend fun revokeBridgeLink(item: RevertItem, onWatch: Boolean) {
+        val out = outputs.firstOrNull { it.id == item.outputId } ?: return
+        if (onWatch && out.companionLink) {
+            when (val r = guarded { watch.revokeBridgePeer(item.pkg) }) {
+                is Call.Ok -> if (!r.value) log("revert: the watch bridge ${item.pkg} did not revoke its link (older bridge)")
+                is Call.Unreachable -> throw Down(r.cause)
+                is Call.Error -> log("revert: link of ${item.pkg} not revoked: ${r.message}")
+            }
+            val phoneOut = outputs.firstOrNull { it.device == Device.Phone && it.statusAuthority != null }
+            storedPrefix?.let { prefix -> phoneOut?.statusAuthority(prefix)?.let { revokePhone(it) } }
+        } else if (!onWatch && out.statusAuthority != null) {
+            val suffix = out.packageTemplate.removePrefix(PREFIX_TOKEN)
+            if (suffix != out.packageTemplate && item.pkg.endsWith(suffix)) {
+                out.statusAuthority(item.pkg.removeSuffix(suffix))?.let { revokePhone(it) }
+            }
+        }
+    }
+
+    private fun revokePhone(authority: String) {
+        try {
+            val r = phoneBridge(authority)?.call(BridgePairer.REVOKE, null)
+            if (r?.get("ok") != "true") log("revert: the phone bridge did not revoke its link")
+        } catch (e: RuntimeException) {
+            log("revert: phone bridge link not revoked: ${e.javaClass.simpleName}")
         }
     }
 
@@ -322,6 +360,7 @@ class RevertRunner(
     private fun messageOf(e: Throwable): String = e.message?.takeIf { it.isNotBlank() } ?: e.javaClass.simpleName
 
     private companion object {
+        const val PREFIX_TOKEN = "\${PKG_PREFIX}"
         /** The platform's text for a removal the user declined. */
         const val ABORTED = "STATUS_FAILURE_ABORTED"
     }

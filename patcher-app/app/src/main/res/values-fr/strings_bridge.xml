@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bridge_link_notice_pending">Le téléphone et la montre sont maintenant associés l’un à l’autre, mais ne se sont pas encore connectés. Gardez le Bluetooth activé et la montre près du téléphone ; l’autotest indique quand la liaison est établie.</string>
+    <string name="bridge_link_notice_update_phone">Le pont du téléphone n’est pas à jour, la liaison avec la montre n’a donc pas pu être sécurisée. Réinstallez sur le téléphone pour le mettre à jour, puis refaites cette étape.</string>
+    <string name="bridge_link_notice_update_watch">Le pont de la montre n’est pas à jour, la liaison avec le téléphone n’a donc pas pu être sécurisée. Refaites cette étape pour le mettre à jour.</string>
+    <string name="bridge_link_notice_phone_missing">Le pont du téléphone est injoignable, la montre n’y a donc pas été associée. Terminez l’installation sur le téléphone, puis refaites cette étape.</string>
+    <string name="bridge_link_notice_failed">Les ponts du téléphone et de la montre n’ont pas pu être associés. D’ici là, les alarmes et les notifications risquent de ne pas arriver sur la montre. Refaites cette étape ; l’autotest peut aider si cela se reproduit.</string>
+    <string name="bridge_selftest_update_phone">Le pont du téléphone n’est pas à jour et sa liaison avec la montre n’est pas sécurisée. Réinstallez sur le téléphone pour le mettre à jour.</string>
+    <string name="bridge_selftest_unlinked">Les ponts du téléphone et de la montre ne sont pas encore associés. Réinstallez sur la montre pour les associer.</string>
+    <string name="bridge_selftest_peer_changed">Le pont de la montre a été réinstallé ou remplacé, le téléphone ne le reconnaît donc plus. Réinstallez sur la montre pour les associer à nouveau.</string>
+    <string name="bridge_selftest_handshake">Le téléphone et la montre n’ont pas pu établir leur liaison sécurisée. Réinstallez sur la montre pour les associer à nouveau.</string>
+    <string name="bridge_selftest_update_watch">Le pont de la montre n’est pas à jour et la liaison n’est pas sécurisée. Réinstallez sur la montre pour le mettre à jour.</string>
+    <string name="bridge_selftest_legacy">La liaison fonctionne mais n’est pas encore sécurisée. Réinstallez sur la montre pour la sécuriser.</string>
+</resources>

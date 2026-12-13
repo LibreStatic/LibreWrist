@@ -18,6 +18,7 @@ import io.openshm.patcher.device.WatchKeepAlive
 import io.openshm.patcher.device.WatchLink
 import io.openshm.patcher.ui.nav.Route
 import io.openshm.patcher.ui.screens.install.watchErrorRes
+import io.openshm.patcher.ui.screens.selftest.ContentResolverPhoneBridge
 import io.openshm.patcher.ui.screens.selftest.PrefsSelfTestRecord
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
@@ -59,6 +60,7 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
         ownPackage = application.packageName,
         scope = scope,
         log = { Log.i(TAG, it) },
+        phoneBridge = { authority -> ContentResolverPhoneBridge(application, authority) },
     )
 
     private var skipWatch = false

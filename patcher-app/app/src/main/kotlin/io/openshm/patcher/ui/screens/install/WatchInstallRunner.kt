@@ -48,6 +48,8 @@ internal class WatchInstallRunner(
     private val onInstalled: (String) -> Unit = {},
     /** The boolean START extras for an output (catalogue `start.switches`), e.g. alarm sync off when its app is skipped. */
     private val startExtras: (OutputApp) -> Map<String, Boolean> = { emptyMap() },
+    /** The phone bridge, to link the two bridges ([BridgePairer]); null skips the linking. */
+    private val phoneBridge: () -> PhoneBridgeLink? = { null },
 ) {
     private var locked = false
 
@@ -133,13 +135,13 @@ internal class WatchInstallRunner(
         val action = out.startAction(prefix()) ?: return
         state.update { it.updateItem(index) { i -> i.copy(status = CheckStatus.Running, progress = null) } }
         try {
-            startAndLink(item, out, start.receiver, action)
+            startAndLink(state, item, out, start.receiver, action)
         } finally {
             state.update { it.updateItem(index) { i -> i.copy(status = CheckStatus.Passed) } }
         }
     }
 
-    private suspend fun startAndLink(item: InstallItem, out: OutputApp, receiver: String, action: String) {
+    private suspend fun startAndLink(state: MutableStateFlow<InstallUiState>, item: InstallItem, out: OutputApp, receiver: String, action: String) {
         try {
             device.startBridge(item.packageName, receiver, action, startExtras(out))
         } catch (e: IOException) {
@@ -149,7 +151,13 @@ internal class WatchInstallRunner(
             log("start request for ${item.outputId} rejected: ${e.javaClass.simpleName}")
             return
         }
-        if (out.companionLink) CompanionLinker(device, log, pause).link(item.packageName, receiver, action)
+        if (out.companionLink) {
+            // The bridges pin each other's key first; the companion link then waits for the phone
+            // address, which the watch records only after an authenticated session.
+            val pairing = BridgePairer(device, phoneBridge(), log, pause).pair(item.packageName)
+            state.update { it.copy(bridgeNotice = pairing.noticeRes()) }
+            CompanionLinker(device, log, pause).link(item.packageName, receiver, action)
+        }
     }
 
     /** True when the package is installed. */

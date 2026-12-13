@@ -9,6 +9,7 @@ import io.openshm.patcher.device.PackageKind
 import io.openshm.patcher.device.PhoneInstaller
 import io.openshm.patcher.device.UninstallResult
 import io.openshm.patcher.device.WatchDevice
+import io.openshm.patcher.ui.screens.install.PhoneBridgeLink
 import io.openshm.patcher.ui.screens.revert.RevertRunner
 import io.openshm.patcher.ui.screens.revert.RevertScope
 import java.io.File
@@ -100,6 +101,7 @@ internal class FakeWatch(
     override suspend fun uninstall(pkg: String): UninstallResult {
         check()
         calls += "uninstall:$pkg"
+        linkEvents += "uninstall:$pkg"
         throwing[pkg]?.let { throw it }
         val result = failing[pkg] ?: UninstallResult.Success
         if (result == UninstallResult.Success) kinds.remove(pkg)
@@ -166,6 +168,15 @@ internal class FakeWatch(
         associations.remove(CompanionAssociation(pkg, mac))
     }
 
+    /** Each bridge whose secure link was revoked, in order, with the uninstall calls interleaved. */
+    val linkEvents = mutableListOf<String>()
+
+    override suspend fun revokeBridgePeer(pkg: String): Boolean {
+        check()
+        linkEvents += "revoke:$pkg"
+        return true
+    }
+
     override suspend fun install(apk: File, onProgress: (Float) -> Unit): InstallResult = error("never installs")
     override suspend fun applyGrants(pkg: String, grants: List<AdbGrant>) = GrantReport(emptyList())
     override suspend fun isInstalled(pkg: String) = kinds[pkg] != null && kinds[pkg] != PackageKind.Missing
@@ -178,6 +189,7 @@ internal fun runner(
     watch: FakeWatch,
     stored: String? = PREFIX,
     scope: RevertScope = RevertScope.All,
+    phoneBridge: (String) -> PhoneBridgeLink? = { null },
 ) = RevertRunner(
     phone = phone,
     watch = watch,
@@ -185,6 +197,7 @@ internal fun runner(
     storedPrefix = stored,
     ownPackage = OWN,
     scope = scope,
+    phoneBridge = phoneBridge,
 )
 
 /** A phone and a watch as a full install under [PREFIX] leaves them (stock Health Monitor turned off, always-on display off). */

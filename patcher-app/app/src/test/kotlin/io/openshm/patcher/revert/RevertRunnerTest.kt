@@ -60,6 +60,38 @@ class RevertRunnerTest {
     }
 
     @Test
+    fun bothBridgesForgetTheirPeerBeforeTheyAreUninstalled() {
+        val (phone, watch) = fullInstall()
+        val bridge = outputPkg("bridge-watch")
+        val revoked = mutableListOf<String>()
+        val phoneBridge = object : io.openshm.patcher.ui.screens.install.PhoneBridgeLink {
+            override fun status() = io.openshm.patcher.ui.screens.selftest.BridgeStatus.ProviderMissing
+            override fun call(method: String, arg: String?): Map<String, String> {
+                revoked += method
+                return mapOf("ok" to "true")
+            }
+        }
+        val authorities = mutableListOf<String>()
+        val (_, report) = runner(phone, watch, phoneBridge = { authorities += it; phoneBridge }).probeAndRun()
+        assertTrue(report.complete)
+        assertTrue(watch.linkEvents.indexOf("revoke:$bridge") in 0 until watch.linkEvents.indexOf("uninstall:$bridge"))
+        assertTrue(revoked.isNotEmpty() && revoked.all { it == "revoke" })
+        assertTrue(authorities.isNotEmpty() && authorities.all { it == "$PREFIX.shmbridge.phone.status" })
+    }
+
+    @Test
+    fun aPhoneBridgeThatCannotRevokeStillUninstalls() {
+        val (phone, watch) = fullInstall()
+        val phoneBridge = object : io.openshm.patcher.ui.screens.install.PhoneBridgeLink {
+            override fun status() = io.openshm.patcher.ui.screens.selftest.BridgeStatus.ProviderMissing
+            override fun call(method: String, arg: String?): Map<String, String>? = throw SecurityException("denied")
+        }
+        val (_, report) = runner(phone, watch, phoneBridge = { phoneBridge }).probeAndRun()
+        assertTrue(report.complete)
+        assertTrue("uninstall:${outputPkg("bridge-watch")}" in watch.calls)
+    }
+
+    @Test
     fun aFailedDisassociationOrListingStillUninstalls() {
         for (breakIt in listOf<(FakeWatch) -> Unit>({ it.disassociateThrows = IllegalStateException("no") }, { it.listThrows = IllegalStateException("no") })) {
             val (phone, watch) = fullInstall()

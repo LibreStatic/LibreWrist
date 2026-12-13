@@ -34,6 +34,7 @@ import io.openshm.patcher.device.WatchLink
 import io.openshm.patcher.ui.components.CheckStatus
 import io.openshm.patcher.ui.screens.selftest.BridgeStatus
 import io.openshm.patcher.ui.screens.selftest.ContentResolverBridgeStatus
+import io.openshm.patcher.ui.screens.selftest.ContentResolverPhoneBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
@@ -359,6 +360,13 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
         startExtras = { out ->
             val session = SetupSession.state.value
             AppCatalogue.current.startSwitches(out, session.watchProfile.sdk, session.skippedApps)
+        },
+        phoneBridge = {
+            val session = SetupSession.state.value
+            AppCatalogue.current.outputs
+                .firstOrNull { it.device == Device.Phone && it.statusAuthority != null && it.id in session.outputIds }
+                ?.statusAuthority(session.packagePrefix)
+                ?.let { ContentResolverPhoneBridge(application, it) }
         },
     )
 
