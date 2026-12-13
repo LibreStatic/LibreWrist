@@ -113,7 +113,10 @@ To render a screen without an emulator (Compose Driver, dev-only, needs a JDK 21
   (tests run before the key is restored, and the key is deleted right after the last build); moving
   signing to a separate `apksigner` step is the next step if that changes. No build provenance
   attestation (`actions/attest-build-provenance`) and no Dependabot: both are optional GitHub
-  services the project chose not to add; pinned SHAs are updated by hand.
+  services the project chose not to add; pinned SHAs are updated by hand. The `publish` job checks
+  the APKs against the `SHA256SUMS` that travels in the same artifact and does not re-check the
+  signing certificate (the `build` job does, fail-closed); the artifact never leaves the run, so this
+  only matters if the workflow itself is changed.
 
 ## Versioning (for `patcher-app/`)
 
