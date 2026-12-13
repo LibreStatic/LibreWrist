@@ -32,7 +32,7 @@ import shminterop.shmbridge.common.LinkPolicy;
 import shminterop.shmbridge.common.LinkStatus;
 
 /**
- * Phone side of the {@code /__bridge__/} channel (docs/bridge-comms-protocol.md).
+ * Phone side of the {@code /__bridge__/} channel (docs/architecture.md).
  *
  * <p>A single thread ({@code bridge-comms-hub}) processes everything: watch frames, events from the
  * notification listener, from the alarm and from calls. This keeps the order stable and nothing

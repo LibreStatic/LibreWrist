@@ -18,7 +18,7 @@ import shminterop.shmbridge.common.LinkPolicy;
 import shminterop.shmbridge.common.LinkStatus;
 
 /**
- * Watch side of the {@code /__bridge__/} channel (contract: docs/bridge-comms-protocol.md).
+ * Watch side of the {@code /__bridge__/} channel (contract: docs/architecture.md).
  *
  * <p>Receives the channel's frames from {@link FrameMux} (RFCOMM session) or injected by
  * debugging ({@code DEBUG_RECV}), and dispatches them on its own thread to

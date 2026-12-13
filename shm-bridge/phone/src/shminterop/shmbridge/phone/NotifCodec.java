@@ -30,7 +30,7 @@ import java.util.regex.Pattern;
 /**
  * Translation StatusBarNotification → {@code /__bridge__/notif/*} messages and
  * {@code /__bridge__/alarm/ring}. Nothing here is logged: the bodies only travel over
- * the link (docs/bridge-comms-protocol.md §Privacy).
+ * the link (docs/architecture.md, Privacy).
  */
 final class NotifCodec {
 

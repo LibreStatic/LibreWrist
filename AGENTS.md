@@ -42,6 +42,7 @@ on top of Health Tracking, alarm bridge over direct RFCOMM). See `README.md` and
 
 ```bash
 shm-bridge/watch/test/run-tests.sh
+shm-bridge/phone/test/run-tests.sh
 watch-mod/test/run-tests.sh
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 -m unittest discover -s superpatcher -p 'test_*.py'

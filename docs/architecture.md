@@ -27,14 +27,38 @@ Frames: `[int len][short pathLen][UTF-8 path][data]`, big-endian,
 `len = 2 + pathLen + data.length`. Heartbeat: empty `/__bridge__/ping` frame.
 
 Both ends only handle `/__bridge__/*` frames; any other frame is dropped (the SHM does not use this
-link: it goes through the GMS Data Layer). A framing violation (`len` < 2 or > 16 MB, `pathLen` >
-`len - 2`) closes the session.
+link: it goes through the GMS Data Layer). A framing violation (`len` < 2 or above the session limit,
+`pathLen` > `len - 2`) closes the session. The limit is 4 KB until the peer's `hello` is accepted and
+70 KB after it (64 KB JSON plus the path).
 
 ## Bridge transport
 
-Direct RFCOMM, no PC: the phone `BridgeLink` is the RFCOMM server (UUID
-`8b6d5c1e-3a24-4c0d-9f1b-6a7e2d5c4b3b`); the watch `RfcommLink` probes the bonded devices and
-connects, and its `FrameMux` carries the session. Both ends send their own `/__bridge__/ping`
+Direct RFCOMM, no PC: the phone `BridgeLink` is the RFCOMM server and the watch `RfcommLink` probes
+the bonded devices and connects; its `FrameMux` carries the session. What runs on the socket depends
+on the association state (`AssociationStore`, `shm-bridge/common`):
+
+- **Associated** (protocol 2): each bridge has a non-exportable P-256 identity key in AndroidKeyStore
+  and pins exactly one peer key. The phone listens on `5f1c2a8e-7d43-4b0e-a9c6-3e2d8b71f405` (secure
+  RFCOMM) and `c3a94e17-0b6d-4f28-8e5a-91d7f2b6a3c8` (insecure RFCOMM, a transport fallback only);
+  both sides run mutual TLS 1.3 (platform `SSLEngine`, ALPN `shmbridge/2`, the exact pinned SPKI, no
+  resumption, 20 s handshake timeout) and the frames travel inside TLS. There is no fallback to the
+  legacy link.
+- **Legacy grace**: a bridge updated from protocol 1 that was never associated keeps the old link
+  (insecure RFCOMM, UUID `8b6d5c1e-3a24-4c0d-9f1b-6a7e2d5c4b3b`, no TLS) with the authorization checks
+  below, and reports `auth=legacy`. An association or a revoke ends this mode for good.
+- **Unassociated** (fresh install or revoked): the bridge neither listens nor dials.
+
+The patcher links the two bridges as a trusted introducer: it reads each bridge's public key and
+pins it on the other one (watch over adb `content call`, phone through the status provider's
+`call`), then waits for `auth=ok` on both sides. Private keys never leave the keystores. Details,
+the migration matrix and the threat model: [shm-bridge/README.md](../shm-bridge/README.md).
+
+On every link, nothing but `hello` goes either way before the peer's `hello`; afterwards each
+direction has a closed list of paths and the capabilities in use are the intersection of both sides'
+(`LinkPolicy`). The phone only acts on notification ids it mirrored, alarm operations need a ringing
+alarm, call answer/reject need a ringing call, and unbonded peers are refused.
+
+Both ends send their own `/__bridge__/ping`
 keepalive after 2 min without outgoing frames, and the watch answers every phone ping; the phone
 drops a session that sent nothing in 6 min of awake time (RFCOMM has no read timeout). A lost
 Bluetooth link closes the socket by itself, so the keepalive only catches a session that stopped
@@ -43,7 +67,7 @@ earlier 2.5 s keepalive kept it awake about 70 % of the night with the screen of
 
 What keeps the watch side alive: when the phone is associated with the watch bridge in the watch's
 Companion Device Manager (the patcher does it over adb after installing the bridge, with the phone
-address the bridge records when its first session opens and exposes to the shell through
+address the bridge records after its first authenticated session and exposes to the shell through
 `<prefix>.shmbridge.watch.link`), the system binds the bridge's `CompanionDeviceService` while the
 phone is connected, and the process stays perceptible without a notification. Without an
 association the link runs in a `connectedDevice` foreground service with an ongoing notification.
@@ -56,25 +80,29 @@ receiver (`path=config`); see `shm-bridge/README.md`.
 
 ## Status provider (phone)
 
-The phone bridge exposes a read-only `ContentProvider`, `<prefix>.shmbridge.phone.status`, open to
+The phone bridge exposes a `ContentProvider`, `<prefix>.shmbridge.phone.status`, readable by
 callers that hold the signature permission `<prefix>.shmbridge.permission.STATUS` or are signed with
 the certificate whose SHA-256 is in the provider's `<prefix>.shmbridge.PATCHER_CERT` meta-data (the
 patcher app's, set with `PATCHER_CERT_SHA256` by `build-bridge.sh` and by the on-device engine); the
 provider checks this in code with `hasSigningCertificate`. One row: service running, link up, watch
-`hello` received, peer and own capabilities, ms since the last received frame and the bridge
-`versionCode`. It never creates the hub or starts the link. Columns and details:
+`hello` received, peer and own capabilities, ms since the last received frame, the bridge
+`versionCode` and the secure-link columns (`proto`, `auth`, `id_spki`, `peer_fp`, ...). Its
+provisioning `call` (`associate`, `revoke`, `identity`) is stricter: only the bridge itself, the
+shell, root or the patcher certificate. It never creates the hub or starts the link. Columns and details:
 [shm-bridge/README.md](../shm-bridge/README.md).
 
 ## `/__bridge__/` channel — messages (UTF-8 JSON, ≤ 64 KB per frame)
 
 When the link opens, each side sends `/__bridge__/hello`
-`{"v":1,"role":"watch|phone","caps":[...]}`; idempotent state (`notif/sync`, `alarm/next`) is
+`{"v":2,"role":"watch|phone","app":<versionCode>,"caps":[...]}` (on the legacy link `"v":1` plus
+`"proto":2`, which protocol 1 peers ignore); a `hello` with the wrong version or role inside TLS ends
+the session; idempotent state (`notif/sync`, `alarm/next`) is
 resent in full after every `hello`. With GMS active, Galaxy Wearable already mirrors notifications
 and calls natively, so by default the phone only announces `caps=["alarm"]`.
 
 ### Notifications
-- Phone → watch: `notif/post` (stable id = 16 hex chars of the SHA-1 of the StatusBarNotification
-  key; a `post` with the same id updates), `notif/remove`, `notif/sync` (authoritative id list).
+- Phone → watch: `notif/post` (stable id = 16 hex chars of HMAC-SHA256 of the StatusBarNotification
+  key with a per-install random salt; a `post` with the same id updates), `notif/remove`, `notif/sync` (authoritative id list).
 - Watch → phone: `notif/dismiss`, `notif/action`, `notif/reply`, `notif/open` (the last one needs
   the BAL exemption on the phone: appop `SYSTEM_ALERT_WINDOW allow`).
 
@@ -122,4 +150,5 @@ Both end in `AcquireViewModel.downloadFrom` -> `InputStore.download` over `ApkDo
 
 ## Device-free tests
 
-- `shm-bridge/watch/test/run-tests.sh` — watch mux.
+- `shm-bridge/watch/test/run-tests.sh` — watch mux, link policy, association store, TLS channel.
+- `shm-bridge/phone/test/run-tests.sh` — phone operation checks and the phone TLS session.
