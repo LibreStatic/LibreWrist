@@ -666,8 +666,6 @@
     <string name="device_logs_empty">尚無記錄行。已修補的應用程式產生記錄後會顯示在這裡。</string>
     <string name="device_logs_export">匯出 .txt</string>
     <string name="device_logs_stop">停止記錄</string>
-    <string name="device_logs_resume">繼續記錄</string>
-    <string name="device_logs_clear">清除</string>
     <string name="device_logs_exported">記錄已匯出</string>
     <string name="device_logs_export_failed">無法匯出記錄</string>
     <string name="device_logs_sheet_watch_title">手錶未連線</string>

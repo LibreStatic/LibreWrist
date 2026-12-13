@@ -674,8 +674,6 @@
     <string name="device_logs_empty">Henüz günlük satırı yok. Yamalı uygulamaların satırları kaydedildikçe burada görünür.</string>
     <string name="device_logs_export">.txt olarak dışa aktar</string>
     <string name="device_logs_stop">Kaydı durdur</string>
-    <string name="device_logs_resume">Kaydı sürdür</string>
-    <string name="device_logs_clear">Temizle</string>
     <string name="device_logs_exported">Günlükler dışa aktarıldı</string>
     <string name="device_logs_export_failed">Günlükler dışa aktarılamadı</string>
     <string name="device_logs_sheet_watch_title">Saat bağlı değil</string>

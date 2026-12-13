@@ -10,7 +10,10 @@ package io.openshm.patcher.device.logs
  * - serial numbers (`ro.serialno`, `serial=...`, the serial in `adb-<serial>-...` service names) by `<serial>`;
  * - values of codes, PINs, passwords and tokens by `<redacted>`;
  * - notification titles and texts (`android.title=...`, `title=...`, `text=...`) by `<text>`;
- * - long hex or base64 strings (32+ characters with letters and digits) by `<token>`.
+ * - long hex or base64 strings (32+ characters with letters and digits) by `<token>`;
+ * - Bluetooth device names (often the owner's name, e.g. "Ana's Galaxy S24") in the bridge's link and status
+ *   lines (`connecting <name>`, `linked (<name>, secure)`, `ready with <name>`, `TLS with <name>`,
+ *   `RFCOMM <name> (legacy)`, `rfcomm: <name>: <error>`, `debug bt: <name> tipo=`) by `<device>`.
  * The device model, the Android version, timestamps, pids and tags stay: they are what makes a log useful.
  * Pure and line based, so the export can stream through it.
  */
@@ -20,6 +23,7 @@ class LogRedactor(prefix: String?) {
     fun redact(line: String): String {
         var s = line
         prefix?.let { s = s.replace(it, "<prefix>") }
+        for (pattern in DEVICE_NAME) s = pattern.replace(s) { it.groupValues[1] + "<device>" }
         s = NOTIFICATION_TEXT.replace(s) { "${it.groupValues[1]}${it.groupValues[2]}<text>" }
         s = EMAIL.replace(s, "<email>")
         s = FINGERPRINT.replace(s, "<fingerprint>")
@@ -53,6 +57,19 @@ class LogRedactor(prefix: String?) {
         private val SECRET_KEY = Regex("""(?i)\b(pairing ?code|code|pin|otp|password|passwd|secret|token|auth)(\s*[=:]?\s*)(?=\S*\d)[A-Za-z0-9_+/=-]{4,}""")
         private val NOTIFICATION_TEXT = Regex(
             """(?i)\b(android\.(?:title|text|bigText|subText|summaryText|infoText|conversationTitle)|tickerText|title|text)(\s*[=:]\s*)(?!<text>)[^,}\]]+""",
+        )
+        /** Transports the bridge names in its status (`BridgeLink`): the name ends before one of them. */
+        private const val TRANSPORT = "(?:legacy|secure|insecure)"
+
+        /** Group 1 is the context kept; the name follows it (watch `RfcommLink`, phone `RfcommServer`, `CommsDebugReceiver`). */
+        private val DEVICE_NAME = listOf(
+            Regex("""(\bconnecting )(?!to\b)(?!<device>).+?(?= \($TRANSPORT|,|;|$)"""),
+            Regex("""(\blinked \()(?!<device>).+(?=, $TRANSPORT\))"""),
+            Regex("""(\bready with )(?!<device>).+?(?= \($TRANSPORT)"""),
+            Regex("""(\bTLS with )(?!<device>).+?(?= \($TRANSPORT )"""),
+            Regex("""(\bRFCOMM )(?!<device>).+?(?= \($TRANSPORT\))"""),
+            Regex("""(\brfcomm: )(?!TLS with |ready with |<device>).+?(?=: (?:no bridge service|TLS |[\w.$]*(?:Exception|Error)))"""),
+            Regex("""(\bdebug bt: )(?!<device>).+?(?= tipo=)"""),
         )
         private val TOKEN = Regex("""(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{32,}={0,2}""")
     }

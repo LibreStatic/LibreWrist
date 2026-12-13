@@ -684,8 +684,6 @@
     <string name="device_logs_empty">Aucune ligne de journal pour le moment. Les lignes des apps modifiées apparaissent ici au fur et à mesure.</string>
     <string name="device_logs_export">Exporter en .txt</string>
     <string name="device_logs_stop">Arrêter l\'enregistrement</string>
-    <string name="device_logs_resume">Reprendre l\'enregistrement</string>
-    <string name="device_logs_clear">Effacer</string>
     <string name="device_logs_exported">Journaux exportés</string>
     <string name="device_logs_export_failed">Impossible d\'exporter les journaux</string>
     <string name="device_logs_sheet_watch_title">Montre non connectée</string>

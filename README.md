@@ -422,9 +422,10 @@ it records nothing: tap **Start recording** to stream logcat from the watch and 
 name them. A recording lasts 30 minutes (**+30 min** adds time, up to 4 hours); the screen and an
 ongoing notification show the time left, and **Stop** ends it at once. Health data is left out unless
 you turn on **Include health data** first. **Export** shows a review with a preview, hides personal
-details (package prefix, addresses, serials, e-mail addresses, codes, notification texts) by default,
-and writes both logs into one `.txt` file, handy for bug reports. Logs are deleted 24 hours after the
-recording stops, or with **Delete logs**. Each tab shows whether its device is connected; tap the
+details (package prefix, addresses, serials, e-mail addresses, codes, notification texts, Bluetooth
+device names) by default, and writes both logs into one `.txt` file, handy for bug reports. Logs are
+deleted by a background job about 24 hours after the recording stops, even if the app is not opened
+again, or at once with **Delete logs**. Each tab shows whether its device is connected; tap the
 broken link icon for help, and it reconnects by itself once the device shows up on the network again.
 
 #### Undo all changes

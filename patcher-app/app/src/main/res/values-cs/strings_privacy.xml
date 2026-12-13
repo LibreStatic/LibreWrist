@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">Ne, děkuji</string>
     <string name="privacy_cloud_manage">Spravovat</string>
     <string name="privacy_cloud_notice">Dřívější verze bez ptaní ukládaly kopii vašeho klíče do účtu Google. Stále tam je a je aktualizována. Můžete ji ponechat, nebo smazat.</string>
+    <string name="privacy_cloud_notice_restored">Váš klíč byl obnoven z kopie ve vašem účtu Google. Kopie tam zůstává a je aktualizována. Můžete ji ponechat, nebo smazat.</string>
     <string name="privacy_cloud_notice_keep">Ponechat</string>
     <string name="privacy_cloud_switch">Kopie ve vašem účtu Google</string>
     <string name="privacy_cloud_state_saved">Uloženo, šifrováno end-to-end</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">Kopie smazána z účtu Google</string>
     <string name="privacy_cloud_delete_failed">Kopii se teď nepodařilo smazat. Už se nic nenahrává; zkuste to později.</string>
     <string name="privacy_key_check_title">Nepodařilo se zjistit, zda je ve vašem účtu Google uložený klíč</string>
-    <string name="privacy_key_check_body">Pokud jste už LibreWrist používali, vaše aplikace potřebují k aktualizaci stejný klíč. Zkuste to znovu nebo importujte zálohu. Nový klíč vytvořte, jen pokud začínáte poprvé.</string>
+    <string name="privacy_key_check_body">Pokud jste už LibreWrist používali, vaše aplikace potřebují k aktualizaci stejný klíč. Zkuste to znovu nebo importujte zálohu. Nový klíč vytvořte, jen pokud začínáte poprvé. Aplikace sestavené jiným klíčem nelze novým klíčem aktualizovat.</string>
     <string name="privacy_key_check_import">Importovat zálohu</string>
     <string name="privacy_key_check_new">Vytvořit nový klíč</string>
-    <string name="privacy_key_check_new_confirm">Aplikace sestavené dříve s jiným klíčem nelze aktualizovat novým. Nejdřív by se musely odinstalovat, čímž se smažou jejich data. Přesto vytvořit nový klíč?</string>
     <string name="privacy_logs_intro_body">Zaznamenává, co upravené aplikace zapisují do protokolu v hodinkách a v tomto telefonu, pro hlášení chyby. Protokoly zůstávají v tomto telefonu a nic se neodesílá. Záznam se sám zastaví po 30 minutách a protokoly se smažou 24 hodin po jeho skončení.</string>
     <string name="privacy_logs_include_health">Zahrnout zdravotní údaje</string>
     <string name="privacy_logs_include_health_hint">Přidá údaje o tepu, EKG a okysličení krve, které zapisuje vlastní kód LibreWrist. Aplikace výrobce mohou zapisovat zdravotní hodnoty, které LibreWrist nerozpozná.</string>

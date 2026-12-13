@@ -38,6 +38,7 @@ class SigningKeyPresenterTest {
         override var privateBackupFile: String? = null,
         override var cloudChoice: io.openshm.patcher.data.CloudChoice = io.openshm.patcher.data.CloudChoice.Allowed,
         override var cloudNoticePending: Boolean = false,
+        override var cloudNoticeRestored: Boolean = false,
     ) : KeyBackupRecord
 
     private lateinit var dir: File

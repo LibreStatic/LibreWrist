@@ -675,8 +675,6 @@
     <string name="device_logs_empty">Aún no hay líneas de registro. Las líneas de las apps parcheadas aparecerán aquí a medida que se registren.</string>
     <string name="device_logs_export">Exportar .txt</string>
     <string name="device_logs_stop">Detener grabación</string>
-    <string name="device_logs_resume">Reanudar grabación</string>
-    <string name="device_logs_clear">Borrar</string>
     <string name="device_logs_exported">Registros exportados</string>
     <string name="device_logs_export_failed">No se pudieron exportar los registros</string>
     <string name="device_logs_sheet_watch_title">Reloj no conectado</string>

@@ -711,8 +711,6 @@
     <string name="device_logs_empty">لا توجد أسطر سجل بعد. ستظهر هنا أسطر التطبيقات المُصحَّحة فور تسجيلها.</string>
     <string name="device_logs_export">تصدير .txt</string>
     <string name="device_logs_stop">إيقاف التسجيل</string>
-    <string name="device_logs_resume">استئناف التسجيل</string>
-    <string name="device_logs_clear">مسح</string>
     <string name="device_logs_exported">تم تصدير السجلات</string>
     <string name="device_logs_export_failed">تعذّر تصدير السجلات</string>
     <string name="device_logs_sheet_watch_title">الساعة غير متصلة</string>

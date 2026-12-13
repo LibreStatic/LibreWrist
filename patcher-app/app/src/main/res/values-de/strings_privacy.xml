@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">Nein, danke</string>
     <string name="privacy_cloud_manage">Verwalten</string>
     <string name="privacy_cloud_notice">Frühere Versionen haben ohne Nachfrage eine Kopie deines Schlüssels in deinem Google-Konto gespeichert. Sie ist noch da und wird aktuell gehalten. Du kannst sie behalten oder löschen.</string>
+    <string name="privacy_cloud_notice_restored">Dein Schlüssel wurde aus der Kopie in deinem Google-Konto wiederhergestellt. Die Kopie bleibt dort und wird aktuell gehalten. Du kannst sie behalten oder löschen.</string>
     <string name="privacy_cloud_notice_keep">Behalten</string>
     <string name="privacy_cloud_switch">Kopie in deinem Google-Konto</string>
     <string name="privacy_cloud_state_saved">Gespeichert, Ende-zu-Ende-verschlüsselt</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">Kopie aus deinem Google-Konto gelöscht</string>
     <string name="privacy_cloud_delete_failed">Die Kopie konnte gerade nicht gelöscht werden. Es wird nichts mehr hochgeladen; versuche es später erneut.</string>
     <string name="privacy_key_check_title">Dein Google-Konto konnte nicht nach einem gespeicherten Schlüssel durchsucht werden</string>
-    <string name="privacy_key_check_body">Wenn du LibreWrist schon benutzt hast, brauchen deine Apps für Updates denselben Schlüssel. Versuche es erneut oder importiere eine Sicherung. Erstelle nur dann einen neuen Schlüssel, wenn du LibreWrist zum ersten Mal verwendest.</string>
+    <string name="privacy_key_check_body">Wenn du LibreWrist schon benutzt hast, brauchen deine Apps für Updates denselben Schlüssel. Versuche es erneut oder importiere eine Sicherung. Erstelle nur dann einen neuen Schlüssel, wenn du LibreWrist zum ersten Mal verwendest. Mit einem anderen Schlüssel erstellte Apps lassen sich mit einem neuen nicht aktualisieren.</string>
     <string name="privacy_key_check_import">Sicherung importieren</string>
     <string name="privacy_key_check_new">Neuen Schlüssel erstellen</string>
-    <string name="privacy_key_check_new_confirm">Apps, die früher mit einem anderen Schlüssel erstellt wurden, lassen sich mit einem neuen nicht aktualisieren. Sie müssten zuerst deinstalliert werden, wodurch ihre Daten gelöscht werden. Trotzdem einen neuen Schlüssel erstellen?</string>
     <string name="privacy_logs_intro_body">Zeichnet auf, was die gepatchten Apps auf der Uhr und auf diesem Telefon protokollieren, für einen Fehlerbericht. Die Protokolle bleiben auf diesem Telefon, es wird nichts gesendet. Die Aufzeichnung endet nach 30 Minuten von selbst, und die Protokolle werden 24 Stunden nach dem Ende gelöscht.</string>
     <string name="privacy_logs_include_health">Gesundheitsdaten einbeziehen</string>
     <string name="privacy_logs_include_health_hint">Fügt die Angaben zu Herzfrequenz, EKG und Blutsauerstoff hinzu, die der eigene Code von LibreWrist protokolliert. Apps der Hersteller können Gesundheitswerte protokollieren, die LibreWrist nicht erkennt.</string>

@@ -265,6 +265,7 @@ class CloudKeyBackup(
                     if (record.cloudChoice == CloudChoice.Unasked) {
                         record.cloudChoice = CloudChoice.Allowed
                         record.cloudNoticePending = true
+                        record.cloudNoticeRestored = true
                     }
                     CloudRestoreResult.Restored(key.certificateSha256)
                 }

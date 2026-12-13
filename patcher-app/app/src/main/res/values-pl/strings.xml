@@ -693,8 +693,6 @@
     <string name="device_logs_empty">Brak jeszcze wierszy dziennika. Wiersze z załatanych aplikacji pojawią się tutaj, gdy zostaną zapisane.</string>
     <string name="device_logs_export">Eksportuj .txt</string>
     <string name="device_logs_stop">Zatrzymaj nagrywanie</string>
-    <string name="device_logs_resume">Wznów nagrywanie</string>
-    <string name="device_logs_clear">Wyczyść</string>
     <string name="device_logs_exported">Dzienniki wyeksportowane</string>
     <string name="device_logs_export_failed">Nie udało się wyeksportować dzienników</string>
     <string name="device_logs_sheet_watch_title">Zegarek niepołączony</string>

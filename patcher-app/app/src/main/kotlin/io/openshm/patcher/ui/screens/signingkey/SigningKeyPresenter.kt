@@ -74,6 +74,8 @@ data class SigningKeyUiState(
     val cloudStoredOtherKey: Boolean = false,
     /** The one-time notice that an earlier version uploaded the key without asking. */
     val cloudNotice: Boolean = false,
+    /** The notice is about the copy the key was restored from, not one an earlier version made without asking. */
+    val cloudNoticeRestored: Boolean = false,
     /** The "delete the Google account copy?" confirmation is open. */
     val cloudConfirmDelete: Boolean = false,
 )
@@ -218,6 +220,7 @@ class SigningKeyPresenter(
                 cloudStored = stored != null,
                 cloudStoredOtherKey = stored != null && stored != it.certificateSha256,
                 cloudNotice = record.cloudNoticePending && choice == CloudChoice.Allowed,
+                cloudNoticeRestored = record.cloudNoticeRestored,
             )
         }
     }

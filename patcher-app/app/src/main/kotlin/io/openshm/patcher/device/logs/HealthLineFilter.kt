@@ -3,15 +3,19 @@ package io.openshm.patcher.device.logs
 /**
  * Recognises the log lines that carry health data written by our own code in the patched apps
  * (watch-mod): ECG signal statistics and per-beat heart rate (`EcgAdapter`), the SpO2 adapter's night
- * windows and events (`SpO2Adapter`), the sleep-state test driver (`ApneaTestDriver`), and the night
- * journal lines the capture reads (`spo2-journal <pkg> ...`). Vendor apps may log health values in their
+ * windows, events, signal statistics and red/IR ratio (`SpO2Adapter`), the blood pressure PPG statistics
+ * (`BpAdapter`), the irregular heart rhythm adapter's raw PPG samples and window statistics (`IhrnAdapter`,
+ * which logs under the shared `ShmInterop` tag), the sleep-state test driver (`ApneaTestDriver`), and the
+ * night journal lines the capture reads (`spo2-journal <pkg> ...`). Vendor apps may log health values in their
  * own words; those cannot be recognised here, and the screen says so.
  */
 object HealthLineFilter {
     /** Tag to message prefixes that mark a health line; an empty list means every line of that tag. */
     val HEALTH_TAGS: Map<String, List<String>> = mapOf(
         "EcgAdapter" to listOf("stats:", "beats:"),
-        "SpO2Adapter" to listOf("GET_DATA", "cmd GET_DATA", "night", "SIMULATION"),
+        "SpO2Adapter" to listOf("GET_DATA", "cmd GET_DATA", "night", "SIMULATION", "stats:", "orientation:"),
+        "BpAdapter" to listOf("stats:"),
+        "ShmInterop" to listOf("single:", "window:"),
         "ApneaTestDriver" to emptyList(),
     )
 

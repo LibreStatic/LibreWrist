@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">保存しない</string>
     <string name="privacy_cloud_manage">管理</string>
     <string name="privacy_cloud_notice">以前のバージョンは、確認せずにキーのコピーを Google アカウントに保存していました。コピーは今も残っていて、最新の状態に保たれています。残すことも削除することもできます。</string>
+    <string name="privacy_cloud_notice_restored">キーは Google アカウントのコピーから復元されました。コピーはそのまま残り、最新の状態に保たれます。残すことも削除することもできます。</string>
     <string name="privacy_cloud_notice_keep">残す</string>
     <string name="privacy_cloud_switch">Google アカウントのコピー</string>
     <string name="privacy_cloud_state_saved">保存済み（エンドツーエンド暗号化）</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">Google アカウントからコピーを削除しました</string>
     <string name="privacy_cloud_delete_failed">今はコピーを削除できませんでした。今後は何もアップロードされません。あとでもう一度お試しください。</string>
     <string name="privacy_key_check_title">Google アカウントに保存済みのキーがあるか確認できませんでした</string>
-    <string name="privacy_key_check_body">以前 LibreWrist を使ったことがある場合、アプリを更新するには同じキーが必要です。もう一度試すか、バックアップをインポートしてください。新しいキーは、初めて使う場合だけ作成してください。</string>
+    <string name="privacy_key_check_body">以前 LibreWrist を使ったことがある場合、アプリを更新するには同じキーが必要です。もう一度試すか、バックアップをインポートしてください。新しいキーは、初めて使う場合だけ作成してください。別のキーで作成したアプリは、新しいキーでは更新できません。</string>
     <string name="privacy_key_check_import">バックアップをインポート</string>
     <string name="privacy_key_check_new">新しいキーを作成</string>
-    <string name="privacy_key_check_new_confirm">以前に別のキーで作成したアプリは、新しいキーでは更新できません。先にアンインストールする必要があり、そのデータは削除されます。それでも新しいキーを作成しますか？</string>
     <string name="privacy_logs_intro_body">不具合の報告用に、パッチ適用済みアプリが時計とこのスマートフォンで出力するログを記録します。ログはこのスマートフォンに残り、何も送信されません。記録は 30 分で自動的に止まり、ログは停止から 24 時間後に削除されます。</string>
     <string name="privacy_logs_include_health">健康データを含める</string>
     <string name="privacy_logs_include_health_hint">LibreWrist 自身のコードが出力する心拍数、心電図、血中酸素の詳細を含めます。メーカーのアプリは、LibreWrist が認識できない健康データをログに出力することがあります。</string>

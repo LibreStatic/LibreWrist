@@ -666,8 +666,6 @@
     <string name="device_logs_empty">ログはまだありません。パッチ適用済みアプリのログは、記録され次第ここに表示されます。</string>
     <string name="device_logs_export">.txt を書き出す</string>
     <string name="device_logs_stop">記録を停止</string>
-    <string name="device_logs_resume">記録を再開</string>
-    <string name="device_logs_clear">クリア</string>
     <string name="device_logs_exported">ログを書き出しました</string>
     <string name="device_logs_export_failed">ログを書き出せませんでした</string>
     <string name="device_logs_sheet_watch_title">ウォッチに接続されていません</string>

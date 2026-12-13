@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">Нет, спасибо</string>
     <string name="privacy_cloud_manage">Управлять</string>
     <string name="privacy_cloud_notice">Прежние версии без спроса хранили копию вашего ключа в аккаунте Google. Она всё ещё там и обновляется. Её можно оставить или удалить.</string>
+    <string name="privacy_cloud_notice_restored">Ваш ключ восстановлен из копии в аккаунте Google. Копия остаётся там и обновляется. Её можно оставить или удалить.</string>
     <string name="privacy_cloud_notice_keep">Оставить</string>
     <string name="privacy_cloud_switch">Копия в аккаунте Google</string>
     <string name="privacy_cloud_state_saved">Сохранена, сквозное шифрование</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">Копия удалена из аккаунта Google</string>
     <string name="privacy_cloud_delete_failed">Сейчас не удалось удалить копию. Больше ничего не загружается; повторите попытку позже.</string>
     <string name="privacy_key_check_title">Не удалось проверить, есть ли в аккаунте Google сохранённый ключ</string>
-    <string name="privacy_key_check_body">Если вы уже пользовались LibreWrist, вашим приложениям для обновления нужен тот же ключ. Повторите попытку или импортируйте резервную копию. Создавайте новый ключ, только если делаете это впервые.</string>
+    <string name="privacy_key_check_body">Если вы уже пользовались LibreWrist, вашим приложениям для обновления нужен тот же ключ. Повторите попытку или импортируйте резервную копию. Создавайте новый ключ, только если делаете это впервые. Приложения, собранные другим ключом, нельзя обновить новым ключом.</string>
     <string name="privacy_key_check_import">Импортировать резервную копию</string>
     <string name="privacy_key_check_new">Создать новый ключ</string>
-    <string name="privacy_key_check_new_confirm">Приложения, собранные раньше с другим ключом, нельзя обновить с новым. Их сначала пришлось бы удалить, а вместе с ними и их данные. Всё равно создать новый ключ?</string>
     <string name="privacy_logs_intro_body">Записывает то, что пропатченные приложения пишут в журнал на часах и на этом телефоне, для отчёта об ошибке. Журналы остаются на этом телефоне, ничего не отправляется. Запись сама останавливается через 30 минут, а журналы удаляются через 24 часа после её окончания.</string>
     <string name="privacy_logs_include_health">Включать данные о здоровье</string>
     <string name="privacy_logs_include_health_hint">Добавляет сведения о пульсе, ЭКГ и кислороде в крови, которые пишет в журнал собственный код LibreWrist. Приложения производителя могут писать показатели здоровья, которые LibreWrist не распознаёт.</string>

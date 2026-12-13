@@ -666,8 +666,6 @@
     <string name="device_logs_empty">暂无日志行。已打补丁的应用产生日志后会显示在这里。</string>
     <string name="device_logs_export">导出 .txt</string>
     <string name="device_logs_stop">停止记录</string>
-    <string name="device_logs_resume">继续记录</string>
-    <string name="device_logs_clear">清除</string>
     <string name="device_logs_exported">日志已导出</string>
     <string name="device_logs_export_failed">无法导出日志</string>
     <string name="device_logs_sheet_watch_title">手表未连接</string>

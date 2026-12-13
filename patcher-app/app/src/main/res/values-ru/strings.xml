@@ -693,8 +693,6 @@
     <string name="device_logs_empty">Строк журнала пока нет. Строки пропатченных приложений появятся здесь по мере записи.</string>
     <string name="device_logs_export">Экспорт .txt</string>
     <string name="device_logs_stop">Остановить запись</string>
-    <string name="device_logs_resume">Возобновить запись</string>
-    <string name="device_logs_clear">Очистить</string>
     <string name="device_logs_exported">Журналы экспортированы</string>
     <string name="device_logs_export_failed">Не удалось экспортировать журналы</string>
     <string name="device_logs_sheet_watch_title">Часы не подключены</string>

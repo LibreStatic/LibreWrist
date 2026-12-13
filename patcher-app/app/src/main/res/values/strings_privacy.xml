@@ -7,6 +7,7 @@
     <string name="privacy_cloud_ask_no">No thanks</string>
     <string name="privacy_cloud_manage">Manage</string>
     <string name="privacy_cloud_notice">Earlier versions kept a copy of your key in your Google account without asking. It is still there and stays up to date. You can keep it or delete it.</string>
+    <string name="privacy_cloud_notice_restored">Your key came back from the copy in your Google account. The copy stays there and is kept up to date. You can keep it or delete it.</string>
     <string name="privacy_cloud_notice_keep">Keep</string>
     <string name="privacy_cloud_switch">Copy in your Google account</string>
     <string name="privacy_cloud_state_saved">Saved, end-to-end encrypted</string>
@@ -22,10 +23,9 @@
     <string name="privacy_cloud_deleted">Copy deleted from your Google account</string>
     <string name="privacy_cloud_delete_failed">The copy could not be deleted right now. Nothing more is uploaded; try again later.</string>
     <string name="privacy_key_check_title">Your Google account could not be checked for a saved key</string>
-    <string name="privacy_key_check_body">If you used LibreWrist before, your apps need the same key to update. Try again, or import a backup. Create a new key only if this is your first time.</string>
+    <string name="privacy_key_check_body">If you used LibreWrist before, your apps need the same key to update. Try again, or import a backup. Create a new key only if this is your first time. Apps built with another key cannot be updated with a new one.</string>
     <string name="privacy_key_check_import">Import a backup</string>
     <string name="privacy_key_check_new">Create a new key</string>
-    <string name="privacy_key_check_new_confirm">Apps built earlier with another key cannot be updated with a new one. They would have to be uninstalled first, which deletes their data. Create a new key anyway?</string>
     <string name="privacy_logs_intro_body">Records what the patched apps log on the watch and on this phone, for a bug report. The logs stay on this phone and nothing is sent. Recording stops by itself after 30 minutes, and the logs are deleted 24 hours after it stops.</string>
     <string name="privacy_logs_include_health">Include health data</string>
     <string name="privacy_logs_include_health_hint">Adds the heart rate, ECG and blood oxygen details that LibreWrist’s own code logs. Vendor apps may log health values that LibreWrist cannot recognise.</string>

@@ -195,7 +195,11 @@ object DeviceLogs {
         clear()
     }
 
-    /** Deletes the logs when they are older than [CaptureWindow.RETENTION_MS] after the recording ended; call at start and on screen open. */
+    /**
+     * Deletes the logs when they are older than [CaptureWindow.RETENTION_MS] after the recording ended, and
+     * otherwise schedules [LogPurgeJobService] for the moment they will be. Called by that job, at app start
+     * and on screen open, so the deletion happens even if the app is not opened again.
+     */
     fun purgeExpired(context: Context) {
         val app = context.applicationContext
         synchronized(lock) { appContext = app }
@@ -203,9 +207,12 @@ object DeviceLogs {
         if (LogRetention.expired(dir, now(), _state.value.capturing)) {
             clear()
             LogRetention.purgeExpired(dir, now(), _state.value.capturing, retentionMs = 0)
-        } else if (File(dir, HEALTH_FLAG).isFile) {
+            return
+        }
+        if (File(dir, HEALTH_FLAG).isFile) {
             _state.update { it.copy(healthCaptured = true) }
         }
+        LogRetention.dueIn(dir, now(), _state.value.capturing)?.let { LogPurgeScheduler.schedule(app, it) }
     }
 
     /** The export options of the review sheet: [redact] hides personal details with the current package prefix. */
@@ -267,6 +274,8 @@ object DeviceLogs {
             it.copy(capturing = false, startedAtMillis = null, deadlineMillis = null, stopReason = reason ?: it.stopReason)
         }
         job?.cancel()
+        // The buffers are written until the capture coroutines end; the job re-checks the age and reschedules if early.
+        appContextOrNull()?.let { LogPurgeScheduler.schedule(it, CaptureWindow.RETENTION_MS) }
     }
 
     private suspend fun capture(app: Context) {
