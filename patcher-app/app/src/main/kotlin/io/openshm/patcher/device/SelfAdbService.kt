@@ -14,8 +14,8 @@ import io.openshm.patcher.MainActivity
 import io.openshm.patcher.R
 import io.openshm.patcher.adb.AdbClient
 import io.openshm.patcher.adb.AdbException
-import io.openshm.patcher.adb.AdbKeyStore
 import io.openshm.patcher.adb.LibAdbBackend
+import io.openshm.patcher.adb.OpKind
 import io.openshm.patcher.adb.SelfAdbPairingNotifier
 import io.openshm.patcher.adb.SelfAdbState
 import io.openshm.patcher.adb.SelfAdbTexts
@@ -33,8 +33,13 @@ import kotlinx.coroutines.launch
  * Keeps the phone's Wireless debugging fallback alive while the user is in Developer options: a
  * backgrounded process is frozen within seconds on recent Android, which would stall discovery and
  * pairing. It owns the [SelfAdbPairingNotifier] (and so the session and the connection) from the
- * start until [SelfAdbController] says the attempt is over, fails, or [TIMEOUT_MS] pass. It is not
- * sticky: if the process dies the attempt is gone.
+ * start until [SelfAdbController] says the attempt is over or fails, within the limits of
+ * [SelfAdbAttemptPolicy] (the timeout covers only the steps before the connection is handed over, so an
+ * install or grant run is never cut by it). It is not sticky: if the process dies the attempt is gone.
+ *
+ * Keys: reconnects use the key the phone already trusts, a new pairing uses the phone's own key
+ * ([io.openshm.patcher.adb.AdbIdentityRegistry]); a phone still on the original shared key moves to its
+ * own only after such a pairing connected and answered.
  */
 class SelfAdbService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -54,8 +59,16 @@ class SelfAdbService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
+        val identities = AdbDevices.identities(this)
+        val connectIdentity = identities.phoneConnect()
+        val pairingIdentity = identities.phonePairing()
         val fresh = SelfAdbPairingNotifier(
-            this, LibAdbBackend(AdbKeyStore.forContext(this)), scope, texts(), contentIntent = openAppIntent(),
+            this,
+            LibAdbBackend(connectIdentity),
+            scope,
+            texts(),
+            contentIntent = openAppIntent(),
+            pairingBackend = LibAdbBackend(pairingIdentity),
         )
         try {
             fresh.start()
@@ -77,7 +90,13 @@ class SelfAdbService : Service() {
                 fresh.session.state.collect {
                     val comeBack = returnAfterPairing.onState(it)
                     if (it is SelfAdbState.Connected) {
-                        SelfAdbTrust.record(this@SelfAdbService)
+                        val identity = if (it.viaPairing) pairingIdentity else connectIdentity
+                        if (answers(it.client)) {
+                            SelfAdbTrust.record(this@SelfAdbService, identity)
+                            if (it.viaPairing && identities.adoptSeparatePhone(identity)) {
+                                Log.i(LOG_TAG, "this phone now uses its own key")
+                            }
+                        }
                         // Before the owner takes the connection, so its work runs with the app in view.
                         if (comeBack) bringAppToFront(it.client)
                     }
@@ -85,14 +104,26 @@ class SelfAdbService : Service() {
                     Log.i(LOG_TAG, "attempt phase=${SelfAdbController.state.value.phase}")
                 }
             }
-            val timeout = launch {
-                delay(TIMEOUT_MS)
-                Log.i(LOG_TAG, "attempt timed out")
-                SelfAdbController.fail(getString(R.string.phone_adb_timeout))
+            val limits = launch {
+                SelfAdbAttemptPolicy.supervise(
+                    SelfAdbController.state,
+                    onTimeout = {
+                        Log.i(LOG_TAG, "attempt timed out before connecting")
+                        SelfAdbController.fail(getString(R.string.phone_adb_timeout))
+                    },
+                    onUnclaimed = {
+                        Log.i(LOG_TAG, "nobody took the connection; closing it")
+                        SelfAdbController.finish()
+                    },
+                    onIdle = {
+                        Log.i(LOG_TAG, "connection idle; closing it")
+                        SelfAdbController.finish()
+                    },
+                )
             }
             SelfAdbController.state.first { !it.active }
             follow.cancel()
-            timeout.cancel()
+            limits.cancel()
             Log.i(LOG_TAG, "service ends: attempt over")
             end()
         }
@@ -101,7 +132,10 @@ class SelfAdbService : Service() {
 
     override fun onDestroy() {
         Log.i(LOG_TAG, "service destroyed, attempt active=${SelfAdbController.state.value.active}")
-        if (SelfAdbController.state.value.active) SelfAdbController.fail(getString(R.string.phone_adb_interrupted))
+        if (SelfAdbController.state.value.active) {
+            // The connection goes with the service, so this ends even an attempt whose work runs.
+            SelfAdbController.fail(getString(R.string.phone_adb_interrupted), force = true)
+        }
         scope.cancel()
         releaseNotifier()
         super.onDestroy()
@@ -117,6 +151,16 @@ class SelfAdbService : Service() {
         } catch (e: Exception) {
             Log.w(LOG_TAG, "could not bring the app to front: ${e.javaClass.simpleName}")
         }
+    }
+
+    /** A connection that answers a trivial command (it is on this phone's own address, see [SelfAdbSession]). */
+    private suspend fun answers(client: AdbClient): Boolean = try {
+        client.shell("echo ok", FRONT_TIMEOUT_MS, OpKind.Background).let { r -> r.isSuccess && r.stdout.trim() == "ok" }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(LOG_TAG, "the new connection did not answer: ${e.javaClass.simpleName}")
+        false
     }
 
     private fun end() {
@@ -171,7 +215,8 @@ class SelfAdbService : Service() {
         private const val LOG_TAG = "SelfAdb"
         private const val CHANNEL_ID = "selfadb_service"
         private const val NOTIFICATION_ID = 2
-        const val TIMEOUT_MS = 10L * 60 * 1000
+        /** The limit of the steps before the connection is handed over (see [SelfAdbAttemptPolicy]). */
+        const val TIMEOUT_MS = SelfAdbAttemptPolicy.PRE_GRANT_TIMEOUT_MS
         private const val FRONT_TIMEOUT_MS = 5_000L
 
         /** Removes notifications left by an earlier process; call it when the process starts. */

@@ -73,6 +73,8 @@ import io.openshm.patcher.ui.screens.settings.SettingsScreen
 import io.openshm.patcher.ui.screens.settings.SettingsViewModel
 import io.openshm.patcher.ui.update.AppUpdateViewModel
 import androidx.activity.ComponentActivity
+import io.openshm.patcher.ui.screens.devices.DevicesScreen
+import io.openshm.patcher.ui.screens.devices.DevicesViewModel
 import io.openshm.patcher.ui.screens.signingkey.SigningKeyRequest
 import io.openshm.patcher.ui.screens.signingkey.SigningKeyScreen
 import io.openshm.patcher.ui.screens.signingkey.SigningKeyViewModel
@@ -644,9 +646,19 @@ fun PatcherNavHost(
                     onAdvanceSeconds = vm::setAdvanceSeconds,
                     onCheckNow = appUpdate::checkNow,
                     onSigningKey = { navController.navigate(Route.SigningKey.path) },
+                    onDevices = { navController.navigate(Route.Devices.path) },
                     onBack = back,
                     onCatalogueAutoCheck = vm::setCatalogueAutoCheck,
                 )
+            }
+            columnComposable(Route.Devices.path) {
+                val vm: DevicesViewModel = viewModel()
+                val state by vm.state.collectAsStateWithLifecycle()
+                val launchSettings = rememberSettingsLauncher()
+                LaunchedEffect(vm) {
+                    vm.launches.collect { launchSettings(it) }
+                }
+                DevicesScreen(state, vm::onEvent, onBack = back)
             }
             columnComposable(Route.DeviceLogs.path) {
                 val vm: DeviceLogsViewModel = viewModel()

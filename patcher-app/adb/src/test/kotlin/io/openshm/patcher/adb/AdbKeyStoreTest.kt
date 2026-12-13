@@ -18,7 +18,6 @@ class AdbKeyStoreTest {
 
     @After
     fun cleanup() {
-        AdbKeyStore.resetProcessStateForTests()
         dir.deleteRecursively()
     }
 
@@ -68,7 +67,7 @@ class AdbKeyStoreTest {
         try {
             AdbKeyStore(dir).privateKey()
             fail()
-        } catch (e: IOException) {
+        } catch (e: AdbException.IdentityUnreadable) {
             assertFalse(e.message!!.contains("SECRET"))
             assertEquals(null, e.cause)
         }
@@ -100,8 +99,7 @@ class AdbKeyStoreTest {
             try {
                 AdbKeyStore(dir).privateKey()
                 fail()
-            } catch (e: IOException) {
-                assertTrue(e.message!!.contains("reset"))
+            } catch (e: AdbException.IdentityUnreadable) {
             }
         } finally {
             other.deleteRecursively()
@@ -126,16 +124,61 @@ class AdbKeyStoreTest {
     }
 
     @Test
-    fun `reset after TLS use demands a restart, reset before it does not`() {
+    fun `status and the IfExists accessors never create a key`() {
         val store = AdbKeyStore(dir)
+        assertEquals(KeyStatus.Missing, store.status())
+        assertEquals(null, store.fingerprintIfExists())
+        assertEquals(null, store.androidFingerprintIfExists())
+        assertFalse(store.exists())
+        assertFalse(File(dir, AdbKeyStore.KEY_FILE).exists())
         store.fingerprint()
-        store.reset()
-        AdbKeyStore.markTlsUse() // no TLS yet at reset time: fine
-        store.reset() // now TLS holds a key
+        assertEquals(KeyStatus.Ready, store.status())
+        assertEquals(store.fingerprint(), store.fingerprintIfExists())
+    }
+
+    @Test
+    fun `the Android fingerprint is the colon-separated MD5 of the ADB public key encoding`() {
+        val store = AdbKeyStore(dir)
+        val fp = store.androidFingerprint()
+        assertTrue(fp, Regex("([0-9A-F]{2}:){15}[0-9A-F]{2}").matches(fp))
+        val pub = store.certificate().publicKey as RSAPublicKey
+        val encoded = AdbPublicKeyEncoding.encode(pub)
+        assertEquals(AdbPublicKeyEncoding.SIZE, encoded.size)
+        val md5 = java.security.MessageDigest.getInstance("MD5").digest(encoded).joinToString(":") { "%02X".format(it) }
+        assertEquals(md5, fp)
+        assertEquals(fp, AdbKeyStore(dir).androidFingerprint()) // stable across instances
+    }
+
+    @Test
+    fun `an unreadable key is never replaced on its own`() {
+        val before = AdbKeyStore(dir).fingerprint()
+        File(dir, AdbKeyStore.KEY_FILE).writeText("garbage")
+        val store = AdbKeyStore(dir)
+        assertEquals(KeyStatus.Unreadable, store.status())
+        repeat(2) {
+            try {
+                store.fingerprint()
+                fail()
+            } catch (e: AdbException.IdentityUnreadable) {
+            }
+        }
+        assertEquals("garbage", File(dir, AdbKeyStore.KEY_FILE).readText()) // untouched
+        val replaced = store.replaceUnreadable() // only after consent
+        assertNotEquals(before, replaced)
+        assertEquals("garbage", File(dir, AdbKeyStore.KEY_FILE + ".broken").readText())
+        assertEquals(KeyStatus.Ready, store.status())
+        assertEquals(replaced, store.replaceUnreadable()) // a readable key is left alone
+    }
+
+    @Test
+    fun `a key without its certificate is unreadable, not regenerated`() {
+        AdbKeyStore(dir).fingerprint()
+        File(dir, AdbKeyStore.CERT_FILE).delete()
+        assertEquals(KeyStatus.Unreadable, AdbKeyStore(dir).status())
         try {
-            AdbKeyStore.markTlsUse()
+            AdbKeyStore(dir).privateKey()
             fail()
-        } catch (e: AdbException.RestartRequired) {
+        } catch (e: AdbException.IdentityUnreadable) {
         }
     }
 }

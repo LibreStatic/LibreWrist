@@ -10,6 +10,7 @@ import io.openshm.patcher.build.BuildStorage
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.SetupSession
 import android.util.Log
+import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.AndroidPhoneProbe
 import io.openshm.patcher.device.PhoneGrants
@@ -35,6 +36,8 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     private val record: SelfTestRecord = PrefsSelfTestRecord(application)
     private val manualAnswers: ManualAnswersStore = PrefsManualAnswersStore(application)
 
+    private val watchLease = WatchLink.get(application).holder(AdbPurpose.SelfTest)
+
     private val runner = SelfTestRunner(
         catalogue = catalogue,
         outputIds = session.activeOutputIds,
@@ -45,7 +48,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         hasher = FileSha256(),
         phoneGrants = PhoneGrants(AndroidPhoneProbe(application)),
         bridge = ContentResolverBridgeStatus(application),
-        watch = LinkWatchShell(WatchLink.get(application)),
+        watch = LinkWatchShell(WatchLink.get(application), watchLease),
         io = Dispatchers.IO,
         phoneBuild = { Build.FINGERPRINT },
         manualAnswers = manualAnswers,
@@ -108,7 +111,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                 }
             }
             try {
-                val report = AdbWatchDevice(WatchLink.get(getApplication())).applyGrants(pkg, grants)
+                val report = AdbWatchDevice(watchLease).applyGrants(pkg, grants)
                 Log.i(TAG, "watch grants for $pkg: $report")
             } catch (e: CancellationException) {
                 throw e
@@ -157,7 +160,11 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         saved = false
         _state.value = runner.initial()
         job = viewModelScope.launch {
-            runner.run(_state)
+            try {
+                runner.run(_state)
+            } finally {
+                watchLease.release()
+            }
             saveIfFinished()
         }
     }
@@ -179,6 +186,11 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         if (saved) return
         saved = true
         record.save(result)
+    }
+
+    override fun onCleared() {
+        watchLease.release()
+        super.onCleared()
     }
 
     private companion object {

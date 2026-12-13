@@ -33,6 +33,7 @@ import io.openshm.patcher.data.PrefsSetupJournal
 import io.openshm.patcher.data.ownSigner
 import io.openshm.patcher.data.RebuildScope
 import io.openshm.patcher.data.SetupSession
+import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.WatchAwake
 import io.openshm.patcher.device.WatchKeepAlive
@@ -176,6 +177,12 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
     init {
         viewModelScope.launch { SelfAdbController.state.collect(::onAdb) }
         trackConsent(viewModelScope, application, _state)
+    }
+
+    override fun onCleared() {
+        // A connection nobody will take any more closes now instead of waiting for the attempt's limits.
+        if (!_state.value.running) SelfAdbController.finishIfOwned(SelfAdbPurpose.PhoneGrants)
+        super.onCleared()
     }
 
     fun onEvent(event: InstallEvent) {
@@ -410,8 +417,10 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
     private val _state = MutableStateFlow(InstallUiState(installItemsFor(Device.Watch)))
     val state: StateFlow<InstallUiState> = _state.asStateFlow()
 
+    private val watchLease = WatchLink.get(application).holder(AdbPurpose.Install)
+
     private val runner = WatchInstallRunner(
-        device = WatchLink.get(application).let { AdbWatchDevice(it, WatchAwake.forWatch(application, it)) },
+        device = watchLease.let { AdbWatchDevice(it, WatchAwake.forWatch(application, it)) },
         build = { BuildStorage(application).record.read() },
         prefix = { SetupSession.state.value.packagePrefix },
         lockPrefix = { SetupSession.update { it.copy(prefixLocked = true) } },
@@ -467,7 +476,7 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
     private fun reinstall() {
         if (_state.value.running || _state.value.conflict == null) return
         _state.update { it.copy(running = true, confirmingReinstall = false) }
-        viewModelScope.launch(Dispatchers.IO) { runner.reinstall(_state) }
+        viewModelScope.launch(Dispatchers.IO) { try { runner.reinstall(_state) } finally { watchLease.release() } }
     }
 
     private fun start() {
@@ -478,6 +487,11 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
             return
         }
         _state.update { it.copy(running = true) }
-        viewModelScope.launch(Dispatchers.IO) { runner.run(_state) }
+        viewModelScope.launch(Dispatchers.IO) { try { runner.run(_state) } finally { watchLease.release() } }
+    }
+
+    override fun onCleared() {
+        watchLease.release()
+        super.onCleared()
     }
 }

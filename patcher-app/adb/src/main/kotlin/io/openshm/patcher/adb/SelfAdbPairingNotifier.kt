@@ -69,6 +69,8 @@ class SelfAdbPairingNotifier(
     private val smallIconRes: Int = android.R.drawable.ic_dialog_info,
     discovery: AdbDiscovery = AdbDiscovery(context),
     private val contentIntent: PendingIntent? = null,
+    /** The key a new pairing uses (see [SelfAdbSession]); reconnects use [backend]. */
+    pairingBackend: AdbBackend = backend,
 ) {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(NotificationManager::class.java)
@@ -81,6 +83,7 @@ class SelfAdbPairingNotifier(
         isLocalHost = AndroidOwnAddresses(appContext)::contains,
         log = { Log.i(LOG_TAG, it) },
         endpointStore = PrefsSelfAdbEndpointStore(appContext),
+        pairingBackend = pairingBackend,
     )
     private var renderJob: Job? = null
     private val stepHint = MutableStateFlow<String?>(null)

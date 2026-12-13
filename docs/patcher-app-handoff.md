@@ -270,6 +270,8 @@ are the three APKs only.
     the stream closing: libadb 3.1.1 can lose a close that arrives with output still queued, and a
     read to EOF then never returns (the cause of the uncommitted, 100%-streamed watch installs).
   - Keep the ADB RSA key in app storage. Revoking is done on the watch.
+  - The APK write has no fixed overall timeout: it is aborted after 2 minutes without a byte moving
+    (stall timeout), with a 2-hour cap; create and commit keep their own limits.
   - At the end, offer to turn wireless debugging off: open the watch's settings
     (`settings put global adb_wifi_enabled 0` would cut our own connection, so do it last, or
     guide the user).
@@ -284,6 +286,55 @@ are the three APKs only.
   (`SecureAdbActivity`) denies at once when `USB_STATE` reports no USB connection, which is always
   the case on an emulator, and the emulator has no Wi-Fi for TLS pairing. So the emulated watch only
   accepts a key it already trusts.
+
+#### ADB identities and session policy
+
+- **Identities.** Each device role has its own RSA key in `noBackupFilesDir` (never backed up,
+  never copied, never sent anywhere): the watch keeps the original key (`adb/`, device name
+  `LibreWrist`), so an update never makes it pair again; this phone gets its own key (`adb-phone/`,
+  device name `LibreWrist phone`). A phone that was paired with the original key keeps using it
+  (`shared-legacy` in `adb-identities.properties`) until it must pair again anyway (Android expired
+  or revoked the pairing) or the user asks for a separate key on the Devices screen; that pairing
+  uses the new key, and the mode switches only after a verified connection with it. The original key
+  is never deleted by this move.
+- **libadb TLS.** libadb 3.1.1 caches one process-wide `SSLContext` for the first key it sees.
+  `LibAdbTlsGate` serializes TLS setups by key and clears that cache (reflection on
+  `SslUtils.sslContext`, pinned by `LibAdbReflectionContractTest`) before a setup with another key.
+  If the field ever disappears, the gate falls back to one key for both devices (the earlier
+  behaviour) and the Devices screen says so.
+- **Device records.** What LibreWrist remembers about each device (address, mDNS serial prefix,
+  serial, model, pairing time, last real activity) lives in `adb-devices.properties` next to the
+  keys, bound to the SHA-256 of the key it was paired with: a record of another key reads as "not
+  paired". The first start after the update imports the old SharedPreferences values (only when the
+  original key is still on disk) and leaves the preferences in place.
+- **Leases.** No flow opens a connection by itself: each one (detect, pair, build, install, revert,
+  self-test, developer mode, disable stock apps, diagnostics) takes a purpose-bound lease on
+  `WatchLink` and releases it when it ends (also on failure, cancellation and `onCleared`). The
+  connection exists only while a lease is held and closes once the last one is released and no
+  command runs.
+- **Idle close.** 15 minutes without a real command close the connection. Keep-alive pings, the
+  keep-awake heartbeat and connection checks are background commands and never count. Nothing closes
+  a connection while an install, push or verification runs (critical commands), and the user's
+  Disconnect / Forget wait for it. The build's keep-alive holds a pinned lease while the build runs
+  (it reconnects if a ping fails); after the build the lease is unpinned and the normal idle rule
+  applies. Nothing reconnects periodically, and LibreWrist never writes adb settings.
+- **Broken links.** A failed ping or an ended log stream reports the connection as broken; it is
+  dropped only if no real command runs on it, so diagnostics or the keep-alive never cut an install.
+- **Verification.** This phone's own addresses are never a watch target (neither for pairing nor
+  for connecting). Every new watch connection reads model, serial and `ro.build.characteristics`: a
+  device that is not a watch, or one whose serial differs from the one recorded at pairing, is
+  closed at once and shown as "different device"; nothing is re-paired silently.
+- **Self-ADB on this phone.** One attempt has three limits: 10 minutes until connected, 60 seconds
+  for its owner to take the connection, then no overall limit, only 15 minutes without a real
+  command. A timeout never ends an attempt whose connection is in use.
+- **Unreadable key.** A damaged key is never replaced on its own: the Devices screen asks before a
+  new key is created (the damaged files are kept as `*.broken`), because every device has to pair again.
+- **Devices screen** (Settings > Devices): per device, the connection state, last real activity, the
+  operations holding the link, and the key fingerprint as Android shows it (MD5) with the SHA-256
+  on demand. Three distinct actions: Disconnect (pairing kept), Forget on this phone (deletes the
+  record and the device's key; forgetting the phone while it still shares the watch's original key
+  only stops using that key for the phone, and forgetting the watch then also forgets the phone) and Remove access on the device (instructions
+  plus a shortcut to Wireless debugging; only the device can remove a pairing).
 
 ### 5.6 Memory and performance
 

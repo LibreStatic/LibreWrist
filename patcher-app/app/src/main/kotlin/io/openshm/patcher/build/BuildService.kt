@@ -77,7 +77,7 @@ class BuildService : Service() {
         val key = buildKey(AppCatalogue.current.serial, session.packagePrefix, outputIds, disabled, chinaMode)
         if (!BuildController.tryBegin(key)) return START_NOT_STICKY
         val keepAlive = WatchKeepAlive.get(this)
-        keepAlive.start()
+        keepAlive.start(pinned = true) // the pending watch install needs the link: idleness does not close it
         job = scope.launch {
             val lock = (getSystemService(POWER_SERVICE) as PowerManager)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "openshm:build")

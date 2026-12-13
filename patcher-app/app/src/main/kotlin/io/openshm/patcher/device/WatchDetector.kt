@@ -49,11 +49,16 @@ object WatchDetector {
     fun correction(current: WatchProfile, detected: DetectedWatch?): DetectedWatch? =
         detected?.takeIf { it.profile != current }
 
-    /** Runs the detection; null on any failure or when it takes longer than [timeoutMillis]. */
+    /**
+     * Runs the detection under a short [AdbPurpose.Detect] lease, released right after, so a passive
+     * check never keeps the watch connected. Null on any failure or when it takes longer than [timeoutMillis].
+     */
     suspend fun detect(link: WatchLink, timeoutMillis: Long = DEFAULT_TIMEOUT_MS): DetectedWatch? = try {
         withTimeoutOrNull(timeoutMillis) {
-            val result = link.client().shell(COMMAND)
-            if (result.isSuccess) parse(result.stdout) else null
+            link.withLease(AdbPurpose.Detect) { lease ->
+                val result = lease.client().shell(COMMAND)
+                if (result.isSuccess) parse(result.stdout) else null
+            }
         }
     } catch (e: CancellationException) {
         throw e

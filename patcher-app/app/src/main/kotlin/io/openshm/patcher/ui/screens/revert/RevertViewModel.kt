@@ -14,6 +14,7 @@ import io.openshm.patcher.data.PrefsConsent
 import io.openshm.patcher.data.PrefsSetupJournal
 import io.openshm.patcher.data.SetupSession
 import io.openshm.patcher.data.ownSigner
+import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.WatchAwake
 import io.openshm.patcher.device.LaunchRequest
@@ -58,12 +59,13 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
     private val keepAlive = WatchKeepAlive.get(application)
     private val journal = PrefsSetupJournal.get(application)
     private val applied = PrefsAppliedGrants(application)
+    private val watchLease = WatchLink.get(application).holder(AdbPurpose.Revert)
 
     // Built off the main thread on first use (the probe): reading our signer opens the key store.
     private val runner by lazy {
         RevertRunner(
             phone = phone,
-            watch = WatchLink.get(application).let { AdbWatchDevice(it, WatchAwake.forWatch(application, it)) },
+            watch = watchLease.let { AdbWatchDevice(it, WatchAwake.forWatch(application, it)) },
             catalogue = AppCatalogue.current,
             storedPrefix = SetupSession.state.value.packagePrefix,
             ownPackage = application.packageName,
@@ -110,7 +112,7 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
         viewModelScope.launch(Dispatchers.IO) {
             if (scope.involvesWatch(AppCatalogue.current.outputs) && !skipWatch && !keepAlive.isRunning) {
                 startedKeepAlive = true
-                keepAlive.start()
+                keepAlive.start(AdbPurpose.Revert)
             }
             val result = runner.probe(includeWatch = !skipWatch)
             val error = (result.watch as? WatchReach.Unreachable)?.let { watchErrorRes(it.cause) }
@@ -142,6 +144,9 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
                 // run() reports every step itself; this is a last line so the screen never hangs in Running.
                 Log.w(TAG, "revert run failed: ${e.javaClass.simpleName}")
                 RevertReport(emptyMap(), watchCovered = false)
+            } finally {
+                watchLease.release()
+                if (startedKeepAlive) keepAlive.stop()
             }
             reduce(RevertEvent.Finished(report))
         }
@@ -247,6 +252,7 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
     override fun onCleared() {
         // Only a keep-alive this screen started is its to stop; the build may be waiting on another one.
         if (startedKeepAlive) keepAlive.stop()
+        watchLease.release()
         super.onCleared()
     }
 
