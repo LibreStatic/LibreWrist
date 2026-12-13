@@ -4,6 +4,7 @@ import io.openshm.patcher.adb.AdbException
 import io.openshm.patcher.adb.AdbInstaller
 import io.openshm.patcher.adb.ApkSource
 import io.openshm.patcher.adb.BridgeLinkCommands
+import io.openshm.patcher.adb.BridgeIdentity
 import io.openshm.patcher.adb.BridgeLinkInfo
 import io.openshm.patcher.adb.BridgeStart
 import io.openshm.patcher.adb.CompanionAssociation
@@ -123,6 +124,9 @@ interface WatchDevice {
 
     /** The watch bridge's link facts (identity key, pin, link state), or null when its provider does not answer. */
     suspend fun bridgeLinkInfo(pkg: String): BridgeLinkInfo? = null
+
+    /** The watch bridge's own identity key from its `identity` call (fingerprint checked), or null when unreadable. */
+    suspend fun bridgeIdentity(pkg: String): BridgeIdentity? = null
 
     /** Pins the phone bridge's public key [phoneKey] (base64url) on the watch bridge [pkg]; true when it answered ok. */
     suspend fun associateBridgePeer(pkg: String, phoneKey: String): Boolean {
@@ -263,6 +267,11 @@ class AdbWatchDevice(private val link: WatchClientSource, private val awake: Wat
     override suspend fun bridgeLinkInfo(pkg: String): BridgeLinkInfo? {
         val out = link.client().shell(CompanionCommands.linkInfoCommand(pkg))
         return if (out.isSuccess) BridgeLinkCommands.parseLinkInfo(out.stdout) else null
+    }
+
+    override suspend fun bridgeIdentity(pkg: String): BridgeIdentity? {
+        val out = link.client().shell(BridgeLinkCommands.identityCommand(pkg))
+        return if (out.isSuccess) BridgeLinkCommands.parseIdentity(out.stdout) else null
     }
 
     override suspend fun associateBridgePeer(pkg: String, phoneKey: String): Boolean {

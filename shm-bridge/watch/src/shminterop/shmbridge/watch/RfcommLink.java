@@ -134,16 +134,16 @@ public final class RfcommLink {
         for (BluetoothDevice dev : bonded) {
             if (!running) return true;
             try {
-                status = "connecting " + dev.getName() + " (legacy)";
+                status = "connecting " + safeName(dev) + " (legacy)";
                 BluetoothSocket sock = dev.createInsecureRfcommSocketToServiceRecord(BridgeTls.UUID_V1);
                 try { adapter.cancelDiscovery(); } catch (Exception ignored) {}
                 sock.connect();
-                status = "linked (" + dev.getName() + ", legacy)";
-                android.util.Log.i("SHMBridge", "rfcomm: ready with " + dev.getName() + " (legacy, not secured)");
+                status = "linked (" + safeName(dev) + ", legacy)";
+                android.util.Log.i("SHMBridge", "rfcomm: ready with " + safeName(dev) + " (legacy, not secured)");
                 return pipeSession(sock, sock.getInputStream(), sock.getOutputStream(), sock, dev, ctx,
                         1, LinkStatus.TRANSPORT_LEGACY);
             } catch (Exception e) {
-                android.util.Log.i("SHMBridge", "rfcomm: " + dev.getName() + ": " + e);
+                android.util.Log.i("SHMBridge", "rfcomm: " + safeName(dev) + ": " + e);
             }
         }
         return false;
@@ -335,8 +335,10 @@ public final class RfcommLink {
         }
     }
 
+    /** The device's name for the status text: the remote device chooses it, so it is reduced to
+     *  plain characters ({@link LinkStatus#deviceLabel}) before anything shows or logs it. */
     private static String safeName(BluetoothDevice d) {
-        try { return String.valueOf(d.getName()); } catch (SecurityException e) { return "?"; }
+        try { return LinkStatus.deviceLabel(d.getName()); } catch (SecurityException e) { return "?"; }
     }
 
     private static void closeQuietly(Closeable c) {

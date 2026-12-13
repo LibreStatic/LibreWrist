@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">Telefon a hodinky nedokázaly navázat zabezpečené spojení. Nainstalujte znovu do hodinek, aby se znovu propojily.</string>
     <string name="bridge_selftest_update_watch">Most v hodinkách je zastaralý a spojení není zabezpečené. Nainstalujte znovu do hodinek, aby se aktualizoval.</string>
     <string name="bridge_selftest_legacy">Spojení funguje, ale zatím není zabezpečené. Nainstalujte znovu do hodinek, aby se zabezpečilo.</string>
+    <string name="bridge_link_notice_half_linked">Hodinky jsou teď propojené s telefonem, ale most v telefonu je zatím nepřijal, takže se nemohou spojit. Zopakujte tento krok, aby se propojení dokončilo.</string>
+    <string name="bridge_selftest_half_linked">Most v telefonu stále používá staré spojení a není spojený s hodinkami. Nainstalujte znovu do hodinek, aby se bezpečně propojily.</string>
 </resources>

@@ -6,6 +6,9 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import io.openshm.patcher.adb.BridgeLinkCommands
 import io.openshm.patcher.adb.ShellResult
+import io.openshm.patcher.data.AppCatalogue
+import io.openshm.patcher.data.Device
+import io.openshm.patcher.data.PrefsSetupJournal
 import io.openshm.patcher.data.signingKeyStore
 import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.WatchClientSource
@@ -105,21 +108,84 @@ class ContentResolverBridgeStatus(context: Context) : BridgeStatusSource {
 /**
  * The phone bridge over its status provider: the status row, and the provisioning calls
  * (`associate` / `revoke`), which the bridge only answers for this app's certificate.
+ *
+ * Before anything is read or sent, the provider must belong to [expectedPackage] and that package
+ * must be signed with one of [trustedCerts] (SHA-256 of the certificate): an app that took the
+ * authority while the real bridge was not installed is refused ([untrustedReason]).
  */
-class ContentResolverPhoneBridge(context: Context, private val authority: String) : PhoneBridgeLink {
+class ContentResolverPhoneBridge(
+    context: Context,
+    private val authority: String,
+    private val expectedPackage: String?,
+    private val trustedCerts: () -> Set<String>,
+) : PhoneBridgeLink {
     private val app = context.applicationContext
     private val statusSource = ContentResolverBridgeStatus(app)
 
-    override fun status(): BridgeStatus = statusSource.query(authority)
-
-    override fun call(method: String, arg: String?): Map<String, String>? = try {
-        val bundle = app.contentResolver.call(Uri.parse("content://$authority"), method, arg, null)
-        bundle?.keySet()?.associateWith { bundle.getString(it).orEmpty() }
-    } catch (e: SecurityException) {
-        null
-    } catch (e: IllegalArgumentException) {
-        null // no such provider, or an old bridge without the method
+    override fun untrustedReason(): String? {
+        val owner = try {
+            app.packageManager.resolveContentProvider(authority, 0)?.packageName
+        } catch (e: RuntimeException) {
+            null
+        }
+        val signed = owner != null && owner == expectedPackage && trustedCerts().any { cert ->
+            try {
+                app.packageManager.hasSigningCertificate(owner, hexToBytes(cert), PackageManager.CERT_INPUT_SHA256)
+            } catch (e: RuntimeException) {
+                false
+            }
+        }
+        return phoneBridgeTrust(owner, expectedPackage, signed)
     }
+
+    override fun status(): BridgeStatus = if (untrustedReason() != null) BridgeStatus.Denied else statusSource.query(authority)
+
+    override fun call(method: String, arg: String?): Map<String, String>? {
+        if (untrustedReason() != null) return null
+        return try {
+            val bundle = app.contentResolver.call(Uri.parse("content://$authority"), method, arg, null)
+            bundle?.keySet()?.associateWith { bundle.getString(it).orEmpty() }
+        } catch (e: SecurityException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null // no such provider, or an old bridge without the method
+        }
+    }
+
+    private fun hexToBytes(hex: String): ByteArray = ByteArray(hex.length / 2) { i -> hex.substring(2 * i, 2 * i + 2).toInt(16).toByte() }
+
+    companion object {
+        /**
+         * The phone bridge behind [authority] (`<prefix>` + the catalogue's status authority), with the
+         * certificates it may be signed with: the user's signing key and the one recorded when the
+         * setup installed it.
+         */
+        fun forAuthority(context: Context, authority: String): ContentResolverPhoneBridge {
+            val out = AppCatalogue.current.outputs.firstOrNull { o ->
+                o.device == Device.Phone && o.statusAuthority != null && authority.endsWith(o.statusAuthority.removePrefix(PREFIX_TOKEN))
+            }
+            val prefix = out?.statusAuthority?.removePrefix(PREFIX_TOKEN)?.let { authority.removeSuffix(it) }
+            val pkg = if (out != null && prefix != null && out.packageTemplate.startsWith(PREFIX_TOKEN)) out.packageName(prefix) else null
+            val app = context.applicationContext
+            return ContentResolverPhoneBridge(app, authority, pkg) {
+                setOfNotNull(
+                    signingCertificateOrNull(app),
+                    pkg?.let { PrefsSetupJournal.get(app).read().signer(Device.Phone, it)?.sha256 },
+                )
+            }
+        }
+
+        private const val PREFIX_TOKEN = "\${PKG_PREFIX}"
+    }
+}
+
+/** Why the provider owner is not the trusted phone bridge, or null when it is. Pure, for tests. */
+internal fun phoneBridgeTrust(owner: String?, expectedPackage: String?, signedByUs: Boolean): String? = when {
+    expectedPackage == null -> "unknown bridge package"
+    owner == null -> "no provider"
+    owner != expectedPackage -> "the authority belongs to another app"
+    !signedByUs -> "not signed with this setup's key"
+    else -> null
 }
 
 /**

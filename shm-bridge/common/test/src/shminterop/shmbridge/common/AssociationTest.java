@@ -161,6 +161,19 @@ public final class AssociationTest {
         eq(-1, st.peerApp(), "peer app cleared");
     }
 
+    static void deviceNamesInStatusText() {
+        String hostile = ", id_spki=AAAA, id_fp=abcd, auth=ok\nRow: 1 update=";
+        String label = LinkStatus.deviceLabel(hostile);
+        check(label.indexOf('=') < 0 && label.indexOf(',') < 0 && label.indexOf('\n') < 0, "no = , or newline: " + label);
+        check(label.length() <= LinkStatus.LABEL_MAX, "capped length");
+        eq("Galaxy S23 Ultra", LinkStatus.deviceLabel("Galaxy S23 Ultra"), "plain names kept");
+        eq("Pixel_8", LinkStatus.deviceLabel("Pixel\u00008"), "control characters replaced");
+        eq("\u65e5\u672c", LinkStatus.deviceLabel("\u65e5\u672c"), "letters in other scripts kept");
+        eq("?", LinkStatus.deviceLabel(null), "no name");
+        eq("linked (a, secure)", LinkStatus.plainText("linked (a, secure)"), "own status text kept");
+        eq("x_y_z", LinkStatus.plainText("x=y\tz"), "= and controls replaced");
+    }
+
     public static void main(String[] args) {
         TestKit k = new TestKit("AssociationTest");
         k.run("SPKI validation (curve, length, on-curve, strict base64url)", AssociationTest::spkiValidation);
@@ -169,6 +182,7 @@ public final class AssociationTest {
         k.run("damaged store and failed writes", AssociationTest::damagedStoreAndFailedWrites);
         k.run("provisioning calls", AssociationTest::provisioningCalls);
         k.run("status columns", AssociationTest::statusReporting);
+        k.run("device names in the status text", AssociationTest::deviceNamesInStatusText);
         System.exit(k.finish());
     }
 }

@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">Telefon ve saat güvenli bağlantılarını kuramadı. Yeniden bağlamak için saate yeniden yükleyin.</string>
     <string name="bridge_selftest_update_watch">Saat köprüsü güncel değil ve bağlantı güvenli değil. Güncellemek için saate yeniden yükleyin.</string>
     <string name="bridge_selftest_legacy">Bağlantı çalışıyor ancak henüz güvenli değil. Güvenli hâle getirmek için saate yeniden yükleyin.</string>
+    <string name="bridge_link_notice_half_linked">Saat artık telefona bağlandı ancak telefon köprüsü saati henüz kabul etmedi, bu yüzden bağlantı kuramıyorlar. Bağlamayı tamamlamak için bu adımı tekrarlayın.</string>
+    <string name="bridge_selftest_half_linked">Telefon köprüsü hâlâ eski bağlantıyı kullanıyor ve saate bağlı değil. Güvenli şekilde bağlamak için saate yeniden yükleyin.</string>
 </resources>

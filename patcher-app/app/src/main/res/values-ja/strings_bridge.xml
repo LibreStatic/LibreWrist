@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">スマートフォンとウォッチは保護されたリンクを確立できませんでした。ウォッチに再インストールして、もう一度リンクしてください。</string>
     <string name="bridge_selftest_update_watch">ウォッチのブリッジが古く、リンクは保護されていません。ウォッチに再インストールして更新してください。</string>
     <string name="bridge_selftest_legacy">リンクは動作していますが、まだ保護されていません。ウォッチに再インストールして保護してください。</string>
+    <string name="bridge_link_notice_half_linked">ウォッチはスマートフォンにリンクされましたが、スマートフォンのブリッジがまだウォッチを受け入れていないため、接続できません。この手順をやり直してリンクを完了してください。</string>
+    <string name="bridge_selftest_half_linked">スマートフォンのブリッジはまだ古い接続のままで、ウォッチに接続されていません。ウォッチに再インストールして、保護された状態でリンクしてください。</string>
 </resources>

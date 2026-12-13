@@ -1,5 +1,7 @@
 package io.openshm.patcher
 
+import io.openshm.patcher.adb.BridgeIdentity
+import io.openshm.patcher.adb.BridgeLinkCommands
 import io.openshm.patcher.adb.BridgeLinkInfo
 import io.openshm.patcher.adb.GrantReport
 import io.openshm.patcher.adb.InstallResult
@@ -9,6 +11,7 @@ import io.openshm.patcher.device.WatchDevice
 import io.openshm.patcher.ui.screens.install.BridgePairer
 import io.openshm.patcher.ui.screens.install.BridgePairing
 import io.openshm.patcher.ui.screens.install.PhoneBridgeLink
+import io.openshm.patcher.ui.screens.install.noticeRes
 import io.openshm.patcher.ui.screens.selftest.BridgeStatus
 import java.io.File
 import java.io.IOException
@@ -19,10 +22,13 @@ import org.junit.Test
 import io.openshm.patcher.adb.Grant as AdbGrant
 
 private const val WATCH_PKG = "io.example.shmbridge.watch"
-private const val WATCH_KEY = "watch-spki"
-private val WATCH_FP = "a".repeat(64)
-private const val PHONE_KEY = "phone-spki"
-private val PHONE_FP = "b".repeat(64)
+private const val SPKI_HEAD = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE"
+private val WATCH_KEY = SPKI_HEAD + "W".repeat(86)
+private val WATCH_FP = BridgeLinkCommands.fingerprintOf(WATCH_KEY)!!
+private val PHONE_KEY = SPKI_HEAD + "P".repeat(86)
+private val PHONE_FP = BridgeLinkCommands.fingerprintOf(PHONE_KEY)!!
+private val ATTACKER_KEY = SPKI_HEAD + "X".repeat(86)
+private val ATTACKER_FP = BridgeLinkCommands.fingerprintOf(ATTACKER_KEY)!!
 
 /** A watch whose bridge link facts change as the pairer writes to it. */
 private class PairWatch(var info: BridgeLinkInfo?) : WatchDevice {
@@ -36,6 +42,14 @@ private class PairWatch(var info: BridgeLinkInfo?) : WatchDevice {
     override suspend fun bridgeLinkInfo(pkg: String): BridgeLinkInfo? {
         down?.let { throw it }
         return info
+    }
+
+    /** What the `identity` call returns (already fingerprint-checked by the parser). */
+    var identity: BridgeIdentity? = BridgeIdentity(WATCH_KEY, WATCH_FP)
+
+    override suspend fun bridgeIdentity(pkg: String): BridgeIdentity? {
+        down?.let { throw it }
+        return identity
     }
 
     override suspend fun associateBridgePeer(pkg: String, phoneKey: String): Boolean {
@@ -67,10 +81,20 @@ private class PairPhone(var status: BridgeStatus) : PhoneBridgeLink {
     /** Runs after the phone takes a key (the secure link coming up on the watch side too). */
     var onAssociate: () -> Unit = {}
 
+    /** The first this many `associate` calls fail (binder trouble, bridge restarting). */
+    var refuseTimes = 0
+    var untrusted: String? = null
+
+    override fun untrustedReason(): String? = untrusted
+
     override fun status(): BridgeStatus = status
 
     override fun call(method: String, arg: String?): Map<String, String>? {
         calls += "$method:$arg"
+        if (method == BridgePairer.ASSOCIATE && refuseTimes > 0) {
+            refuseTimes--
+            return null
+        }
         val r = reply
         if (r?.get("ok") == "true" && method == BridgePairer.ASSOCIATE) {
             val s = status as BridgeStatus.Reading
@@ -206,8 +230,11 @@ class BridgePairerTest {
 
         val result = pairer(w, p).pair(WATCH_PKG)
 
-        assertTrue(result is BridgePairing.Failed)
-        assertTrue((result as BridgePairing.Failed).reason.contains("bad_key"))
+        // The watch already pins the phone: a precise half-linked state, after every retry.
+        assertTrue(result is BridgePairing.PhoneNotLinked)
+        assertTrue((result as BridgePairing.PhoneNotLinked).reason.contains("bad_key"))
+        assertEquals(BridgePairer.PHONE_TRIES, p.calls.size)
+        assertEquals(R.string.bridge_link_notice_half_linked, result.noticeRes())
     }
 
     @Test
@@ -226,5 +253,57 @@ class BridgePairerTest {
 
         assertEquals(BridgePairing.Pending, pairer(w, p).pair(WATCH_PKG))
         assertEquals(BridgePairer.MAX_WAIT_MS, paused)
+    }
+
+    @Test
+    fun aPhoneThatFailsOnceIsRetried() = runBlocking {
+        val w = PairWatch(watchInfo())
+        val p = PairPhone(phoneStatus()).apply { refuseTimes = 1 }
+
+        assertEquals(BridgePairing.Linked, pairer(w, p).pair(WATCH_PKG))
+        assertEquals(2, p.calls.size)
+        assertEquals(BridgePairer.PHONE_RETRY_MS, paused)
+    }
+
+    @Test
+    fun theWatchKeyComesFromTheIdentityCallNotTheStatusRow() = runBlocking {
+        // A status row that shows another key (as free text could) does not decide what is pinned.
+        val w = PairWatch(watchInfo().copy(idSpki = ATTACKER_KEY, idFp = ATTACKER_FP))
+        val p = PairPhone(phoneStatus())
+
+        assertEquals(BridgePairing.Linked, pairer(w, p).pair(WATCH_PKG))
+        assertEquals(listOf("associate:$WATCH_KEY"), p.calls)
+    }
+
+    @Test
+    fun noReadableWatchIdentityMeansNothingIsWritten() = runBlocking {
+        val w = PairWatch(watchInfo()).apply { identity = null }
+        val p = PairPhone(phoneStatus())
+
+        assertTrue(pairer(w, p).pair(WATCH_PKG) is BridgePairing.Failed)
+        assertTrue(w.calls.isEmpty())
+        assertTrue(p.calls.isEmpty())
+    }
+
+    @Test
+    fun aPhoneKeyThatDoesNotMatchItsFingerprintIsNotPinned() = runBlocking {
+        val w = PairWatch(watchInfo())
+        val p = PairPhone(phoneStatus().copy(idSpki = ATTACKER_KEY))
+
+        assertTrue(pairer(w, p).pair(WATCH_PKG) is BridgePairing.Failed)
+        assertTrue(w.calls.isEmpty())
+        assertTrue(p.calls.isEmpty())
+    }
+
+    @Test
+    fun anUntrustedPhoneProviderIsNeitherReadNorWritten() = runBlocking {
+        val w = PairWatch(watchInfo())
+        val p = PairPhone(phoneStatus()).apply { untrusted = "the authority belongs to another app" }
+
+        val result = pairer(w, p).pair(WATCH_PKG)
+
+        assertTrue(result is BridgePairing.Failed && result.reason.contains("another app"))
+        assertTrue(w.calls.isEmpty())
+        assertTrue(p.calls.isEmpty())
     }
 }

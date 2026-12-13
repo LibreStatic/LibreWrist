@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">휴대전화와 워치가 보호된 연결을 만들지 못했습니다. 워치에 다시 설치해 다시 연결 설정하세요.</string>
     <string name="bridge_selftest_update_watch">워치 브리지가 오래되어 연결이 보호되지 않습니다. 워치에 다시 설치해 업데이트하세요.</string>
     <string name="bridge_selftest_legacy">연결은 작동하지만 아직 보호되지 않았습니다. 워치에 다시 설치해 보호하세요.</string>
+    <string name="bridge_link_notice_half_linked">워치가 이제 휴대전화에 연결 설정되었지만 휴대전화 브리지가 아직 워치를 받아들이지 않아 연결할 수 없습니다. 이 단계를 반복해 연결 설정을 마치세요.</string>
+    <string name="bridge_selftest_half_linked">휴대전화 브리지가 아직 이전 연결을 사용하고 있으며 워치에 연결되어 있지 않습니다. 워치에 다시 설치해 보호된 방식으로 연결 설정하세요.</string>
 </resources>

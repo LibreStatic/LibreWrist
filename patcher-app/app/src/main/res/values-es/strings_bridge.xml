@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">El teléfono y el reloj no pudieron establecer su enlace seguro. Vuelve a instalar en el reloj para vincularlos.</string>
     <string name="bridge_selftest_update_watch">El puente del reloj está desactualizado y el enlace no está protegido. Vuelve a instalar en el reloj para actualizarlo.</string>
     <string name="bridge_selftest_legacy">El enlace funciona, pero todavía no está protegido. Vuelve a instalar en el reloj para protegerlo.</string>
+    <string name="bridge_link_notice_half_linked">El reloj ya está vinculado al teléfono, pero el puente del teléfono todavía no aceptó al reloj, así que no pueden conectarse. Repite este paso para terminar de vincularlos.</string>
+    <string name="bridge_selftest_half_linked">El puente del teléfono sigue con la conexión antigua y no está conectado al reloj. Vuelve a instalar en el reloj para vincularlos de forma segura.</string>
 </resources>

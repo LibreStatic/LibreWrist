@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">تعذّر على الهاتف والساعة إنشاء اتصالهما الآمن. ثبّت على الساعة مرة أخرى لربطهما من جديد.</string>
     <string name="bridge_selftest_update_watch">جسر الساعة قديم والاتصال غير مؤمَّن. ثبّت على الساعة مرة أخرى لتحديثه.</string>
     <string name="bridge_selftest_legacy">الاتصال يعمل لكنه غير مؤمَّن بعد. ثبّت على الساعة مرة أخرى لتأمينه.</string>
+    <string name="bridge_link_notice_half_linked">أصبحت الساعة مرتبطة بالهاتف، لكن جسر الهاتف لم يقبل الساعة بعد، لذا لا يمكنهما الاتصال. كرّر هذه الخطوة لإكمال الربط.</string>
+    <string name="bridge_selftest_half_linked">لا يزال جسر الهاتف يستخدم الاتصال القديم وهو غير متصل بالساعة. ثبّت على الساعة مرة أخرى لربطهما بشكل آمن.</string>
 </resources>

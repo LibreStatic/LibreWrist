@@ -12,4 +12,6 @@
     <string name="bridge_selftest_handshake">The phone and the watch could not set up their secure link. Install on the watch again to link them.</string>
     <string name="bridge_selftest_update_watch">The watch bridge is out of date and the link is not secured. Install on the watch again to update it.</string>
     <string name="bridge_selftest_legacy">The link works but is not secured yet. Install on the watch again to secure it.</string>
+    <string name="bridge_link_notice_half_linked">The watch is now linked to the phone, but the phone bridge did not accept the watch yet, so they cannot connect. Repeat this step to finish linking them.</string>
+    <string name="bridge_selftest_half_linked">The phone bridge is still on the old connection and is not connected to the watch. Install on the watch again to link them securely.</string>
 </resources>

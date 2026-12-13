@@ -21,6 +21,9 @@ data class BridgeLinkInfo(
     val transport: String = "",
 )
 
+/** A bridge's public identity key (base64url P-256 SPKI) and its SHA-256 fingerprint, checked to match. */
+data class BridgeIdentity(val spki: String, val fp: String)
+
 /**
  * The `adb shell` commands that provision the watch bridge's link to the phone bridge (only public
  * keys move) and the parser of its link facts. Pure functions; every value is validated and never
@@ -39,6 +42,20 @@ object BridgeLinkCommands {
 
     fun isFingerprint(value: String): Boolean = FINGERPRINT.matches(value)
 
+    /** SHA-256 (lowercase hex) of the SPKI in [key], or null when [key] is not a bridge key. */
+    fun fingerprintOf(key: String): String? {
+        if (!isKey(key)) return null
+        val der = try {
+            java.util.Base64.getUrlDecoder().decode(key)
+        } catch (e: IllegalArgumentException) {
+            return null
+        }
+        return java.security.MessageDigest.getInstance("SHA-256").digest(der).joinToString("") { "%02x".format(it) }
+    }
+
+    /** True when [fp] is the fingerprint of [key] (both well formed). */
+    fun matches(key: String, fp: String): Boolean = isFingerprint(fp) && fingerprintOf(key) == fp
+
     private fun requireKey(value: String): String {
         require(isKey(value)) { "Not a bridge identity key" }
         return value
@@ -53,14 +70,41 @@ object BridgeLinkCommands {
     /** Makes the watch bridge [pkg] forget its phone (it stops linking until associated again). */
     fun revokeCommand(pkg: String): String = "content call --uri ${uri(pkg)} --method revoke"
 
+    /** Asks the watch bridge [pkg] for its own key (a result bundle with no free text in it). */
+    fun identityCommand(pkg: String): String = "content call --uri ${uri(pkg)} --method identity"
+
     /**
-     * The link facts in a `content query` output, or null when there is no row (provider missing).
-     * Values may contain ", " (the free-text `status`), so a value runs until the next known column.
+     * The identity in an `identity` call's output (`Result: Bundle[{ok=true, id_spki=..., id_fp=...}]`),
+     * or null unless it is one well-formed bundle with exactly one key and one fingerprint, and the
+     * fingerprint is the key's SHA-256.
+     */
+    fun parseIdentity(stdout: String): BridgeIdentity? {
+        val bundles = Regex("Bundle\\[\\{([^\\[\\]{}]*)\\}\\]").findAll(stdout).toList()
+        if (bundles.size != 1) return null
+        val body = bundles.single().groupValues[1]
+        val entries = body.split(", ")
+        fun only(name: String): String? = entries.filter { it.startsWith("$name=") }.singleOrNull()?.substringAfter('=')
+        if (only("ok") != "true") return null
+        val spki = only("id_spki") ?: return null
+        val fp = only("id_fp") ?: return null
+        return if (matches(spki, fp)) BridgeIdentity(spki, fp) else null
+    }
+
+    /**
+     * The link facts in a `content query` output, or null when there is no single row (provider
+     * missing) or the row is ambiguous. Values may contain ", " (the free-text `status`, which
+     * protocol 2 bridges put last and keep free of `=`), so a value runs until the next known column.
+     * A column name that appears twice means the free text imitates columns: the row is refused
+     * rather than guessed. The identity key is not taken from here for pinning: see [parseIdentity].
      */
     fun parseLinkInfo(stdout: String): BridgeLinkInfo? {
-        val line = stdout.lineSequence().firstOrNull { it.trimStart().startsWith("Row:") } ?: return null
-        val starts = COLUMNS.mapNotNull { name ->
-            Regex("(?:^|[\\s,])${Regex.escape(name)}=").find(line)?.let { m -> name to (m.range.last + 1) }
+        val rows = stdout.lineSequence().filter { it.trimStart().startsWith("Row:") }.toList()
+        if (rows.size != 1) return null
+        val line = rows.single()
+        val found = COLUMNS.map { name -> name to Regex("(?:^|[\\s,])${Regex.escape(name)}=").findAll(line).toList() }
+        if (found.any { it.second.size > 1 }) return null
+        val starts = found.mapNotNull { (name, matches) ->
+            matches.singleOrNull()?.let { m -> name to (m.range.last + 1) }
         }.sortedBy { it.second }
         val values = HashMap<String, String>()
         starts.forEachIndexed { i, (name, start) ->

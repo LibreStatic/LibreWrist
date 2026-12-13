@@ -448,7 +448,7 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
             AppCatalogue.current.outputs
                 .firstOrNull { it.device == Device.Phone && it.statusAuthority != null && it.id in session.outputIds }
                 ?.statusAuthority(session.packagePrefix)
-                ?.let { ContentResolverPhoneBridge(application, it) }
+                ?.let { ContentResolverPhoneBridge.forAuthority(application, it) }
         },
     )
 

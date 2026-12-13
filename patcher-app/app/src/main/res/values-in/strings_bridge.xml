@@ -11,4 +11,6 @@
     <string name="bridge_selftest_handshake">Ponsel dan jam tangan tidak dapat membuat tautan aman. Instal ulang di jam tangan untuk menautkannya kembali.</string>
     <string name="bridge_selftest_update_watch">Jembatan di jam tangan sudah usang dan tautannya tidak aman. Instal ulang di jam tangan untuk memperbaruinya.</string>
     <string name="bridge_selftest_legacy">Tautan berfungsi tetapi belum aman. Instal ulang di jam tangan untuk mengamankannya.</string>
+    <string name="bridge_link_notice_half_linked">Jam tangan kini sudah ditautkan ke ponsel, tetapi jembatan di ponsel belum menerima jam tangan, jadi keduanya tidak dapat terhubung. Ulangi langkah ini untuk menyelesaikan penautan.</string>
+    <string name="bridge_selftest_half_linked">Jembatan di ponsel masih memakai koneksi lama dan tidak terhubung ke jam tangan. Instal ulang di jam tangan untuk menautkannya dengan aman.</string>
 </resources>
