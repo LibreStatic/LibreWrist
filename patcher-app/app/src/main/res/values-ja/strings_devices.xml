@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">このバージョンの LibreWrist はウォッチとこのスマートフォンで別々の鍵を保持できないため、どちらも同じ鍵を使います。</string>
     <string name="devices_android_note">Android は 7 日間使われなかったペア設定を削除します (開発者向けオプションでこの制限をオフにしている場合を除く)。LibreWrist がこの設定を変更することはありません。</string>
     <string name="devices_action_disconnect">切断</string>
-    <string name="devices_action_forget">このスマートフォンで削除</string>
-    <string name="devices_action_remove_access">デバイスでアクセスを取り消す</string>
+    <string name="devices_action_forget">LibreWrist で削除</string>
+    <string name="devices_action_remove_access">ワイヤレスデバッグで削除</string>
     <string name="devices_action_replace_key">新しい鍵を作成</string>
     <string name="devices_busy">現在の手順が終わるまでお待ちください。</string>
     <string name="devices_disconnected">切断しました。次の手順ではコードなしで再接続します。</string>
-    <string name="devices_forget_title_watch">このスマートフォンからウォッチを削除しますか？</string>
-    <string name="devices_forget_title_phone">このスマートフォンのペア設定を削除しますか？</string>
+    <string name="devices_forget_title_watch">LibreWrist でウォッチを削除しますか？</string>
+    <string name="devices_forget_title_phone">LibreWrist でこのスマートフォンを削除しますか？</string>
     <string name="devices_forget_body">LibreWrist は鍵と、このデバイスについて記録している情報を削除します。古いペア設定は使えなくなりますが、デバイス側で削除するまで一覧には残ります。次回は新しいペア設定コードが必要です。</string>
     <string name="devices_forget_shared_watch">このスマートフォンも同じ鍵を使っているため、新しいペア設定コードが必要になります。</string>
-    <string name="devices_forget_shared_phone">ウォッチはまだこの鍵を使っているため、LibreWrist は鍵を残し、このスマートフォンには専用の新しい鍵を用意します。古いアクセスを完全に取り消すには、このスマートフォンでも取り消してください ([デバイスでアクセスを取り消す])。</string>
+    <string name="devices_forget_shared_phone">ウォッチがまだこの鍵を使っているため、LibreWrist は鍵を残し、このスマートフォンには専用の新しい鍵を用意します。古いアクセスを完全に削除するには、このスマートフォンのワイヤレスデバッグでも削除してください。</string>
     <string name="devices_forget_confirm">削除</string>
     <string name="devices_cancel">キャンセル</string>
     <string name="devices_close">閉じる</string>
-    <string name="devices_remove_title">デバイスでアクセスを取り消す</string>
+    <string name="devices_remove_title">ワイヤレスデバッグでペア設定を削除</string>
     <string name="devices_remove_watch_steps">ウォッチで **[設定] &gt; [開発者向けオプション] &gt; [ワイヤレスデバッグ] &gt; [ペア設定済みのデバイス]** を開き、**LibreWrist** をタップして [削除] を選びます。\n不要になったらワイヤレスデバッグをオフにしてください。</string>
     <string name="devices_remove_phone_steps">このスマートフォンで **[設定] &gt; [開発者向けオプション] &gt; [ワイヤレスデバッグ] &gt; [ペア設定済みのデバイス]** を開き、**LibreWrist** の項目をそれぞれタップして [削除] を選びます。\n不要になったらワイヤレスデバッグをオフにしてください。</string>
     <string name="devices_remove_note">ペア設定を削除できるのはそのデバイス自身だけです。LibreWrist からは削除できません。</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">そのアドレスはウォッチではなくこのスマートフォンのものです。ウォッチに表示されているアドレスを入力してください。</string>
     <string name="devices_error_not_a_watch">そのアドレスのデバイスはウォッチではありません。ウォッチに表示されているアドレスを確認してください。</string>
     <string name="devices_error_wrong_watch">別のウォッチが応答しました。使用するには新しいコードでペア設定してください。</string>
-    <string name="devices_error_key_unreadable">このスマートフォンの LibreWrist の鍵を読み取れません。[設定] &gt; [デバイス] を開いて新しい鍵を作成してください。</string>
+    <string name="devices_error_key_unreadable">このスマートフォンの LibreWrist の鍵を読み取れません。最初の画面に戻り、LibreWrist の [設定] &gt; [デバイス] を開いて置き換えてください。</string>
 </resources>

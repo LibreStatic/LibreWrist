@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">In dieser Version kann LibreWrist keine getrennten Schlüssel für deine Uhr und dieses Smartphone führen, daher verwenden beide einen Schlüssel.</string>
     <string name="devices_android_note">Android entfernt eine Kopplung, die 7 Tage lang nicht verwendet wurde, außer diese Grenze ist in den Entwickleroptionen ausgeschaltet. LibreWrist ändert diese Einstellung nie.</string>
     <string name="devices_action_disconnect">Trennen</string>
-    <string name="devices_action_forget">Auf diesem Smartphone vergessen</string>
-    <string name="devices_action_remove_access">Zugriff auf dem Gerät entfernen</string>
+    <string name="devices_action_forget">In LibreWrist vergessen</string>
+    <string name="devices_action_remove_access">Unter Debugging über WLAN entfernen</string>
     <string name="devices_action_replace_key">Neuen Schlüssel erstellen</string>
     <string name="devices_busy">Warte, bis der aktuelle Schritt fertig ist.</string>
     <string name="devices_disconnected">Getrennt. Der nächste Schritt verbindet sich ohne Code neu.</string>
-    <string name="devices_forget_title_watch">Uhr auf diesem Smartphone vergessen?</string>
-    <string name="devices_forget_title_phone">Kopplung dieses Smartphones vergessen?</string>
+    <string name="devices_forget_title_watch">Uhr in LibreWrist vergessen?</string>
+    <string name="devices_forget_title_phone">Dieses Smartphone in LibreWrist vergessen?</string>
     <string name="devices_forget_body">LibreWrist löscht seinen Schlüssel und was es über dieses Gerät weiß. Die alte Kopplung ist dann nicht mehr nutzbar, aber das Gerät listet sie weiter, bis du sie dort entfernst. Beim nächsten Mal brauchst du einen neuen Kopplungscode.</string>
     <string name="devices_forget_shared_watch">Dieses Smartphone verwendet denselben Schlüssel und braucht daher ebenfalls einen neuen Kopplungscode.</string>
-    <string name="devices_forget_shared_phone">Deine Uhr verwendet diesen Schlüssel noch. LibreWrist behält ihn daher und gibt diesem Smartphone einen eigenen neuen Schlüssel. Um den alten Zugriff ganz zu entfernen, entferne ihn auch auf diesem Smartphone (Zugriff auf dem Gerät entfernen).</string>
+    <string name="devices_forget_shared_phone">Deine Uhr verwendet diesen Schlüssel noch, daher behält LibreWrist ihn und gibt diesem Smartphone einen eigenen neuen Schlüssel. Um den alten Zugriff vollständig zu entfernen, entferne ihn auf diesem Smartphone auch unter Debugging über WLAN.</string>
     <string name="devices_forget_confirm">Vergessen</string>
     <string name="devices_cancel">Abbrechen</string>
     <string name="devices_close">Schließen</string>
-    <string name="devices_remove_title">Zugriff auf dem Gerät entfernen</string>
+    <string name="devices_remove_title">Kopplung unter Debugging über WLAN entfernen</string>
     <string name="devices_remove_watch_steps">Öffne auf der Uhr **Einstellungen &gt; Entwickleroptionen &gt; Debugging über WLAN &gt; Gekoppelte Geräte**, tippe auf **LibreWrist** und wähle Entfernen.\nSchalte danach Debugging über WLAN aus, wenn du es nicht mehr brauchst.</string>
     <string name="devices_remove_phone_steps">Öffne auf diesem Smartphone **Einstellungen &gt; Entwickleroptionen &gt; Debugging über WLAN &gt; Gekoppelte Geräte**, tippe auf jeden **LibreWrist**-Eintrag und wähle Entfernen.\nSchalte danach Debugging über WLAN aus, wenn du es nicht mehr brauchst.</string>
     <string name="devices_remove_note">Nur das Gerät selbst kann eine Kopplung entfernen. LibreWrist kann das nicht von hier aus tun.</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">Diese Adresse gehört zu diesem Smartphone, nicht zur Uhr. Gib die Adresse ein, die auf der Uhr angezeigt wird.</string>
     <string name="devices_error_not_a_watch">Das Gerät unter dieser Adresse ist keine Uhr. Prüfe die Adresse, die auf der Uhr angezeigt wird.</string>
     <string name="devices_error_wrong_watch">Eine andere Uhr hat geantwortet. Um sie zu verwenden, kopple sie mit einem neuen Code.</string>
-    <string name="devices_error_key_unreadable">Der Schlüssel von LibreWrist auf diesem Smartphone ist nicht lesbar. Öffne Einstellungen &gt; Geräte, um einen neuen zu erstellen.</string>
+    <string name="devices_error_key_unreadable">Der Schlüssel von LibreWrist auf diesem Smartphone ist nicht lesbar. Kehre zum Startbildschirm zurück und öffne in LibreWrist Einstellungen &gt; Geräte, um ihn zu ersetzen.</string>
 </resources>

@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">이 버전의 LibreWrist는 워치와 이 휴대전화에 별도의 키를 둘 수 없으므로 둘 다 하나의 키를 사용합니다.</string>
     <string name="devices_android_note">Android는 7일 동안 사용되지 않은 페어링을 삭제합니다. 단, 개발자 옵션에서 이 제한을 끈 경우는 예외입니다. LibreWrist는 이 설정을 절대 변경하지 않습니다.</string>
     <string name="devices_action_disconnect">연결 끊기</string>
-    <string name="devices_action_forget">이 휴대전화에서 삭제</string>
-    <string name="devices_action_remove_access">기기에서 액세스 제거</string>
+    <string name="devices_action_forget">LibreWrist에서 삭제</string>
+    <string name="devices_action_remove_access">무선 디버깅에서 삭제</string>
     <string name="devices_action_replace_key">새 키 만들기</string>
     <string name="devices_busy">현재 단계가 끝날 때까지 기다려 주세요.</string>
     <string name="devices_disconnected">연결이 끊겼습니다. 다음 단계에서는 코드 없이 다시 연결됩니다.</string>
-    <string name="devices_forget_title_watch">이 휴대전화에서 워치를 삭제할까요?</string>
-    <string name="devices_forget_title_phone">이 휴대전화의 페어링을 삭제할까요?</string>
+    <string name="devices_forget_title_watch">LibreWrist에서 워치를 삭제할까요?</string>
+    <string name="devices_forget_title_phone">LibreWrist에서 이 휴대전화를 삭제할까요?</string>
     <string name="devices_forget_body">LibreWrist가 키와 이 기기에 대해 기억하는 정보를 삭제합니다. 이전 페어링은 더 이상 사용할 수 없지만, 기기에서 직접 제거할 때까지 목록에는 남아 있습니다. 다음에는 새 페어링 코드가 필요합니다.</string>
     <string name="devices_forget_shared_watch">이 휴대전화도 같은 키를 사용하므로 새 페어링 코드가 필요합니다.</string>
-    <string name="devices_forget_shared_phone">워치가 아직 이 키를 사용하므로 LibreWrist는 키를 유지하고 이 휴대전화에 새 자체 키를 제공합니다. 이전 액세스를 완전히 제거하려면 이 휴대전화에서도 제거하세요(기기에서 액세스 제거).</string>
+    <string name="devices_forget_shared_phone">워치가 아직 이 키를 사용하므로 LibreWrist는 키를 유지하고 이 휴대전화에 전용 새 키를 만듭니다. 이전 액세스를 완전히 없애려면 이 휴대전화의 무선 디버깅에서도 삭제하세요.</string>
     <string name="devices_forget_confirm">삭제</string>
     <string name="devices_cancel">취소</string>
     <string name="devices_close">닫기</string>
-    <string name="devices_remove_title">기기에서 액세스 제거</string>
+    <string name="devices_remove_title">무선 디버깅에서 페어링 삭제</string>
     <string name="devices_remove_watch_steps">워치에서 **설정 &gt; 개발자 옵션 &gt; 무선 디버깅 &gt; 페어링된 기기**를 열고 **LibreWrist**를 탭한 다음 삭제를 선택하세요.\n더 이상 필요 없으면 무선 디버깅을 끄세요.</string>
     <string name="devices_remove_phone_steps">이 휴대전화에서 **설정 &gt; 개발자 옵션 &gt; 무선 디버깅 &gt; 페어링된 기기**를 열고 각 **LibreWrist** 항목을 탭한 다음 삭제를 선택하세요.\n더 이상 필요 없으면 무선 디버깅을 끄세요.</string>
     <string name="devices_remove_note">페어링은 해당 기기에서만 제거할 수 있습니다. LibreWrist는 여기에서 제거할 수 없습니다.</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">이 주소는 워치가 아니라 이 휴대전화의 주소입니다. 워치에 표시된 주소를 입력하세요.</string>
     <string name="devices_error_not_a_watch">이 주소의 기기는 워치가 아닙니다. 워치에 표시된 주소를 확인하세요.</string>
     <string name="devices_error_wrong_watch">다른 워치가 응답했습니다. 사용하려면 새 코드로 페어링하세요.</string>
-    <string name="devices_error_key_unreadable">이 휴대전화의 LibreWrist 키를 읽을 수 없습니다. 설정 &gt; 기기를 열어 새 키를 만드세요.</string>
+    <string name="devices_error_key_unreadable">이 휴대전화에 있는 LibreWrist 키를 읽을 수 없습니다. 시작 화면으로 돌아가 LibreWrist의 설정 &gt; 기기를 열어 교체하세요.</string>
 </resources>

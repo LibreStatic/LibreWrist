@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">V této verzi nemůže LibreWrist používat samostatné klíče pro hodinky a tento telefon, takže oba používají jeden klíč.</string>
     <string name="devices_android_note">Android odstraní párování, které se 7 dní nepoužilo, pokud tento limit není vypnutý v Možnostech pro vývojáře. LibreWrist toto nastavení nikdy nemění.</string>
     <string name="devices_action_disconnect">Odpojit</string>
-    <string name="devices_action_forget">Zapomenout v tomto telefonu</string>
-    <string name="devices_action_remove_access">Odebrat přístup v zařízení</string>
+    <string name="devices_action_forget">Zapomenout v LibreWrist</string>
+    <string name="devices_action_remove_access">Odebrat v Bezdrátovém ladění</string>
     <string name="devices_action_replace_key">Vytvořit nový klíč</string>
     <string name="devices_busy">Počkejte, až aktuální krok skončí.</string>
     <string name="devices_disconnected">Odpojeno. Další krok se znovu připojí bez kódu.</string>
-    <string name="devices_forget_title_watch">Zapomenout hodinky v tomto telefonu?</string>
-    <string name="devices_forget_title_phone">Zapomenout párování tohoto telefonu?</string>
+    <string name="devices_forget_title_watch">Zapomenout hodinky v LibreWrist?</string>
+    <string name="devices_forget_title_phone">Zapomenout tento telefon v LibreWrist?</string>
     <string name="devices_forget_body">LibreWrist smaže svůj klíč a to, co si o tomto zařízení pamatuje. Staré párování už nepůjde použít, ale zařízení ho bude dál zobrazovat, dokud ho tam neodeberete. Příště budete potřebovat nový párovací kód.</string>
     <string name="devices_forget_shared_watch">Tento telefon používá stejný klíč, takže bude také potřebovat nový párovací kód.</string>
-    <string name="devices_forget_shared_phone">Vaše hodinky tento klíč stále používají, takže ho LibreWrist ponechá a tomuto telefonu dá nový vlastní klíč. Chcete-li starý přístup úplně odebrat, odeberte ho také v tomto telefonu (Odebrat přístup v zařízení).</string>
+    <string name="devices_forget_shared_phone">Vaše hodinky tento klíč stále používají, takže ho LibreWrist ponechá a tomuto telefonu dá vlastní nový klíč. Chcete-li starý přístup odebrat úplně, odeberte ho také v Bezdrátovém ladění v tomto telefonu.</string>
     <string name="devices_forget_confirm">Zapomenout</string>
     <string name="devices_cancel">Zrušit</string>
     <string name="devices_close">Zavřít</string>
-    <string name="devices_remove_title">Odebrat přístup v zařízení</string>
+    <string name="devices_remove_title">Odebrat párování v Bezdrátovém ladění</string>
     <string name="devices_remove_watch_steps">V hodinkách otevřete **Nastavení &gt; Možnosti pro vývojáře &gt; Bezdrátové ladění &gt; Spárovaná zařízení**, klepněte na **LibreWrist** a zvolte Zapomenout.\nPotom bezdrátové ladění vypněte, pokud ho už nepotřebujete.</string>
     <string name="devices_remove_phone_steps">V tomto telefonu otevřete **Nastavení &gt; Možnosti pro vývojáře &gt; Bezdrátové ladění &gt; Spárovaná zařízení**, klepněte na každou položku **LibreWrist** a zvolte Zapomenout.\nPotom bezdrátové ladění vypněte, pokud ho už nepotřebujete.</string>
     <string name="devices_remove_note">Párování může odebrat jen samotné zařízení. LibreWrist to odsud udělat nemůže.</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">Tato adresa patří tomuto telefonu, ne hodinkám. Zadejte adresu zobrazenou na hodinkách.</string>
     <string name="devices_error_not_a_watch">Zařízení na této adrese nejsou hodinky. Zkontrolujte adresu zobrazenou na hodinkách.</string>
     <string name="devices_error_wrong_watch">Odpověděly jiné hodinky. Chcete-li je použít, spárujte je s novým kódem.</string>
-    <string name="devices_error_key_unreadable">Klíč LibreWrist v tomto telefonu nelze přečíst. Otevřete Nastavení &gt; Zařízení a vytvořte nový.</string>
+    <string name="devices_error_key_unreadable">Klíč LibreWrist v tomto telefonu nelze přečíst. Vraťte se na úvodní obrazovku a v LibreWrist otevřete Nastavení &gt; Zařízení, kde ho nahradíte.</string>
 </resources>

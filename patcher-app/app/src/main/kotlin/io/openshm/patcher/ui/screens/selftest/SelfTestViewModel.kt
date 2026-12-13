@@ -111,7 +111,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                 }
             }
             try {
-                val report = AdbWatchDevice(watchLease).applyGrants(pkg, grants)
+                val report = watchLease.using { AdbWatchDevice(watchLease).applyGrants(pkg, grants) }
                 Log.i(TAG, "watch grants for $pkg: $report")
             } catch (e: CancellationException) {
                 throw e
@@ -160,11 +160,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         saved = false
         _state.value = runner.initial()
         job = viewModelScope.launch {
-            try {
-                runner.run(_state)
-            } finally {
-                watchLease.release()
-            }
+            watchLease.using { runner.run(_state) }
             saveIfFinished()
         }
     }
@@ -189,7 +185,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
-        watchLease.release()
+        watchLease.close()
         super.onCleared()
     }
 

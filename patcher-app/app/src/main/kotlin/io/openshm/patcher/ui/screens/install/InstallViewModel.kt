@@ -470,7 +470,7 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
             InstallEvent.RemoveLeftovers -> _state.update { if (it.leftoversFound.isNotEmpty() && !it.running) it.copy(confirmingLeftovers = true) else it }
             InstallEvent.CancelRemoveLeftovers -> _state.update { it.copy(confirmingLeftovers = false) }
             InstallEvent.ConfirmRemoveLeftovers -> removeLeftovers()
-            is InstallEvent.AllowGrantAgain -> viewModelScope.launch(Dispatchers.IO) { runner.allowAgain(_state, event.outputId, event.grantName) }
+            is InstallEvent.AllowGrantAgain -> viewModelScope.launch(Dispatchers.IO) { watchLease.using { runner.allowAgain(_state, event.outputId, event.grantName) } }
             else -> Unit
         }
     }
@@ -478,13 +478,13 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
     private fun removeLeftovers() {
         if (_state.value.running || !_state.value.confirmingLeftovers) return
         _state.update { it.copy(running = true, confirmingLeftovers = false) }
-        viewModelScope.launch(Dispatchers.IO) { runner.removeLeftoversOnly(_state) }
+        viewModelScope.launch(Dispatchers.IO) { watchLease.using { runner.removeLeftoversOnly(_state) } }
     }
 
     private fun reinstall() {
         if (_state.value.running || _state.value.conflict == null) return
         _state.update { it.copy(running = true, confirmingReinstall = false) }
-        viewModelScope.launch(Dispatchers.IO) { try { runner.reinstall(_state) } finally { watchLease.release() } }
+        viewModelScope.launch(Dispatchers.IO) { watchLease.using { runner.reinstall(_state) } }
     }
 
     private fun start() {
@@ -495,11 +495,11 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
             return
         }
         _state.update { it.copy(running = true) }
-        viewModelScope.launch(Dispatchers.IO) { try { runner.run(_state) } finally { watchLease.release() } }
+        viewModelScope.launch(Dispatchers.IO) { watchLease.using { runner.run(_state) } }
     }
 
     override fun onCleared() {
-        watchLease.release()
+        watchLease.close()
         super.onCleared()
     }
 }

@@ -38,20 +38,20 @@
     <string name="devices_isolation_unavailable">On this version, LibreWrist can\'t keep separate keys for your watch and this phone, so both use one key.</string>
     <string name="devices_android_note">Android removes a pairing that was not used for 7 days, unless that limit is turned off in Developer options. LibreWrist never changes that setting.</string>
     <string name="devices_action_disconnect">Disconnect</string>
-    <string name="devices_action_forget">Forget on this phone</string>
-    <string name="devices_action_remove_access">Remove access on the device</string>
+    <string name="devices_action_forget">Forget in LibreWrist</string>
+    <string name="devices_action_remove_access">Remove in Wireless debugging</string>
     <string name="devices_action_replace_key">Create a new key</string>
     <string name="devices_busy">Wait until the current step finishes.</string>
     <string name="devices_disconnected">Disconnected. The next step reconnects without a code.</string>
-    <string name="devices_forget_title_watch">Forget the watch on this phone?</string>
-    <string name="devices_forget_title_phone">Forget this phone\'s pairing?</string>
+    <string name="devices_forget_title_watch">Forget the watch in LibreWrist?</string>
+    <string name="devices_forget_title_phone">Forget this phone in LibreWrist?</string>
     <string name="devices_forget_body">LibreWrist deletes its key and what it remembers about this device. The old pairing can no longer be used, but the device keeps listing it until you remove it there. Next time you will need a new pairing code.</string>
     <string name="devices_forget_shared_watch">This phone uses the same key, so it will need a new pairing code too.</string>
-    <string name="devices_forget_shared_phone">Your watch still uses this key, so LibreWrist keeps it and gives this phone a new key of its own. To remove the old access completely, also remove it on this phone (Remove access on the device).</string>
+    <string name="devices_forget_shared_phone">Your watch still uses this key, so LibreWrist keeps it and gives this phone a new key of its own. To remove the old access completely, also remove it in Wireless debugging on this phone.</string>
     <string name="devices_forget_confirm">Forget</string>
     <string name="devices_cancel">Cancel</string>
     <string name="devices_close">Close</string>
-    <string name="devices_remove_title">Remove access on the device</string>
+    <string name="devices_remove_title">Remove the pairing in Wireless debugging</string>
     <string name="devices_remove_watch_steps">On the watch, open **Settings &gt; Developer options &gt; Wireless debugging &gt; Paired devices**, tap **LibreWrist** and choose Forget.\nThen turn Wireless debugging off if you no longer need it.</string>
     <string name="devices_remove_phone_steps">On this phone, open **Settings &gt; Developer options &gt; Wireless debugging &gt; Paired devices**, tap each **LibreWrist** entry and choose Forget.\nThen turn Wireless debugging off if you no longer need it.</string>
     <string name="devices_remove_note">Only the device itself can remove a pairing. LibreWrist can\'t do it from here.</string>
@@ -62,5 +62,5 @@
     <string name="devices_error_own_address">That address belongs to this phone, not to the watch. Enter the address shown on the watch.</string>
     <string name="devices_error_not_a_watch">The device at that address is not a watch. Check the address shown on the watch.</string>
     <string name="devices_error_wrong_watch">A different watch answered. To use it, pair it with a new code.</string>
-    <string name="devices_error_key_unreadable">LibreWrist\'s key on this phone can\'t be read. Open Settings &gt; Devices to create a new one.</string>
+    <string name="devices_error_key_unreadable">LibreWrist\'s key on this phone can\'t be read. Go back to the start screen and open Settings &gt; Devices in LibreWrist to replace it.</string>
 </resources>

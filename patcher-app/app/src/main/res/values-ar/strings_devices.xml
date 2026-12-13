@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">في هذا الإصدار، لا يستطيع LibreWrist الاحتفاظ بمفاتيح منفصلة لساعتك ولهذا الهاتف، لذا يستخدم كلاهما مفتاحًا واحدًا.</string>
     <string name="devices_android_note">يزيل Android الاقتران الذي لم يُستخدم لمدة 7 أيام، ما لم يكن هذا الحد متوقفًا في خيارات المطوّرين. لا يغيّر LibreWrist هذا الإعداد أبدًا.</string>
     <string name="devices_action_disconnect">قطع الاتصال</string>
-    <string name="devices_action_forget">نسيان على هذا الهاتف</string>
-    <string name="devices_action_remove_access">إزالة الوصول على الجهاز</string>
+    <string name="devices_action_forget">نسيان في LibreWrist</string>
+    <string name="devices_action_remove_access">إزالة في تصحيح الأخطاء اللاسلكي</string>
     <string name="devices_action_replace_key">إنشاء مفتاح جديد</string>
     <string name="devices_busy">انتظر حتى تنتهي الخطوة الحالية.</string>
     <string name="devices_disconnected">تم قطع الاتصال. ستعيد الخطوة التالية الاتصال دون رمز.</string>
-    <string name="devices_forget_title_watch">هل تريد نسيان الساعة على هذا الهاتف؟</string>
-    <string name="devices_forget_title_phone">هل تريد نسيان اقتران هذا الهاتف؟</string>
+    <string name="devices_forget_title_watch">هل تريد نسيان الساعة في LibreWrist؟</string>
+    <string name="devices_forget_title_phone">هل تريد نسيان هذا الهاتف في LibreWrist؟</string>
     <string name="devices_forget_body">يحذف LibreWrist مفتاحه وما يتذكره عن هذا الجهاز. لن يمكن استخدام الاقتران القديم بعد الآن، لكن الجهاز سيظل يعرضه حتى تزيله منه. ستحتاج في المرة القادمة إلى رمز اقتران جديد.</string>
     <string name="devices_forget_shared_watch">يستخدم هذا الهاتف المفتاح نفسه، لذا سيحتاج هو أيضًا إلى رمز اقتران جديد.</string>
-    <string name="devices_forget_shared_phone">لا تزال ساعتك تستخدم هذا المفتاح، لذا يحتفظ به LibreWrist ويمنح هذا الهاتف مفتاحًا جديدًا خاصًا به. لإزالة الوصول القديم بالكامل، أزله أيضًا على هذا الهاتف (إزالة الوصول على الجهاز).</string>
+    <string name="devices_forget_shared_phone">لا تزال ساعتك تستخدم هذا المفتاح، لذا يحتفظ به LibreWrist ويمنح هذا الهاتف مفتاحًا خاصًا به. لإزالة الوصول القديم تمامًا، أزِله أيضًا في تصحيح الأخطاء اللاسلكي على هذا الهاتف.</string>
     <string name="devices_forget_confirm">نسيان</string>
     <string name="devices_cancel">إلغاء</string>
     <string name="devices_close">إغلاق</string>
-    <string name="devices_remove_title">إزالة الوصول على الجهاز</string>
+    <string name="devices_remove_title">إزالة الاقتران في تصحيح الأخطاء اللاسلكي</string>
     <string name="devices_remove_watch_steps">على الساعة، افتح **الإعدادات &gt; خيارات المطوّرين &gt; تصحيح الأخطاء اللاسلكي &gt; الأجهزة المقترنة**، ثم انقر على **LibreWrist** واختر «نسيان».\nبعد ذلك أوقف تصحيح الأخطاء اللاسلكي إن لم تعد بحاجة إليه.</string>
     <string name="devices_remove_phone_steps">على هذا الهاتف، افتح **الإعدادات &gt; خيارات المطوّرين &gt; تصحيح الأخطاء اللاسلكي &gt; الأجهزة المقترنة**، ثم انقر على كل إدخال **LibreWrist** واختر «نسيان».\nبعد ذلك أوقف تصحيح الأخطاء اللاسلكي إن لم تعد بحاجة إليه.</string>
     <string name="devices_remove_note">لا يمكن إزالة الاقتران إلا من الجهاز نفسه. لا يستطيع LibreWrist فعل ذلك من هنا.</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">هذا العنوان خاص بهذا الهاتف وليس بالساعة. أدخل العنوان المعروض على الساعة.</string>
     <string name="devices_error_not_a_watch">الجهاز على هذا العنوان ليس ساعة. تحقق من العنوان المعروض على الساعة.</string>
     <string name="devices_error_wrong_watch">ردّت ساعة أخرى. لاستخدامها، اقرنها برمز جديد.</string>
-    <string name="devices_error_key_unreadable">تعذّرت قراءة مفتاح LibreWrist على هذا الهاتف. افتح الإعدادات &gt; الأجهزة لإنشاء مفتاح جديد.</string>
+    <string name="devices_error_key_unreadable">تعذّرت قراءة مفتاح LibreWrist على هذا الهاتف. ارجع إلى شاشة البدء وافتح الإعدادات &gt; الأجهزة في LibreWrist لاستبداله.</string>
 </resources>

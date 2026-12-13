@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">Bu sürümde LibreWrist saatiniz ve bu telefon için ayrı anahtarlar tutamıyor, bu yüzden ikisi de tek bir anahtar kullanıyor.</string>
     <string name="devices_android_note">Android, 7 gün boyunca kullanılmayan bir eşlemeyi kaldırır; bu sınır Geliştirici seçeneklerinde kapatılmışsa kaldırmaz. LibreWrist bu ayarı asla değiştirmez.</string>
     <string name="devices_action_disconnect">Bağlantıyı kes</string>
-    <string name="devices_action_forget">Bu telefonda unut</string>
-    <string name="devices_action_remove_access">Cihazdaki erişimi kaldır</string>
+    <string name="devices_action_forget">LibreWrist\'te unut</string>
+    <string name="devices_action_remove_access">Kablosuz hata ayıklamada kaldır</string>
     <string name="devices_action_replace_key">Yeni anahtar oluştur</string>
     <string name="devices_busy">Geçerli adım bitene kadar bekleyin.</string>
     <string name="devices_disconnected">Bağlantı kesildi. Sonraki adım kod olmadan yeniden bağlanır.</string>
-    <string name="devices_forget_title_watch">Saat bu telefonda unutulsun mu?</string>
-    <string name="devices_forget_title_phone">Bu telefonun eşlemesi unutulsun mu?</string>
+    <string name="devices_forget_title_watch">Saat LibreWrist\'te unutulsun mu?</string>
+    <string name="devices_forget_title_phone">Bu telefon LibreWrist\'te unutulsun mu?</string>
     <string name="devices_forget_body">LibreWrist anahtarını ve bu cihaz hakkında hatırladıklarını siler. Eski eşleme artık kullanılamaz, ancak siz orada kaldırana kadar cihaz onu listelemeye devam eder. Bir dahaki sefere yeni bir eşleme kodu gerekecek.</string>
     <string name="devices_forget_shared_watch">Bu telefon aynı anahtarı kullandığı için onun da yeni bir eşleme koduna ihtiyacı olacak.</string>
-    <string name="devices_forget_shared_phone">Saatiniz bu anahtarı hâlâ kullanıyor; bu yüzden LibreWrist anahtarı saklar ve bu telefona kendine ait yeni bir anahtar verir. Eski erişimi tamamen kaldırmak için bunu bu telefonda da kaldırın (Cihazdaki erişimi kaldır).</string>
+    <string name="devices_forget_shared_phone">Saatiniz bu anahtarı hâlâ kullanıyor; bu yüzden LibreWrist anahtarı saklar ve bu telefona kendine ait yeni bir anahtar verir. Eski erişimi tamamen kaldırmak için bunu bu telefondaki Kablosuz hata ayıklamada da kaldırın.</string>
     <string name="devices_forget_confirm">Unut</string>
     <string name="devices_cancel">İptal</string>
     <string name="devices_close">Kapat</string>
-    <string name="devices_remove_title">Cihazdaki erişimi kaldır</string>
+    <string name="devices_remove_title">Kablosuz hata ayıklamada eşlemeyi kaldır</string>
     <string name="devices_remove_watch_steps">Saatte **Ayarlar &gt; Geliştirici seçenekleri &gt; Kablosuz hata ayıklama &gt; Eşlenen cihazlar** bölümünü açın, **LibreWrist** öğesine dokunun ve Unut seçeneğini seçin.\nArdından artık gerekmiyorsa kablosuz hata ayıklamayı kapatın.</string>
     <string name="devices_remove_phone_steps">Bu telefonda **Ayarlar &gt; Geliştirici seçenekleri &gt; Kablosuz hata ayıklama &gt; Eşlenen cihazlar** bölümünü açın, her **LibreWrist** girişine dokunun ve Unut seçeneğini seçin.\nArdından artık gerekmiyorsa kablosuz hata ayıklamayı kapatın.</string>
     <string name="devices_remove_note">Bir eşlemeyi yalnızca cihazın kendisi kaldırabilir. LibreWrist bunu buradan yapamaz.</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">Bu adres saate değil, bu telefona ait. Saatte gösterilen adresi girin.</string>
     <string name="devices_error_not_a_watch">Bu adresteki cihaz bir saat değil. Saatte gösterilen adresi kontrol edin.</string>
     <string name="devices_error_wrong_watch">Başka bir saat yanıt verdi. Onu kullanmak için yeni bir kodla eşleyin.</string>
-    <string name="devices_error_key_unreadable">Bu telefondaki LibreWrist anahtarı okunamıyor. Yeni bir anahtar oluşturmak için Ayarlar &gt; Cihazlar bölümünü açın.</string>
+    <string name="devices_error_key_unreadable">Bu telefondaki LibreWrist anahtarı okunamıyor. Başlangıç ekranına dönün ve değiştirmek için LibreWrist\'te Ayarlar &gt; Cihazlar\'ı açın.</string>
 </resources>

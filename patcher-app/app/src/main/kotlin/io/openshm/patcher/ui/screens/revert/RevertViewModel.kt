@@ -116,7 +116,7 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
                 startedKeepAlive = true
                 keepAlive.start(AdbPurpose.Revert)
             }
-            val result = runner.probe(includeWatch = !skipWatch)
+            val result = watchLease.using { runner.probe(includeWatch = !skipWatch) }
             val error = (result.watch as? WatchReach.Unreachable)?.let { watchErrorRes(it.cause) }
             reduce(RevertEvent.Probed(result, error))
             // Only the first probe may start the run; an unreachable watch leaves the decision to the user.
@@ -136,9 +136,11 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
         reduce(RevertEvent.Start)
         viewModelScope.launch(Dispatchers.IO) {
             val report = try {
-                runner.run(items, covered) { item, outcome ->
-                    if (outcome == StepOutcome.Done) recordUndone(item)
-                    reduce(RevertEvent.Step(item.key, outcome))
+                watchLease.using {
+                    runner.run(items, covered) { item, outcome ->
+                        if (outcome == StepOutcome.Done) recordUndone(item)
+                        reduce(RevertEvent.Step(item.key, outcome))
+                    }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -147,7 +149,6 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
                 Log.w(TAG, "revert run failed: ${e.javaClass.simpleName}")
                 RevertReport(emptyMap(), watchCovered = false)
             } finally {
-                watchLease.release()
                 if (startedKeepAlive) keepAlive.stop()
             }
             reduce(RevertEvent.Finished(report))
@@ -254,7 +255,7 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
     override fun onCleared() {
         // Only a keep-alive this screen started is its to stop; the build may be waiting on another one.
         if (startedKeepAlive) keepAlive.stop()
-        watchLease.release()
+        watchLease.close()
         super.onCleared()
     }
 

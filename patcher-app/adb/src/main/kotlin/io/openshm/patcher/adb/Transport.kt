@@ -7,6 +7,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -103,6 +105,8 @@ internal suspend fun <T> blockingIo(
     stall: StallWatch? = null,
     block: () -> T,
 ): T {
+    // A cancelled caller must not send one more command before it notices.
+    currentCoroutineContext().ensureActive()
     val job = ioScope.async { block() }
     try {
         return withTimeout(timeoutMillis) {

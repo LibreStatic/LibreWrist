@@ -356,6 +356,7 @@ private class FakeSession(
 private class FakeSource(private val outcomes: ArrayDeque<() -> LogSession>) : DeviceLogSource {
     var connects = 0
     var resets = 0
+    var closes = 0
 
     override suspend fun connect(): LogSession {
         connects++
@@ -364,6 +365,10 @@ private class FakeSource(private val outcomes: ArrayDeque<() -> LogSession>) : D
 
     override fun reset() {
         resets++
+    }
+
+    override fun close() {
+        closes++
     }
 }
 
@@ -408,6 +413,48 @@ class DeviceLogRunnerTest {
         assertEquals(LogLinkStatus.Streaming, listener.statuses.last())
         assertEquals("SM-L320 · Android 15", listener.label)
         assertEquals(listOf("com.samsung.android.shealthmonitors"), listener.packages)
+    }
+
+    @Test
+    fun `stopping while disconnected closes the source`() = runTest {
+        val source = FakeSource(ArrayDeque(listOf<() -> LogSession>({ throw LogLinkException(DisconnectReason.NotPaired) })))
+        val listener = Recorder()
+        val job = launch { DeviceLogRunner(source, targets, {}, listener, readJournal = false).run() }
+        runCurrent()
+        assertEquals(LogLinkStatus.Disconnected(DisconnectReason.NotPaired), listener.statuses.last())
+        assertEquals(0, source.closes)
+        job.cancel() // Stop, or the time limit
+        runCurrent()
+        assertEquals(1, source.closes)
+    }
+
+    @Test
+    fun `an unreachable watch keeps no Diagnostics lease`() = kotlinx.coroutines.runBlocking {
+        val backend = object : io.openshm.patcher.adb.AdbBackend {
+            override fun pair(host: String, port: Int, code: String, abort: io.openshm.patcher.adb.AbortScope) = Unit
+            override fun connect(host: String, port: Int, timeoutMillis: Long, abort: io.openshm.patcher.adb.AbortScope): io.openshm.patcher.adb.AdbTransport =
+                throw java.net.ConnectException("Connection refused")
+        }
+        val store = object : io.openshm.patcher.device.WatchHostStore {
+            override var host: String? = "192.0.2.9"
+        }
+        val services = listOf(io.openshm.patcher.adb.AdbService("adb-x", "192.0.2.9", 42000, io.openshm.patcher.adb.AdbServiceType.CONNECT))
+        val link = io.openshm.patcher.device.WatchLink(backend, { kotlinx.coroutines.flow.flowOf(services) }, store, 300)
+        val source = io.openshm.patcher.device.logs.WatchLogSource(link)
+        try {
+            source.connect()
+            org.junit.Assert.fail("expected a link error")
+        } catch (e: LogLinkException) {
+        }
+        assertTrue(link.status.value.purposes.isEmpty())
+        // A recording that ends while the watch is away gives everything back for good.
+        source.close()
+        try {
+            source.connect()
+        } catch (e: kotlinx.coroutines.CancellationException) {
+        } catch (e: LogLinkException) {
+        }
+        assertTrue(link.status.value.purposes.isEmpty())
     }
 
     @Test

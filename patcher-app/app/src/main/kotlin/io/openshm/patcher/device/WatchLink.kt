@@ -20,6 +20,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -140,21 +142,59 @@ class WatchLease internal constructor(
 
 /**
  * A lease taken on first use and given back by [release] (taken again by a later [client]). View
- * models hold one per flow and release it when the flow ends and in `onCleared`.
+ * models hold one per flow, release it when the flow ends and [close] it in `onCleared`: after that
+ * nothing takes a lease through it again, so a coroutine that outlives its view model cannot leak one.
  */
 class WatchLeaseHolder(private val link: WatchLink, private val purpose: AdbPurpose) : WatchClientSource {
     private var lease: WatchLease? = null
+    private var closed = false
 
-    override suspend fun client(): AdbClient = lease().client()
+    override suspend fun client(): AdbClient {
+        currentCoroutineContext().ensureActive()
+        return lease().client()
+    }
 
     @Synchronized
-    private fun lease(): WatchLease = lease?.takeUnless { it.isReleased } ?: link.acquire(purpose).also { lease = it }
+    private fun lease(): WatchLease {
+        if (closed) throw CancellationException("The watch lease holder was closed")
+        return lease?.takeUnless { it.isReleased } ?: link.acquire(purpose).also { lease = it }
+    }
 
     @Synchronized
     fun release() {
         lease?.release()
         lease = null
     }
+
+    private var users = 0
+
+    /**
+     * Runs one flow action under the holder: the lease is released when the last running action ends
+     * (also on failure or cancellation), so overlapping actions do not cut each other's link.
+     */
+    suspend fun <T> using(block: suspend () -> T): T {
+        synchronized(this) {
+            if (closed) throw CancellationException("The watch lease holder was closed")
+            users++
+        }
+        try {
+            return block()
+        } finally {
+            synchronized(this) {
+                users--
+                if (users == 0) release()
+            }
+        }
+    }
+
+    /** Releases the lease for good: later [client] calls throw [CancellationException]. Idempotent. */
+    @Synchronized
+    fun close() {
+        closed = true
+        release()
+    }
+
+    val isClosed: Boolean @Synchronized get() = closed
 }
 
 /**
@@ -235,16 +275,22 @@ open class WatchLink(
     /**
      * Pairs with the watch's pairing service at [host]:[port] and remembers [host] as a new pairing.
      * Connecting is left to the caller's lease. This phone's own addresses are refused.
+     *
+     * Runs under the connect lock, so a connect to the previous watch cannot finish afterwards and
+     * write its host or serial into the new record. The previous connection is never handed out again:
+     * it is closed now, or, while a command still runs on it (a log stream), as soon as that ends.
      */
     open suspend fun pair(host: String, port: Int, code: String) {
         if (isOwnAddress(host)) throw AdbException.WrongDevice(WrongDeviceReason.OWN_ADDRESS)
-        AdbPairing(backend).pair(host, port, code)
-        synchronized(lock) {
-            current?.let { if (!it.activity.realInFlight) closeCurrentLocked() }
-            problem = null
-            wrongReason = null
+        connectMutex.withLock {
+            AdbPairing(backend).pair(host, port, code)
+            synchronized(lock) {
+                detachCurrentLocked()
+                problem = null
+                wrongReason = null
+            }
+            store.paired(host)
         }
-        store.paired(host)
         publish()
     }
 
@@ -291,6 +337,7 @@ open class WatchLink(
     internal fun currentIfConnected(): AdbClient? = synchronized(lock) { current?.takeIf { it.isConnected } }
 
     internal suspend fun clientFor(lease: WatchLease): AdbClient {
+        currentCoroutineContext().ensureActive()
         synchronized(lock) {
             check(lease in leases) { "The watch lease was already released" }
             current?.takeIf { it.isConnected }?.let { return it }
@@ -412,6 +459,31 @@ open class WatchLink(
             }
         }
         if (closed) publish() else scheduleIdle()
+    }
+
+    /**
+     * Stops handing out [current]. Closed now when nothing real runs on it; otherwise the running
+     * command finishes on it and the connection closes when the last one ends.
+     */
+    private fun detachCurrentLocked() {
+        val c = current ?: return
+        if (!c.activity.realInFlight) {
+            closeCurrentLocked()
+            return
+        }
+        c.activity.listener = object : AdbActivityListener {
+            override fun onOpStarted(kind: OpKind) = Unit
+
+            override fun onOpEnded(kind: OpKind) {
+                if (!c.activity.realInFlight) runCatching { c.close() }
+            }
+        }
+        current = null
+        connectedSince = null
+        idleJob?.cancel()
+        idleJob = null
+        // The command may have ended just before the listener was set.
+        if (!c.activity.realInFlight) runCatching { c.close() }
     }
 
     private fun closeCurrentLocked() {

@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">在這個版本中，LibreWrist 無法為手錶和這支手機分別保留金鑰，因此兩者共用一個金鑰。</string>
     <string name="devices_android_note">Android 會移除 7 天未使用的配對，除非已在開發人員選項中關閉這項限制。LibreWrist 絕不會變更這項設定。</string>
     <string name="devices_action_disconnect">中斷連線</string>
-    <string name="devices_action_forget">在這支手機上忘記</string>
-    <string name="devices_action_remove_access">在裝置上移除存取權</string>
+    <string name="devices_action_forget">在 LibreWrist 中忘記</string>
+    <string name="devices_action_remove_access">在無線偵錯中移除</string>
     <string name="devices_action_replace_key">建立新金鑰</string>
     <string name="devices_busy">請等待目前的步驟完成。</string>
     <string name="devices_disconnected">已中斷連線。下一個步驟會不需配對碼重新連線。</string>
-    <string name="devices_forget_title_watch">要在這支手機上忘記手錶嗎？</string>
-    <string name="devices_forget_title_phone">要忘記這支手機的配對嗎？</string>
+    <string name="devices_forget_title_watch">要在 LibreWrist 中忘記手錶嗎？</string>
+    <string name="devices_forget_title_phone">要在 LibreWrist 中忘記這支手機嗎？</string>
     <string name="devices_forget_body">LibreWrist 會刪除它的金鑰以及它記得的這部裝置資訊。舊的配對將無法再使用，但在你於該裝置上移除前，它仍會顯示在清單中。下次需要新的配對碼。</string>
     <string name="devices_forget_shared_watch">這支手機使用相同的金鑰，因此它也需要新的配對碼。</string>
-    <string name="devices_forget_shared_phone">你的手錶仍在使用這個金鑰，因此 LibreWrist 會保留它，並為這支手機建立專屬的新金鑰。如要完全移除舊的存取權，請同時在這支手機上移除（在裝置上移除存取權）。</string>
+    <string name="devices_forget_shared_phone">你的手錶仍在使用這個金鑰，因此 LibreWrist 會保留它，並為這支手機另建一個新金鑰。若要徹底移除舊的存取權，還需要在這支手機的無線偵錯中將其移除。</string>
     <string name="devices_forget_confirm">忘記</string>
     <string name="devices_cancel">取消</string>
     <string name="devices_close">關閉</string>
-    <string name="devices_remove_title">在裝置上移除存取權</string>
+    <string name="devices_remove_title">在無線偵錯中移除配對</string>
     <string name="devices_remove_watch_steps">在手錶上開啟 **設定 &gt; 開發人員選項 &gt; 無線偵錯 &gt; 已配對的裝置**，輕觸 **LibreWrist**，然後選擇「忘記」。\n如果不再需要，請關閉無線偵錯。</string>
     <string name="devices_remove_phone_steps">在這支手機上開啟 **設定 &gt; 開發人員選項 &gt; 無線偵錯 &gt; 已配對的裝置**，輕觸每個 **LibreWrist** 項目，然後選擇「忘記」。\n如果不再需要，請關閉無線偵錯。</string>
     <string name="devices_remove_note">只有裝置本身才能移除配對。LibreWrist 無法從這裡移除。</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">這個位址屬於這支手機，而不是手錶。請輸入手錶上顯示的位址。</string>
     <string name="devices_error_not_a_watch">這個位址上的裝置不是手錶。請檢查手錶上顯示的位址。</string>
     <string name="devices_error_wrong_watch">另一支手錶回應了。如要使用它，請以新的配對碼配對。</string>
-    <string name="devices_error_key_unreadable">無法讀取這支手機上的 LibreWrist 金鑰。請開啟「設定 &gt; 裝置」建立新金鑰。</string>
+    <string name="devices_error_key_unreadable">無法讀取這支手機上 LibreWrist 的金鑰。請返回開始畫面，在 LibreWrist 中開啟「設定 &gt; 裝置」來更換。</string>
 </resources>

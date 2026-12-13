@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">इस वर्शन में LibreWrist आपकी घड़ी और इस फ़ोन के लिए अलग कुंजियाँ नहीं रख सकता, इसलिए दोनों एक ही कुंजी इस्तेमाल करते हैं।</string>
     <string name="devices_android_note">Android ऐसी पेयरिंग हटा देता है जो 7 दिन तक इस्तेमाल नहीं हुई, जब तक डेवलपर विकल्प में यह सीमा बंद न की गई हो। LibreWrist यह सेटिंग कभी नहीं बदलता।</string>
     <string name="devices_action_disconnect">डिस्कनेक्ट करें</string>
-    <string name="devices_action_forget">इस फ़ोन पर भूल जाएँ</string>
-    <string name="devices_action_remove_access">डिवाइस पर ऐक्सेस हटाएँ</string>
+    <string name="devices_action_forget">LibreWrist में भूल जाएँ</string>
+    <string name="devices_action_remove_access">वायरलेस डीबगिंग में हटाएँ</string>
     <string name="devices_action_replace_key">नई कुंजी बनाएँ</string>
     <string name="devices_busy">मौजूदा चरण पूरा होने तक इंतज़ार करें।</string>
     <string name="devices_disconnected">डिस्कनेक्ट हो गया। अगला चरण बिना कोड के फिर से कनेक्ट होगा।</string>
-    <string name="devices_forget_title_watch">क्या इस फ़ोन पर घड़ी को भूलना है?</string>
-    <string name="devices_forget_title_phone">क्या इस फ़ोन की पेयरिंग भूलनी है?</string>
+    <string name="devices_forget_title_watch">क्या LibreWrist में घड़ी को भूल जाएँ?</string>
+    <string name="devices_forget_title_phone">क्या LibreWrist में इस फ़ोन को भूल जाएँ?</string>
     <string name="devices_forget_body">LibreWrist अपनी कुंजी और इस डिवाइस के बारे में याद रखी गई जानकारी मिटा देता है। पुरानी पेयरिंग अब इस्तेमाल नहीं हो सकेगी, लेकिन जब तक आप उसे वहाँ से नहीं हटाते, डिवाइस उसे दिखाता रहेगा। अगली बार आपको नया पेयरिंग कोड चाहिए होगा।</string>
     <string name="devices_forget_shared_watch">यह फ़ोन भी वही कुंजी इस्तेमाल करता है, इसलिए इसे भी नया पेयरिंग कोड चाहिए होगा।</string>
-    <string name="devices_forget_shared_phone">आपकी घड़ी अब भी यह कुंजी इस्तेमाल करती है, इसलिए LibreWrist इसे रखता है और इस फ़ोन को उसकी अपनी नई कुंजी देता है। पुराना ऐक्सेस पूरी तरह हटाने के लिए उसे इस फ़ोन पर भी हटाएँ (डिवाइस पर ऐक्सेस हटाएँ)।</string>
+    <string name="devices_forget_shared_phone">आपकी घड़ी अब भी इस कुंजी का उपयोग करती है, इसलिए LibreWrist इसे रखता है और इस फ़ोन को उसकी अपनी नई कुंजी देता है। पुरानी पहुँच पूरी तरह हटाने के लिए, इसे इस फ़ोन पर वायरलेस डीबगिंग में भी हटाएँ।</string>
     <string name="devices_forget_confirm">भूल जाएँ</string>
     <string name="devices_cancel">रद्द करें</string>
     <string name="devices_close">बंद करें</string>
-    <string name="devices_remove_title">डिवाइस पर ऐक्सेस हटाएँ</string>
+    <string name="devices_remove_title">वायरलेस डीबगिंग में पेयरिंग हटाएँ</string>
     <string name="devices_remove_watch_steps">घड़ी पर **सेटिंग &gt; डेवलपर विकल्प &gt; वायरलेस डीबगिंग &gt; पेयर किए गए डिवाइस** खोलें, **LibreWrist** पर टैप करें और भूल जाएँ चुनें।\nफिर अगर ज़रूरत न हो तो वायरलेस डीबगिंग बंद कर दें।</string>
     <string name="devices_remove_phone_steps">इस फ़ोन पर **सेटिंग &gt; डेवलपर विकल्प &gt; वायरलेस डीबगिंग &gt; पेयर किए गए डिवाइस** खोलें, हर **LibreWrist** एंट्री पर टैप करें और भूल जाएँ चुनें।\nफिर अगर ज़रूरत न हो तो वायरलेस डीबगिंग बंद कर दें।</string>
     <string name="devices_remove_note">पेयरिंग सिर्फ़ वही डिवाइस हटा सकता है। LibreWrist यह यहाँ से नहीं कर सकता।</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">यह पता इस फ़ोन का है, घड़ी का नहीं। घड़ी पर दिखाया गया पता डालें।</string>
     <string name="devices_error_not_a_watch">उस पते पर मौजूद डिवाइस घड़ी नहीं है। घड़ी पर दिखाया गया पता जाँचें।</string>
     <string name="devices_error_wrong_watch">किसी दूसरी घड़ी ने जवाब दिया। उसे इस्तेमाल करने के लिए नए कोड से पेयर करें।</string>
-    <string name="devices_error_key_unreadable">इस फ़ोन पर LibreWrist की कुंजी पढ़ी नहीं जा सकती। नई कुंजी बनाने के लिए सेटिंग &gt; डिवाइस खोलें।</string>
+    <string name="devices_error_key_unreadable">इस फ़ोन पर LibreWrist की कुंजी पढ़ी नहीं जा सकती। शुरुआती स्क्रीन पर वापस जाएँ और उसे बदलने के लिए LibreWrist में सेटिंग &gt; डिवाइस खोलें।</string>
 </resources>

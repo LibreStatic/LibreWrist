@@ -42,7 +42,7 @@ class DeviceAdbTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext
     private val args = InstrumentationRegistry.getArguments()
-    private val keys = AdbKeyStore.forContext(context)
+    private val keys = AdbIdentityRegistry(context.applicationContext.noBackupFilesDir).watch.store
     private val backend = LibAdbBackend(keys)
 
     private fun arg(name: String): String? = args.getString(name)?.takeIf { it.isNotBlank() }

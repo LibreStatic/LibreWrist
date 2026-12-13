@@ -37,20 +37,20 @@
     <string name="devices_isolation_unavailable">Pada versi ini, LibreWrist tidak dapat menyimpan kunci terpisah untuk jam tangan dan ponsel ini, jadi keduanya memakai satu kunci.</string>
     <string name="devices_android_note">Android menghapus penyandingan yang tidak dipakai selama 7 hari, kecuali batas itu dinonaktifkan di Opsi pengembang. LibreWrist tidak pernah mengubah setelan tersebut.</string>
     <string name="devices_action_disconnect">Putuskan</string>
-    <string name="devices_action_forget">Lupakan di ponsel ini</string>
-    <string name="devices_action_remove_access">Hapus akses di perangkat</string>
+    <string name="devices_action_forget">Lupakan di LibreWrist</string>
+    <string name="devices_action_remove_access">Hapus di Proses debug nirkabel</string>
     <string name="devices_action_replace_key">Buat kunci baru</string>
     <string name="devices_busy">Tunggu hingga langkah saat ini selesai.</string>
     <string name="devices_disconnected">Terputus. Langkah berikutnya terhubung kembali tanpa kode.</string>
-    <string name="devices_forget_title_watch">Lupakan jam tangan di ponsel ini?</string>
-    <string name="devices_forget_title_phone">Lupakan penyandingan ponsel ini?</string>
+    <string name="devices_forget_title_watch">Lupakan jam tangan di LibreWrist?</string>
+    <string name="devices_forget_title_phone">Lupakan ponsel ini di LibreWrist?</string>
     <string name="devices_forget_body">LibreWrist menghapus kuncinya dan apa yang diingatnya tentang perangkat ini. Penyandingan lama tidak bisa dipakai lagi, tetapi perangkat tetap mencantumkannya sampai Anda menghapusnya di sana. Lain kali Anda memerlukan kode penyandingan baru.</string>
     <string name="devices_forget_shared_watch">Ponsel ini memakai kunci yang sama, jadi juga akan memerlukan kode penyandingan baru.</string>
-    <string name="devices_forget_shared_phone">Jam tangan Anda masih memakai kunci ini, jadi LibreWrist menyimpannya dan memberi ponsel ini kunci baru miliknya sendiri. Untuk menghapus akses lama sepenuhnya, hapus juga di ponsel ini (Hapus akses di perangkat).</string>
+    <string name="devices_forget_shared_phone">Jam tangan Anda masih menggunakan kunci ini, jadi LibreWrist menyimpannya dan memberi ponsel ini kunci baru miliknya sendiri. Untuk menghapus akses lama sepenuhnya, hapus juga di Proses debug nirkabel di ponsel ini.</string>
     <string name="devices_forget_confirm">Lupakan</string>
     <string name="devices_cancel">Batal</string>
     <string name="devices_close">Tutup</string>
-    <string name="devices_remove_title">Hapus akses di perangkat</string>
+    <string name="devices_remove_title">Hapus penyambungan di Proses debug nirkabel</string>
     <string name="devices_remove_watch_steps">Di jam tangan, buka **Pengaturan &gt; Opsi pengembang &gt; Proses debug nirkabel &gt; Perangkat yang disandingkan**, ketuk **LibreWrist**, lalu pilih Lupakan.\nLalu nonaktifkan proses debug nirkabel jika tidak diperlukan lagi.</string>
     <string name="devices_remove_phone_steps">Di ponsel ini, buka **Pengaturan &gt; Opsi pengembang &gt; Proses debug nirkabel &gt; Perangkat yang disandingkan**, ketuk setiap entri **LibreWrist**, lalu pilih Lupakan.\nLalu nonaktifkan proses debug nirkabel jika tidak diperlukan lagi.</string>
     <string name="devices_remove_note">Hanya perangkat itu sendiri yang dapat menghapus penyandingan. LibreWrist tidak dapat melakukannya dari sini.</string>
@@ -61,5 +61,5 @@
     <string name="devices_error_own_address">Alamat itu milik ponsel ini, bukan jam tangan. Masukkan alamat yang ditampilkan di jam tangan.</string>
     <string name="devices_error_not_a_watch">Perangkat di alamat itu bukan jam tangan. Periksa alamat yang ditampilkan di jam tangan.</string>
     <string name="devices_error_wrong_watch">Jam tangan lain yang menjawab. Untuk memakainya, sandingkan dengan kode baru.</string>
-    <string name="devices_error_key_unreadable">Kunci LibreWrist di ponsel ini tidak dapat dibaca. Buka Pengaturan &gt; Perangkat untuk membuat yang baru.</string>
+    <string name="devices_error_key_unreadable">Kunci LibreWrist di ponsel ini tidak dapat dibaca. Kembali ke layar awal dan buka Setelan &gt; Perangkat di LibreWrist untuk menggantinya.</string>
 </resources>

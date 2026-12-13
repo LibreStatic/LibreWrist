@@ -121,7 +121,7 @@ class DisableStockViewModel(application: Application) : AndroidViewModel(applica
     private val journal = PrefsSetupJournal.get(application)
 
     init {
-        viewModelScope.launch(Dispatchers.IO) { try { probeStockApps(device, _state, journal) } finally { watchLease.release() } }
+        viewModelScope.launch(Dispatchers.IO) { watchLease.using { probeStockApps(device, _state, journal) } }
     }
 
     fun onEvent(event: DisableStockEvent) {
@@ -129,7 +129,7 @@ class DisableStockViewModel(application: Application) : AndroidViewModel(applica
         if (event is DisableStockEvent.Disable && (s.running || s.selectedCount == 0)) return
         _state.update { it.reduce(event) }
         if (event is DisableStockEvent.Disable) {
-            viewModelScope.launch(Dispatchers.IO) { try { disableSelected(device, _state, journal) } finally { watchLease.release() } }
+            viewModelScope.launch(Dispatchers.IO) { watchLease.using { disableSelected(device, _state, journal) } }
         }
     }
 
@@ -137,7 +137,7 @@ class DisableStockViewModel(application: Application) : AndroidViewModel(applica
     fun onNavigated() = _state.update { it.copy(done = false) }
 
     override fun onCleared() {
-        watchLease.release()
+        watchLease.close()
         super.onCleared()
     }
 }

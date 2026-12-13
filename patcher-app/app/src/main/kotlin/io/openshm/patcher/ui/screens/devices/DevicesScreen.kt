@@ -139,6 +139,8 @@ private fun DeviceSection(card: DeviceCard, state: DevicesUiState, onEvent: (Dev
                         )
                     }
                 }
+                // The next step for a replaced watch: pairing it is what makes it the watch.
+                if (card.status == DeviceStatus.WrongDevice) Detail(stringResource(R.string.devices_error_wrong_watch))
                 card.serialTail?.let { Detail(stringResource(R.string.devices_serial_tail, it)) }
                 card.lastActivityAt?.let {
                     val ago = DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString()

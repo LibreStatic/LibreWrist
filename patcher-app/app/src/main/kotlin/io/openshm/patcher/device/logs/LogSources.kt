@@ -53,16 +53,17 @@ internal class WatchLogSource(private val link: WatchLink) : DeviceLogSource {
             val client = lease.client()
             last = client
             return AdbLogSession(client) { lease.release() }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: AdbException.PairingRequired) {
-            throw LogLinkException(DisconnectReason.NotPaired, e)
-        } catch (e: AdbException.AuthenticationRejected) {
-            throw LogLinkException(DisconnectReason.NotPaired, e)
-        } catch (e: AdbException) {
-            throw LogLinkException(DisconnectReason.WirelessDebuggingOff, e)
-        } catch (e: Exception) {
-            throw LogLinkException(DisconnectReason.Error, e)
+        } catch (e: Throwable) {
+            // Not reached (or cancelled): no lease is kept while the runner waits to retry.
+            lease.release()
+            throw when (e) {
+                is CancellationException -> e
+                is AdbException.PairingRequired -> LogLinkException(DisconnectReason.NotPaired, e)
+                is AdbException.AuthenticationRejected -> LogLinkException(DisconnectReason.NotPaired, e)
+                is AdbException -> LogLinkException(DisconnectReason.WirelessDebuggingOff, e)
+                is Exception -> LogLinkException(DisconnectReason.Error, e)
+                else -> e
+            }
         }
     }
 
@@ -71,6 +72,12 @@ internal class WatchLogSource(private val link: WatchLink) : DeviceLogSource {
         last?.let(link::reportBroken)
         last = null
         lease.release()
+    }
+
+    /** The recording is over: the lease goes back for good. */
+    override fun close() {
+        last = null
+        lease.close()
     }
 }
 
