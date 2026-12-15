@@ -416,4 +416,13 @@ $entries
         val staged = PrefixStager("com.example.oracle").smali(".method static lambda\$x\$0\$shminterop-shmbridge-phone-Hub()V\n")
         assertEquals(".method static lambda\$x\$0\$com-example-oracle-shmbridge-phone-Hub()V\n", staged)
     }
+
+    @Test fun enumSwitchMapNamesFollowThePrefixWithDollars() {
+        val line = ".field static final synthetic \$SwitchMap\$shminterop\$shmbridge\$common\$AssociationStore\$State:[I\n"
+        val staged = PrefixStager("io.openshm.u29b49c").smali(line)
+        assertEquals(
+            ".field static final synthetic \$SwitchMap\$io\$openshm\$u29b49c\$shmbridge\$common\$AssociationStore\$State:[I\n",
+            staged,
+        )
+    }
 }
