@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">Bağlantıyı kes</string>
     <string name="devices_action_forget">LibreWrist\'te unut</string>
     <string name="devices_action_remove_access">Kablosuz hata ayıklamada kaldır</string>
+    <string name="devices_action_check_health_monitor">Health Monitor\'ı telefonla denetle</string>
+    <string name="devices_action_watch_troubleshoot">Saat sorun giderme</string>
     <string name="devices_action_replace_key">Yeni anahtar oluştur</string>
     <string name="devices_busy">Geçerli adım bitene kadar bekleyin.</string>
     <string name="devices_disconnected">Bağlantı kesildi. Sonraki adım kod olmadan yeniden bağlanır.</string>

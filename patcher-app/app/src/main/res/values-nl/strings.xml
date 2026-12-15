@@ -450,6 +450,7 @@
     <string name="selftest_reinstall_error_install">Health Monitor is van het horloge verwijderd en kon niet opnieuw worden geïnstalleerd. Installeer het opnieuw met de knop (Oplossen); de gegevens blijven behouden</string>
     <string name="selftest_reinstall_error_grants_review">Health Monitor is opnieuw geïnstalleerd, maar heeft toegang nodig die nog niet is bevestigd. Open de installatiestap met de knop (Oplossen) om dit te controleren</string>
     <string name="selftest_reinstall_error_grants">Health Monitor is opnieuw geïnstalleerd, maar een deel van de toegang kon niet opnieuw worden toegepast. Open de installatiestap met de knop (Oplossen)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Health Monitor opnieuw installeren op het horloge was niet genoeg. Wis als laatste redmiddel de gegevens van Google Play services op deze telefoon (Oplossen): het scherm Probleemoplossing legt uit wat er wordt gereset en vraagt eerst om bevestiging.</string>
     <string name="selftest_detail_watch_no_answer">Het horloge reageerde niet</string>
     <string name="selftest_detail_error">Deze controle kon niet worden uitgevoerd</string>
     <string name="selftest_detail_stock_still_on">Staat nog aan</string>

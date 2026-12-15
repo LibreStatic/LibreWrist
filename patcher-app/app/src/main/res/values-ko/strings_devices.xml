@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">연결 끊기</string>
     <string name="devices_action_forget">LibreWrist에서 삭제</string>
     <string name="devices_action_remove_access">무선 디버깅에서 삭제</string>
+    <string name="devices_action_check_health_monitor">휴대전화와 Health Monitor 확인</string>
+    <string name="devices_action_watch_troubleshoot">워치 문제 해결</string>
     <string name="devices_action_replace_key">새 키 만들기</string>
     <string name="devices_busy">현재 단계가 끝날 때까지 기다려 주세요.</string>
     <string name="devices_disconnected">연결이 끊겼습니다. 다음 단계에서는 코드 없이 다시 연결됩니다.</string>

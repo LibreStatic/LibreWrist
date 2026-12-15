@@ -466,6 +466,7 @@
     <string name="selftest_reinstall_error_install">Health Monitor видалено з годинника, і встановити його знову не вдалося. Встановіть його знову кнопкою (Виправити); його дані збережуться</string>
     <string name="selftest_reinstall_error_grants_review">Health Monitor перевстановлено, але йому потрібен доступ, який ще не підтверджено. Відкрийте крок встановлення кнопкою (Виправити), щоб переглянути його</string>
     <string name="selftest_reinstall_error_grants">Health Monitor перевстановлено, але частину його доступу не вдалося застосувати знову. Відкрийте крок встановлення кнопкою (Виправити)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Перевстановлення Health Monitor на годиннику не допомогло. Як крайній засіб, очистьте дані Google Play services на цьому телефоні (Виправити): екран «Усунення несправностей» пояснює, що буде скинуто, і спершу питає підтвердження.</string>
     <string name="selftest_detail_watch_no_answer">Годинник не відповів</string>
     <string name="selftest_detail_error">Не вдалося виконати перевірку</string>
     <string name="selftest_detail_stock_still_on">Досі ввімкнено</string>

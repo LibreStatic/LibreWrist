@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">Disconnetti</string>
     <string name="devices_action_forget">Dimentica in LibreWrist</string>
     <string name="devices_action_remove_access">Rimuovi in Debug wireless</string>
+    <string name="devices_action_check_health_monitor">Verifica Health Monitor con il telefono</string>
+    <string name="devices_action_watch_troubleshoot">Risoluzione dei problemi dell\'orologio</string>
     <string name="devices_action_replace_key">Crea una nuova chiave</string>
     <string name="devices_busy">Attendi la fine del passaggio in corso.</string>
     <string name="devices_disconnected">Disconnesso. Il prossimo passaggio si riconnette senza codice.</string>

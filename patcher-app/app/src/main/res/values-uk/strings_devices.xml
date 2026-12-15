@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">Від\'єднати</string>
     <string name="devices_action_forget">Забути в LibreWrist</string>
     <string name="devices_action_remove_access">Видалити в бездротовому налагодженні</string>
+    <string name="devices_action_check_health_monitor">Перевірити Health Monitor з телефоном</string>
+    <string name="devices_action_watch_troubleshoot">Усунення несправностей годинника</string>
     <string name="devices_action_replace_key">Створити новий ключ</string>
     <string name="devices_busy">Зачекайте, доки завершиться поточний крок.</string>
     <string name="devices_disconnected">Від\'єднано. Наступний крок з\'єднається знову без коду.</string>

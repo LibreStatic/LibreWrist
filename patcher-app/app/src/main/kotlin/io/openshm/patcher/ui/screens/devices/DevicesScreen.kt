@@ -67,6 +67,10 @@ fun DevicesScreen(
     onEvent: (DevicesEvent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the self-test (its Data Layer row checks the watch's Health Monitor against this phone). */
+    onSelfTest: () -> Unit = {},
+    /** Opens the watch troubleshooting screen. */
+    onWatchTroubleshoot: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -94,7 +98,7 @@ fun DevicesScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
-                DeviceSection(state.watch, state, onEvent)
+                DeviceSection(state.watch, state, onEvent, onSelfTest, onWatchTroubleshoot)
                 DeviceSection(state.phone, state, onEvent)
                 if (!state.isolationAvailable) NoteRow(Icons.Rounded.Info, stringResource(R.string.devices_isolation_unavailable))
                 NoteRow(Icons.Rounded.Info, stringResource(R.string.devices_android_note))
@@ -118,7 +122,13 @@ fun DevicesScreen(
 }
 
 @Composable
-private fun DeviceSection(card: DeviceCard, state: DevicesUiState, onEvent: (DevicesEvent) -> Unit) {
+private fun DeviceSection(
+    card: DeviceCard,
+    state: DevicesUiState,
+    onEvent: (DevicesEvent) -> Unit,
+    onSelfTest: () -> Unit = {},
+    onWatchTroubleshoot: () -> Unit = {},
+) {
     val colors = MaterialTheme.colorScheme
     val onWatch = card.role == AdbRole.Watch
     Column {
@@ -173,6 +183,11 @@ private fun DeviceSection(card: DeviceCard, state: DevicesUiState, onEvent: (Dev
                     tint = if (card.canForget && !card.busy) colors.error else Color.Unspecified,
                 )
                 QuietAction(stringResource(R.string.devices_action_remove_access), { onEvent(DevicesEvent.AskRemoveAccess(card.role)) })
+                // Shown for any paired watch: the view model does not know whether a watch Health Monitor is in the setup.
+                if (onWatch && card.status != DeviceStatus.NotPaired) {
+                    QuietAction(stringResource(R.string.devices_action_check_health_monitor), onSelfTest)
+                    QuietAction(stringResource(R.string.devices_action_watch_troubleshoot), onWatchTroubleshoot)
+                }
             }
         }
     }

@@ -571,6 +571,7 @@
     <string name="selftest_reinstall_error_install">Health Monitor byl z hodinek odebrán a nepodařilo se ho nainstalovat znovu. Nainstalujte ho znovu tlačítkem (Opravit); jeho data zůstanou zachována</string>
     <string name="selftest_reinstall_error_grants_review">Health Monitor byl přeinstalován, ale potřebuje přístup, který ještě nebyl potvrzen. Otevřete krok instalace tlačítkem (Opravit) a zkontrolujte ho</string>
     <string name="selftest_reinstall_error_grants">Health Monitor byl přeinstalován, ale část jeho přístupu se nepodařilo znovu použít. Otevřete krok instalace tlačítkem (Opravit)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Přeinstalování Health Monitor v hodinkách nestačilo. Jako poslední možnost vymažte data Google Play services v tomto telefonu (Opravit): obrazovka Řešení potíží vysvětlí, co se resetuje, a předem se zeptá.</string>
     <string name="selftest_detail_watch_no_answer">Hodinky neodpověděly</string>
     <string name="selftest_detail_error">Tuto kontrolu nešlo provést</string>
     <string name="selftest_detail_stock_still_on">Stále zapnuto</string>

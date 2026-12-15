@@ -664,7 +664,11 @@ fun PatcherNavHost(
                 LaunchedEffect(vm) {
                     vm.launches.collect { launchSettings(it) }
                 }
-                DevicesScreen(state, vm::onEvent, onBack = back)
+                DevicesScreen(
+                    state, vm::onEvent, onBack = back,
+                    onSelfTest = { navController.navigate(Route.SelfTest.path) },
+                    onWatchTroubleshoot = { navController.navigate(Route.WearableTroubleshoot.path) },
+                )
             }
             columnComposable(Route.DeviceLogs.path) {
                 val vm: DeviceLogsViewModel = viewModel()

@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">Rozłącz</string>
     <string name="devices_action_forget">Zapomnij w LibreWrist</string>
     <string name="devices_action_remove_access">Usuń w Debugowaniu bezprzewodowym</string>
+    <string name="devices_action_check_health_monitor">Sprawdź Health Monitor z telefonem</string>
+    <string name="devices_action_watch_troubleshoot">Rozwiązywanie problemów z zegarkiem</string>
     <string name="devices_action_replace_key">Utwórz nowy klucz</string>
     <string name="devices_busy">Poczekaj, aż bieżący krok się zakończy.</string>
     <string name="devices_disconnected">Rozłączono. Następny krok połączy się ponownie bez kodu.</string>

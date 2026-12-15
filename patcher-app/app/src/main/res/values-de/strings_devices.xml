@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">Trennen</string>
     <string name="devices_action_forget">In LibreWrist vergessen</string>
     <string name="devices_action_remove_access">Unter Debugging über WLAN entfernen</string>
+    <string name="devices_action_check_health_monitor">Health Monitor mit dem Telefon prüfen</string>
+    <string name="devices_action_watch_troubleshoot">Fehlerbehebung für die Uhr</string>
     <string name="devices_action_replace_key">Neuen Schlüssel erstellen</string>
     <string name="devices_busy">Warte, bis der aktuelle Schritt fertig ist.</string>
     <string name="devices_disconnected">Getrennt. Der nächste Schritt verbindet sich ohne Code neu.</string>

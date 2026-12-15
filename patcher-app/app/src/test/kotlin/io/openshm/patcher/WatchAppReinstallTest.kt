@@ -1,6 +1,15 @@
 package io.openshm.patcher
 
+import io.openshm.patcher.R
+import io.openshm.patcher.ui.components.CheckStatus
 import io.openshm.patcher.ui.screens.install.SignerMatch
+import io.openshm.patcher.ui.screens.selftest.SelfTestFix
+import io.openshm.patcher.ui.screens.selftest.SelfTestRow
+import io.openshm.patcher.ui.screens.selftest.SelfTestSection
+import io.openshm.patcher.ui.screens.selftest.SelfTestText
+import io.openshm.patcher.ui.screens.selftest.SelfTestUiState
+import io.openshm.patcher.ui.screens.selftest.WEAR_ROW_ID
+import io.openshm.patcher.ui.screens.selftest.applyReinstallFallback
 import io.openshm.patcher.ui.screens.selftest.GrantsResult
 import io.openshm.patcher.ui.screens.selftest.ReinstallProblem
 import io.openshm.patcher.ui.screens.selftest.ReinstallResult
@@ -128,5 +137,30 @@ class WatchAppReinstallTest {
         installResults = ArrayDeque(listOf(false, false))
         run()
         assertTrue("grants" !in calls)
+    }
+
+    private fun wearState(status: CheckStatus, fix: SelfTestFix?) = SelfTestUiState(
+        sections = listOf(SelfTestSection(R.string.selftest_section_attention, listOf(
+            SelfTestRow(WEAR_ROW_ID, SelfTestText(R.string.selftest_wear_title), status, SelfTestText(R.string.selftest_detail_wear_not_received), fix),
+        ))),
+    )
+
+    private fun SelfTestUiState.wearRow() = sections.flatMap { it.rows }.first { it.id == WEAR_ROW_ID }
+
+    @Test
+    fun `after a reinstall that did not help the failed row points to the troubleshooting`() {
+        val row = applyReinstallFallback(wearState(CheckStatus.Failed, SelfTestFix.ReinstallWatchApp), tried = true).wearRow()
+        assertEquals(SelfTestFix.WearableTroubleshoot, row.fix)
+        assertEquals(R.string.selftest_detail_wear_reinstall_not_enough, row.detail?.res)
+    }
+
+    @Test
+    fun `the fallback leaves the row alone when no reinstall ran or the row is not a failed reinstall fix`() {
+        val failed = wearState(CheckStatus.Failed, SelfTestFix.ReinstallWatchApp)
+        assertEquals(failed, applyReinstallFallback(failed, tried = false))
+        val passed = wearState(CheckStatus.Passed, null)
+        assertEquals(passed, applyReinstallFallback(passed, tried = true))
+        val other = wearState(CheckStatus.Failed, SelfTestFix.InstallWatch)
+        assertEquals(other, applyReinstallFallback(other, tried = true))
     }
 }

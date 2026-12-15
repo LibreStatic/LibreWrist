@@ -449,6 +449,7 @@
     <string name="selftest_reinstall_error_install">Health Monitor saatten kaldırıldı ve yeniden yüklenemedi. Düğmeyle (Düzelt) tekrar yükle; verileri korunur</string>
     <string name="selftest_reinstall_error_grants_review">Health Monitor yeniden yüklendi ancak henüz onaylanmamış bir erişime ihtiyaç duyuyor. İncelemek için düğmeyle (Düzelt) yükleme adımını aç</string>
     <string name="selftest_reinstall_error_grants">Health Monitor yeniden yüklendi ancak erişimlerinin bir kısmı yeniden uygulanamadı. Düğmeyle (Düzelt) yükleme adımını aç</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Saatte Health Monitor\'ı yeniden yüklemek yeterli olmadı. Son çare olarak bu telefonda Google Play services verilerini temizle (Düzelt): Sorun giderme ekranı nelerin sıfırlandığını açıklar ve önce sorar.</string>
     <string name="selftest_detail_watch_no_answer">Saat yanıt vermedi</string>
     <string name="selftest_detail_error">Bu denetim çalıştırılamadı</string>
     <string name="selftest_detail_stock_still_on">Hâlâ açık</string>

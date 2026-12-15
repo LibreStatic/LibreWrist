@@ -466,6 +466,7 @@
     <string name="selftest_reinstall_error_install">Health Monitor удалён с часов, и установить его снова не удалось. Установите его снова кнопкой (Исправить); его данные сохранятся</string>
     <string name="selftest_reinstall_error_grants_review">Health Monitor переустановлен, но ему нужен доступ, который ещё не подтверждён. Откройте шаг установки кнопкой (Исправить), чтобы проверить его</string>
     <string name="selftest_reinstall_error_grants">Health Monitor переустановлен, но часть его доступа не удалось применить снова. Откройте шаг установки кнопкой (Исправить)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Переустановки Health Monitor на часах оказалось недостаточно. В крайнем случае очистите данные Google Play services на этом телефоне (Исправить): экран «Устранение неполадок» объясняет, что будет сброшено, и сначала спрашивает подтверждение.</string>
     <string name="selftest_detail_watch_no_answer">Часы не ответили</string>
     <string name="selftest_detail_error">Не удалось выполнить проверку</string>
     <string name="selftest_detail_stock_still_on">Всё ещё включено</string>

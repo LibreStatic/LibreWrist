@@ -442,6 +442,7 @@
     <string name="selftest_reinstall_error_install">Health Monitor 已從手錶移除，但無法重新安裝。請用按鈕（修正）再次安裝；其資料會保留</string>
     <string name="selftest_reinstall_error_grants_review">Health Monitor 已重新安裝，但它需要尚未確認的存取權限。請用按鈕（修正）開啟安裝步驟進行檢查</string>
     <string name="selftest_reinstall_error_grants">Health Monitor 已重新安裝，但部分存取權限無法重新套用。請用按鈕（修正）開啟安裝步驟</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">在手錶上重新安裝 Health Monitor 沒有解決問題。萬不得已時，請清除此手機上的 Google Play services 資料（修正）：「疑難排解」畫面會說明將重設的內容，並會先徵求確認。</string>
     <string name="selftest_detail_watch_no_answer">手錶沒有回應</string>
     <string name="selftest_detail_error">無法執行此項檢查</string>
     <string name="selftest_detail_stock_still_on">仍處於開啟狀態</string>

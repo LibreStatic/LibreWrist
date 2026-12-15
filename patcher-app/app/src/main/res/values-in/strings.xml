@@ -442,6 +442,7 @@
     <string name="selftest_reinstall_error_install">Health Monitor dihapus dari jam tangan dan tidak dapat dipasang lagi. Pasang lagi dengan tombol (Perbaiki); datanya tetap ada</string>
     <string name="selftest_reinstall_error_grants_review">Health Monitor sudah dipasang ulang, tetapi membutuhkan akses yang belum dikonfirmasi. Buka langkah pemasangan dengan tombol (Perbaiki) untuk meninjaunya</string>
     <string name="selftest_reinstall_error_grants">Health Monitor sudah dipasang ulang, tetapi sebagian aksesnya tidak dapat diterapkan lagi. Buka langkah pemasangan dengan tombol (Perbaiki)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Memasang ulang Health Monitor di jam tangan belum cukup. Sebagai pilihan terakhir, hapus data Google Play services di ponsel ini (Perbaiki): layar Pemecahan masalah menjelaskan apa yang direset dan bertanya lebih dulu.</string>
     <string name="selftest_detail_watch_no_answer">Jam tidak merespons</string>
     <string name="selftest_detail_error">Pemeriksaan ini tidak dapat dijalankan</string>
     <string name="selftest_detail_stock_still_on">Masih menyala</string>

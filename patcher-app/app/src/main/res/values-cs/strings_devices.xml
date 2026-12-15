@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">Odpojit</string>
     <string name="devices_action_forget">Zapomenout v LibreWrist</string>
     <string name="devices_action_remove_access">Odebrat v Bezdrátovém ladění</string>
+    <string name="devices_action_check_health_monitor">Zkontrolovat Health Monitor s telefonem</string>
+    <string name="devices_action_watch_troubleshoot">Řešení potíží s hodinkami</string>
     <string name="devices_action_replace_key">Vytvořit nový klíč</string>
     <string name="devices_busy">Počkejte, až aktuální krok skončí.</string>
     <string name="devices_disconnected">Odpojeno. Další krok se znovu připojí bez kódu.</string>

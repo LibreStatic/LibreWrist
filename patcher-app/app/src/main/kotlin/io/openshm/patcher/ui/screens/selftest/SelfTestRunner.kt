@@ -609,6 +609,20 @@ internal class SelfTestRunner(
 internal fun SelfTestUiState.withRow(id: String, change: (SelfTestRow) -> SelfTestRow) =
     copy(sections = sections.map { s -> s.copy(rows = s.rows.map { if (it.id == id) change(it) else it }) })
 
+/**
+ * After a reinstall of the watch app ran ([tried]) and the Data Layer row still fails with the reinstall as its
+ * fix, offering it again would only loop: the row then points to the troubleshooting screen (clearing Google
+ * Play services data on the phone) as the last resort. Other rows and states are returned unchanged.
+ */
+internal fun applyReinstallFallback(state: SelfTestUiState, tried: Boolean): SelfTestUiState {
+    if (!tried) return state
+    val row = state.sections.flatMap { it.rows }.firstOrNull { it.id == WEAR_ROW_ID } ?: return state
+    if (row.status != CheckStatus.Failed || row.fix != SelfTestFix.ReinstallWatchApp) return state
+    return state.withRow(WEAR_ROW_ID) {
+        it.copy(detail = SelfTestText(R.string.selftest_detail_wear_reinstall_not_enough), fix = SelfTestFix.WearableTroubleshoot)
+    }
+}
+
 /** Records the answer to the first open question: "yes" passes it, "no" fails it (and offers its fix). */
 internal fun SelfTestUiState.answer(yes: Boolean): SelfTestUiState {
     val open = sections.flatMap { it.rows }.firstOrNull { it.isHuman && it.status == CheckStatus.Pending } ?: return this

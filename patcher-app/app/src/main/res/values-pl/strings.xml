@@ -466,6 +466,7 @@
     <string name="selftest_reinstall_error_install">Health Monitor został usunięty z zegarka i nie udało się go zainstalować ponownie. Zainstaluj go jeszcze raz przyciskiem (Napraw); jego dane zostają zachowane</string>
     <string name="selftest_reinstall_error_grants_review">Health Monitor został zainstalowany ponownie, ale potrzebuje dostępu, który nie został jeszcze potwierdzony. Otwórz krok instalacji przyciskiem (Napraw), aby go sprawdzić</string>
     <string name="selftest_reinstall_error_grants">Health Monitor został zainstalowany ponownie, ale nie udało się ponownie zastosować części jego dostępu. Otwórz krok instalacji przyciskiem (Napraw)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Ponowna instalacja Health Monitor na zegarku nie wystarczyła. W ostateczności wyczyść dane Google Play services na tym telefonie (Napraw): ekran Rozwiązywanie problemów wyjaśnia, co zostanie zresetowane, i najpierw pyta o zgodę.</string>
     <string name="selftest_detail_watch_no_answer">Zegarek nie odpowiedział</string>
     <string name="selftest_detail_error">Nie można było wykonać tej kontroli</string>
     <string name="selftest_detail_stock_still_on">Nadal włączona</string>

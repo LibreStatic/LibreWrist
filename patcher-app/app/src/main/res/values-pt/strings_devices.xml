@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">Desconectar</string>
     <string name="devices_action_forget">Esquecer no LibreWrist</string>
     <string name="devices_action_remove_access">Remover na Depuração por Wi-Fi</string>
+    <string name="devices_action_check_health_monitor">Verificar o Health Monitor com o telefone</string>
+    <string name="devices_action_watch_troubleshoot">Solução de problemas do relógio</string>
     <string name="devices_action_replace_key">Criar uma nova chave</string>
     <string name="devices_busy">Aguarde até a etapa atual terminar.</string>
     <string name="devices_disconnected">Desconectado. A próxima etapa se reconecta sem código.</string>

@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">قطع الاتصال</string>
     <string name="devices_action_forget">نسيان في LibreWrist</string>
     <string name="devices_action_remove_access">إزالة في تصحيح الأخطاء اللاسلكي</string>
+    <string name="devices_action_check_health_monitor">فحص Health Monitor مع الهاتف</string>
+    <string name="devices_action_watch_troubleshoot">استكشاف أخطاء الساعة</string>
     <string name="devices_action_replace_key">إنشاء مفتاح جديد</string>
     <string name="devices_busy">انتظر حتى تنتهي الخطوة الحالية.</string>
     <string name="devices_disconnected">تم قطع الاتصال. ستعيد الخطوة التالية الاتصال دون رمز.</string>

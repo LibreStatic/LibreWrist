@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">中斷連線</string>
     <string name="devices_action_forget">在 LibreWrist 中忘記</string>
     <string name="devices_action_remove_access">在無線偵錯中移除</string>
+    <string name="devices_action_check_health_monitor">與手機一起檢查 Health Monitor</string>
+    <string name="devices_action_watch_troubleshoot">手錶疑難排解</string>
     <string name="devices_action_replace_key">建立新金鑰</string>
     <string name="devices_busy">請等待目前的步驟完成。</string>
     <string name="devices_disconnected">已中斷連線。下一個步驟會不需配對碼重新連線。</string>

@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">切断</string>
     <string name="devices_action_forget">LibreWrist で削除</string>
     <string name="devices_action_remove_access">ワイヤレスデバッグで削除</string>
+    <string name="devices_action_check_health_monitor">スマートフォンと Health Monitor を確認</string>
+    <string name="devices_action_watch_troubleshoot">ウォッチのトラブルシューティング</string>
     <string name="devices_action_replace_key">新しい鍵を作成</string>
     <string name="devices_busy">現在の手順が終わるまでお待ちください。</string>
     <string name="devices_disconnected">切断しました。次の手順ではコードなしで再接続します。</string>

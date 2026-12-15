@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">Отключить</string>
     <string name="devices_action_forget">Забыть в LibreWrist</string>
     <string name="devices_action_remove_access">Удалить в отладке по Wi-Fi</string>
+    <string name="devices_action_check_health_monitor">Проверить Health Monitor с телефоном</string>
+    <string name="devices_action_watch_troubleshoot">Устранение неполадок часов</string>
     <string name="devices_action_replace_key">Создать новый ключ</string>
     <string name="devices_busy">Подождите, пока закончится текущий шаг.</string>
     <string name="devices_disconnected">Отключено. Следующий шаг подключится снова без кода.</string>

@@ -451,6 +451,7 @@
     <string name="selftest_reinstall_error_install">O Health Monitor foi removido do relógio e não pôde ser instalado de novo. Instale-o outra vez com o botão (Corrigir); os dados dele são mantidos</string>
     <string name="selftest_reinstall_error_grants_review">O Health Monitor foi reinstalado, mas precisa de um acesso ainda não confirmado. Abra a etapa de instalação com o botão (Corrigir) para revisá-lo</string>
     <string name="selftest_reinstall_error_grants">O Health Monitor foi reinstalado, mas parte do acesso dele não pôde ser aplicada de novo. Abra a etapa de instalação com o botão (Corrigir)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Reinstalar o Health Monitor no relógio não foi suficiente. Como último recurso, apague os dados do Google Play services neste telefone (Corrigir): a tela Solução de problemas explica o que é redefinido e pergunta antes.</string>
     <string name="selftest_detail_watch_no_answer">O relógio não respondeu</string>
     <string name="selftest_detail_error">Não foi possível executar esta verificação</string>
     <string name="selftest_detail_stock_still_on">Ainda ativado</string>

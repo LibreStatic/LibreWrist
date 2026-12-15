@@ -94,6 +94,9 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     private var rerunOnResume = false
     private var reinstalling = false
 
+    /** A reinstall of the watch app ran past its uninstall in this session: another one is no longer offered. */
+    private var reinstallTried = false
+
     init {
         io.openshm.patcher.data.InstallConsent.attach(io.openshm.patcher.data.PrefsConsent(application))
         start()
@@ -253,6 +256,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                 reinstalling = false
             }
             val stopped = result as? ReinstallResult.Stopped
+            if (stopped == null || stopped.problem in AFTER_UNINSTALL) reinstallTried = true
             if (stopped == null) {
                 start()
             } else {
@@ -312,6 +316,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         _state.value = runner.initial()
         job = viewModelScope.launch {
             watchLease.using { runner.run(_state) }
+            _state.update { applyReinstallFallback(it, reinstallTried) }
             saveIfFinished()
         }
     }
@@ -371,6 +376,9 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     private companion object {
         const val TAG = "SelfTest"
         const val WEAR_DUMP_WAIT_MS = 20_000L
+
+        /** Problems that can only arise once the app was uninstalled. */
+        val AFTER_UNINSTALL = setOf(ReinstallProblem.Install, ReinstallProblem.GrantsReview, ReinstallProblem.GrantsFailed)
 
         /** Upper bound of a whole reinstall (uninstall, two installs, the wait for the phone, each phone read). */
         const val REINSTALL_LIMIT_MS = 15 * 60_000L

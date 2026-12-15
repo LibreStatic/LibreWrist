@@ -442,6 +442,7 @@
     <string name="selftest_reinstall_error_install">Health Monitor はウォッチから削除されましたが、再インストールできませんでした。ボタン（修正）でもう一度インストールしてください。データは保持されます</string>
     <string name="selftest_reinstall_error_grants_review">Health Monitor は再インストールされましたが、まだ確認されていないアクセスが必要です。ボタン（修正）でインストール手順を開いて確認してください</string>
     <string name="selftest_reinstall_error_grants">Health Monitor は再インストールされましたが、一部のアクセスを再適用できませんでした。ボタン（修正）でインストール手順を開いてください</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">ウォッチで Health Monitor を再インストールしても解決しませんでした。最後の手段として、このスマートフォンの Google Play services のデータを消去してください（修正）。トラブルシューティング画面でリセットされる内容を説明し、事前に確認します。</string>
     <string name="selftest_detail_watch_no_answer">ウォッチが応答しませんでした</string>
     <string name="selftest_detail_error">このチェックを実行できませんでした</string>
     <string name="selftest_detail_stock_still_on">まだオンです</string>

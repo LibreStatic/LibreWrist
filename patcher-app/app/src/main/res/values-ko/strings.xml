@@ -442,6 +442,7 @@
     <string name="selftest_reinstall_error_install">Health Monitor가 워치에서 제거되었지만 다시 설치하지 못했습니다. 버튼(해결)으로 다시 설치하세요. 데이터는 유지됩니다</string>
     <string name="selftest_reinstall_error_grants_review">Health Monitor를 다시 설치했지만 아직 확인되지 않은 권한이 필요합니다. 버튼(해결)으로 설치 단계를 열어 검토하세요</string>
     <string name="selftest_reinstall_error_grants">Health Monitor를 다시 설치했지만 일부 권한을 다시 적용하지 못했습니다. 버튼(해결)으로 설치 단계를 여세요</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">워치에서 Health Monitor를 다시 설치해도 해결되지 않았습니다. 최후의 수단으로 이 휴대전화의 Google Play services 데이터를 지우세요(해결). 문제 해결 화면에서 초기화되는 내용을 설명하고 먼저 확인합니다.</string>
     <string name="selftest_detail_watch_no_answer">워치가 응답하지 않았습니다</string>
     <string name="selftest_detail_error">이 확인을 실행할 수 없었습니다</string>
     <string name="selftest_detail_stock_still_on">아직 켜져 있습니다</string>

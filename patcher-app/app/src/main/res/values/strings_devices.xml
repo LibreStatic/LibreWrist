@@ -40,6 +40,8 @@
     <string name="devices_action_disconnect">Disconnect</string>
     <string name="devices_action_forget">Forget in LibreWrist</string>
     <string name="devices_action_remove_access">Remove in Wireless debugging</string>
+    <string name="devices_action_check_health_monitor">Check Health Monitor with the phone</string>
+    <string name="devices_action_watch_troubleshoot">Watch troubleshooting</string>
     <string name="devices_action_replace_key">Create a new key</string>
     <string name="devices_busy">Wait until the current step finishes.</string>
     <string name="devices_disconnected">Disconnected. The next step reconnects without a code.</string>

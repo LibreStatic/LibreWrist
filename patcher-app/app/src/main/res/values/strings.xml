@@ -557,6 +557,7 @@
     <string name="selftest_reinstall_error_install">Health Monitor was removed from the watch and could not be installed again. Install it again with the button (Fix); its data is kept</string>
     <string name="selftest_reinstall_error_grants_review">Health Monitor was reinstalled, but it needs access that was not confirmed yet. Open the install step with the button (Fix) to review it</string>
     <string name="selftest_reinstall_error_grants">Health Monitor was reinstalled, but some of its access could not be applied again. Open the install step with the button (Fix)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Reinstalling Health Monitor on the watch was not enough. As a last resort, clear Google Play services data on this phone (Fix): the Troubleshooting screen explains what it resets and asks first.</string>
     <string name="selftest_detail_watch_no_answer">The watch did not answer</string>
     <string name="selftest_detail_error">This check could not run</string>
     <string name="selftest_detail_stock_still_on">Still turned on</string>

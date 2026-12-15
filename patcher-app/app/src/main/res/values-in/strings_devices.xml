@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">Putuskan</string>
     <string name="devices_action_forget">Lupakan di LibreWrist</string>
     <string name="devices_action_remove_access">Hapus di Proses debug nirkabel</string>
+    <string name="devices_action_check_health_monitor">Periksa Health Monitor dengan ponsel</string>
+    <string name="devices_action_watch_troubleshoot">Pemecahan masalah jam tangan</string>
     <string name="devices_action_replace_key">Buat kunci baru</string>
     <string name="devices_busy">Tunggu hingga langkah saat ini selesai.</string>
     <string name="devices_disconnected">Terputus. Langkah berikutnya terhubung kembali tanpa kode.</string>

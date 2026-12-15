@@ -39,6 +39,8 @@
     <string name="devices_action_disconnect">डिस्कनेक्ट करें</string>
     <string name="devices_action_forget">LibreWrist में भूल जाएँ</string>
     <string name="devices_action_remove_access">वायरलेस डीबगिंग में हटाएँ</string>
+    <string name="devices_action_check_health_monitor">फ़ोन के साथ Health Monitor जाँचें</string>
+    <string name="devices_action_watch_troubleshoot">घड़ी की समस्या निवारण</string>
     <string name="devices_action_replace_key">नई कुंजी बनाएँ</string>
     <string name="devices_busy">मौजूदा चरण पूरा होने तक इंतज़ार करें।</string>
     <string name="devices_disconnected">डिस्कनेक्ट हो गया। अगला चरण बिना कोड के फिर से कनेक्ट होगा।</string>
