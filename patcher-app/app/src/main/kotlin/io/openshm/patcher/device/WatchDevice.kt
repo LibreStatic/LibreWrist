@@ -61,6 +61,15 @@ interface WatchDevice {
      */
     suspend fun uninstall(pkg: String): UninstallResult
 
+    /**
+     * `pm uninstall -k --user 0`: removes the package but keeps its data and grants, so installing the same
+     * package again restores it. The watch's Wear Data Layer forgets what the app published; the self-test's
+     * reinstall fix is the only caller.
+     */
+    suspend fun uninstallKeepData(pkg: String): UninstallResult {
+        throw UnsupportedOperationException("uninstallKeepData is not supported")
+    }
+
     /** `pm enable`: turns [pkg] back on after [disable]. The revert is the only caller. */
     suspend fun enable(pkg: String) {
         throw UnsupportedOperationException("enable is not supported")
@@ -188,8 +197,12 @@ class AdbWatchDevice(private val link: WatchClientSource, private val awake: Wat
         }
     }
 
-    override suspend fun uninstall(pkg: String): UninstallResult {
-        val result = RemotePackages(link.client()).uninstall(pkg)
+    override suspend fun uninstall(pkg: String): UninstallResult = uninstallResult(RemotePackages(link.client()).uninstall(pkg))
+
+    override suspend fun uninstallKeepData(pkg: String): UninstallResult =
+        uninstallResult(RemotePackages(link.client()).uninstall(pkg, keepData = true))
+
+    private fun uninstallResult(result: io.openshm.patcher.adb.ShellResult): UninstallResult {
         return if (PmParsers.isSuccess(result)) {
             UninstallResult.Success
         } else {

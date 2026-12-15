@@ -157,6 +157,9 @@ private class RunContext(private val watch: WatchShell) {
     suspend fun shell(command: String): ShellResult = shellLock.withLock { watch.run(command) }
 }
 
+/** Row id of the Wear Data Layer check. */
+internal const val WEAR_ROW_ID = "watch-data-layer"
+
 /** Row id of the watch access check of output [outputId]. */
 internal fun watchGrantsRowId(outputId: String) = "watch-grants-$outputId"
 
@@ -243,7 +246,7 @@ internal class SelfTestRunner(
                 add(Check(SECTION_WATCH, pendingRow("watch-leftovers", text(R.string.selftest_leftovers_title), SelfTestFix.InstallWatch)) { watchLeftovers(it) })
             }
             wearPackage()?.let { pkg ->
-                add(Check(SECTION_WATCH, pendingRow("watch-data-layer", text(R.string.selftest_wear_title), null)) { wearDataLayer(it, pkg) })
+                add(Check(SECTION_WATCH, pendingRow(WEAR_ROW_ID, text(R.string.selftest_wear_title), null)) { wearDataLayer(it, pkg) })
             }
             // A stock app is turned off for the output that replaces it: not checked once that output was restored.
             val stockApps = catalogue.stockAppsToDisable.filter { stock -> stock.device == Device.Watch && outputs.any { it.id == stock.replacedBy } }
@@ -257,9 +260,12 @@ internal class SelfTestRunner(
     }
 
     /** The package a phone output and a watch output share (the Wear capabilities pair them), or null when none does. */
-    private fun wearPackage(): String? {
+    private fun wearPackage(): String? = wearWatchOutput()?.packageName(prefix)
+
+    /** The watch output behind [wearPackage]: the app whose capabilities the phone must receive, or null. */
+    internal fun wearWatchOutput(): OutputApp? {
         val phonePackages = outputs.filter { it.device == Device.Phone }.map { it.packageName(prefix) }.toSet()
-        return outputs.filter { it.device == Device.Watch }.map { it.packageName(prefix) }.firstOrNull { it in phonePackages }
+        return outputs.filter { it.device == Device.Watch }.firstOrNull { it.packageName(prefix) in phonePackages }
     }
 
     private fun hasBridge(device: Device) = outputs.any { it.device == device && it.singleCopy }
@@ -572,9 +578,9 @@ internal class SelfTestRunner(
             WearDataLayerVerdict.PhoneUnavailable -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_wear_phone_unavailable), noFix = true)
             WearDataLayerVerdict.WatchNotSeen -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_watch_not_seen), noFix = true)
             WearDataLayerVerdict.Seen -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_wear_ok))
-            WearDataLayerVerdict.TransferPending -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_transfer_pending), SelfTestFix.WearableTroubleshoot)
+            WearDataLayerVerdict.TransferPending -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_transfer_pending), SelfTestFix.ReinstallWatchApp)
             WearDataLayerVerdict.WatchNotPublishing -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_watch_silent), noFix = true)
-            WearDataLayerVerdict.NotReceived -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_not_received), noFix = true)
+            WearDataLayerVerdict.NotReceived -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_not_received), SelfTestFix.ReinstallWatchApp)
         }
     }
 

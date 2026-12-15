@@ -237,12 +237,12 @@ class SelfTestRunnerTest {
     }
 
     @Test
-    fun `an unfinished transfer from another phone fails with the troubleshooting fix`() {
+    fun `an unfinished transfer from another phone fails with the reinstall fix`() {
         world.phoneWearDump = wearDump(watchCaps = emptyList(), denylist = "{ddb4a2ee=[AppKey[com.google.android.gms,38918a453d07199354f8b19af05ec6562ced5788]]}")
         val row = run().row("watch-data-layer")
         assertEquals(CheckStatus.Failed, row.status)
         assertEquals(R.string.selftest_detail_wear_transfer_pending, row.detail?.res)
-        assertEquals(SelfTestFix.WearableTroubleshoot, row.fix)
+        assertEquals(SelfTestFix.ReinstallWatchApp, row.fix)
     }
 
     @Test
@@ -265,7 +265,7 @@ class SelfTestRunnerTest {
         world.watchWearDump = wearDump(watchIsLocal = true)
         val notReceived = run().row("watch-data-layer")
         assertEquals(R.string.selftest_detail_wear_not_received, notReceived.detail?.res)
-        assertNull(notReceived.fix)
+        assertEquals(SelfTestFix.ReinstallWatchApp, notReceived.fix)
     }
 
     @Test

@@ -88,10 +88,11 @@ class RemotePackages(private val client: AdbClient) {
 
     /**
      * `pm uninstall --user N pkg`: removes the package and its data (no `-k`). The result is
-     * returned as is; see [PmParsers.isSuccess].
+     * returned as is; see [PmParsers.isSuccess]. With [keepData] it runs `pm uninstall -k` instead: the
+     * package goes, its data and runtime grants stay for the next install of the same package.
      */
-    suspend fun uninstall(pkg: String, userId: Int = 0): ShellResult =
-        client.shell("pm uninstall --user ${requireUser(userId)} ${Names.requirePackage(pkg)}")
+    suspend fun uninstall(pkg: String, userId: Int = 0, keepData: Boolean = false): ShellResult =
+        client.shell("pm uninstall ${if (keepData) "-k " else ""}--user ${requireUser(userId)} ${Names.requirePackage(pkg)}")
 
     /** `pm disable-user --user N pkg`; reversible with [enable]. */
     suspend fun disableUser(pkg: String, userId: Int = 0): ShellResult {

@@ -15,6 +15,12 @@ import io.openshm.patcher.data.ownSigner
 import io.openshm.patcher.device.SessionPhoneInstaller
 import io.openshm.patcher.ui.screens.install.signerMatch
 import android.util.Log
+import io.openshm.patcher.R
+import io.openshm.patcher.adb.InstallResult
+import io.openshm.patcher.device.PackageKind
+import io.openshm.patcher.device.UninstallResult
+import java.io.File
+import io.openshm.patcher.adb.GrantState
 import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.AndroidPhoneProbe
@@ -76,10 +82,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             val expected = setOfNotNull(ownSigner(application)?.sha256, PrefsSetupJournal.get(application).read().signer(Device.Phone, pkg)?.sha256)
             signerMatch(SessionPhoneInstaller(application) {}.signingCertificates(pkg), expected)
         },
-        watchOwnSignatures = {
-            val journal = PrefsSetupJournal.get(application).read()
-            setOfNotNull(ownSigner(application)?.short) + journal.signers.filterKeys { it.startsWith("${Device.Watch.name}:") }.values.map { it.short }
-        },
+        watchOwnSignatures = ::watchOwnSignatures,
         phoneWearDump = ::readPhoneWearDump,
     )
 
@@ -89,6 +92,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     private var job: Job? = null
     private var saved = false
     private var rerunOnResume = false
+    private var reinstalling = false
 
     init {
         io.openshm.patcher.data.InstallConsent.attach(io.openshm.patcher.data.PrefsConsent(application))
@@ -103,7 +107,9 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                 saveIfFinished()
             }
             SelfTestEvent.AskAgain -> _state.update { it.askAgain() }
-            SelfTestEvent.Rerun -> start()
+            SelfTestEvent.Rerun -> if (!reinstalling) start()
+            SelfTestEvent.ConfirmReinstall -> reinstallWatchApp()
+            SelfTestEvent.DismissReinstall -> _state.update { it.copy(confirmingReinstall = false) }
             // Handled by the screen host: they need navigation and the activity.
             is SelfTestEvent.Fix, SelfTestEvent.Share -> Unit
         }
@@ -117,6 +123,13 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         val row = _state.value.sections.flatMap { it.rows }.firstOrNull { it.id == rowId } ?: return null
         if (row.status != CheckStatus.Failed && row.status != CheckStatus.Warning) return null
         val fix = row.fix ?: return null
+        if (fix == SelfTestFix.ReinstallWatchApp) {
+            // Asked first, and only while no run is under way; never navigates.
+            if (rowId == WEAR_ROW_ID && !reinstalling && !_state.value.running && runner.wearWatchOutput() != null) {
+                _state.update { it.copy(confirmingReinstall = true) }
+            }
+            return null
+        }
         if (fix == SelfTestFix.WatchGrants) {
             val outputId = outputOfWatchGrantsRow(rowId) ?: return null
             val plan = watchGrantFix(
@@ -163,6 +176,101 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             }
             start()
         }
+    }
+
+    /** Our signer digests as `dumpsys package` prints them on the watch: the current key plus earlier recorded ones. */
+    private fun watchOwnSignatures(): Set<String> {
+        val journal = PrefsSetupJournal.get(getApplication()).read()
+        return setOfNotNull(ownSigner(getApplication())?.short) + journal.signers.filterKeys { it.startsWith("${Device.Watch.name}:") }.values.map { it.short }
+    }
+
+    /**
+     * The confirmed "reinstall on the watch" fix of the Wear Data Layer row: `pm uninstall -k` and install of the
+     * last build (see [WatchAppReinstall]), then the phone is polled and the checks run again. Nothing is changed
+     * unless the build file, the package and its signer check out. The row shows as running meanwhile, which
+     * also keeps Rerun and a second Fix from starting anything else.
+     */
+    private fun reinstallWatchApp() {
+        _state.update { it.copy(confirmingReinstall = false) }
+        val out = runner.wearWatchOutput() ?: return
+        if (reinstalling || _state.value.running) return
+        reinstalling = true
+        val application = getApplication<Application>()
+        val pkg = out.packageName(session.packagePrefix)
+        _state.update { it.withRow(WEAR_ROW_ID) { row -> row.copy(status = CheckStatus.Running, detail = SelfTestText(R.string.selftest_reinstall_progress)) } }
+        job = viewModelScope.launch {
+            var result: ReinstallResult = ReinstallResult.Stopped(ReinstallProblem.Unreachable)
+            try {
+                result = withTimeoutOrNull(REINSTALL_LIMIT_MS) {
+                    watchLease.using {
+                        val device = AdbWatchDevice(watchLease)
+                        val record = BuildStorage(application).record.read()
+                            ?.takeIf { it.prefix == session.packagePrefix }?.outputs?.firstOrNull { it.outputId == out.id }
+                        val apk = record?.let { File(it.path) }
+                        val grants = catalogue.grantsFor(out.id, session.skippedApps).mapNotNull { g ->
+                            try { g to g.toAdbGrant() } catch (e: IllegalArgumentException) { null }
+                        }
+                        var grantedBefore: Set<String>? = null
+                        WatchAppReinstall(
+                            buildFileIntact = {
+                                record != null && apk != null && withContext(Dispatchers.IO) {
+                                    apk.isFile && FileSha256().sha256(apk.path).equals(record.sha256, ignoreCase = true)
+                                }
+                            },
+                            isUserApp = { device.packageKind(pkg) == PackageKind.User },
+                            signer = { signerMatch(device.signatureHashes(pkg), watchOwnSignatures()) },
+                            uninstallKeepData = { device.uninstallKeepData(pkg) == UninstallResult.Success },
+                            rememberGrants = {
+                                val checks = device.checkGrants(pkg, grants.map { it.second })
+                                grantedBefore = checks?.withIndex()?.filter { it.value.state == GrantState.Granted }
+                                    ?.mapTo(mutableSetOf()) { io.openshm.patcher.ui.screens.install.grantKey(grants[it.index].first) }
+                            },
+                            install = { apk != null && device.install(apk) {} is InstallResult.Success },
+                            reapplyGrants = {
+                                // What was granted before comes back; what the user had turned off stays off; new access needs the stored confirmation.
+                                val recorded = appliedGrants.applied(out.id)
+                                val before = grantedBefore
+                                fun key(g: io.openshm.patcher.data.Grant) = io.openshm.patcher.ui.screens.install.grantKey(g)
+                                val open = grants.filter { key(it.first) !in recorded && (before == null || key(it.first) !in before) }
+                                if (open.any { !io.openshm.patcher.data.InstallConsent.covers(setOf("grant:${out.id}:${key(it.first)}")) }) {
+                                    GrantsResult.NeedsReview
+                                } else {
+                                    val toApply = grants.filter { before == null || key(it.first) in before || it in open }
+                                    if (toApply.isEmpty() || device.applyGrants(pkg, toApply.map { it.second }).ok) GrantsResult.Applied else GrantsResult.Failed
+                                }
+                            },
+                            phoneSeesWatch = { phoneSeesWatchApp(pkg) },
+                            log = { Log.i(TAG, it) },
+                            onWaiting = { _state.update { s -> s.withRow(WEAR_ROW_ID) { row -> row.copy(detail = SelfTestText(R.string.selftest_reinstall_waiting)) } } },
+                        ).run()
+                    }
+                } ?: ReinstallResult.NotSeenYet
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "reinstall of $pkg on the watch failed: ${e.javaClass.simpleName}")
+            } finally {
+                reinstalling = false
+            }
+            val stopped = result as? ReinstallResult.Stopped
+            if (stopped == null) {
+                start()
+            } else {
+                _state.update { it.withRow(WEAR_ROW_ID) { row -> row.copy(status = CheckStatus.Failed, detail = SelfTestText(stopped.problem.errorRes()), fix = stopped.problem.fixAfter()) } }
+                saveIfFinished()
+            }
+        }
+    }
+
+    /** True when the phone's Wear Data Layer now sees [pkg]'s capabilities from the watch. */
+    private suspend fun phoneSeesWatchApp(pkg: String): Boolean {
+        val phone = readPhoneWearDump()?.let(::parseWearDataLayerDump)
+        val watch = try {
+            watchLease.client().shell(WEAR_DUMP_COMMAND).takeIf { it.isSuccess }?.let { parseWearDataLayerDump(it.stdout) }
+        } catch (e: IOException) {
+            null
+        }
+        return classifyWearDataLayer(pkg, phone, watch) == WearDataLayerVerdict.Seen
     }
 
     /** The screen is in front again; after a fix the checks run once more. */
@@ -264,9 +372,30 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         const val TAG = "SelfTest"
         const val WEAR_DUMP_WAIT_MS = 20_000L
 
+        /** Upper bound of a whole reinstall (uninstall, two installs, the wait for the phone, each phone read). */
+        const val REINSTALL_LIMIT_MS = 15 * 60_000L
+
         /** Phases that need the user (a settings screen or a code): the silent attempt gives up there. */
         val USER_PHASES = setOf(SelfAdbPhase.WaitingForService, SelfAdbPhase.WaitingForCode, SelfAdbPhase.WrongCode, SelfAdbPhase.Ambiguous, SelfAdbPhase.Failed)
     }
+}
+
+private fun ReinstallProblem.errorRes(): Int = when (this) {
+    ReinstallProblem.BuildFile -> R.string.selftest_reinstall_error_build
+    ReinstallProblem.NotUserApp -> R.string.selftest_reinstall_error_not_user_app
+    ReinstallProblem.Signer -> R.string.selftest_reinstall_error_signer
+    ReinstallProblem.Unreachable -> R.string.selftest_reinstall_error_unreachable
+    ReinstallProblem.Uninstall -> R.string.selftest_reinstall_error_uninstall
+    ReinstallProblem.Install -> R.string.selftest_reinstall_error_install
+    ReinstallProblem.GrantsReview -> R.string.selftest_reinstall_error_grants_review
+    ReinstallProblem.GrantsFailed -> R.string.selftest_reinstall_error_grants
+}
+
+/** The Fix the row offers after a stopped reinstall: the same one again, or the install screen once the app is gone. */
+private fun ReinstallProblem.fixAfter(): SelfTestFix = when (this) {
+    ReinstallProblem.Install, ReinstallProblem.GrantsReview, ReinstallProblem.GrantsFailed -> SelfTestFix.InstallWatch
+    ReinstallProblem.BuildFile -> SelfTestFix.Build
+    else -> SelfTestFix.ReinstallWatchApp
 }
 
 /** [text] with every occurrence of [prefix] replaced by `<prefix>`; a blank or very short prefix is left alone. */
