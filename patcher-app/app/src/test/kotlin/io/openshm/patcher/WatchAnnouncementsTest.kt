@@ -52,8 +52,13 @@ class WatchAnnouncementsTest {
 
     @Test
     fun aFailingDiscoveryIsSilent() = runBlocking {
-        WatchAnnouncements.start("a") { flow { throw IllegalStateException("no nsd") } }
-        withTimeout(5_000) { WatchAnnouncements.running.first { !it } }
-        assertNull(WatchAnnouncements.state.value)
+        // Repeated: a source that fails at once used to finish before the job was stored, leaving
+        // running stuck at true now and then.
+        repeat(200) {
+            WatchAnnouncements.reset()
+            WatchAnnouncements.start("a") { flow { throw IllegalStateException("no nsd") } }
+            withTimeout(5_000) { WatchAnnouncements.running.first { !it } }
+            assertNull(WatchAnnouncements.state.value)
+        }
     }
 }
