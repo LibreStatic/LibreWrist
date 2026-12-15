@@ -50,7 +50,7 @@ internal fun SelfTestText.asString(): String = stringResource(res, *args.toTyped
 
 /** The existing screen a failed row can send the user to. */
 /** How a row gets repaired: a screen to open, or [WatchGrants], applied in place over watch ADB. */
-enum class SelfTestFix { InstallPhone, InstallWatch, WatchPair, Build, DisableStock, DevMode, WearablePairing, WatchGrants, Review }
+enum class SelfTestFix { InstallPhone, InstallWatch, WatchPair, Build, DisableStock, DevMode, WearablePairing, WearableTroubleshoot, WatchGrants, Review }
 
 data class SelfTestRow(
     val id: String,

@@ -445,6 +445,13 @@
     <string name="selftest_detail_grants_optional">Opcjonalne, nieustawione: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Pominięto, niezainstalowana</string>
     <string name="selftest_detail_watch_skipped">Pominięto, zegarek niepołączony</string>
+    <string name="selftest_wear_title">Telefon widzi Health Monitor zegarka</string>
+    <string name="selftest_detail_wear_phone_unavailable">Nie udało się sprawdzić z tego telefonu. Włącz debugowanie bezprzewodowe na tym telefonie i uruchom test ponownie</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services na tym telefonie nie widzi zegarka. Trzymaj zegarek blisko, włącz Bluetooth, uruchom zegarek ponownie i uruchom test jeszcze raz</string>
+    <string name="selftest_detail_wear_ok">Ten telefon widzi Health Monitor zegarka</string>
+    <string name="selftest_detail_wear_transfer_pending">Przeniesienie zegarka z innego telefonu nie zakończyło się. Uruchom ten telefon ponownie i uruchom test jeszcze raz. Jeśli nic się nie zmieni, wyczyść dane Google Play services (Napraw)</string>
+    <string name="selftest_detail_wear_watch_silent">Zegarek nie publikuje funkcji Health Monitor. Uruchom zegarek ponownie, poczekaj minutę i uruchom test jeszcze raz</string>
+    <string name="selftest_detail_wear_not_received">Ten telefon nie otrzymuje jeszcze funkcji Health Monitor od zegarka. Uruchom ponownie zegarek, potem ten telefon, i uruchom test jeszcze raz</string>
     <string name="selftest_detail_watch_no_answer">Zegarek nie odpowiedział</string>
     <string name="selftest_detail_error">Nie można było wykonać tej kontroli</string>
     <string name="selftest_detail_stock_still_on">Nadal włączona</string>

@@ -429,6 +429,13 @@
     <string name="selftest_detail_grants_optional">Optioneel, niet ingesteld: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Overgeslagen, niet geïnstalleerd</string>
     <string name="selftest_detail_watch_skipped">Overgeslagen, horloge niet verbonden</string>
+    <string name="selftest_wear_title">Telefoon ziet de Health Monitor van het horloge</string>
+    <string name="selftest_detail_wear_phone_unavailable">Controleren vanaf deze telefoon is niet gelukt. Schakel draadloze foutopsporing in op deze telefoon en voer de test opnieuw uit</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services op deze telefoon ziet het horloge niet. Houd het horloge dichtbij, zet Bluetooth aan, herstart het horloge en voer de test opnieuw uit</string>
+    <string name="selftest_detail_wear_ok">Deze telefoon ziet de Health Monitor van het horloge</string>
+    <string name="selftest_detail_wear_transfer_pending">De overdracht van het horloge vanaf een andere telefoon is niet voltooid. Herstart deze telefoon en voer de test opnieuw uit. Blijft het zo, wis dan de gegevens van Google Play services (Oplossen)</string>
+    <string name="selftest_detail_wear_watch_silent">Het horloge publiceert de mogelijkheden van Health Monitor niet. Herstart het horloge, wacht een minuut en voer de test opnieuw uit</string>
+    <string name="selftest_detail_wear_not_received">Deze telefoon ontvangt de mogelijkheden van Health Monitor van het horloge nog niet. Herstart het horloge, daarna deze telefoon, en voer de test opnieuw uit</string>
     <string name="selftest_detail_watch_no_answer">Het horloge reageerde niet</string>
     <string name="selftest_detail_error">Deze controle kon niet worden uitgevoerd</string>
     <string name="selftest_detail_stock_still_on">Staat nog aan</string>

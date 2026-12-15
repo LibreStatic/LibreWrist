@@ -429,6 +429,13 @@
     <string name="selftest_detail_grants_optional">Opcional, sin configurar: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Omitido, no instalada</string>
     <string name="selftest_detail_watch_skipped">Omitido, reloj no conectado</string>
+    <string name="selftest_wear_title">El teléfono ve el Health Monitor del reloj</string>
+    <string name="selftest_detail_wear_phone_unavailable">No se pudo comprobar desde este teléfono. Activa la depuración inalámbrica en este teléfono y vuelve a ejecutar la prueba</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services de este teléfono no ve el reloj. Mantén el reloj cerca, activa el Bluetooth, reinicia el reloj y vuelve a ejecutar la prueba</string>
+    <string name="selftest_detail_wear_ok">Este teléfono ve el Health Monitor del reloj</string>
+    <string name="selftest_detail_wear_transfer_pending">La transferencia del reloj desde otro teléfono no terminó. Reinicia este teléfono y vuelve a ejecutar la prueba. Si sigue igual, borra los datos de Google Play services (Corregir)</string>
+    <string name="selftest_detail_wear_watch_silent">El reloj no publica las capacidades de Health Monitor. Reinicia el reloj, espera un minuto y vuelve a ejecutar la prueba</string>
+    <string name="selftest_detail_wear_not_received">Este teléfono aún no recibe las capacidades de Health Monitor del reloj. Reinicia el reloj, luego este teléfono, y vuelve a ejecutar la prueba</string>
     <string name="selftest_detail_watch_no_answer">El reloj no respondió</string>
     <string name="selftest_detail_error">No se pudo ejecutar esta comprobación</string>
     <string name="selftest_detail_stock_still_on">Sigue activada</string>

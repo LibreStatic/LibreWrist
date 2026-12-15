@@ -421,6 +421,13 @@
     <string name="selftest_detail_grants_optional">任意、未設定：%1$s</string>
     <string name="selftest_detail_skipped_not_installed">スキップ、未インストール</string>
     <string name="selftest_detail_watch_skipped">スキップ、ウォッチが未接続</string>
+    <string name="selftest_wear_title">スマートフォンがウォッチのHealth Monitorを認識</string>
+    <string name="selftest_detail_wear_phone_unavailable">このスマートフォンからは確認できませんでした。このスマートフォンでワイヤレスデバッグをオンにして、テストをもう一度実行してください</string>
+    <string name="selftest_detail_wear_watch_not_seen">このスマートフォンのGoogle Play servicesがウォッチを認識していません。ウォッチを近くに置き、Bluetoothをオンにして、ウォッチを再起動し、テストをもう一度実行してください</string>
+    <string name="selftest_detail_wear_ok">このスマートフォンはウォッチのHealth Monitorを認識しています</string>
+    <string name="selftest_detail_wear_transfer_pending">別のスマートフォンからのウォッチの移行が完了していません。このスマートフォンを再起動して、テストをもう一度実行してください。解消しない場合は、Google Play servicesのデータを消去してください（修正）</string>
+    <string name="selftest_detail_wear_watch_silent">ウォッチがHealth Monitorの機能を公開していません。ウォッチを再起動し、1分待ってから、テストをもう一度実行してください</string>
+    <string name="selftest_detail_wear_not_received">このスマートフォンはまだウォッチのHealth Monitorの機能を受信していません。ウォッチ、次にこのスマートフォンを再起動して、テストをもう一度実行してください</string>
     <string name="selftest_detail_watch_no_answer">ウォッチが応答しませんでした</string>
     <string name="selftest_detail_error">このチェックを実行できませんでした</string>
     <string name="selftest_detail_stock_still_on">まだオンです</string>

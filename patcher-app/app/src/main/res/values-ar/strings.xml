@@ -461,6 +461,13 @@
     <string name="selftest_detail_grants_optional">اختياري، غير مضبوط: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">تم التخطي، غير مثبَّت</string>
     <string name="selftest_detail_watch_skipped">تم التخطي، الساعة غير متصلة</string>
+    <string name="selftest_wear_title">الهاتف يرى Health Monitor الخاص بالساعة</string>
+    <string name="selftest_detail_wear_phone_unavailable">تعذّر الفحص من هذا الهاتف. فعّل التصحيح اللاسلكي على هذا الهاتف ثم شغّل الاختبار مرة أخرى</string>
+    <string name="selftest_detail_wear_watch_not_seen">خدمات Google Play على هذا الهاتف لا ترى الساعة. أبقِ الساعة قريبة، وفعّل Bluetooth، وأعد تشغيل الساعة ثم شغّل الاختبار مرة أخرى</string>
+    <string name="selftest_detail_wear_ok">هذا الهاتف يرى Health Monitor الخاص بالساعة</string>
+    <string name="selftest_detail_wear_transfer_pending">لم يكتمل نقل الساعة من هاتف آخر. أعد تشغيل هذا الهاتف ثم شغّل الاختبار مرة أخرى. إذا استمرت المشكلة فامسح بيانات خدمات Google Play (إصلاح)</string>
+    <string name="selftest_detail_wear_watch_silent">الساعة لا تنشر إمكانات Health Monitor. أعد تشغيل الساعة وانتظر دقيقة ثم شغّل الاختبار مرة أخرى</string>
+    <string name="selftest_detail_wear_not_received">هذا الهاتف لا يتلقى إمكانات Health Monitor من الساعة بعد. أعد تشغيل الساعة ثم هذا الهاتف، ثم شغّل الاختبار مرة أخرى</string>
     <string name="selftest_detail_watch_no_answer">لم تستجب الساعة</string>
     <string name="selftest_detail_error">تعذّر تشغيل هذا الفحص</string>
     <string name="selftest_detail_stock_still_on">ما زال مفعّلًا</string>

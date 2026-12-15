@@ -19,6 +19,14 @@ import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.AndroidPhoneProbe
 import io.openshm.patcher.device.PhoneGrants
+import io.openshm.patcher.device.SelfAdbController
+import io.openshm.patcher.device.SelfAdbPurpose
+import io.openshm.patcher.device.SelfAdbService
+import io.openshm.patcher.ui.screens.install.SelfAdbPhase
+import java.io.IOException
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import io.openshm.patcher.device.WatchLink
 import io.openshm.patcher.device.toAdbGrant
 import io.openshm.patcher.ui.components.CheckStatus
@@ -72,6 +80,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             val journal = PrefsSetupJournal.get(application).read()
             setOfNotNull(ownSigner(application)?.short) + journal.signers.filterKeys { it.startsWith("${Device.Watch.name}:") }.values.map { it.short }
         },
+        phoneWearDump = ::readPhoneWearDump,
     )
 
     private val _state = MutableStateFlow(runner.initial())
@@ -211,6 +220,34 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         if (!current.manualReused && human.isNotEmpty() && human.all { it.status == CheckStatus.Passed }) manualAnswers.save(fingerprint)
     }
 
+    /**
+     * The Wear Data Layer dump of this phone, over its own Wireless debugging and only when that connects by
+     * itself: it never opens settings or asks for a code. Null when another attempt is under way, the user would
+     * have to act, it fails or takes over [WEAR_DUMP_WAIT_MS].
+     */
+    private suspend fun readPhoneWearDump(): String? = withContext(Dispatchers.IO) {
+        val purpose = SelfAdbPurpose.SelfTest
+        if (!SelfAdbController.begin(purpose, this@SelfTestViewModel)) return@withContext null
+        try {
+            SelfAdbService.start(getApplication())
+            val snapshot = withTimeoutOrNull(WEAR_DUMP_WAIT_MS) {
+                SelfAdbController.state.first {
+                    it.purpose != purpose || !it.active || it.phase == SelfAdbPhase.Granting || it.phase in USER_PHASES
+                }
+            }
+            if (snapshot == null || snapshot.purpose != purpose || snapshot.phase != SelfAdbPhase.Granting) return@withContext null
+            val client = SelfAdbController.takeClient(purpose, this@SelfTestViewModel) ?: return@withContext null
+            client.shell(WEAR_DUMP_COMMAND).takeIf { it.isSuccess }?.stdout
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            Log.w(TAG, "reading the phone's Wear Data Layer failed: ${e.javaClass.simpleName}")
+            null
+        } finally {
+            SelfAdbController.finishIfOwned(purpose, this@SelfTestViewModel)
+        }
+    }
+
     private fun saveIfFinished() {
         val result = _state.value.result(System.currentTimeMillis()) ?: return
         if (saved) return
@@ -225,6 +262,10 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
 
     private companion object {
         const val TAG = "SelfTest"
+        const val WEAR_DUMP_WAIT_MS = 20_000L
+
+        /** Phases that need the user (a settings screen or a code): the silent attempt gives up there. */
+        val USER_PHASES = setOf(SelfAdbPhase.WaitingForService, SelfAdbPhase.WaitingForCode, SelfAdbPhase.WrongCode, SelfAdbPhase.Ambiguous, SelfAdbPhase.Failed)
     }
 }
 

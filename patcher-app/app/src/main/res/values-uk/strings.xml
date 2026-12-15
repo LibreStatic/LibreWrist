@@ -445,6 +445,13 @@
     <string name="selftest_detail_grants_optional">Необов\'язково, не задано: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Пропущено, не встановлено</string>
     <string name="selftest_detail_watch_skipped">Пропущено, годинник не підключено</string>
+    <string name="selftest_wear_title">Телефон бачить Health Monitor на годиннику</string>
+    <string name="selftest_detail_wear_phone_unavailable">Не вдалося перевірити з цього телефона. Увімкніть бездротове налагодження на цьому телефоні та запустіть тест знову</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services на цьому телефоні не бачить годинник. Тримайте годинник поруч, увімкніть Bluetooth, перезавантажте годинник і запустіть тест знову</string>
+    <string name="selftest_detail_wear_ok">Цей телефон бачить Health Monitor на годиннику</string>
+    <string name="selftest_detail_wear_transfer_pending">Перенесення годинника з іншого телефона не завершилося. Перезавантажте цей телефон і запустіть тест знову. Якщо нічого не зміниться, очистіть дані Google Play services (Виправити)</string>
+    <string name="selftest_detail_wear_watch_silent">Годинник не публікує можливості Health Monitor. Перезавантажте годинник, зачекайте хвилину й запустіть тест знову</string>
+    <string name="selftest_detail_wear_not_received">Цей телефон ще не отримує можливості Health Monitor від годинника. Перезавантажте годинник, потім цей телефон і запустіть тест знову</string>
     <string name="selftest_detail_watch_no_answer">Годинник не відповів</string>
     <string name="selftest_detail_error">Не вдалося виконати перевірку</string>
     <string name="selftest_detail_stock_still_on">Досі ввімкнено</string>

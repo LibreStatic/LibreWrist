@@ -536,6 +536,13 @@
     <string name="selftest_detail_grants_optional">Optional, not set: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Skipped, not installed</string>
     <string name="selftest_detail_watch_skipped">Skipped, watch not connected</string>
+    <string name="selftest_wear_title">Phone sees the watch\'s Health Monitor</string>
+    <string name="selftest_detail_wear_phone_unavailable">Could not check from this phone. Turn on Wireless debugging on this phone and run the test again</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services on this phone does not see the watch. Keep the watch close, turn Bluetooth on, restart the watch and run the test again</string>
+    <string name="selftest_detail_wear_ok">This phone sees the watch\'s Health Monitor</string>
+    <string name="selftest_detail_wear_transfer_pending">The transfer of the watch from another phone did not finish. Restart this phone and run the test again. If it stays, clear Google Play services data (Fix)</string>
+    <string name="selftest_detail_wear_watch_silent">The watch does not publish the Health Monitor\'s capabilities. Restart the watch, wait a minute and run the test again</string>
+    <string name="selftest_detail_wear_not_received">This phone does not receive the watch\'s Health Monitor capabilities yet. Restart the watch, then this phone, and run the test again</string>
     <string name="selftest_detail_watch_no_answer">The watch did not answer</string>
     <string name="selftest_detail_error">This check could not run</string>
     <string name="selftest_detail_stock_still_on">Still turned on</string>

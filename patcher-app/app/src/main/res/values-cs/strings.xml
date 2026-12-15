@@ -550,6 +550,13 @@
     <string name="selftest_detail_grants_optional">Volitelné, nenastaveno: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Přeskočeno, není nainstalováno</string>
     <string name="selftest_detail_watch_skipped">Přeskočeno, hodinky nejsou připojené</string>
+    <string name="selftest_wear_title">Telefon vidí Health Monitor v hodinkách</string>
+    <string name="selftest_detail_wear_phone_unavailable">Z tohoto telefonu se nepodařilo zkontrolovat. Zapněte na tomto telefonu bezdrátové ladění a spusťte test znovu</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services v tomto telefonu hodinky nevidí. Držte hodinky blízko, zapněte Bluetooth, restartujte hodinky a spusťte test znovu</string>
+    <string name="selftest_detail_wear_ok">Tento telefon vidí Health Monitor v hodinkách</string>
+    <string name="selftest_detail_wear_transfer_pending">Přenos hodinek z jiného telefonu nebyl dokončen. Restartujte tento telefon a spusťte test znovu. Pokud se nic nezmění, vymažte data Google Play services (Opravit)</string>
+    <string name="selftest_detail_wear_watch_silent">Hodinky nezveřejňují funkce Health Monitor. Restartujte hodinky, počkejte minutu a spusťte test znovu</string>
+    <string name="selftest_detail_wear_not_received">Tento telefon zatím nepřijímá funkce Health Monitor z hodinek. Restartujte hodinky, pak tento telefon a spusťte test znovu</string>
     <string name="selftest_detail_watch_no_answer">Hodinky neodpověděly</string>
     <string name="selftest_detail_error">Tuto kontrolu nešlo provést</string>
     <string name="selftest_detail_stock_still_on">Stále zapnuto</string>

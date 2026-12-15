@@ -113,6 +113,7 @@ internal fun phonePurposeLabel(purpose: SelfAdbPurpose): Int = when (purpose) {
     SelfAdbPurpose.Troubleshoot -> R.string.devices_op_troubleshoot
     SelfAdbPurpose.PhoneLog -> R.string.devices_op_diagnostics
     SelfAdbPurpose.Setup -> R.string.devices_op_pair
+    SelfAdbPurpose.SelfTest -> R.string.devices_op_selftest
 }
 
 /** The watch's card from the link's status, its record (null when stale) and its key. */

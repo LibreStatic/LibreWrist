@@ -430,6 +430,13 @@
     <string name="selftest_detail_grants_optional">Facoltativo, non impostato: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Saltato, non installata</string>
     <string name="selftest_detail_watch_skipped">Saltato, orologio non connesso</string>
+    <string name="selftest_wear_title">Il telefono vede Health Monitor dell\'orologio</string>
+    <string name="selftest_detail_wear_phone_unavailable">Impossibile verificare da questo telefono. Attiva il debug wireless su questo telefono ed esegui di nuovo il test</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services su questo telefono non vede l\'orologio. Tieni l\'orologio vicino, attiva il Bluetooth, riavvia l\'orologio ed esegui di nuovo il test</string>
+    <string name="selftest_detail_wear_ok">Questo telefono vede Health Monitor dell\'orologio</string>
+    <string name="selftest_detail_wear_transfer_pending">Il trasferimento dell\'orologio da un altro telefono non è terminato. Riavvia questo telefono ed esegui di nuovo il test. Se resta così, cancella i dati di Google Play services (Correggi)</string>
+    <string name="selftest_detail_wear_watch_silent">L\'orologio non pubblica le funzionalità di Health Monitor. Riavvia l\'orologio, attendi un minuto ed esegui di nuovo il test</string>
+    <string name="selftest_detail_wear_not_received">Questo telefono non riceve ancora le funzionalità di Health Monitor dall\'orologio. Riavvia l\'orologio, poi questo telefono, ed esegui di nuovo il test</string>
     <string name="selftest_detail_watch_no_answer">L\'orologio non ha risposto</string>
     <string name="selftest_detail_error">Impossibile eseguire questo controllo</string>
     <string name="selftest_detail_stock_still_on">Ancora attiva</string>

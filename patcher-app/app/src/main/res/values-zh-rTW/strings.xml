@@ -421,6 +421,13 @@
     <string name="selftest_detail_grants_optional">選用，未設定：%1$s</string>
     <string name="selftest_detail_skipped_not_installed">已略過，未安裝</string>
     <string name="selftest_detail_watch_skipped">已略過，手錶未連線</string>
+    <string name="selftest_wear_title">手機能看到手錶的 Health Monitor</string>
+    <string name="selftest_detail_wear_phone_unavailable">無法從這支手機檢查。請在這支手機上開啟無線偵錯，然後重新執行測試</string>
+    <string name="selftest_detail_wear_watch_not_seen">這支手機上的 Google Play services 看不到手錶。請讓手錶靠近、開啟藍牙、重新啟動手錶，然後重新執行測試</string>
+    <string name="selftest_detail_wear_ok">這支手機能看到手錶的 Health Monitor</string>
+    <string name="selftest_detail_wear_transfer_pending">手錶從另一支手機轉移的作業未完成。請重新啟動這支手機並重新執行測試。如果問題依舊，請清除 Google Play services 的資料（修正）</string>
+    <string name="selftest_detail_wear_watch_silent">手錶沒有發布 Health Monitor 的功能。請重新啟動手錶，等待一分鐘，然後重新執行測試</string>
+    <string name="selftest_detail_wear_not_received">這支手機尚未收到手錶的 Health Monitor 功能。請先重新啟動手錶，再重新啟動這支手機，然後重新執行測試</string>
     <string name="selftest_detail_watch_no_answer">手錶沒有回應</string>
     <string name="selftest_detail_error">無法執行此項檢查</string>
     <string name="selftest_detail_stock_still_on">仍處於開啟狀態</string>

@@ -97,6 +97,11 @@ private class World(val catalogue: LoadedCatalogue) {
     var healthUpdated = "2025-01-02 03:04:05"
     val store = FakeManualAnswers()
 
+    /** What this phone's Wear Data Layer dump is (null: no phone connection) and what the watch's is (null: the command fails). */
+    var phoneWearDump: String? = wearDump()
+    var watchWearDump: String? = wearDump(watchIsLocal = true)
+    var phoneDumpCalls = 0
+
     val leftoverWatch = mutableListOf<String>()
     val leftoverPhone = mutableListOf<String>()
     /** Leftovers another key signed; every other leftover is signed with ours. */
@@ -152,6 +157,7 @@ private class World(val catalogue: LoadedCatalogue) {
                     "      $name: granted=${name !in missingWatchPermissions}, flags=[ ]"
                 },
             )
+            words[0] == "dumpsys" && words[1] == "activity" -> watchWearDump?.let { ok(it) } ?: fail()
             words[0] == "dumpsys" && words[1] == "deviceidle" -> ok(watchInstalled.keys.joinToString("\n") { "user,$it,10100" })
             words[0] == "appops" -> ok("${words[3]}: allow\n")
             command == "settings get secure enabled_notification_listeners" ->
@@ -193,6 +199,7 @@ private class World(val catalogue: LoadedCatalogue) {
         applied = { applied[it].orEmpty() },
         phoneLeftoverSigner = { if (it in foreignLeftovers) SignerMatch.Foreign else SignerMatch.Ours },
         watchOwnSignatures = { setOf(OWN_WATCH_SIGNER) },
+        phoneWearDump = { phoneDumpCalls++; phoneWearDump },
     )
 }
 
@@ -217,6 +224,66 @@ class SelfTestRunnerTest {
     }
 
     private fun automated(state: SelfTestUiState) = state.rows().filter { !it.isHuman }
+
+    @Test
+    fun `the Wear Data Layer row passes when the phone sees the watch capabilities`() {
+        assertEquals("com.samsung.android.shealthmonitors", world.pkg("shm-phone"))
+        assertEquals(world.pkg("shm-phone"), world.pkg("shm-watch"))
+        val row = run().row("watch-data-layer")
+        assertEquals(CheckStatus.Passed, row.status)
+        assertEquals(R.string.selftest_detail_wear_ok, row.detail?.res)
+        assertEquals(1, world.phoneDumpCalls)
+        assertTrue(world.watchCommands.any { it.startsWith("dumpsys activity service") })
+    }
+
+    @Test
+    fun `an unfinished transfer from another phone fails with the troubleshooting fix`() {
+        world.phoneWearDump = wearDump(watchCaps = emptyList(), denylist = "{ddb4a2ee=[AppKey[com.google.android.gms,38918a453d07199354f8b19af05ec6562ced5788]]}")
+        val row = run().row("watch-data-layer")
+        assertEquals(CheckStatus.Failed, row.status)
+        assertEquals(R.string.selftest_detail_wear_transfer_pending, row.detail?.res)
+        assertEquals(SelfTestFix.WearableTroubleshoot, row.fix)
+    }
+
+    @Test
+    fun `no phone connection only warns, with no fix`() {
+        world.phoneWearDump = null
+        val row = run().row("watch-data-layer")
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_wear_phone_unavailable, row.detail?.res)
+        assertNull(row.fix)
+    }
+
+    @Test
+    fun `a watch that does not publish the capabilities and one that is not received are told apart`() {
+        world.phoneWearDump = wearDump(watchCaps = emptyList())
+        world.watchWearDump = wearDump(watchCaps = emptyList(), watchIsLocal = true)
+        val silent = run().row("watch-data-layer")
+        assertEquals(CheckStatus.Failed, silent.status)
+        assertEquals(R.string.selftest_detail_wear_watch_silent, silent.detail?.res)
+        assertNull(silent.fix)
+        world.watchWearDump = wearDump(watchIsLocal = true)
+        val notReceived = run().row("watch-data-layer")
+        assertEquals(R.string.selftest_detail_wear_not_received, notReceived.detail?.res)
+        assertNull(notReceived.fix)
+    }
+
+    @Test
+    fun `the watch dump is optional`() {
+        world.phoneWearDump = wearDump(watchCaps = emptyList())
+        world.watchWearDump = null
+        assertEquals(R.string.selftest_detail_wear_not_received, run().row("watch-data-layer").detail?.res)
+        world.watchConnected = false
+        assertEquals(R.string.selftest_detail_wear_not_received, run().row("watch-data-layer").detail?.res)
+    }
+
+    @Test
+    fun `the Wear Data Layer row is absent without a phone and a watch output of the same package`() {
+        val runner = world.runner(listOf("shm-phone", "bridge-phone", "bridge-watch", "alarm-fork"))
+        assertTrue(runner.initial().rows().none { it.id == "watch-data-layer" })
+        val runnerWatchOnly = world.runner(listOf("shm-watch"))
+        assertTrue(runnerWatchOnly.initial().rows().none { it.id == "watch-data-layer" })
+    }
 
     @Test
     fun `leftover bridge rows pass when no copy of an earlier prefix is installed`() {
@@ -488,13 +555,15 @@ class SelfTestRunnerTest {
     fun `watch not connected skips every watch row with a pairing fix and runs no command`() {
         world.watchConnected = false
         val state = run()
-        val watchRows = state.sections[1].rows
+        // The Wear Data Layer row is checked from the phone, so it is not skipped (its watch part is optional).
+        val watchRows = state.sections[1].rows.filter { it.id != "watch-data-layer" }
         assertTrue(watchRows.isNotEmpty())
         for (row in watchRows) {
             assertEquals(row.id, CheckStatus.Warning, row.status)
             assertEquals(R.string.selftest_detail_watch_skipped, row.detail?.res)
             assertEquals(SelfTestFix.WatchPair, row.fix)
         }
+        assertEquals(CheckStatus.Passed, state.row("watch-data-layer").status)
         assertTrue(world.watchCommands.isEmpty())
         // The phone side is unaffected.
         assertEquals(CheckStatus.Passed, state.row("phone-pkg-shm-phone").status)

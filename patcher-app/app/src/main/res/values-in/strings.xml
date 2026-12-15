@@ -421,6 +421,13 @@
     <string name="selftest_detail_grants_optional">Opsional, belum diatur: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Dilewati, tidak terpasang</string>
     <string name="selftest_detail_watch_skipped">Dilewati, jam tidak terhubung</string>
+    <string name="selftest_wear_title">Ponsel melihat Health Monitor di jam</string>
+    <string name="selftest_detail_wear_phone_unavailable">Tidak dapat memeriksa dari ponsel ini. Aktifkan proses debug nirkabel di ponsel ini lalu jalankan tes lagi</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services di ponsel ini tidak melihat jam. Dekatkan jam, aktifkan Bluetooth, mulai ulang jam, lalu jalankan tes lagi</string>
+    <string name="selftest_detail_wear_ok">Ponsel ini melihat Health Monitor di jam</string>
+    <string name="selftest_detail_wear_transfer_pending">Pemindahan jam dari ponsel lain belum selesai. Mulai ulang ponsel ini lalu jalankan tes lagi. Jika tetap sama, hapus data Google Play services (Perbaiki)</string>
+    <string name="selftest_detail_wear_watch_silent">Jam tidak mempublikasikan kemampuan Health Monitor. Mulai ulang jam, tunggu semenit, lalu jalankan tes lagi</string>
+    <string name="selftest_detail_wear_not_received">Ponsel ini belum menerima kemampuan Health Monitor dari jam. Mulai ulang jam, lalu ponsel ini, kemudian jalankan tes lagi</string>
     <string name="selftest_detail_watch_no_answer">Jam tidak merespons</string>
     <string name="selftest_detail_error">Pemeriksaan ini tidak dapat dijalankan</string>
     <string name="selftest_detail_stock_still_on">Masih menyala</string>

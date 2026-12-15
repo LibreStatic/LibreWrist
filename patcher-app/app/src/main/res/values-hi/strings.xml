@@ -429,6 +429,13 @@
     <string name="selftest_detail_grants_optional">वैकल्पिक, सेट नहीं: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">छोड़ा गया, इंस्टॉल नहीं है</string>
     <string name="selftest_detail_watch_skipped">छोड़ा गया, घड़ी जुड़ी नहीं है</string>
+    <string name="selftest_wear_title">फ़ोन को घड़ी का Health Monitor दिखता है</string>
+    <string name="selftest_detail_wear_phone_unavailable">इस फ़ोन से जाँच नहीं हो सकी। इस फ़ोन पर वायरलेस डीबगिंग चालू करें और टेस्ट दोबारा चलाएँ</string>
+    <string name="selftest_detail_wear_watch_not_seen">इस फ़ोन पर Google Play services को घड़ी नहीं दिख रही। घड़ी को पास रखें, Bluetooth चालू करें, घड़ी को रीस्टार्ट करें और टेस्ट दोबारा चलाएँ</string>
+    <string name="selftest_detail_wear_ok">इस फ़ोन को घड़ी का Health Monitor दिखता है</string>
+    <string name="selftest_detail_wear_transfer_pending">घड़ी को दूसरे फ़ोन से ट्रांसफ़र करने का काम पूरा नहीं हुआ। इस फ़ोन को रीस्टार्ट करें और टेस्ट दोबारा चलाएँ। यदि स्थिति वैसी ही रहे, तो Google Play services का डेटा साफ़ करें (ठीक करें)</string>
+    <string name="selftest_detail_wear_watch_silent">घड़ी Health Monitor की क्षमताएँ प्रकाशित नहीं कर रही। घड़ी को रीस्टार्ट करें, एक मिनट रुकें और टेस्ट दोबारा चलाएँ</string>
+    <string name="selftest_detail_wear_not_received">इस फ़ोन को घड़ी से Health Monitor की क्षमताएँ अभी नहीं मिल रहीं। पहले घड़ी को, फिर इस फ़ोन को रीस्टार्ट करें और टेस्ट दोबारा चलाएँ</string>
     <string name="selftest_detail_watch_no_answer">घड़ी ने जवाब नहीं दिया</string>
     <string name="selftest_detail_error">यह जाँच चल नहीं सकी</string>
     <string name="selftest_detail_stock_still_on">अब भी चालू है</string>

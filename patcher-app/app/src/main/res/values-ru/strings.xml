@@ -445,6 +445,13 @@
     <string name="selftest_detail_grants_optional">Необязательно, не задано: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Пропущено, не установлено</string>
     <string name="selftest_detail_watch_skipped">Пропущено, часы не подключены</string>
+    <string name="selftest_wear_title">Телефон видит Health Monitor на часах</string>
+    <string name="selftest_detail_wear_phone_unavailable">Не удалось проверить с этого телефона. Включите отладку по Wi-Fi на этом телефоне и запустите тест снова</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services на этом телефоне не видит часы. Держите часы рядом, включите Bluetooth, перезагрузите часы и запустите тест снова</string>
+    <string name="selftest_detail_wear_ok">Этот телефон видит Health Monitor на часах</string>
+    <string name="selftest_detail_wear_transfer_pending">Перенос часов с другого телефона не завершён. Перезагрузите этот телефон и запустите тест снова. Если ничего не изменится, очистите данные Google Play services (Исправить)</string>
+    <string name="selftest_detail_wear_watch_silent">Часы не публикуют возможности Health Monitor. Перезагрузите часы, подождите минуту и запустите тест снова</string>
+    <string name="selftest_detail_wear_not_received">Этот телефон пока не получает возможности Health Monitor от часов. Перезагрузите часы, затем этот телефон и запустите тест снова</string>
     <string name="selftest_detail_watch_no_answer">Часы не ответили</string>
     <string name="selftest_detail_error">Не удалось выполнить проверку</string>
     <string name="selftest_detail_stock_still_on">Всё ещё включено</string>

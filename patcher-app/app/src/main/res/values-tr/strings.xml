@@ -428,6 +428,13 @@
     <string name="selftest_detail_grants_optional">İsteğe bağlı, ayarlanmadı: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Atlandı, kurulu değil</string>
     <string name="selftest_detail_watch_skipped">Atlandı, saat bağlı değil</string>
+    <string name="selftest_wear_title">Telefon saatin Health Monitor uygulamasını görüyor</string>
+    <string name="selftest_detail_wear_phone_unavailable">Bu telefondan kontrol edilemedi. Bu telefonda kablosuz hata ayıklamayı açın ve testi yeniden çalıştırın</string>
+    <string name="selftest_detail_wear_watch_not_seen">Bu telefondaki Google Play services saati görmüyor. Saati yakın tutun, Bluetooth\'u açın, saati yeniden başlatın ve testi yeniden çalıştırın</string>
+    <string name="selftest_detail_wear_ok">Bu telefon saatin Health Monitor uygulamasını görüyor</string>
+    <string name="selftest_detail_wear_transfer_pending">Saatin başka bir telefondan aktarımı tamamlanmadı. Bu telefonu yeniden başlatın ve testi yeniden çalıştırın. Düzelmezse Google Play services verilerini temizleyin (Düzelt)</string>
+    <string name="selftest_detail_wear_watch_silent">Saat Health Monitor yeteneklerini yayınlamıyor. Saati yeniden başlatın, bir dakika bekleyin ve testi yeniden çalıştırın</string>
+    <string name="selftest_detail_wear_not_received">Bu telefon saatin Health Monitor yeteneklerini henüz almıyor. Önce saati, sonra bu telefonu yeniden başlatın ve testi yeniden çalıştırın</string>
     <string name="selftest_detail_watch_no_answer">Saat yanıt vermedi</string>
     <string name="selftest_detail_error">Bu denetim çalıştırılamadı</string>
     <string name="selftest_detail_stock_still_on">Hâlâ açık</string>
