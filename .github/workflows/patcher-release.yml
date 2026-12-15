@@ -221,7 +221,7 @@ jobs:
           done
 
       # Package names of the three APKs; no accessibility service in the default and noguide manifests
-      # (removed in 0.13.0), and exactly Tic's service in the guide one.
+      # (first released without one in 0.13.8), and exactly Tic's service in the guide one.
       - name: Check the packages and the accessibility service
         run: |
           aapt2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
