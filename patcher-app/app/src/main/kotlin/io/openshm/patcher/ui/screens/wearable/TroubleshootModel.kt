@@ -74,7 +74,7 @@ internal class TroubleshootModel(
             TroubleshootEvent.PairAdb -> pair()
             is TroubleshootEvent.SubmitPairingCode -> SelfAdbController.submitCode(event.code)
             TroubleshootEvent.CancelAdb -> {
-                SelfAdbController.finishIfOwned(PURPOSE)
+                SelfAdbController.finishIfOwned(PURPOSE, this)
                 _state.update { it.copy(pendingClear = false, adb = null) }
             }
             TroubleshootEvent.ClearClicked ->
@@ -101,7 +101,7 @@ internal class TroubleshootModel(
     private fun beginAttempt(): Boolean {
         val current = SelfAdbController.state.value
         if (current.active && current.purpose == PURPOSE) return true
-        if (!SelfAdbController.begin(PURPOSE)) {
+        if (!SelfAdbController.begin(PURPOSE, this)) {
             _state.update { it.copy(pendingClear = false, errorRes = R.string.troubleshoot_adb_busy, detail = null) }
             return false
         }
@@ -127,7 +127,7 @@ internal class TroubleshootModel(
                 )
             }
             SelfAdbPhase.Granting -> {
-                val client = SelfAdbController.takeClient(PURPOSE) ?: return
+                val client = SelfAdbController.takeClient(PURPOSE, this) ?: return
                 if (_state.value.pendingClear) clear(client) else pairedOnly()
             }
             else -> Unit
@@ -164,7 +164,7 @@ internal class TroubleshootModel(
     }
 
     /** The screen is gone: drop an attempt that is still waiting on this screen. */
-    fun onCleared() = SelfAdbController.finishIfOwned(PURPOSE)
+    fun onCleared() = SelfAdbController.finishIfOwned(PURPOSE, this)
 
     companion object {
         val PURPOSE = SelfAdbPurpose.Troubleshoot

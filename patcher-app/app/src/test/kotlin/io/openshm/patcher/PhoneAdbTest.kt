@@ -267,6 +267,24 @@ class PhoneAdbStepTest {
     }
 
     @Test
+    fun aSecondCopyOfTheSameScreenNeverTakesTheConnection() {
+        // The install step open twice in the back stack: two view models of one purpose.
+        val shown = Any()
+        val hidden = Any()
+        val client = AdbClient(ScriptedDevice())
+        assertTrue(SelfAdbController.begin(SelfAdbPurpose.PhoneGrants, shown))
+        SelfAdbController.onSession(SelfAdbState.Connected(client))
+        assertFalse(SelfAdbController.state.value.ownedBy(hidden))
+        assertNull(SelfAdbController.takeClient(SelfAdbPurpose.PhoneGrants, hidden))
+        SelfAdbController.finishIfOwned(SelfAdbPurpose.PhoneGrants, hidden)
+        assertTrue(SelfAdbController.state.value.active)
+        assertTrue(SelfAdbController.takeClient(SelfAdbPurpose.PhoneGrants, shown) === client)
+        SelfAdbController.fail("gone", force = true)
+        assertTrue(SelfAdbController.state.value.ownedBy(shown))
+        assertFalse(SelfAdbController.state.value.ownedBy(hidden))
+    }
+
+    @Test
     fun onlyDeclaredUngrantedPermissionsExistingOnThisAndroidAreGranted() {
         val declared = setOf("android.permission.BLUETOOTH_CONNECT", "android.permission.POST_NOTIFICATIONS", "android.permission.INTERNET")
         assertEquals(

@@ -200,7 +200,7 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
 
     override fun onCleared() {
         // A connection nobody will take any more closes now instead of waiting for the attempt's limits.
-        if (!_state.value.running) SelfAdbController.finishIfOwned(SelfAdbPurpose.PhoneGrants)
+        if (!_state.value.running) SelfAdbController.finishIfOwned(SelfAdbPurpose.PhoneGrants, this)
         super.onCleared()
     }
 
@@ -283,7 +283,7 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
      */
     private fun startUnattended(action: PendingInstall) {
         pending = action
-        if (!SelfAdbController.begin(SelfAdbPurpose.PhoneGrants)) {
+        if (!SelfAdbController.begin(SelfAdbPurpose.PhoneGrants, this)) {
             pending = null
             return
         }
@@ -318,7 +318,7 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
     }
 
     private fun startAdb() {
-        if (_state.value.running || !SelfAdbController.begin(SelfAdbPurpose.PhoneGrants)) return
+        if (_state.value.running || !SelfAdbController.begin(SelfAdbPurpose.PhoneGrants, this)) return
         _state.update { it.copy(errorRes = null, errorDetail = null) }
         settingsOpened = false
         SelfAdbService.start(getApplication())
@@ -337,7 +337,8 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
      */
     private fun onAdb(snapshot: SelfAdbSnapshot) {
         // An attempt of another screen (troubleshooting) is not ours to show or to take.
-        if (snapshot.purpose != null && snapshot.purpose != SelfAdbPurpose.PhoneGrants) {
+        // Neither is another copy of this screen's attempt (the step opened twice in the back stack).
+        if (snapshot.purpose != null && (snapshot.purpose != SelfAdbPurpose.PhoneGrants || !snapshot.ownedBy(this))) {
             _state.update { it.copy(selfAdb = null) }
             return
         }
@@ -359,7 +360,7 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
             }
         }
         if (snapshot.phase == SelfAdbPhase.Granting) {
-            val client = SelfAdbController.takeClient(SelfAdbPurpose.PhoneGrants) ?: return
+            val client = SelfAdbController.takeClient(SelfAdbPurpose.PhoneGrants, this) ?: return
             val action = pending
             pending = null
             viewModelScope.launch(Dispatchers.IO) {
