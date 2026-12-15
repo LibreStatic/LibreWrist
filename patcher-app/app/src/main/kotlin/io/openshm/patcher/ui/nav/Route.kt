@@ -12,6 +12,8 @@ enum class Route(val path: String) {
     WearablePairing("wearable-pairing"),
     /** Sub-screen of the WearablePairing step ("Trouble pairing?"); not part of [SetupFlow]. */
     WearableTroubleshoot("wearable-troubleshoot"),
+    /** The same troubleshooting reached from the self-test and Devices, worded for a watch that is already paired; not part of [SetupFlow]. */
+    WatchTroubleshoot("watch-troubleshoot"),
     WatchPair("watch-pair"),
     Acquire("acquire"),
     GuidedBrowser("guided-browser/{inputId}?source={source}"),

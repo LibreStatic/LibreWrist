@@ -635,6 +635,8 @@
     <string name="troubleshoot_open">Problemen met koppelen?</string>
     <string name="troubleshoot_title">Problemen met koppelen?</string>
     <string name="troubleshoot_intro">Als Galaxy Wearable het koppelen van je horloge niet kan voltooien, probeer dan dit in volgorde.</string>
+    <string name="troubleshoot_title_watch">Problemen met het horloge</string>
+    <string name="troubleshoot_intro_watch">Als het horloge geen verbinding maakt met deze telefoon, of deze telefoon de apps van het horloge niet ziet, probeer dan dit in volgorde.</string>
     <string name="troubleshoot_fixes_title">Snelle oplossingen</string>
     <string name="troubleshoot_fix_1">Schakel Bluetooth in op de telefoon en het horloge en houd ze dicht bij elkaar.</string>
     <string name="troubleshoot_fix_2">Start de telefoon en het horloge opnieuw op.</string>

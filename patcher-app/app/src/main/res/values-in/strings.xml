@@ -626,6 +626,8 @@
     <string name="troubleshoot_open">Gagal menyandingkan?</string>
     <string name="troubleshoot_title">Gagal menyandingkan?</string>
     <string name="troubleshoot_intro">Jika Galaxy Wearable tidak bisa menyelesaikan penyandingan jam, coba langkah berikut secara berurutan.</string>
+    <string name="troubleshoot_title_watch">Masalah jam</string>
+    <string name="troubleshoot_intro_watch">Jika jam tidak terhubung ke ponsel ini, atau ponsel ini tidak melihat aplikasi di jam, coba langkah berikut secara berurutan.</string>
     <string name="troubleshoot_fixes_title">Perbaikan cepat</string>
     <string name="troubleshoot_fix_1">Aktifkan Bluetooth di ponsel dan jam, lalu letakkan keduanya berdekatan.</string>
     <string name="troubleshoot_fix_2">Mulai ulang ponsel dan jam.</string>

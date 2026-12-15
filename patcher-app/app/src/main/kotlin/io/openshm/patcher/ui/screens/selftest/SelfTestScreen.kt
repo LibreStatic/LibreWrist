@@ -25,6 +25,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -199,6 +200,7 @@ fun SelfTestScreen(
 @Composable
 private fun ReinstallWatchAppDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
     PatcherAlertDialog(
+        modifier = Modifier.testTag("selftest-reinstall-dialog"),
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.selftest_reinstall_title)) },
         text = { Text(stringResource(R.string.selftest_reinstall_body)) },

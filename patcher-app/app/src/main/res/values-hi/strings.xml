@@ -635,6 +635,8 @@
     <string name="troubleshoot_open">पेयर करने में समस्या?</string>
     <string name="troubleshoot_title">पेयर करने में समस्या?</string>
     <string name="troubleshoot_intro">अगर Galaxy Wearable आपकी घड़ी की पेयरिंग पूरी नहीं कर पा रहा है, तो ये उपाय क्रम से आज़माएँ।</string>
+    <string name="troubleshoot_title_watch">घड़ी की समस्याएँ</string>
+    <string name="troubleshoot_intro_watch">अगर घड़ी इस फ़ोन से कनेक्ट नहीं होती, या यह फ़ोन घड़ी के ऐप नहीं देख पाता, तो ये उपाय क्रम से आज़माएँ।</string>
     <string name="troubleshoot_fixes_title">त्वरित उपाय</string>
     <string name="troubleshoot_fix_1">फ़ोन और घड़ी दोनों पर Bluetooth चालू करें और उन्हें पास-पास रखें।</string>
     <string name="troubleshoot_fix_2">फ़ोन और घड़ी को रीस्टार्ट करें।</string>

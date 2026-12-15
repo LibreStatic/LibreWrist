@@ -26,6 +26,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.openshm.patcher.R
@@ -58,17 +59,20 @@ fun WearableTroubleshootScreen(
     onEvent: (TroubleshootEvent) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** False when reached from the self-test or Devices: the watch is already paired, so the pairing wording and step number do not apply. */
+    fromPairing: Boolean = true,
 ) {
     StepScreenScaffold(
         step = SetupStep.WearablePairing,
-        title = stringResource(R.string.troubleshoot_title),
+        title = stringResource(if (fromPairing) R.string.troubleshoot_title else R.string.troubleshoot_title_watch),
         onBack = onBack,
         modifier = modifier,
-        footer = { PrimaryAction(stringResource(R.string.troubleshoot_back_to_check), onBack) },
+        numbered = fromPairing,
+        footer = { PrimaryAction(stringResource(if (fromPairing) R.string.troubleshoot_back_to_check else R.string.action_back), onBack) },
         secondary = { PlayServicesSection(state, onEvent) },
     ) {
         Text(
-            stringResource(R.string.troubleshoot_intro),
+            stringResource(if (fromPairing) R.string.troubleshoot_intro else R.string.troubleshoot_intro_watch),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -174,6 +178,7 @@ private fun DestructiveAction(text: String, onClick: () -> Unit) {
 @Composable
 internal fun ConfirmClearDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
     PatcherAlertDialog(
+        modifier = Modifier.testTag("troubleshoot-confirm-dialog"),
         onDismissRequest = onCancel,
         icon = { Icon(Icons.Rounded.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
         title = { Text(stringResource(R.string.troubleshoot_dialog_title)) },

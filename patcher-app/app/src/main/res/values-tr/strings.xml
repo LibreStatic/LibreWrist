@@ -634,6 +634,8 @@
     <string name="troubleshoot_open">Eşlemede sorun mu var?</string>
     <string name="troubleshoot_title">Eşlemede sorun mu var?</string>
     <string name="troubleshoot_intro">Galaxy Wearable saatinizin eşlemesini tamamlayamıyorsa şunları sırayla deneyin.</string>
+    <string name="troubleshoot_title_watch">Saat sorunları</string>
+    <string name="troubleshoot_intro_watch">Saat bu telefona bağlanmıyorsa veya bu telefon saatin uygulamalarını görmüyorsa şunları sırayla deneyin.</string>
     <string name="troubleshoot_fixes_title">Hızlı çözümler</string>
     <string name="troubleshoot_fix_1">Telefonda ve saatte Bluetooth\'u açın ve ikisini birbirine yakın tutun.</string>
     <string name="troubleshoot_fix_2">Telefonu ve saati yeniden başlatın.</string>

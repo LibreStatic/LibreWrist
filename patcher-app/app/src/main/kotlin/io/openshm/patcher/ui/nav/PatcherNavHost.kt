@@ -355,6 +355,27 @@ fun PatcherNavHost(
                     onBack = back,
                 )
             }
+            composable(Route.WatchTroubleshoot.path) {
+                val vm: WearableTroubleshootViewModel = viewModel()
+                val state by vm.state.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+                val launchSettings = rememberSettingsLauncher()
+                LaunchedEffect(vm) {
+                    vm.launches.collect { launchSettings(it) }
+                }
+                val whenNotificationsAllowed = rememberNotificationGate()
+                WearableTroubleshootScreen(
+                    state,
+                    onEvent = { event ->
+                        when (event) {
+                            TroubleshootEvent.PairAdb, TroubleshootEvent.ClearConfirmed -> whenNotificationsAllowed { vm.onEvent(event) }
+                            else -> vm.onEvent(event)
+                        }
+                    },
+                    onBack = back,
+                    fromPairing = false,
+                )
+            }
             composable(Route.WatchPair.path) {
                 val vm: WatchPairViewModel = viewModel()
                 val state by vm.state.collectAsStateWithLifecycle()
@@ -667,7 +688,7 @@ fun PatcherNavHost(
                 DevicesScreen(
                     state, vm::onEvent, onBack = back,
                     onSelfTest = { navController.navigate(Route.SelfTest.path) },
-                    onWatchTroubleshoot = { navController.navigate(Route.WearableTroubleshoot.path) },
+                    onWatchTroubleshoot = { navController.navigate(Route.WatchTroubleshoot.path) },
                 )
             }
             columnComposable(Route.DeviceLogs.path) {
@@ -806,7 +827,7 @@ internal fun SelfTestFix.route(): Route = when (this) {
     SelfTestFix.DisableStock -> Route.DisableStock
     SelfTestFix.DevMode -> Route.DevMode
     SelfTestFix.WearablePairing -> Route.WearablePairing
-    SelfTestFix.WearableTroubleshoot -> Route.WearableTroubleshoot
+    SelfTestFix.WearableTroubleshoot -> Route.WatchTroubleshoot
     SelfTestFix.WatchGrants -> Route.WatchInstall // applied in place by the self-test; not navigated to
     SelfTestFix.ReinstallWatchApp -> Route.WatchInstall // applied in place by the self-test; not navigated to
     SelfTestFix.Review -> Route.Review

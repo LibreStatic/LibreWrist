@@ -671,6 +671,8 @@
     <string name="troubleshoot_open">مشكلة في الإقران؟</string>
     <string name="troubleshoot_title">مشكلة في الإقران؟</string>
     <string name="troubleshoot_intro">إذا تعذّر على Galaxy Wearable إتمام إقران ساعتك، فجرّب ما يلي بالترتيب.</string>
+    <string name="troubleshoot_title_watch">مشكلات الساعة</string>
+    <string name="troubleshoot_intro_watch">إذا لم تتصل الساعة بهذا الهاتف، أو لم يرَ هذا الهاتف تطبيقات الساعة، فجرّب ما يلي بالترتيب.</string>
     <string name="troubleshoot_fixes_title">حلول سريعة</string>
     <string name="troubleshoot_fix_1">شغّل Bluetooth على الهاتف والساعة، وأبقِهما قريبين من بعضهما.</string>
     <string name="troubleshoot_fix_2">أعد تشغيل الهاتف والساعة.</string>

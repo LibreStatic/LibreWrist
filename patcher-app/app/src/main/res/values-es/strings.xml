@@ -635,6 +635,8 @@
     <string name="troubleshoot_open">¿Problemas para vincular?</string>
     <string name="troubleshoot_title">¿Problemas para vincular?</string>
     <string name="troubleshoot_intro">Si Galaxy Wearable no puede terminar de vincular tu reloj, prueba esto en orden.</string>
+    <string name="troubleshoot_title_watch">Problemas con el reloj</string>
+    <string name="troubleshoot_intro_watch">Si el reloj no se conecta con este teléfono, o este teléfono no ve las apps del reloj, prueba esto en orden.</string>
     <string name="troubleshoot_fixes_title">Soluciones rápidas</string>
     <string name="troubleshoot_fix_1">Activa Bluetooth en el teléfono y en el reloj, y mantenlos cerca.</string>
     <string name="troubleshoot_fix_2">Reinicia el teléfono y el reloj.</string>

@@ -176,6 +176,8 @@
     <string name="troubleshoot_open">Potíže s párováním?</string>
     <string name="troubleshoot_title">Potíže s párováním?</string>
     <string name="troubleshoot_intro">Pokud Galaxy Wearable nedokáže dokončit párování hodinek, zkuste tyto kroky popořadě.</string>
+    <string name="troubleshoot_title_watch">Problémy s hodinkami</string>
+    <string name="troubleshoot_intro_watch">Pokud se hodinky nepřipojí k tomuto telefonu nebo tento telefon nevidí aplikace v hodinkách, zkuste tyto kroky popořadě.</string>
     <string name="troubleshoot_fixes_title">Rychlé opravy</string>
     <string name="troubleshoot_fix_1">Zapněte Bluetooth v telefonu i v hodinkách a mějte je blízko u sebe.</string>
     <string name="troubleshoot_fix_2">Restartujte telefon i hodinky.</string>

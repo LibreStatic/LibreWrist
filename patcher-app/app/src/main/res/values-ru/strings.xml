@@ -653,6 +653,8 @@
     <string name="troubleshoot_open">Проблемы с сопряжением?</string>
     <string name="troubleshoot_title">Проблемы с сопряжением?</string>
     <string name="troubleshoot_intro">Если Galaxy Wearable не удаётся завершить сопряжение с часами, попробуйте по порядку следующее.</string>
+    <string name="troubleshoot_title_watch">Проблемы с часами</string>
+    <string name="troubleshoot_intro_watch">Если часы не подключаются к этому телефону или телефон не видит приложения часов, попробуйте по порядку следующее.</string>
     <string name="troubleshoot_fixes_title">Быстрые решения</string>
     <string name="troubleshoot_fix_1">Включите Bluetooth на телефоне и часах и держите их рядом.</string>
     <string name="troubleshoot_fix_2">Перезапустите телефон и часы.</string>

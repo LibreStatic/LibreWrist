@@ -626,6 +626,8 @@
     <string name="troubleshoot_open">配对遇到问题？</string>
     <string name="troubleshoot_title">配对遇到问题？</string>
     <string name="troubleshoot_intro">如果 Galaxy Wearable 无法完成手表配对，请按顺序尝试以下方法。</string>
+    <string name="troubleshoot_title_watch">手表问题排查</string>
+    <string name="troubleshoot_intro_watch">如果手表无法连接到这部手机，或这部手机看不到手表上的应用，请按顺序尝试以下方法。</string>
     <string name="troubleshoot_fixes_title">快速修复</string>
     <string name="troubleshoot_fix_1">为手机和手表开启蓝牙，并让两者靠近。</string>
     <string name="troubleshoot_fix_2">重启手机和手表。</string>

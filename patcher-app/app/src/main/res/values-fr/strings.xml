@@ -644,6 +644,8 @@
     <string name="troubleshoot_open">Problème d\'association ?</string>
     <string name="troubleshoot_title">Problème d\'association ?</string>
     <string name="troubleshoot_intro">Si Galaxy Wearable ne parvient pas à terminer l\'association de votre montre, essayez ceci dans l\'ordre.</string>
+    <string name="troubleshoot_title_watch">Problèmes avec la montre</string>
+    <string name="troubleshoot_intro_watch">Si la montre ne se connecte pas à ce téléphone, ou si ce téléphone ne voit pas les applications de la montre, essayez ceci dans l\'ordre.</string>
     <string name="troubleshoot_fixes_title">Solutions rapides</string>
     <string name="troubleshoot_fix_1">Activez le Bluetooth sur le téléphone et sur la montre, et gardez-les proches l\'un de l\'autre.</string>
     <string name="troubleshoot_fix_2">Redémarrez le téléphone et la montre.</string>

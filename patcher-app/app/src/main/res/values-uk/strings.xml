@@ -653,6 +653,8 @@
     <string name="troubleshoot_open">Не вдається з\'єднати?</string>
     <string name="troubleshoot_title">Не вдається з\'єднати?</string>
     <string name="troubleshoot_intro">Якщо Galaxy Wearable не може завершити з\'єднання годинника, спробуйте по черзі таке.</string>
+    <string name="troubleshoot_title_watch">Проблеми з годинником</string>
+    <string name="troubleshoot_intro_watch">Якщо годинник не підключається до цього телефона або телефон не бачить застосунків годинника, спробуйте по черзі таке.</string>
     <string name="troubleshoot_fixes_title">Швидкі виправлення</string>
     <string name="troubleshoot_fix_1">Увімкніть Bluetooth на телефоні й годиннику та тримайте їх поруч.</string>
     <string name="troubleshoot_fix_2">Перезапустіть телефон і годинник.</string>

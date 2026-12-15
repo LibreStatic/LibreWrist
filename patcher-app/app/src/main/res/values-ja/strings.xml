@@ -626,6 +626,8 @@
     <string name="troubleshoot_open">ペア設定できない場合</string>
     <string name="troubleshoot_title">ペア設定できない場合</string>
     <string name="troubleshoot_intro">Galaxy Wearableでウォッチのペア設定を完了できない場合は、次の方法を順に試してください。</string>
+    <string name="troubleshoot_title_watch">ウォッチのトラブルシューティング</string>
+    <string name="troubleshoot_intro_watch">ウォッチがこのスマートフォンに接続しない場合や、このスマートフォンからウォッチのアプリが見えない場合は、次の方法を順に試してください。</string>
     <string name="troubleshoot_fixes_title">簡単な対処法</string>
     <string name="troubleshoot_fix_1">スマートフォンとウォッチのBluetoothをオンにして、近づけておきます。</string>
     <string name="troubleshoot_fix_2">スマートフォンとウォッチを再起動します。</string>

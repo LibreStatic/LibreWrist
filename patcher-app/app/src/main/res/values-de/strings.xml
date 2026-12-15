@@ -635,6 +635,8 @@
     <string name="troubleshoot_open">Probleme beim Koppeln?</string>
     <string name="troubleshoot_title">Probleme beim Koppeln?</string>
     <string name="troubleshoot_intro">Wenn Galaxy Wearable das Koppeln deiner Uhr nicht abschließen kann, probiere diese Schritte der Reihe nach.</string>
+    <string name="troubleshoot_title_watch">Probleme mit der Uhr</string>
+    <string name="troubleshoot_intro_watch">Wenn sich die Uhr nicht mit diesem Telefon verbindet oder dieses Telefon die Apps der Uhr nicht sieht, probiere diese Schritte der Reihe nach.</string>
     <string name="troubleshoot_fixes_title">Schnelle Lösungen</string>
     <string name="troubleshoot_fix_1">Aktiviere Bluetooth auf dem Smartphone und der Uhr und halte beide dicht beieinander.</string>
     <string name="troubleshoot_fix_2">Starte das Smartphone und die Uhr neu.</string>

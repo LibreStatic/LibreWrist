@@ -176,6 +176,8 @@
     <string name="troubleshoot_open">Trouble pairing?</string>
     <string name="troubleshoot_title">Trouble pairing?</string>
     <string name="troubleshoot_intro">If Galaxy Wearable cannot finish pairing your watch, try these in order.</string>
+    <string name="troubleshoot_title_watch">Watch troubleshooting</string>
+    <string name="troubleshoot_intro_watch">If the watch does not connect to this phone, or this phone does not see the watch\'s apps, try these in order.</string>
     <string name="troubleshoot_fixes_title">Quick fixes</string>
     <string name="troubleshoot_fix_1">Turn Bluetooth on for the phone and the watch, and keep them close together.</string>
     <string name="troubleshoot_fix_2">Restart the phone and the watch.</string>

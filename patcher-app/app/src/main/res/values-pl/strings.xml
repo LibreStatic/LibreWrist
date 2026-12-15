@@ -653,6 +653,8 @@
     <string name="troubleshoot_open">Problem z parowaniem?</string>
     <string name="troubleshoot_title">Problem z parowaniem?</string>
     <string name="troubleshoot_intro">Jeśli Galaxy Wearable nie może dokończyć parowania zegarka, wypróbuj poniższe kroki po kolei.</string>
+    <string name="troubleshoot_title_watch">Problemy z zegarkiem</string>
+    <string name="troubleshoot_intro_watch">Jeśli zegarek nie łączy się z tym telefonem albo ten telefon nie widzi aplikacji zegarka, wypróbuj poniższe kroki po kolei.</string>
     <string name="troubleshoot_fixes_title">Szybkie rozwiązania</string>
     <string name="troubleshoot_fix_1">Włącz Bluetooth w telefonie i zegarku i trzymaj je blisko siebie.</string>
     <string name="troubleshoot_fix_2">Uruchom ponownie telefon i zegarek.</string>
