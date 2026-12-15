@@ -557,6 +557,8 @@
     <string name="selftest_detail_stock_absent">V hodinkách není</string>
     <string name="selftest_detail_leftovers_none">Žádné kopie z dřívější instalace</string>
     <string name="selftest_detail_leftovers_found">Kopie z dřívější instalace: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Kopie z dřívější instalace podepsané jiným klíčem: %1$s. LibreWrist je neodebírá; pokud je už nepoužíváte, odinstalujte je sami.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Kopie z dřívější instalace: %1$s. Podepsané jiným klíčem, ponechány: %2$s</string>
     <string name="selftest_detail_bridge_missing">Most neodpovídá. Je nainstalován?</string>
     <string name="selftest_detail_bridge_denied">Most odmítl žádost o stav. Byl sestaven s jiným klíčem.</string>
     <string name="selftest_detail_bridge_not_running">Služba mostu neběží</string>

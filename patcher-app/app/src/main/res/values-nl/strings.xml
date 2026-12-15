@@ -436,6 +436,8 @@
     <string name="selftest_detail_stock_absent">Niet op het horloge</string>
     <string name="selftest_detail_leftovers_none">Geen kopieën van een eerdere installatie</string>
     <string name="selftest_detail_leftovers_found">Kopieën van een eerdere installatie: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Kopieën van een eerdere installatie, ondertekend met een andere sleutel: %1$s. LibreWrist verwijdert ze niet; verwijder ze zelf als je ze niet meer gebruikt.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Kopieën van een eerdere installatie: %1$s. Ondertekend met een andere sleutel, met rust gelaten: %2$s</string>
     <string name="selftest_detail_bridge_missing">De bridge reageert niet. Is hij geïnstalleerd?</string>
     <string name="selftest_detail_bridge_denied">De bridge weigerde het statusverzoek. Hij is met een andere sleutel gebouwd</string>
     <string name="selftest_detail_bridge_not_running">De bridge-service draait niet</string>

@@ -437,6 +437,8 @@
     <string name="selftest_detail_stock_absent">Não está no relógio</string>
     <string name="selftest_detail_leftovers_none">Não há cópias de uma instalação anterior</string>
     <string name="selftest_detail_leftovers_found">Cópias de uma instalação anterior: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Cópias de uma instalação anterior assinadas com outra chave: %1$s. O LibreWrist não as remove; desinstale-as você mesmo se não as usar mais.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Cópias de uma instalação anterior: %1$s. Assinadas com outra chave, deixadas como estão: %2$s</string>
     <string name="selftest_detail_bridge_missing">A ponte não responde. Ela está instalada?</string>
     <string name="selftest_detail_bridge_denied">A ponte recusou a solicitação de status. Ela foi compilada com outra chave</string>
     <string name="selftest_detail_bridge_not_running">O serviço da ponte não está em execução</string>

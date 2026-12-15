@@ -428,6 +428,8 @@
     <string name="selftest_detail_stock_absent">手表上没有</string>
     <string name="selftest_detail_leftovers_none">没有以前安装留下的副本</string>
     <string name="selftest_detail_leftovers_found">以前安装留下的副本：%1$s</string>
+    <string name="selftest_detail_leftovers_foreign">以前安装留下的、由其他密钥签名的副本：%1$s。LibreWrist 不会移除它们；如果不再使用，请自行卸载。</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">以前安装留下的副本：%1$s。由其他密钥签名、保持不动的：%2$s</string>
     <string name="selftest_detail_bridge_missing">桥接应用没有响应。是否已安装？</string>
     <string name="selftest_detail_bridge_denied">桥接应用拒绝了状态请求。它是用另一个密钥构建的</string>
     <string name="selftest_detail_bridge_not_running">桥接服务未运行</string>

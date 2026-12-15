@@ -435,6 +435,8 @@
     <string name="selftest_detail_stock_absent">Saatte yok</string>
     <string name="selftest_detail_leftovers_none">Önceki bir kurulumdan kopya yok</string>
     <string name="selftest_detail_leftovers_found">Önceki bir kurulumdan kopyalar: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Başka bir anahtarla imzalanmış önceki bir kurulumdan kopyalar: %1$s. LibreWrist bunları kaldırmaz; artık kullanmıyorsanız kendiniz kaldırın.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Önceki bir kurulumdan kopyalar: %1$s. Başka bir anahtarla imzalanmış, olduğu gibi bırakıldı: %2$s</string>
     <string name="selftest_detail_bridge_missing">Köprü yanıt vermiyor. Kurulu mu?</string>
     <string name="selftest_detail_bridge_denied">Köprü durum isteğini reddetti. Başka bir anahtarla derlenmiş</string>
     <string name="selftest_detail_bridge_not_running">Köprü hizmeti çalışmıyor</string>

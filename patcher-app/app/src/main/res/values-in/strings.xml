@@ -428,6 +428,8 @@
     <string name="selftest_detail_stock_absent">Tidak ada di jam</string>
     <string name="selftest_detail_leftovers_none">Tidak ada salinan dari instalasi sebelumnya</string>
     <string name="selftest_detail_leftovers_found">Salinan dari instalasi sebelumnya: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Salinan dari instalasi sebelumnya yang ditandatangani dengan kunci lain: %1$s. LibreWrist tidak menghapusnya; copot sendiri jika sudah tidak digunakan.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Salinan dari instalasi sebelumnya: %1$s. Ditandatangani dengan kunci lain, dibiarkan: %2$s</string>
     <string name="selftest_detail_bridge_missing">Bridge tidak merespons. Apakah sudah terpasang?</string>
     <string name="selftest_detail_bridge_denied">Bridge menolak permintaan status. Dibangun dengan kunci lain</string>
     <string name="selftest_detail_bridge_not_running">Layanan bridge tidak berjalan</string>

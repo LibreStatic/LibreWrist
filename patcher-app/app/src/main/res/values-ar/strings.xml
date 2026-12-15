@@ -468,6 +468,8 @@
     <string name="selftest_detail_stock_absent">غير موجود على الساعة</string>
     <string name="selftest_detail_leftovers_none">لا توجد نسخ من تثبيت سابق</string>
     <string name="selftest_detail_leftovers_found">نسخ من تثبيت سابق: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">نسخ من تثبيت سابق موقّعة بمفتاح آخر: %1$s. لا يزيلها LibreWrist؛ أزل تثبيتها بنفسك إن لم تعد تستخدمها.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">نسخ من تثبيت سابق: %1$s. موقّعة بمفتاح آخر وتُركت كما هي: %2$s</string>
     <string name="selftest_detail_bridge_missing">الجسر لا يستجيب. هل هو مثبَّت؟</string>
     <string name="selftest_detail_bridge_denied">رفض الجسر طلب الحالة. بُني بمفتاح آخر</string>
     <string name="selftest_detail_bridge_not_running">خدمة الجسر لا تعمل</string>

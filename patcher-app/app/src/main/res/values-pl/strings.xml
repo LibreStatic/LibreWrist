@@ -452,6 +452,8 @@
     <string name="selftest_detail_stock_absent">Nie ma jej na zegarku</string>
     <string name="selftest_detail_leftovers_none">Brak kopii z wcześniejszej instalacji</string>
     <string name="selftest_detail_leftovers_found">Kopie z wcześniejszej instalacji: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Kopie z wcześniejszej instalacji podpisane innym kluczem: %1$s. LibreWrist ich nie usuwa; odinstaluj je samodzielnie, jeśli już ich nie używasz.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Kopie z wcześniejszej instalacji: %1$s. Podpisane innym kluczem, pozostawione: %2$s</string>
     <string name="selftest_detail_bridge_missing">Mostek nie odpowiada. Czy jest zainstalowany?</string>
     <string name="selftest_detail_bridge_denied">Mostek odrzucił zapytanie o stan. Zbudowano go innym kluczem</string>
     <string name="selftest_detail_bridge_not_running">Usługa mostka nie działa</string>

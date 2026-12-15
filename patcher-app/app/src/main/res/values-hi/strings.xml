@@ -436,6 +436,8 @@
     <string name="selftest_detail_stock_absent">घड़ी पर नहीं है</string>
     <string name="selftest_detail_leftovers_none">पिछली इंस्टॉलेशन की कोई प्रति नहीं है</string>
     <string name="selftest_detail_leftovers_found">पिछली इंस्टॉलेशन की प्रतियाँ: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">किसी दूसरी कुंजी से साइन की गई पिछली इंस्टॉलेशन की प्रतियाँ: %1$s. LibreWrist इन्हें नहीं हटाता; अगर आप इन्हें अब इस्तेमाल नहीं करते तो खुद अनइंस्टॉल करें।</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">पिछली इंस्टॉलेशन की प्रतियाँ: %1$s. दूसरी कुंजी से साइन की गईं, जैसी हैं वैसी छोड़ी गईं: %2$s</string>
     <string name="selftest_detail_bridge_missing">ब्रिज जवाब नहीं देता। क्या वह इंस्टॉल है?</string>
     <string name="selftest_detail_bridge_denied">ब्रिज ने स्थिति के अनुरोध से इनकार किया। वह दूसरी कुंजी से बना था</string>
     <string name="selftest_detail_bridge_not_running">ब्रिज सेवा नहीं चल रही</string>

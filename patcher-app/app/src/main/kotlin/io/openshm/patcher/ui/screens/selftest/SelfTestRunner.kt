@@ -20,6 +20,11 @@ import io.openshm.patcher.device.toAdbGrant
 import io.openshm.patcher.ui.components.CheckStatus
 import io.openshm.patcher.ui.screens.install.GrantRow
 import io.openshm.patcher.ui.screens.install.LeftoverBridges
+import io.openshm.patcher.ui.screens.install.LeftoverScan
+import io.openshm.patcher.ui.screens.install.SignerMatch
+import io.openshm.patcher.ui.screens.install.parseSignatureHashes
+import io.openshm.patcher.ui.screens.install.signerMatch
+import io.openshm.patcher.ui.screens.install.splitBySigner
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -134,7 +139,8 @@ interface ManualAnswersStore {
     fun clear()
 }
 
-private data class Outcome(val status: CheckStatus, val detail: SelfTestText? = null, val fix: SelfTestFix? = null)
+/** A null [fix] keeps the row's own fix, unless [noFix]: then the row offers none (no step can fix it). */
+private data class Outcome(val status: CheckStatus, val detail: SelfTestText? = null, val fix: SelfTestFix? = null, val noFix: Boolean = false)
 
 private fun text(res: Int, vararg args: String) = SelfTestText(res, args.toList())
 
@@ -202,6 +208,10 @@ internal class SelfTestRunner(
     private val skippedApps: Set<String> = emptySet(),
     /** The grant keys ([grantKey]) each output got from earlier runs: one of them that reads missing was turned off since. */
     private val applied: (String) -> Set<String> = { emptySet() },
+    /** Who signed a leftover copy on the phone; only ours can be removed by the install step. */
+    private val phoneLeftoverSigner: (String) -> SignerMatch = { SignerMatch.Unknown },
+    /** Our signer digests as `dumpsys package` prints them on the watch (current key plus earlier recorded ones). */
+    private val watchOwnSignatures: () -> Set<String> = { emptySet() },
 ) {
     private val outputs = catalogue.outputs.filter { it.id in outputIds }
 
@@ -272,7 +282,7 @@ internal class SelfTestRunner(
                     val id = check.row.id
                     state.update { it.withRow(id) { row -> row.copy(status = CheckStatus.Running, detail = null) } }
                     val outcome = execute(check, context)
-                    state.update { it.withRow(id) { row -> row.copy(status = outcome.status, detail = outcome.detail, fix = outcome.fix ?: row.fix) } }
+                    state.update { it.withRow(id) { row -> row.copy(status = outcome.status, detail = outcome.detail, fix = if (outcome.noFix) null else outcome.fix ?: row.fix) } }
                 }
             }
         }
@@ -395,7 +405,9 @@ internal class SelfTestRunner(
 
     private suspend fun phoneLeftovers(): Outcome {
         val installed = withContext(io) { packages.candidatePackages() }
-        return leftoversOutcome(LeftoverBridges.find(catalogue.outputs, Device.Phone, prefix, installed), SelfTestFix.InstallPhone)
+        val found = LeftoverBridges.find(catalogue.outputs, Device.Phone, prefix, installed)
+        val scan = withContext(io) { splitBySigner(found) { pkg -> runCatching { phoneLeftoverSigner(pkg) }.getOrDefault(SignerMatch.Unknown) } }
+        return leftoversOutcome(scan, SelfTestFix.InstallPhone)
     }
 
     private suspend fun bridgeLink(authority: String): Outcome {
@@ -441,12 +453,28 @@ internal class SelfTestRunner(
         val listed = context.shell("pm list packages")
         if (!listed.isSuccess) return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_error))
         val found = LeftoverBridges.find(catalogue.outputs, Device.Watch, prefix, PmParsers.parsePackageList(listed.stdout))
-        return leftoversOutcome(found, SelfTestFix.InstallWatch)
+        val ours = watchOwnSignatures()
+        val signers = found.associateWith { pkg ->
+            val dump = context.shell("dumpsys package $pkg")
+            signerMatch(if (dump.isSuccess) parseSignatureHashes(dump.stdout, pkg) else null, ours)
+        }
+        return leftoversOutcome(splitBySigner(found) { signers.getValue(it) }, SelfTestFix.InstallWatch)
     }
 
-    private fun leftoversOutcome(found: List<String>, fix: SelfTestFix): Outcome =
-        if (found.isEmpty()) Outcome(CheckStatus.Passed, text(R.string.selftest_detail_leftovers_none))
-        else Outcome(CheckStatus.Failed, text(R.string.selftest_detail_leftovers_found, found.joinToString(", ")), fix)
+    /**
+     * Copies our key signed fail with the install step as the fix (it offers their removal); copies another
+     * key signed (or of an unreadable signer) are only a warning without a fix, since no step removes them:
+     * a fix there would send the user round in circles.
+     */
+    private fun leftoversOutcome(scan: LeftoverScan, fix: SelfTestFix): Outcome = when {
+        scan.ours.isNotEmpty() -> {
+            val detail = if (scan.foreign.isEmpty()) text(R.string.selftest_detail_leftovers_found, scan.ours.joinToString(", "))
+            else text(R.string.selftest_detail_leftovers_found_and_foreign, scan.ours.joinToString(", "), scan.foreign.joinToString(", "))
+            Outcome(CheckStatus.Failed, detail, fix)
+        }
+        scan.foreign.isNotEmpty() -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_leftovers_foreign, scan.foreign.joinToString(", ")), noFix = true)
+        else -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_leftovers_none))
+    }
 
     private suspend fun watchPackage(context: RunContext, out: OutputApp): Outcome {
         if (!context.watchAvailable()) return skippedWatch()

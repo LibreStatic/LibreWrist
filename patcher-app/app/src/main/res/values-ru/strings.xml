@@ -452,6 +452,8 @@
     <string name="selftest_detail_stock_absent">Нет на часах</string>
     <string name="selftest_detail_leftovers_none">Копий от прежней установки нет</string>
     <string name="selftest_detail_leftovers_found">Копии от прежней установки: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Копии от прежней установки, подписанные другим ключом: %1$s. LibreWrist их не удаляет; удалите их сами, если они больше не нужны.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Копии от прежней установки: %1$s. Подписанные другим ключом оставлены как есть: %2$s</string>
     <string name="selftest_detail_bridge_missing">Мост не отвечает. Он установлен?</string>
     <string name="selftest_detail_bridge_denied">Мост отклонил запрос состояния. Он собран с другим ключом</string>
     <string name="selftest_detail_bridge_not_running">Служба моста не запущена</string>

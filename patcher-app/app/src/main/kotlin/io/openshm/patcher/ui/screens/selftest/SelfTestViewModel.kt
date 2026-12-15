@@ -9,6 +9,11 @@ import io.openshm.patcher.build.BuildController
 import io.openshm.patcher.build.BuildStorage
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.SetupSession
+import io.openshm.patcher.data.Device
+import io.openshm.patcher.data.PrefsSetupJournal
+import io.openshm.patcher.data.ownSigner
+import io.openshm.patcher.device.SessionPhoneInstaller
+import io.openshm.patcher.ui.screens.install.signerMatch
 import android.util.Log
 import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
@@ -58,6 +63,15 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         logFailure = { message, e -> Log.w(TAG, message, e) },
         skippedApps = session.skippedApps,
         applied = appliedGrants::applied,
+        phoneLeftoverSigner = { pkg ->
+            // Our current certificate, or the one recorded for a copy the setup installed under an earlier key.
+            val expected = setOfNotNull(ownSigner(application)?.sha256, PrefsSetupJournal.get(application).read().signer(Device.Phone, pkg)?.sha256)
+            signerMatch(SessionPhoneInstaller(application) {}.signingCertificates(pkg), expected)
+        },
+        watchOwnSignatures = {
+            val journal = PrefsSetupJournal.get(application).read()
+            setOfNotNull(ownSigner(application)?.short) + journal.signers.filterKeys { it.startsWith("${Device.Watch.name}:") }.values.map { it.short }
+        },
     )
 
     private val _state = MutableStateFlow(runner.initial())

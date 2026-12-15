@@ -1,5 +1,6 @@
 package io.openshm.patcher
 
+import io.openshm.patcher.ui.screens.install.SignerMatch
 import io.openshm.patcher.R
 import io.openshm.patcher.adb.ShellResult
 import io.openshm.patcher.build.BuiltBuild
@@ -98,6 +99,8 @@ private class World(val catalogue: LoadedCatalogue) {
 
     val leftoverWatch = mutableListOf<String>()
     val leftoverPhone = mutableListOf<String>()
+    /** Leftovers another key signed; every other leftover is signed with ours. */
+    val foreignLeftovers = mutableSetOf<String>()
 
     val inspector = object : PackageInspector {
         override fun inspect(pkg: String) = installed[pkg]
@@ -139,6 +142,9 @@ private class World(val catalogue: LoadedCatalogue) {
                 else watchInstalled[words[2]]?.let { ok("package:$it\n") } ?: fail()
             words[0] == "sha256sum" -> watchFileSha[words[1]]?.let { ok("$it  ${words[1]}\n") } ?: fail()
             command == "getprop ro.build.fingerprint" -> watchBuild?.let { ok("$it\n") } ?: fail()
+            words[0] == "dumpsys" && words[1] == "package" && words[2] in leftoverWatch -> ok(
+                "  Package [${words[2]}] (1a2b):\n    signatures=PackageSignatures{9f0 version:2, signatures:[${if (words[2] in foreignLeftovers) "deadbeef" else OWN_WATCH_SIGNER}], past signatures:[]}\n",
+            )
             words[0] == "dumpsys" && words[1] == "package" -> ok(
                 (if (words[2] == healthPackage) healthVersion?.let { "    versionCode=$it minSdk=30\n    lastUpdateTime=$healthUpdated\n" }.orEmpty() else "") +
                 catalogue.grants.values.flatten().filter { it.engine?.kind == "permission" }.joinToString("\n") {
@@ -185,8 +191,12 @@ private class World(val catalogue: LoadedCatalogue) {
         phoneBuild = { phoneBuild },
         manualAnswers = store,
         applied = { applied[it].orEmpty() },
+        phoneLeftoverSigner = { if (it in foreignLeftovers) SignerMatch.Foreign else SignerMatch.Ours },
+        watchOwnSignatures = { setOf(OWN_WATCH_SIGNER) },
     )
 }
+
+private const val OWN_WATCH_SIGNER = "c0ffee12"
 
 private fun SelfTestUiState.rows() = sections.flatMap { it.rows }
 private fun SelfTestUiState.row(id: String): SelfTestRow = rows().first { it.id == id }
@@ -228,6 +238,31 @@ class SelfTestRunnerTest {
         assertEquals(CheckStatus.Failed, phoneRow.status)
         assertEquals(listOf("ar.facu.shmbridge.phone"), phoneRow.detail?.args)
         assertEquals(SelfTestFix.InstallPhone, phoneRow.fix)
+    }
+
+    @Test
+    fun `leftovers another key signed only warn, with no fix that would loop back to the install step`() {
+        world.leftoverWatch += "io.openshm.u98ff48.shmbridge.watch"
+        world.leftoverPhone += "ar.facu.shmbridge.phone"
+        world.foreignLeftovers += listOf("io.openshm.u98ff48.shmbridge.watch", "ar.facu.shmbridge.phone")
+        val state = run()
+        for (id in listOf("watch-leftovers", "phone-leftovers")) {
+            val row = state.row(id)
+            assertEquals(CheckStatus.Warning, row.status)
+            assertNull(row.fix)
+            assertEquals(R.string.selftest_detail_leftovers_foreign, row.detail?.res)
+        }
+    }
+
+    @Test
+    fun `mixed leftovers fail with the install fix and name both groups`() {
+        world.leftoverWatch += listOf("io.openshm.u98ff48.shmbridge.watch", "io.openshm.u98ff48.shmbridge.alarm")
+        world.foreignLeftovers += "io.openshm.u98ff48.shmbridge.alarm"
+        val row = run().row("watch-leftovers")
+        assertEquals(CheckStatus.Failed, row.status)
+        assertEquals(SelfTestFix.InstallWatch, row.fix)
+        assertEquals(R.string.selftest_detail_leftovers_found_and_foreign, row.detail?.res)
+        assertEquals(listOf("io.openshm.u98ff48.shmbridge.watch", "io.openshm.u98ff48.shmbridge.alarm"), row.detail?.args)
     }
 
     @Test

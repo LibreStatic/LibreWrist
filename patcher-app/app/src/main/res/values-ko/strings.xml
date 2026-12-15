@@ -428,6 +428,8 @@
     <string name="selftest_detail_stock_absent">워치에 없습니다</string>
     <string name="selftest_detail_leftovers_none">이전 설치의 사본이 없습니다</string>
     <string name="selftest_detail_leftovers_found">이전 설치의 사본: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">다른 키로 서명된 이전 설치의 사본: %1$s. LibreWrist는 이를 제거하지 않습니다. 더 이상 사용하지 않으면 직접 제거하세요.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">이전 설치의 사본: %1$s. 다른 키로 서명되어 그대로 둔 사본: %2$s</string>
     <string name="selftest_detail_bridge_missing">브리지가 응답하지 않습니다. 설치되어 있나요?</string>
     <string name="selftest_detail_bridge_denied">브리지가 상태 요청을 거부했습니다. 다른 키로 빌드되었습니다</string>
     <string name="selftest_detail_bridge_not_running">브리지 서비스가 실행 중이 아닙니다</string>

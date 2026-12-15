@@ -444,6 +444,8 @@
     <string name="selftest_detail_stock_absent">Absente de la montre</string>
     <string name="selftest_detail_leftovers_none">Aucune copie d\'une installation précédente</string>
     <string name="selftest_detail_leftovers_found">Copies d\'une installation précédente : %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Copies d\'une installation précédente signées avec une autre clé : %1$s. LibreWrist ne les supprime pas ; désinstallez-les vous-même si vous ne les utilisez plus.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Copies d\'une installation précédente : %1$s. Signées avec une autre clé, laissées telles quelles : %2$s</string>
     <string name="selftest_detail_bridge_missing">Le pont ne répond pas. Est-il installé ?</string>
     <string name="selftest_detail_bridge_denied">Le pont a refusé la demande d\'état. Il a été compilé avec une autre clé</string>
     <string name="selftest_detail_bridge_not_running">Le service du pont n\'est pas en cours d\'exécution</string>

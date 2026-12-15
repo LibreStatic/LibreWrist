@@ -542,7 +542,13 @@ fun PatcherNavHost(
                     state,
                     onEvent = { event ->
                         when (event) {
-                            is SelfTestEvent.Fix -> vm.fixFor(event.rowId)?.let { navController.navigate(it.route().path) }
+                            is SelfTestEvent.Fix -> vm.fixFor(event.rowId)?.let { fix ->
+                                val path = fix.route().path
+                                // A step already on the stack is replaced (with everything above it), not
+                                // stacked again: repeated fixes never pile up copies of the same screen.
+                                val onStack = runCatching { navController.getBackStackEntry(path) }.isSuccess
+                                navController.navigate(path) { if (onStack) popUpTo(path) { inclusive = true } }
+                            }
                             SelfTestEvent.Share -> previewReport = true
                             else -> vm.onEvent(event)
                         }

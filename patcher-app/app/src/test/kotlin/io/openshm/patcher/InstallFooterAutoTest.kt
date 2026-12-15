@@ -67,4 +67,22 @@ class InstallFooterAutoTest {
             assertEquals(phase.name, expected, installNeedsUser(InstallUiState(selfAdb = phase), phone = true))
         }
     }
+
+    @Test
+    fun anUnattendedRunStopsOnOldCopiesOnlyTheUserCanRemove() {
+        val done = InstallUiState(
+            items = listOf(InstallItem("bridge-watch", "Bridge", "w", CheckStatus.Passed)),
+            leftoversFound = listOf("io.openshm.uc959db.shmbridge.watch"),
+        )
+        assertTrue(done.done)
+        for (phone in listOf(true, false)) {
+            assertFalse(installFooterAuto(done, phone))
+            assertTrue(installNeedsUser(done, phone))
+            // While Android removes them nothing waits on the user, and once gone the run goes on.
+            assertFalse(installNeedsUser(done.copy(removingLeftovers = done.leftoversFound), phone))
+            assertTrue(installFooterAuto(done.copy(leftoversFound = emptyList()), phone))
+            // Copies another key signed are never removed here, so they never hold the run.
+            assertTrue(installFooterAuto(done.copy(leftoversFound = emptyList(), leftoversForeign = done.leftoversFound), phone))
+        }
+    }
 }
