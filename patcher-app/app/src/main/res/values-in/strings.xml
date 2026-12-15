@@ -382,6 +382,7 @@
     <string name="selftest_title">Menguji semuanya</string>
     <string name="selftest_section_phone">Ponsel</string>
     <string name="selftest_section_watch">Jam</string>
+    <string name="selftest_section_attention">Perlu perhatian</string>
     <string name="selftest_section_link">Tautan ponsel ↔ jam</string>
     <string name="selftest_section_human">Diperiksa oleh Anda</string>
     <string name="selftest_rerun">Jalankan lagi</string>

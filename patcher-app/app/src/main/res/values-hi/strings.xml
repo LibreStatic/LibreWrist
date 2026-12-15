@@ -390,6 +390,7 @@
     <string name="selftest_title">सब कुछ जाँचा जा रहा है</string>
     <string name="selftest_section_phone">फ़ोन</string>
     <string name="selftest_section_watch">घड़ी</string>
+    <string name="selftest_section_attention">ध्यान देने की ज़रूरत</string>
     <string name="selftest_section_link">फ़ोन ↔ घड़ी लिंक</string>
     <string name="selftest_section_human">आपके द्वारा जाँचा गया</string>
     <string name="selftest_rerun">फिर चलाएँ</string>

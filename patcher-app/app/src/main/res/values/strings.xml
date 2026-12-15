@@ -497,6 +497,7 @@
     <string name="selftest_title">Testing everything</string>
     <string name="selftest_section_phone">Phone</string>
     <string name="selftest_section_watch">Watch</string>
+    <string name="selftest_section_attention">Needs attention</string>
     <string name="selftest_section_link">Phone ↔ watch link</string>
     <string name="selftest_section_human">Checked by you</string>
     <string name="selftest_rerun">Run again</string>

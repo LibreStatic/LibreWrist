@@ -89,6 +89,22 @@ data class SelfTestUiState(
     /** Sections of automated checks, in order; the questions live in [manualSection]. */
     val automatedSections: List<SelfTestSection> get() = sections.filter { s -> s.rows.none { it.isHuman } }
 
+    /**
+     * [automatedSections] as shown: failed rows, then warnings, are lifted into a first "Needs attention"
+     * section so a problem is never below the fold; the sections they came from keep the rest, and a
+     * section left empty is dropped. Display only: the report and the rows' order elsewhere do not change.
+     */
+    val displayedSections: List<SelfTestSection>
+        get() {
+            val automated = automatedSections
+            val problems = automated.flatMap { it.rows }.filter { it.status == CheckStatus.Failed } +
+                automated.flatMap { it.rows }.filter { it.status == CheckStatus.Warning }
+            if (problems.isEmpty()) return automated
+            val lifted = problems.map { it.id }.toSet()
+            val rest = automated.map { s -> s.copy(rows = s.rows.filter { it.id !in lifted }) }.filter { it.rows.isNotEmpty() }
+            return listOf(SelfTestSection(R.string.selftest_section_attention, problems)) + rest
+        }
+
     /** The questions only the person holding the devices can answer, if any. */
     val manualSection: SelfTestSection? get() = sections.firstOrNull { s -> s.rows.any { it.isHuman } }
 
@@ -154,7 +170,7 @@ fun SelfTestScreen(
         },
         footer = { PrimaryAction(stringResource(R.string.action_continue), onContinue, enabled = state.canContinue, auto = true) },
         secondary = {
-            state.automatedSections.drop(split).forEach { SectionBlock(it, onEvent) }
+            state.displayedSections.drop(split).forEach { SectionBlock(it, onEvent) }
             OutlinedAction(
                 stringResource(R.string.selftest_rerun),
                 { onEvent(SelfTestEvent.Rerun) },
@@ -166,13 +182,13 @@ fun SelfTestScreen(
         // On top, so the questions are not lost below the automated rows.
         val manual = state.manualSection
         if (manual != null && state.manualOpen) ManualStage(manual, state.humanCheck, state.manualReused, onEvent)
-        state.automatedSections.take(split).forEach { SectionBlock(it, onEvent) }
+        state.displayedSections.take(split).forEach { SectionBlock(it, onEvent) }
     }
 }
 
 /** Automated sections are shared between the two panes by row count; narrow, the secondary simply follows the primary. */
 private fun SelfTestUiState.splitIndex(): Int {
-    val automated = automatedSections
+    val automated = displayedSections
     val total = automated.sumOf { it.rows.size }
     var seen = 0
     automated.forEachIndexed { i, s ->

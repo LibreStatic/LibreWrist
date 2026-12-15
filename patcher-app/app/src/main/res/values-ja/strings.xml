@@ -382,6 +382,7 @@
     <string name="selftest_title">すべてをテスト中</string>
     <string name="selftest_section_phone">スマートフォン</string>
     <string name="selftest_section_watch">ウォッチ</string>
+    <string name="selftest_section_attention">要確認</string>
     <string name="selftest_section_link">スマートフォンとウォッチのリンク</string>
     <string name="selftest_section_human">ご自身で確認</string>
     <string name="selftest_rerun">もう一度実行</string>

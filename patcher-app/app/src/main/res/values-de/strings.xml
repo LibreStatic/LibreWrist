@@ -390,6 +390,7 @@
     <string name="selftest_title">Alles wird getestet</string>
     <string name="selftest_section_phone">Smartphone</string>
     <string name="selftest_section_watch">Uhr</string>
+    <string name="selftest_section_attention">Braucht Aufmerksamkeit</string>
     <string name="selftest_section_link">Verbindung Smartphone ↔ Uhr</string>
     <string name="selftest_section_human">Von dir geprüft</string>
     <string name="selftest_rerun">Erneut ausführen</string>

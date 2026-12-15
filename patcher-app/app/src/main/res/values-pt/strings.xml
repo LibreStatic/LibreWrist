@@ -391,6 +391,7 @@
     <string name="selftest_title">Testando tudo</string>
     <string name="selftest_section_phone">Celular</string>
     <string name="selftest_section_watch">Relógio</string>
+    <string name="selftest_section_attention">Requer atenção</string>
     <string name="selftest_section_link">Link celular ↔ relógio</string>
     <string name="selftest_section_human">Verificado por você</string>
     <string name="selftest_rerun">Executar novamente</string>

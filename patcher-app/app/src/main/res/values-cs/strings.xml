@@ -511,6 +511,7 @@
     <string name="selftest_title">Testuji vše</string>
     <string name="selftest_section_phone">Telefon</string>
     <string name="selftest_section_watch">Hodinky</string>
+    <string name="selftest_section_attention">Vyžaduje pozornost</string>
     <string name="selftest_section_link">Propojení telefonu a hodinek</string>
     <string name="selftest_section_human">Kontrolujete vy</string>
     <string name="selftest_rerun">Spustit znovu</string>

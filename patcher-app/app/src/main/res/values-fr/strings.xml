@@ -398,6 +398,7 @@
     <string name="selftest_title">Test de l\'ensemble</string>
     <string name="selftest_section_phone">Téléphone</string>
     <string name="selftest_section_watch">Montre</string>
+    <string name="selftest_section_attention">À vérifier</string>
     <string name="selftest_section_link">Liaison téléphone ↔ montre</string>
     <string name="selftest_section_human">Vérifié par vous</string>
     <string name="selftest_rerun">Relancer</string>

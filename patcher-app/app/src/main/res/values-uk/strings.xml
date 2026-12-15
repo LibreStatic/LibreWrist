@@ -406,6 +406,7 @@
     <string name="selftest_title">Перевірка всього</string>
     <string name="selftest_section_phone">Телефон</string>
     <string name="selftest_section_watch">Годинник</string>
+    <string name="selftest_section_attention">Потребує уваги</string>
     <string name="selftest_section_link">Зв\'язок телефона й годинника</string>
     <string name="selftest_section_human">Перевіряєте ви</string>
     <string name="selftest_rerun">Запустити знову</string>

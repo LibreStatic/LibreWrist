@@ -389,6 +389,7 @@
     <string name="selftest_title">Her şey sınanıyor</string>
     <string name="selftest_section_phone">Telefon</string>
     <string name="selftest_section_watch">Saat</string>
+    <string name="selftest_section_attention">Dikkat gerekiyor</string>
     <string name="selftest_section_link">Telefon ↔ saat bağlantısı</string>
     <string name="selftest_section_human">Sizin denetlediğiniz</string>
     <string name="selftest_rerun">Tekrar çalıştır</string>

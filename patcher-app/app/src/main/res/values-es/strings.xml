@@ -390,6 +390,7 @@
     <string name="selftest_title">Probando todo</string>
     <string name="selftest_section_phone">Teléfono</string>
     <string name="selftest_section_watch">Reloj</string>
+    <string name="selftest_section_attention">Requiere atención</string>
     <string name="selftest_section_link">Enlace teléfono ↔ reloj</string>
     <string name="selftest_section_human">Comprobado por ti</string>
     <string name="selftest_rerun">Ejecutar de nuevo</string>

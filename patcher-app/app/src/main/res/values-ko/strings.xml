@@ -382,6 +382,7 @@
     <string name="selftest_title">전체 테스트 중</string>
     <string name="selftest_section_phone">휴대전화</string>
     <string name="selftest_section_watch">워치</string>
+    <string name="selftest_section_attention">확인 필요</string>
     <string name="selftest_section_link">휴대전화 ↔ 워치 링크</string>
     <string name="selftest_section_human">직접 확인</string>
     <string name="selftest_rerun">다시 실행</string>

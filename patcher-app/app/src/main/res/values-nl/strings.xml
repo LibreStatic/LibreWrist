@@ -390,6 +390,7 @@
     <string name="selftest_title">Alles testen</string>
     <string name="selftest_section_phone">Telefoon</string>
     <string name="selftest_section_watch">Horloge</string>
+    <string name="selftest_section_attention">Vraagt aandacht</string>
     <string name="selftest_section_link">Verbinding telefoon ↔ horloge</string>
     <string name="selftest_section_human">Door jou gecontroleerd</string>
     <string name="selftest_rerun">Opnieuw uitvoeren</string>

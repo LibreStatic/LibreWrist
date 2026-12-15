@@ -422,6 +422,7 @@
     <string name="selftest_title">اختبار كل شيء</string>
     <string name="selftest_section_phone">الهاتف</string>
     <string name="selftest_section_watch">الساعة</string>
+    <string name="selftest_section_attention">يحتاج إلى انتباهك</string>
     <string name="selftest_section_link">رابط الهاتف ↔ الساعة</string>
     <string name="selftest_section_human">تتحقق منها بنفسك</string>
     <string name="selftest_rerun">تشغيل مرة أخرى</string>

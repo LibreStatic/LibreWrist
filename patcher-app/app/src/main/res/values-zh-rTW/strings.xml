@@ -382,6 +382,7 @@
     <string name="selftest_title">正在測試所有項目</string>
     <string name="selftest_section_phone">手機</string>
     <string name="selftest_section_watch">手錶</string>
+    <string name="selftest_section_attention">需要注意</string>
     <string name="selftest_section_link">手機 ↔ 手錶連結</string>
     <string name="selftest_section_human">由你確認</string>
     <string name="selftest_rerun">重新執行</string>

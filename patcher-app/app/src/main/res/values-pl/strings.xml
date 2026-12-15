@@ -406,6 +406,7 @@
     <string name="selftest_title">Testowanie wszystkiego</string>
     <string name="selftest_section_phone">Telefon</string>
     <string name="selftest_section_watch">Zegarek</string>
+    <string name="selftest_section_attention">Wymaga uwagi</string>
     <string name="selftest_section_link">Połączenie telefon ↔ zegarek</string>
     <string name="selftest_section_human">Sprawdzane przez Ciebie</string>
     <string name="selftest_rerun">Uruchom ponownie</string>

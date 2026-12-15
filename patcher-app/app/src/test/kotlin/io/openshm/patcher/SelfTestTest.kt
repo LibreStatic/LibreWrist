@@ -417,6 +417,26 @@ class SelfTestRunnerTest {
     }
 
     @Test
+    fun `problems are shown first, failures before warnings, and leave their sections`() {
+        fun row(id: String, status: CheckStatus) = SelfTestRow(id, SelfTestText(R.string.selftest_title), status)
+        val state = SelfTestUiState(
+            listOf(
+                SelfTestSection(R.string.selftest_section_phone, listOf(row("a", CheckStatus.Passed), row("w", CheckStatus.Warning))),
+                SelfTestSection(R.string.selftest_section_watch, listOf(row("f", CheckStatus.Failed))),
+            ),
+        )
+        val shown = state.displayedSections
+        assertEquals(R.string.selftest_section_attention, shown.first().title)
+        assertEquals(listOf("f", "w"), shown.first().rows.map { it.id })
+        // The watch section held only the failure, so it is gone; the phone section keeps its passed row.
+        assertEquals(listOf(R.string.selftest_section_attention, R.string.selftest_section_phone), shown.map { it.title })
+        assertEquals(listOf("a"), shown[1].rows.map { it.id })
+        // Nothing to lift: the sections stay as they are.
+        val clean = SelfTestUiState(listOf(SelfTestSection(R.string.selftest_section_phone, listOf(row("a", CheckStatus.Passed)))))
+        assertEquals(clean.automatedSections, clean.displayedSections)
+    }
+
+    @Test
     fun `an automated warning does not hold the questions back`() {
         fun row(id: String, status: CheckStatus, question: Int? = null) =
             SelfTestRow(id, SelfTestText(R.string.selftest_title), status, question = question)
