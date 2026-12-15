@@ -26,6 +26,8 @@ import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -90,7 +92,7 @@ fun RevertScreen(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                RevertBody(state)
+                RevertBody(state, onEvent)
             }
         }
         // Not ContentColumn: that one fills the height and would leave the scrolling body none.
@@ -107,7 +109,7 @@ fun RevertScreen(
 }
 
 @Composable
-private fun RevertBody(state: RevertUiState) {
+private fun RevertBody(state: RevertUiState, onEvent: (RevertEvent) -> Unit) {
     if (state.phase == RevertPhase.Done) DoneHeader(state)
     else Text(
         when (state.scope) {
@@ -131,7 +133,9 @@ private fun RevertBody(state: RevertUiState) {
         Column {
             SectionTitle(stringResource(if (device == Device.Phone) R.string.changes_on_phone else R.string.changes_on_watch))
             Column(verticalArrangement = GroupedSpacing) {
-                rows.forEachIndexed { index, row -> RevertRowItem(row, index, rows.size) }
+                rows.forEachIndexed { index, row ->
+                    RevertRowItem(row, index, rows.size, canToggle = state.phase == RevertPhase.Review) { onEvent(RevertEvent.ToggleRow(row.item.key)) }
+                }
             }
         }
     }
@@ -141,7 +145,11 @@ private fun RevertBody(state: RevertUiState) {
     if (state.systemApps.isNotEmpty()) {
         NoteRow(Icons.Rounded.Info, stringResource(R.string.revert_system_apps, state.systemApps.map { it.label }.distinct().joinToString(", ")))
     }
-    if (state.phase == RevertPhase.Done && state.scope == RevertScope.All) ManualSteps()
+    if (state.foreignApps.isNotEmpty()) {
+        NoteRow(Icons.Rounded.Info, stringResource(R.string.revert_foreign_apps, state.foreignApps.map { it.label }.distinct().joinToString(", ")))
+    }
+    if (state.phase == RevertPhase.Done && state.scope != RevertScope.All && state.scope != RevertScope.Watch) return
+    if (state.phase == RevertPhase.Done) ManualSteps(phone = state.scope == RevertScope.All, cloudKeyCopy = state.cloudKeyCopy)
 }
 
 @Composable
@@ -152,7 +160,7 @@ private fun DoneHeader(state: RevertUiState) {
             stringResource(
                 when {
                     !state.complete -> R.string.revert_done_partial_title
-                    state.scope == RevertScope.All -> R.string.revert_done_complete_title
+                    state.scope == RevertScope.All -> R.string.revert_done_title
                     else -> R.string.revert_done_scoped_title
                 },
             ),
@@ -164,8 +172,8 @@ private fun DoneHeader(state: RevertUiState) {
         when {
             !state.complete -> stringResource(R.string.revert_done_partial_body)
             else -> when (val scope = state.scope) {
-                RevertScope.All -> stringResource(R.string.revert_done_complete_body)
-                RevertScope.Watch -> stringResource(R.string.revert_done_watch_body)
+                RevertScope.All -> stringResource(R.string.revert_done_body)
+                RevertScope.Watch -> stringResource(R.string.revert_done_body_watch)
                 is RevertScope.Output -> stringResource(R.string.revert_done_app_body, scope.appLabel())
             }
         },
@@ -190,7 +198,7 @@ private fun WatchProblem(state: RevertUiState, compact: Boolean) {
 }
 
 @Composable
-private fun RevertRowItem(row: RevertRow, index: Int, count: Int) {
+private fun RevertRowItem(row: RevertRow, index: Int, count: Int, canToggle: Boolean, onToggle: () -> Unit) {
     val item = row.item
     GroupedItem(index, count) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -207,15 +215,26 @@ private fun RevertRowItem(row: RevertRow, index: Int, count: Int) {
                 val outcome = row.outcome
                 val note = when {
                     outcome != null -> outcomeText(outcome, item.action)
+                    item.unverified -> stringResource(R.string.revert_unverified_note)
+                    item.assumedOurs -> stringResource(R.string.revert_stock_assumed_note)
+                    item.askFirst && item.action == RevertAction.Enable -> stringResource(R.string.revert_stock_unknown_note)
+                    item.askFirst && item.action == RevertAction.RestoreSetting -> stringResource(R.string.revert_setting_unknown_note)
                     item.action == RevertAction.Enable -> stringResource(R.string.revert_enable_note)
-                    item.action == RevertAction.RestoreSetting -> stringResource(R.string.revert_setting_note)
+                    item.action == RevertAction.RestoreSetting -> stringResource(R.string.revert_setting_journal_note)
                     item.action == RevertAction.RemoveExemption -> stringResource(R.string.revert_exemption_note)
                     else -> null
                 }
                 note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             val outcome = row.outcome
-            if (outcome == null) {
+            if (outcome == null && item.askFirst && canToggle) {
+                // Off until the user includes it: LibreWrist has no record of making this change.
+                Switch(
+                    row.included,
+                    onCheckedChange = { onToggle() },
+                    modifier = Modifier.semantics { contentDescription = item.label },
+                )
+            } else if (outcome == null) {
                 InfoChip(
                     stringResource(
                         when (item.action) {
@@ -260,6 +279,8 @@ private fun outcomeText(outcome: StepOutcome, action: RevertAction): String = wh
             SkipReason.NotInstalled -> R.string.revert_result_gone
             SkipReason.SystemApp -> R.string.revert_result_system
             SkipReason.NothingToDo -> R.string.revert_result_unchanged
+            SkipReason.NotOurs -> R.string.revert_result_not_ours
+            SkipReason.NotVerified -> R.string.revert_result_not_verified
         },
     )
     StepOutcome.Cancelled -> stringResource(R.string.revert_result_cancelled)
@@ -267,13 +288,18 @@ private fun outcomeText(outcome: StepOutcome, action: RevertAction): String = wh
     is StepOutcome.WatchUnreachable -> stringResource(R.string.revert_result_watch)
 }
 
+/** What LibreWrist cannot undo itself; [phone] adds what only concerns this phone (a whole-setup revert). */
 @Composable
-private fun ManualSteps() {
+private fun ManualSteps(phone: Boolean, cloudKeyCopy: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionTitle(stringResource(R.string.revert_manual_title))
         NoteRow(Icons.Rounded.Info, stringResource(R.string.revert_manual_devmode))
         NoteRow(Icons.Rounded.Wifi, stringResource(R.string.revert_manual_adb))
-        NoteRow(Icons.Rounded.Key, stringResource(R.string.revert_manual_keys))
+        if (phone) {
+            NoteRow(Icons.Rounded.Key, stringResource(R.string.revert_manual_keys))
+            if (cloudKeyCopy) NoteRow(Icons.Rounded.Key, stringResource(R.string.revert_manual_cloud_key))
+            NoteRow(Icons.Rounded.Info, stringResource(R.string.revert_manual_own_access))
+        }
     }
 }
 

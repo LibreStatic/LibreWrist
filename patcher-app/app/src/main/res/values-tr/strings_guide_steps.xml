@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Tic’in ipuçlarını göster</string>
+    <string name="setup_tips_help">Küçük bir saat olan Tic, LibreWrist’in kendi ekranlarında sonraki kurulum adımını anlatır. Yalnızca bu uygulamanın içinde görünür: diğer ekranlarda hiçbir şey okumaz ve hiçbir şeye dokunmaz.</string>
+    <string name="setup_step_heading">Sonraki adım</string>
+    <string name="setup_progress_cd">Adım %1$d / %2$d</string>
+    <string name="setup_step_blocked">Bu telefon hata ayıklama özelliklerine izin vermiyor (bir iş profili veya kısıtlama bunları engelliyor), bu yüzden LibreWrist bu yolla bağlanamaz.</string>
+    <string name="setup_step_unlock">Geliştirici seçenekleri hâlâ gizli. **Telefon hakkında** bölümünü açın ve **Derleme numarası**na 7 kez dokunun (Samsung telefonlarda **Yazılım bilgileri** içindedir). Android PIN’inizi isteyebilir. Sonra buraya dönün.</string>
+    <string name="setup_step_unlock_action">Telefon hakkında’yı aç</string>
+    <string name="setup_step_turn_on">**Geliştirici seçenekleri** › **Kablosuz hata ayıklama** bölümünü açıp etkinleştirin. Android bu Wi-Fi ağını sorarsa yalnızca kendi ağınızsa izin verin.</string>
+    <string name="setup_step_pair">**Kablosuz hata ayıklama** içinde **Cihazı eşleme koduyla eşle** seçeneğine dokunun.</string>
+    <string name="setup_step_code">Eşleme ekranındaki altı haneli kodu LibreWrist bildirimine veya buraya yazın.</string>
+    <string name="setup_step_connected">Bu telefona bağlandı.</string>
+    <string name="setup_back_to_app">LibreWrist’e dön</string>
+    <string name="setup_step_unlock_notification">Geliştirici seçenekleri hâlâ gizli. Telefon hakkında bölümünde Derleme numarasına 7 kez dokunun (Samsung telefonlarda Yazılım bilgileri içindedir), sonra LibreWrist’e dönün.</string>
+    <string name="setup_blocked_way_out_install">Bunun yerine yukarıdaki her öğeyi kendi düğmesiyle açın.</string>
+    <string name="setup_blocked_way_out_unattended">Bu telefonu elle kurmak için geri dönün ve gözetimsiz modu kapatın.</string>
+</resources>

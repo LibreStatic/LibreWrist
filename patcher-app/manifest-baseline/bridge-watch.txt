@@ -1,0 +1,30 @@
+application allowBackup=false
+exported activity shminterop.shmbridge.watch.MainActivity permission=-
+exported provider shminterop.shmbridge.watch.LinkInfoProvider permission=- authorities=${applicationId}.link
+exported receiver shminterop.shmbridge.watch.AlarmForkReceiver permission=shminterop.shmbridge.permission.ALARM_LINK actions=shminterop.shmbridge.alarm.OUT
+exported receiver shminterop.shmbridge.watch.BridgeActionReceiver permission=android.permission.DUMP actions=shminterop.shmbridge.DEBUG_RECV,shminterop.shmbridge.DEBUG_SEND
+exported receiver shminterop.shmbridge.watch.BridgeAlarmReceiver permission=android.permission.DUMP actions=android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,android.intent.action.BOOT_COMPLETED,android.intent.action.MY_PACKAGE_REPLACED,shminterop.shmbridge.START
+exported service shminterop.shmbridge.watch.CallWatchService permission=android.permission.BIND_INCALL_SERVICE actions=android.telecom.InCallService
+exported service shminterop.shmbridge.watch.LinkPresenceService permission=android.permission.BIND_COMPANION_DEVICE_SERVICE actions=android.companion.CompanionDeviceService
+exported service shminterop.shmbridge.watch.SamsungAlarmListener permission=android.permission.BIND_NOTIFICATION_LISTENER_SERVICE actions=android.service.notification.NotificationListenerService
+permission shminterop.shmbridge.permission.ALARM_LINK protection=signature
+uses-permission android.permission.ANSWER_PHONE_CALLS
+uses-permission android.permission.BLUETOOTH
+uses-permission android.permission.BLUETOOTH_CONNECT
+uses-permission android.permission.CHANGE_NETWORK_STATE
+uses-permission android.permission.FOREGROUND_SERVICE
+uses-permission android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE
+uses-permission android.permission.MANAGE_ONGOING_CALLS
+uses-permission android.permission.PACKAGE_USAGE_STATS
+uses-permission android.permission.POST_NOTIFICATIONS
+uses-permission android.permission.READ_PHONE_STATE
+uses-permission android.permission.RECEIVE_BOOT_COMPLETED
+uses-permission android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE
+uses-permission android.permission.SCHEDULE_EXACT_ALARM
+uses-permission android.permission.SYSTEM_ALERT_WINDOW
+uses-permission android.permission.USE_EXACT_ALARM
+uses-permission android.permission.USE_FULL_SCREEN_INTENT
+uses-permission android.permission.VIBRATE
+uses-permission android.permission.WAKE_LOCK
+uses-permission com.android.alarm.permission.SET_ALARM
+uses-permission shminterop.shmbridge.permission.ALARM_LINK

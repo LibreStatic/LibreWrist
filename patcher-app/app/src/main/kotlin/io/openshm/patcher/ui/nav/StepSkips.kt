@@ -40,6 +40,9 @@ internal fun skippedRunAfter(route: Route, skipped: List<SkippedStep>): List<Ski
     }
 }
 
+/** The review is passed over silently while the stored confirmation covers this run's changes (nothing new to confirm). */
+internal fun reviewSkippedRoutes(consentCovers: Boolean): Set<Route> = if (consentCovers) setOf(Route.Review) else emptySet()
+
 /** The steps that only exist in unattended mode; without it they are passed over, never announced. */
 internal fun automationSkippedRoutes(unattended: Boolean): Set<Route> = if (unattended) emptySet() else setOf(Route.PhoneAdb)
 

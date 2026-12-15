@@ -1,0 +1,150 @@
+# Device-free checks for pull requests and for pushes to every branch except main (main is covered
+# by patcher-release.yml, which runs the same tests before it publishes). No secrets are used, the
+# token is read-only and is not kept in .git/config, and every action is pinned to a full commit SHA
+# (the comment names the release it was resolved from).
+#
+# What runs:
+#   - the device-free suites listed in AGENTS.md (watch bridge, watch-mod, scripts, superpatcher);
+#   - scripts/catalogue.py check and verify (catalogue structure and its signature);
+#   - Gradle :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest;
+#   - a debug build of all three app variants (regular, -PnoGuide and -Pguide), and the unit tests of
+#     the guide build, which compiles src/guide and its tests;
+#   - the manifest inventory check: permissions and exported components of the release manifest of
+#     the three variants and of the two bridge APKs against patcher-app/manifest-baseline/. The
+#     baselines pin the accessibility service: none in regular and noguide, exactly Tic's in guide
+#     (scripts/test_apk_manifest_inventory.py asserts that on the committed files).
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  device-free:
+    name: Device-free suites
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      # javac/java for the watch bridge and watch-mod suites.
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Watch bridge tests
+        run: shm-bridge/watch/test/run-tests.sh
+
+      - name: Phone bridge tests
+        run: shm-bridge/phone/test/run-tests.sh
+
+      - name: watch-mod tests
+        run: watch-mod/test/run-tests.sh
+
+      - name: Script tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py'
+
+      - name: superpatcher tests
+        run: python3 -m unittest discover -s superpatcher -p 'test_*.py'
+
+      - name: Check the catalogue
+        run: |
+          python3 scripts/catalogue.py check
+          python3 scripts/catalogue.py verify
+
+  gradle:
+    name: Gradle tests, debug builds and manifest inventory
+    runs-on: ubuntu-latest
+    # Three builds and two unit-test runs (regular and guide).
+    timeout-minutes: 90
+    env:
+      BUILD_TOOLS_VERSION: "36.0.0"
+      PLATFORM_API: "36"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      # Same SDK handling as patcher-release.yml: the runner image normally has everything.
+      - name: Check the Android SDK packages
+        id: sdk
+        run: |
+          missing=false
+          for pkg in platforms/android-31 platforms/android-36 platforms/android-37.0 build-tools/36.0.0 build-tools/37.0.0; do
+            if [ ! -f "$ANDROID_HOME/$pkg/source.properties" ]; then
+              echo "Missing from the runner image: $pkg"
+              missing=true
+            fi
+          done
+          echo "missing=$missing" >> "$GITHUB_OUTPUT"
+
+      - if: steps.sdk.outputs.missing == 'true'
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+        with:
+          packages: "platform-tools platforms;android-31 platforms;android-36 platforms;android-37.0 build-tools;36.0.0 build-tools;37.0.0"
+
+      # Outside the default branch setup-gradle only reads the cache (it never writes one that a
+      # release could pick up).
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+
+      - name: Size Gradle for the runner
+        run: |
+          cat >> "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties" <<'PROPS'
+          org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g -XX:+UseParallelGC -Dfile.encoding=UTF-8
+          org.gradle.workers.max=4
+          openshm.testForks=2
+          PROPS
+
+      # processReleaseManifestForPackage writes the final release manifest (no signing, no R8): the
+      # inventory is checked against what ships, without the debug-only preview activities.
+      - name: Test and build (regular)
+        run: >-
+          patcher-app/gradlew --no-daemon
+          :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest
+          :app:assembleDebug :app:processReleaseManifestForPackage
+
+      - name: Check the manifest inventories (regular, bridges)
+        run: |
+          export AAPT2="$ANDROID_HOME/build-tools/37.0.0/aapt2"
+          check() { python3 scripts/apk_manifest_inventory.py check --baseline "patcher-app/manifest-baseline/$1.txt" "$2"; }
+          check regular patcher-app/app/build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml
+          check bridge-phone patcher-app/app/build/intermediates/ownCode/owncode/apps/shm-bridge-phone.apk
+          check bridge-watch patcher-app/app/build/intermediates/ownCode/owncode/apps/shm-bridge-watch.apk
+
+      # Same output paths as the regular build, hence a separate run and check.
+      - name: Build without the guide
+        run: patcher-app/gradlew --no-daemon -PnoGuide :app:assembleDebug :app:processReleaseManifestForPackage
+
+      - name: Check the manifest inventory (noguide)
+        run: |
+          python3 scripts/apk_manifest_inventory.py check --baseline patcher-app/manifest-baseline/noguide.txt \
+            patcher-app/app/build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml
+
+      # The opt-in build with Tic's accessibility service: its own sources and tests (src/guide,
+      # src/testGuide), so its unit tests run here too. Same output paths again.
+      - name: Test and build the guide build
+        run: >-
+          patcher-app/gradlew --no-daemon -Pguide
+          :app:testDebugUnitTest :app:assembleDebug :app:processReleaseManifestForPackage
+
+      - name: Check the manifest inventory (guide)
+        run: |
+          python3 scripts/apk_manifest_inventory.py check --baseline patcher-app/manifest-baseline/guide.txt \
+            patcher-app/app/build/intermediates/packaged_manifests/release/processReleaseManifestForPackage/AndroidManifest.xml

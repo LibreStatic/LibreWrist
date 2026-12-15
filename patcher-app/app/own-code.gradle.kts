@@ -36,6 +36,8 @@ val pjFile = sdkDir.zip(apiLevel) { sdk, api -> File(sdk, "platforms/android-$ap
 @CacheableTask
 abstract class BuildOwnCode @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sources: DirectoryProperty
+    /** A second source tree compiled into the same classes (the bridges' shm-bridge/common/src). */
+    @get:InputDirectory @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val extraSources: DirectoryProperty
     /** Signature-only stubs on the javac classpath that stay out of the dex (watch-mod). */
     @get:InputDirectory @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val stubs: DirectoryProperty
     @get:InputDirectory @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val resources: DirectoryProperty
@@ -85,8 +87,9 @@ abstract class BuildOwnCode @Inject constructor(private val exec: ExecOperations
                 "-d", stubClasses.path, *javaFiles(stubDir))
             classpath = "$jar:${stubClasses.path}"
         }
+        val extra = extraSources.orNull?.asFile?.let { javaFiles(it) } ?: emptyArray()
         run(javaTool("javac"), *flags.toTypedArray(), "-classpath", classpath, "-d", classes.path,
-            *javaFiles(sources.get().asFile))
+            *javaFiles(sources.get().asFile), *extra)
         if (classes.walk().none { it.extension == "class" }) throw GradleException("javac produced no classes")
 
         val classesJar = work.resolve("classes.jar")
@@ -164,6 +167,7 @@ fun bridge(dir: String, minSdk: Int, targetSdk: Int) =
     registerBuild("buildBridge${dir.replaceFirstChar { it.uppercase() }}Apk", "owncode/apps/shm-bridge-$dir.apk", true) {
         val root = repoRoot.resolve("shm-bridge/$dir")
         sources.set(root.resolve("src"))
+        extraSources.set(repoRoot.resolve("shm-bridge/common/src"))
         if (root.resolve("res").isDirectory) resources.set(root.resolve("res"))
         manifest.set(root.resolve("AndroidManifest.xml"))
         javaRelease.set(11); utf8.set(true)

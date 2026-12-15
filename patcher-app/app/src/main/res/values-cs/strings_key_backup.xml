@@ -21,7 +21,6 @@
     <string name="key_backup_with_password_entry">Uložit do Documents s vlastním heslem</string>
     <string name="key_backup_with_password_hint">Klíč se uloží do Documents/OpenSHM a chrání ho heslo, které si zvolíte. Aplikace si ho neuchovává, proto si ho zapište.</string>
     <string name="key_backup_no_manager_hint">Vymazáním dat aplikace se tato kopie smaže. Není k dispozici žádný správce hesel, proto ji uložte do Documents s heslem, které si zvolíte.</string>
-    <string name="key_backup_cloud_saved">Kopie ve vašem účtu Google: uložena</string>
     <string name="key_backup_cloud_local_only">Jen v tomto telefonu (pro nahrání zapněte zámek obrazovky)</string>
     <string name="key_backup_cloud_restore">Obnovit z vašeho účtu Google</string>
     <string name="key_backup_cloud_restored">Podpisový klíč obnoven z vašeho účtu Google</string>

@@ -31,6 +31,8 @@ import io.openshm.patcher.ui.screens.install.GrantRow
 import io.openshm.patcher.ui.screens.install.InstallItem
 import io.openshm.patcher.ui.screens.install.InstallUiState
 import io.openshm.patcher.ui.screens.install.WatchInstallRunner
+import io.openshm.patcher.ui.screens.install.PhoneBridgeLink
+import io.openshm.patcher.ui.screens.selftest.BridgeStatus
 import io.openshm.patcher.ui.screens.watchpair.WatchPairEvent
 import io.openshm.patcher.ui.screens.watchpair.WATCH_GUIDE_STEPS
 import io.openshm.patcher.ui.screens.watchpair.WatchPairUiState
@@ -238,8 +240,17 @@ private class FakeDevice : WatchDevice {
     override suspend fun uninstall(pkg: String): UninstallResult {
         companionCalls += "uninstall:$pkg"
         uninstalled += pkg
-        return uninstallResult(pkg)
+        return uninstallResult(pkg).also { if (it == UninstallResult.Success) listed.remove(pkg) }
     }
+
+    /** Signer digests per package; a package not listed reads as unreadable (null). */
+    val signers = mutableMapOf<String, Set<String>>()
+
+    override suspend fun signatureHashes(pkg: String): Set<String>? = signers[pkg]
+
+    val globals = mutableMapOf<String, String>()
+
+    override suspend fun globalSetting(key: String): String? = globals[key]
 }
 
 class WatchInstallRunnerTest {
@@ -283,9 +294,57 @@ class WatchInstallRunnerTest {
     )
 
     private fun cleaningRunner(device: WatchDevice, build: BuiltBuild?) =
-        WatchInstallRunner(device, { build }, { prefix }, { locked++ }, { logged += it }, { pauses += it }, bridgeOutputs, "io.openshm.patcher")
+        WatchInstallRunner(device, { build }, { prefix }, { locked++ }, { logged += it }, { pauses += it }, bridgeOutputs, "io.openshm.patcher",
+            ownSignatures = { setOf("ours") })
 
     private val old = "io.openshm.u98ff48"
+
+    @Test
+    fun nothingRunsWithoutAConfirmationThatCoversThePlan() = runBlocking {
+        val device = FakeDevice()
+        val s = state(item("a", required)).apply { value = value.copy(consentCovered = true) }
+        val runner = WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, consented = { false })
+        runner.run(s)
+        runner.reinstall(s)
+        assertTrue(device.installed.isEmpty())
+        assertTrue(device.grantCalls.isEmpty())
+        assertFalse(s.value.consentCovered)
+        assertFalse(s.value.running)
+    }
+
+    @Test
+    fun theValueOfASettingBeforeTheFirstChangeIsJournaled() = runBlocking {
+        val setting = grant(GrantKind.GlobalSetting, "hidden_api_blacklist_exemptions", engineGrant("globalSetting", "key" to "hidden_api_blacklist_exemptions", "value" to "Lx/"))
+        val device = FakeDevice().apply { globals["hidden_api_blacklist_exemptions"] = "Lother/" }
+        val journal = io.openshm.patcher.data.MemorySetupJournal()
+        val s = state(item("a", setting))
+        WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, journal = journal).run(s)
+        assertEquals("Lother/", journal.read().previousSetting(Device.Watch, "hidden_api_blacklist_exemptions"))
+        // A second run does not overwrite the first value.
+        device.globals["hidden_api_blacklist_exemptions"] = "Lother/,Lx/"
+        WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, journal = journal).run(state(item("a", setting)))
+        assertEquals("Lother/", journal.read().previousSetting(Device.Watch, "hidden_api_blacklist_exemptions"))
+    }
+
+    @Test
+    fun aFreshInstallAndARemovedLeftoverAreJournaled() = runBlocking {
+        val device = FakeDevice().apply {
+            kinds["$prefix.a"] = PackageKind.Missing
+            listed += "$old.shmbridge.watch"
+            kinds["$old.shmbridge.watch"] = PackageKind.User
+            signers["$old.shmbridge.watch"] = setOf("ours")
+        }
+        val journal = io.openshm.patcher.data.MemorySetupJournal()
+        journal.installed(Device.Watch, "$old.shmbridge.watch", io.openshm.patcher.data.SignerRecord("x", "ours"))
+        val runner = WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, outputs = bridgeOutputs, ownPackage = "io.openshm.patcher",
+            ownSignatures = { setOf("ours") }, journal = journal)
+        val s = state(item("a"))
+        runner.run(s)
+        assertTrue(journal.read().freshlyInstalled(Device.Watch, "$prefix.a"))
+        runner.removeLeftoversOnly(s)
+        assertNull(journal.read().signer(Device.Watch, "$old.shmbridge.watch"))
+    }
+    private val older = "io.openshm.u77aa11"
 
     @Test
     fun theInstallRunsWhileTheWatchIsKeptAwake() = runBlocking {
@@ -305,32 +364,63 @@ class WatchInstallRunnerTest {
     }
 
     @Test
-    fun bridgeCopiesOfAnEarlierPrefixAreDisassociatedThenUninstalledBeforeInstalling() = runBlocking {
+    fun anInstallRunOnlyListsLeftoverBridgesAndNeverRemovesThem() = runBlocking {
         val device = FakeDevice().apply {
             listed += listOf("$old.shmbridge.watch", "$old.shmbridge.alarm", "$old.shealth", "$prefix.shmbridge.watch")
             kinds["$old.shmbridge.watch"] = PackageKind.User
             kinds["$old.shmbridge.alarm"] = PackageKind.System
+            signers["$old.shmbridge.watch"] = setOf("ours")
             associations += CompanionAssociation("$old.shmbridge.watch", mac)
         }
         val s = state(item("a"))
         cleaningRunner(device, built("a")).run(s)
-        assertEquals(listOf("disassociate:$old.shmbridge.watch:$mac", "uninstall:$old.shmbridge.watch"), device.companionCalls)
-        assertEquals(listOf("$old.shmbridge.watch"), device.uninstalled)
+        assertTrue(device.companionCalls.none { it.startsWith("disassociate:") || it.startsWith("uninstall:") })
+        assertTrue(device.uninstalled.isEmpty())
+        assertEquals(listOf("$old.shmbridge.watch"), s.value.leftoversFound)
         assertEquals(listOf("a.apk"), device.installed)
         assertTrue(s.value.done)
     }
 
     @Test
-    fun aFailedLeftoverUninstallIsLoggedAndTheRunStillPasses() = runBlocking {
+    fun theConfirmedRemovalDisassociatesThenUninstallsOnlyCopiesOurKeySigned() = runBlocking {
+        val device = FakeDevice().apply {
+            listed += listOf("$old.shmbridge.watch", "$old.shmbridge.alarm", "$older.shmbridge.watch")
+            kinds["$old.shmbridge.watch"] = PackageKind.User
+            kinds["$old.shmbridge.alarm"] = PackageKind.User
+            kinds["$older.shmbridge.watch"] = PackageKind.User
+            signers["$old.shmbridge.watch"] = setOf("ours")
+            signers["$old.shmbridge.alarm"] = setOf("theirs")
+            // $older.shmbridge.watch: unreadable signer, treated as another key's
+            associations += CompanionAssociation("$old.shmbridge.watch", mac)
+        }
+        val s = state(item("a"))
+        val runner = cleaningRunner(device, built("a"))
+        runner.run(s)
+        assertEquals(listOf("$old.shmbridge.watch"), s.value.leftoversFound)
+        assertEquals(setOf("$old.shmbridge.alarm", "$older.shmbridge.watch"), s.value.leftoversForeign.toSet())
+        runner.removeLeftoversOnly(s)
+        assertEquals(listOf("disassociate:$old.shmbridge.watch:$mac", "uninstall:$old.shmbridge.watch"), device.companionCalls)
+        assertEquals(listOf("$old.shmbridge.watch"), device.uninstalled)
+        assertTrue(s.value.leftoversFound.isEmpty())
+        assertTrue(s.value.leftoversKept.isEmpty())
+        assertFalse(s.value.running)
+    }
+
+    @Test
+    fun aFailedLeftoverUninstallIsLoggedAndKept() = runBlocking {
         val device = FakeDevice().apply {
             listed += "$old.shmbridge.watch"
             kinds["$old.shmbridge.watch"] = PackageKind.User
+            signers["$old.shmbridge.watch"] = setOf("ours")
             uninstallResult = { UninstallResult.Failure("DELETE_FAILED_DEVICE_POLICY_MANAGER") }
         }
         val s = state(item("a"))
-        cleaningRunner(device, built("a")).run(s)
+        val runner = cleaningRunner(device, built("a"))
+        runner.run(s)
         assertTrue(s.value.done)
+        runner.removeLeftoversOnly(s)
         assertNull(s.value.errorRes)
+        assertEquals(listOf("$old.shmbridge.watch"), s.value.leftoversKept)
         assertTrue(logged.any { it.contains("$old.shmbridge.watch") && it.contains("DELETE_FAILED") })
     }
 
@@ -534,6 +624,30 @@ class WatchInstallRunnerTest {
         assertNull(s.value.errorRes)
         assertEquals(1, device.started.size)
         assertEquals(1, logged.size)
+    }
+
+    @Test
+    fun theBridgesArePairedBeforeTheCompanionLinkAndAFailureOnlyLeavesANote() {
+        val device = FakeDevice().apply { macs = listOf(mac) }
+        val phone = object : PhoneBridgeLink {
+            override fun status(): BridgeStatus = BridgeStatus.Reading(serviceRunning = true, linkUp = false, hello = false, proto = 2)
+            override fun call(method: String, arg: String?): Map<String, String>? = error("not reached")
+        }
+        val s = state(item("bridge-watch"))
+        val runner = WatchInstallRunner(device, { built("bridge-watch") }, { prefix }, { locked++ }, { logged += it }, { pauses += it }, phoneBridge = { phone })
+        runBlocking { runner.run(s) }
+        assertTrue(s.value.done)
+        assertNull(s.value.errorRes)
+        // This fake watch has no protocol 2 status: linking fails, the companion link still runs.
+        assertEquals(R.string.bridge_link_notice_failed, s.value.bridgeNotice)
+        assertTrue(logged.first().startsWith("bridge link:"))
+        assertTrue(device.companionCalls.any { it.startsWith("associate:") })
+    }
+
+    @Test
+    fun aWatchOnlySetupShowsNoBridgeNote() {
+        val s = bridgeRun(FakeDevice().apply { macs = listOf(mac) })
+        assertNull(s.value.bridgeNotice)
     }
 
     @Test

@@ -60,6 +60,8 @@ root is used. Prefer the semantic tree for iteration and take a screenshot only 
 3. Add an `XxxSample()` in `ScreenSamples.kt`, a `@ScreenPreviews` preview in `ScreenPreviews.kt`
    (light/dark, font scale 1.0/2.0, dynamic/fallback color) and a public zero-argument
    `fun XxxDriver()` in `DriverPreviews.kt` (the wrapper lists `fun Name()` lines of `*DriverPreviews.kt`).
+   Drivers of the guide build's overlay live in `app/src/guideDebug/kotlin/.../preview` and render only
+   with `COMPOSE_DRIVER_GRADLE_ARGS=-Pguide`.
 4. Use visible text and content descriptions in selectors; add `Modifier.testTag` only where a control
    cannot be selected reliably otherwise.
 

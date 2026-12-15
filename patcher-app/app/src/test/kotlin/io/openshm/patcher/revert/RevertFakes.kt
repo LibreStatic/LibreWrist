@@ -5,10 +5,13 @@ import io.openshm.patcher.adb.GrantReport
 import io.openshm.patcher.adb.InstallResult
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.Device
+import io.openshm.patcher.data.SetupJournalState
+import io.openshm.patcher.data.SignerRecord
 import io.openshm.patcher.device.PackageKind
 import io.openshm.patcher.device.PhoneInstaller
 import io.openshm.patcher.device.UninstallResult
 import io.openshm.patcher.device.WatchDevice
+import io.openshm.patcher.ui.screens.install.PhoneBridgeLink
 import io.openshm.patcher.ui.screens.revert.RevertRunner
 import io.openshm.patcher.ui.screens.revert.RevertScope
 import java.io.File
@@ -50,6 +53,11 @@ internal class FakePhone(
         reads += "listeners"
         return listeners
     }
+
+    /** SHA-256 signer digests per package; unlisted packages have no readable signer. */
+    val signers = mutableMapOf<String, Set<String>>()
+
+    override fun signingCertificates(packageName: String): Set<String>? = signers[packageName]
 
     override suspend fun uninstall(packageName: String): UninstallResult {
         calls += "uninstall:$packageName"
@@ -100,6 +108,7 @@ internal class FakeWatch(
     override suspend fun uninstall(pkg: String): UninstallResult {
         check()
         calls += "uninstall:$pkg"
+        linkEvents += "uninstall:$pkg"
         throwing[pkg]?.let { throw it }
         val result = failing[pkg] ?: UninstallResult.Success
         if (result == UninstallResult.Success) kinds.remove(pkg)
@@ -166,11 +175,28 @@ internal class FakeWatch(
         associations.remove(CompanionAssociation(pkg, mac))
     }
 
+    /** Each bridge whose secure link was revoked, in order, with the uninstall calls interleaved. */
+    val linkEvents = mutableListOf<String>()
+
+    override suspend fun revokeBridgePeer(pkg: String): Boolean {
+        check()
+        linkEvents += "revoke:$pkg"
+        return true
+    }
+
     override suspend fun install(apk: File, onProgress: (Float) -> Unit): InstallResult = error("never installs")
     override suspend fun applyGrants(pkg: String, grants: List<AdbGrant>) = GrantReport(emptyList())
     override suspend fun isInstalled(pkg: String) = kinds[pkg] != null && kinds[pkg] != PackageKind.Missing
     override suspend fun startBridge(pkg: String, receiver: String, action: String, extras: Map<String, Boolean>) {}
     override suspend fun disable(pkg: String) = error("never disables here")
+
+    /** Short signer digests per package; unlisted packages have no readable signer. */
+    val signers = mutableMapOf<String, Set<String>>()
+
+    override suspend fun signatureHashes(pkg: String): Set<String>? {
+        check()
+        return signers[pkg]
+    }
 }
 
 internal fun runner(
@@ -178,6 +204,9 @@ internal fun runner(
     watch: FakeWatch,
     stored: String? = PREFIX,
     scope: RevertScope = RevertScope.All,
+    journal: SetupJournalState = SetupJournalState(),
+    ownSigner: SignerRecord? = null,
+    phoneBridge: (String) -> PhoneBridgeLink? = { null },
 ) = RevertRunner(
     phone = phone,
     watch = watch,
@@ -185,6 +214,9 @@ internal fun runner(
     storedPrefix = stored,
     ownPackage = OWN,
     scope = scope,
+    journal = journal,
+    ownSigner = ownSigner,
+    phoneBridge = phoneBridge,
 )
 
 /** A phone and a watch as a full install under [PREFIX] leaves them (stock Health Monitor turned off, always-on display off). */

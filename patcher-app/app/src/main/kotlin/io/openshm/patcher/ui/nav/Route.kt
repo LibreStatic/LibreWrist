@@ -12,12 +12,16 @@ enum class Route(val path: String) {
     WearablePairing("wearable-pairing"),
     /** Sub-screen of the WearablePairing step ("Trouble pairing?"); not part of [SetupFlow]. */
     WearableTroubleshoot("wearable-troubleshoot"),
+    /** The same troubleshooting reached from the self-test and Devices, worded for a watch that is already paired; not part of [SetupFlow]. */
+    WatchTroubleshoot("watch-troubleshoot"),
     WatchPair("watch-pair"),
     Acquire("acquire"),
     GuidedBrowser("guided-browser/{inputId}?source={source}"),
     Customize("customize"),
     Build("build"),
     BuildDone("build-done"),
+    /** The one confirmation of the run's changes (both devices); passed over while the stored one covers them. */
+    Review("review"),
     InstallPhone("install-phone"),
     WatchInstall("watch-install"),
     DevMode("dev-mode"),
@@ -29,6 +33,8 @@ enum class Route(val path: String) {
     SigningKey("signing-key"),
     /** Reached from Home and Welcome; not part of [SetupFlow]. */
     Settings("settings"),
+    /** Settings > Devices: the paired watch and this phone; not part of [SetupFlow]. */
+    Devices("devices"),
     /** Reached from Welcome, AllSet and the device logs notification; not part of [SetupFlow]. */
     DeviceLogs("device-logs"),
     /**
@@ -74,6 +80,7 @@ object SetupFlow {
         Route.Customize,
         Route.Build,
         Route.BuildDone,
+        Route.Review,
         Route.InstallPhone,
         Route.WatchInstall,
         Route.DevMode,

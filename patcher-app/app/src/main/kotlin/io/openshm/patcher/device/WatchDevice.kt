@@ -3,11 +3,16 @@ package io.openshm.patcher.device
 import io.openshm.patcher.adb.AdbException
 import io.openshm.patcher.adb.AdbInstaller
 import io.openshm.patcher.adb.ApkSource
+import io.openshm.patcher.adb.BridgeLinkCommands
+import io.openshm.patcher.adb.BridgeIdentity
+import io.openshm.patcher.adb.BridgeLinkInfo
 import io.openshm.patcher.adb.BridgeStart
 import io.openshm.patcher.adb.CompanionAssociation
 import io.openshm.patcher.adb.CompanionCommands
 import io.openshm.patcher.adb.Grant as AdbGrant
 import io.openshm.patcher.adb.GrantApplier
+import io.openshm.patcher.adb.GrantCheck
+import io.openshm.patcher.adb.GrantChecker
 import io.openshm.patcher.adb.GrantReadback
 import io.openshm.patcher.adb.GrantReport
 import io.openshm.patcher.adb.GrantTarget
@@ -56,6 +61,15 @@ interface WatchDevice {
      */
     suspend fun uninstall(pkg: String): UninstallResult
 
+    /**
+     * `pm uninstall -k --user 0`: removes the package but keeps its data and grants, so installing the same
+     * package again restores it. The watch's Wear Data Layer forgets what the app published; the self-test's
+     * reinstall fix is the only caller.
+     */
+    suspend fun uninstallKeepData(pkg: String): UninstallResult {
+        throw UnsupportedOperationException("uninstallKeepData is not supported")
+    }
+
     /** `pm enable`: turns [pkg] back on after [disable]. The revert is the only caller. */
     suspend fun enable(pkg: String) {
         throw UnsupportedOperationException("enable is not supported")
@@ -103,9 +117,39 @@ interface WatchDevice {
 
     /** True when [pkg] is on the watch's Doze allow-list, null when that cannot be read. */
     suspend fun isDozeExempt(pkg: String): Boolean? = null
+
+    /**
+     * Reads back [grants] of [pkg] (the self-test's [GrantChecker]), in order; null when this device cannot
+     * read them. The install reads them before applying, so granted ones are not sent again and ones the
+     * user turned off stay off.
+     */
+    suspend fun checkGrants(pkg: String, grants: List<AdbGrant>): List<GrantCheck>? = null
+
+    /**
+     * The short signer digests `dumpsys package` prints for [pkg] (see `parseSignatureHashes`), or null
+     * when they cannot be read. Only a package whose digest matches our key is ever removed as a leftover.
+     */
+    suspend fun signatureHashes(pkg: String): Set<String>? = null
+
+    /** The watch bridge's link facts (identity key, pin, link state), or null when its provider does not answer. */
+    suspend fun bridgeLinkInfo(pkg: String): BridgeLinkInfo? = null
+
+    /** The watch bridge's own identity key from its `identity` call (fingerprint checked), or null when unreadable. */
+    suspend fun bridgeIdentity(pkg: String): BridgeIdentity? = null
+
+    /** Pins the phone bridge's public key [phoneKey] (base64url) on the watch bridge [pkg]; true when it answered ok. */
+    suspend fun associateBridgePeer(pkg: String, phoneKey: String): Boolean {
+        throw UnsupportedOperationException("associateBridgePeer is not supported")
+    }
+
+    /** Makes the watch bridge [pkg] forget its phone; true when it answered ok. */
+    suspend fun revokeBridgePeer(pkg: String): Boolean {
+        throw UnsupportedOperationException("revokeBridgePeer is not supported")
+    }
 }
 
-class AdbWatchDevice(private val link: WatchLink, private val awake: WatchAwake? = null) : WatchDevice {
+/** [WatchDevice] over ADB. [link] is normally the flow's [WatchLeaseHolder]: the connection exists only for its lease. */
+class AdbWatchDevice(private val link: WatchClientSource, private val awake: WatchAwake? = null) : WatchDevice {
     override suspend fun <T> stayAwake(block: suspend () -> T): T = if (awake != null) awake.around(block) else block()
 
     override suspend fun install(apk: File, onProgress: (Float) -> Unit): InstallResult {
@@ -117,10 +161,10 @@ class AdbWatchDevice(private val link: WatchLink, private val awake: WatchAwake?
 
     override suspend fun isUpToDate(pkg: String, apk: File): Boolean {
         val adb = link.client()
-        val paths = adb.shell("pm path $pkg").takeIf { it.isSuccess }?.let { PmParsers.parsePaths(it.stdout) }.orEmpty()
+        val paths = adb.shell("pm path ${io.openshm.patcher.adb.Names.requirePackage(pkg)}").takeIf { it.isSuccess }?.let { PmParsers.parsePaths(it.stdout) }.orEmpty()
         // A split install was not sent by us: send ours.
         val path = paths.singleOrNull()?.takeIf { SelfTestParsers.isSafePath(it) } ?: return false
-        val remote = adb.shell("sha256sum $path", HASH_TIMEOUT_MS).takeIf { it.isSuccess }?.let { SelfTestParsers.sha256sum(it.stdout) }
+        val remote = adb.shell("sha256sum $path", HASH_TIMEOUT_MS, io.openshm.patcher.adb.OpKind.Critical).takeIf { it.isSuccess }?.let { SelfTestParsers.sha256sum(it.stdout) }
             ?: return false
         return remote == withContext(Dispatchers.IO) { BuildRunner.sha256(apk) }
     }
@@ -153,8 +197,12 @@ class AdbWatchDevice(private val link: WatchLink, private val awake: WatchAwake?
         }
     }
 
-    override suspend fun uninstall(pkg: String): UninstallResult {
-        val result = RemotePackages(link.client()).uninstall(pkg)
+    override suspend fun uninstall(pkg: String): UninstallResult = uninstallResult(RemotePackages(link.client()).uninstall(pkg))
+
+    override suspend fun uninstallKeepData(pkg: String): UninstallResult =
+        uninstallResult(RemotePackages(link.client()).uninstall(pkg, keepData = true))
+
+    private fun uninstallResult(result: io.openshm.patcher.adb.ShellResult): UninstallResult {
         return if (PmParsers.isSuccess(result)) {
             UninstallResult.Success
         } else {
@@ -215,9 +263,38 @@ class AdbWatchDevice(private val link: WatchLink, private val awake: WatchAwake?
         link.client().shell(command).requireSuccess(command)
     }
 
+    override suspend fun checkGrants(pkg: String, grants: List<AdbGrant>): List<GrantCheck> =
+        GrantChecker(link.client()).check(pkg, grants)
+
+    override suspend fun signatureHashes(pkg: String): Set<String>? {
+        require(pkg.matches(PACKAGE)) { "Not a valid package name" }
+        val out = link.client().shell("dumpsys package $pkg")
+        return if (out.isSuccess) io.openshm.patcher.ui.screens.install.parseSignatureHashes(out.stdout, pkg) else null
+    }
+
     override suspend fun isDozeExempt(pkg: String): Boolean? {
         val out = link.client().shell("dumpsys deviceidle whitelist")
         return if (out.isSuccess) GrantReadback.deviceIdleWhitelisted(out.stdout, pkg) else null
+    }
+
+    override suspend fun bridgeLinkInfo(pkg: String): BridgeLinkInfo? {
+        val out = link.client().shell(CompanionCommands.linkInfoCommand(pkg))
+        return if (out.isSuccess) BridgeLinkCommands.parseLinkInfo(out.stdout) else null
+    }
+
+    override suspend fun bridgeIdentity(pkg: String): BridgeIdentity? {
+        val out = link.client().shell(BridgeLinkCommands.identityCommand(pkg))
+        return if (out.isSuccess) BridgeLinkCommands.parseIdentity(out.stdout) else null
+    }
+
+    override suspend fun associateBridgePeer(pkg: String, phoneKey: String): Boolean {
+        val out = link.client().shell(BridgeLinkCommands.associateCommand(pkg, phoneKey))
+        return out.isSuccess && BridgeLinkCommands.callSucceeded(out.stdout)
+    }
+
+    override suspend fun revokeBridgePeer(pkg: String): Boolean {
+        val out = link.client().shell(BridgeLinkCommands.revokeCommand(pkg))
+        return out.isSuccess && BridgeLinkCommands.callSucceeded(out.stdout)
     }
 
     private fun requireSettingKey(key: String): String {
@@ -228,6 +305,7 @@ class AdbWatchDevice(private val link: WatchLink, private val awake: WatchAwake?
     private companion object {
         val SETTING_KEY = Regex("[A-Za-z0-9_]+")
         val SETTING_VALUE = Regex("[A-Za-z0-9_.-]+")
+        val PACKAGE = Regex("[A-Za-z][A-Za-z0-9_]*(\\.[A-Za-z][A-Za-z0-9_]*)+")
         const val HASH_TIMEOUT_MS = 60_000L
     }
 }

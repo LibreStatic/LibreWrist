@@ -46,11 +46,9 @@
     <string name="welcome_title">Twoje aplikacje, twój zegarek, twoje zasady</string>
     <string name="welcome_promise_download">Oficjalne aplikacje pobierasz sam: nic nie jest tu dołączone.</string>
     <string name="welcome_promise_patch">Łatki sprawiają, że Samsung Health Monitor działa na telefonie, który nie jest produkcji Samsunga, a zmodyfikowana aplikacja na zegarek instaluje się obok standardowej.</string>
-    <string name="welcome_promise_undo">Każdą zmianę można cofnąć, a oryginalne aplikacje nigdy nie są odinstalowywane.</string>
+    <string name="welcome_promise_undo">Prawie wszystko można później cofnąć w tej aplikacji, a oryginalne aplikacje nigdy nie są odinstalowywane.</string>
     <string name="welcome_get_started">Zaczynamy</string>
     <string name="welcome_what_changes">Co zmieni się na moich urządzeniach?</string>
-    <string name="automation_guide_title">Interaktywny przewodnik</string>
-    <string name="automation_guide_help">Tic, mały zegarek, pojawia się na ekranach Ustawień Androida, do których kieruje cię LibreWrist. Mówi, co dotknąć, i sam wykonuje proste dotknięcia; potwierdzenia bezpieczeństwa i wszystko, co usuwa dane, zostają po twojej stronie. Potrzebuje usługi ułatwień dostępu, której używa tylko na tych ekranach.</string>
     <string name="automation_unattended_title">Tryb bez nadzoru</string>
     <string name="automation_unattended_help">W trybie bez nadzoru LibreWrist wykonuje przez ADB wszystko, co da się zautomatyzować (instalację, nadawanie uprawnień, włączanie opcji), na telefonie i na zegarku, i nie idzie dalej bez połączenia ADB z oboma. Między krokami czeka kilka sekund (domyślnie 5, do zmiany w Ustawieniach): jeśli dotkniesz ekranu lub go przewiniesz, gdy pasek na przycisku się wypełnia, wstrzyma się, a ty kontynuujesz ręcznie; kolejne kroki znów przechodzą same.</string>
     <string name="settings_advance_wait">Czas oczekiwania między krokami</string>
@@ -62,7 +60,7 @@
         <item quantity="other">%d sekundy</item>
     </plurals>
     <string name="automation_free_run_title">Przechodź bez zatrzymywania</string>
-    <string name="automation_free_run_help">Nie zatrzyma się na potwierdzeniach operacji (poprawianie profilu, komunikaty), dopóki nie dojdzie do końca albo coś się nie powiedzie.</string>
+    <string name="automation_free_run_help">Nie zatrzymuje się przy powiadomieniach ani potwierdzeniach kroków (poprawianie profilu, pominięte kroki), dopóki nie dojdzie do końca lub coś się nie powiedzie. Nadal zatrzymuje się przy przeglądzie nowych zmian i przed wszystkim, co usuwa dane.</string>
     <string name="automation_uninstall_title">Usuń aplikacje z innym kluczem</string>
     <string name="automation_uninstall_help">Gdy aplikacja na telefonie lub zegarku jest podpisana innym kluczem, LibreWrist &lt;b&gt;odinstalowuje ją bez pytania i wszystkie jej dane przepadają&lt;/b&gt; (na przykład pomiary zapisane w tej aplikacji). Tylko tak można zainstalować zmodyfikowaną kopię. &lt;b&gt;Tego nie da się cofnąć.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">Przejść bez zatrzymywania?</string>
@@ -73,7 +71,6 @@
     <string name="automation_apps_notice_title">Najpierw oficjalne aplikacje</string>
     <string name="automation_apps_notice_body">Tryb bez nadzoru może przejść od początku do końca &lt;b&gt;dopiero po pierwszym pobraniu aplikacji do załatania&lt;/b&gt;. LibreWrist nie pobiera ich sam: w kroku „Pobierz oficjalne aplikacje” pobierasz każdą z nich albo wybierasz plik, który już masz. Jeśli nie masz jeszcze plików APK albo zmieni się lista aplikacji (na przykład z nową wersją), tryb bez nadzoru &lt;b&gt;zatrzymuje się na tym kroku, dopóki ich nie pobierzesz&lt;/b&gt;, a potem działa dalej sam.</string>
     <string name="changes_title">Co się zmieni</string>
-    <string name="changes_intro">Każda instalowana aplikacja, do czego służy i co może robić. Nic nie jest usuwane bez wcześniejszego zapytania Cię, a wszystko można cofnąć.</string>
     <string name="changes_on_phone">Na tym telefonie</string>
     <string name="changes_on_watch">Na zegarku</string>
     <string name="changes_allowed_to">Ma pozwolenie na</string>
@@ -301,11 +298,9 @@
     <string name="install_phone_title">Instalacja na tym telefonie</string>
     <string name="install_phone_intro">Android prosi o potwierdzenie każdej instalacji. Potrzebne aplikacjom uprawnienia są sprawdzane potem; brakujące włączasz w **Ustawieniach**.</string>
     <string name="leftover_removing_title">Usuwanie starych kopii</string>
-    <string name="leftover_removing_body">Android poprosi o potwierdzenie każdego odinstalowania. Stare kopie mostka konkurują z obecną o połączenie z zegarkiem; stara kopia Samsung Health+ jest duplikatem obecnej.</string>
     <string name="leftover_kept_title">Stare kopie zachowane</string>
     <string name="leftover_kept_body">Mogą zakłócać połączenie z zegarkiem lub pojawiać się dwa razy w launcherze. Możesz je odinstalować później w ustawieniach aplikacji Androida.</string>
     <string name="leftover_remove_action">Usuń stare kopie</string>
-    <string name="leftover_found_body">Wcześniejsza konfiguracja zostawiła te aplikacje pod inną nazwą pakietu. Stare kopie mostka konkurują z obecną o połączenie z zegarkiem; stara kopia Samsung Health+ jest duplikatem obecnej, która otrzymuje te same dane z Twojego konta Samsung. Android prosi o potwierdzenie każdego odinstalowania.</string>
     <string name="leftover_found_title">Stare kopie z wcześniejszej konfiguracji</string>
     <string name="install_phone_note">Uprawnienia, wyświetlanie nad innymi aplikacjami, dostęp do powiadomień, nieograniczone użycie baterii i ustawienia z ograniczeniami włączasz samodzielnie. Potem wróć do tego ekranu, a sprawdzi je ponownie.</string>
     <string name="bridge_open_body">Na niektórych telefonach mostek pozostaje zatrzymany, dopóki nie otworzysz go raz. Potem wróć do tego ekranu, a sprawdzi to ponownie.</string>
@@ -411,6 +406,7 @@
     <string name="selftest_title">Testowanie wszystkiego</string>
     <string name="selftest_section_phone">Telefon</string>
     <string name="selftest_section_watch">Zegarek</string>
+    <string name="selftest_section_attention">Wymaga uwagi</string>
     <string name="selftest_section_link">Połączenie telefon ↔ zegarek</string>
     <string name="selftest_section_human">Sprawdzane przez Ciebie</string>
     <string name="selftest_rerun">Uruchom ponownie</string>
@@ -450,6 +446,27 @@
     <string name="selftest_detail_grants_optional">Opcjonalne, nieustawione: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Pominięto, niezainstalowana</string>
     <string name="selftest_detail_watch_skipped">Pominięto, zegarek niepołączony</string>
+    <string name="selftest_wear_title">Telefon widzi Health Monitor zegarka</string>
+    <string name="selftest_detail_wear_phone_unavailable">Nie udało się sprawdzić z tego telefonu. Włącz debugowanie bezprzewodowe na tym telefonie i uruchom test ponownie</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services na tym telefonie nie widzi zegarka. Trzymaj zegarek blisko, włącz Bluetooth, uruchom zegarek ponownie i uruchom test jeszcze raz</string>
+    <string name="selftest_detail_wear_ok">Ten telefon widzi Health Monitor zegarka</string>
+    <string name="selftest_detail_wear_transfer_pending">Przeniesienie zegarka z innego telefonu nie zakończyło się. Zainstaluj ponownie Health Monitor na zegarku (Napraw); jego dane zostają zachowane. W ostateczności wyczyść dane Google Play services w Rozwiązywaniu problemów</string>
+    <string name="selftest_detail_wear_watch_silent">Zegarek nie publikuje funkcji Health Monitor. Uruchom zegarek ponownie, poczekaj minutę i uruchom test jeszcze raz</string>
+    <string name="selftest_detail_wear_not_received">Ten telefon nie odbiera jeszcze funkcji Health Monitor z zegarka. Zainstaluj ponownie Health Monitor na zegarku (Napraw); jego dane zostają zachowane. W ostateczności wyczyść dane Google Play services w Rozwiązywaniu problemów</string>
+    <string name="selftest_reinstall_title">Zainstalować ponownie Health Monitor na zegarku?</string>
+    <string name="selftest_reinstall_body">Health Monitor jest instalowany ponownie na zegarku z ostatniej kompilacji, aby zegarek opublikował go znowu dla tego telefonu. Jego dane na zegarku zostają zachowane. Aplikacja jest wyłączona na kilka sekund, a trwający pomiar zostanie przerwany. Jego ustawienia dostępu są stosowane ponownie.</string>
+    <string name="selftest_reinstall_confirm">Zainstaluj ponownie</string>
+    <string name="selftest_reinstall_progress">Ponowna instalacja Health Monitor na zegarku…</string>
+    <string name="selftest_reinstall_waiting">Czekam, aż ten telefon zobaczy aplikację na zegarku…</string>
+    <string name="selftest_reinstall_error_build">Brak ostatniej kompilacji lub została zmieniona. Skompiluj ponownie i spróbuj jeszcze raz. Nic nie zostało zmienione</string>
+    <string name="selftest_reinstall_error_not_user_app">Health Monitor nie jest zainstalowany na zegarku jako zwykła aplikacja. Nic nie zostało zmienione</string>
+    <string name="selftest_reinstall_error_signer">Kopia na zegarku nie jest podpisana Twoim kluczem. Nic nie zostało zmienione</string>
+    <string name="selftest_reinstall_error_unreachable">Nie udało się połączyć z zegarkiem. Nic nie zostało zmienione</string>
+    <string name="selftest_reinstall_error_uninstall">Zegarek nie usunął Health Monitor, więc nadal jest zainstalowany</string>
+    <string name="selftest_reinstall_error_install">Health Monitor został usunięty z zegarka i nie udało się go zainstalować ponownie. Zainstaluj go jeszcze raz przyciskiem (Napraw); jego dane zostają zachowane</string>
+    <string name="selftest_reinstall_error_grants_review">Health Monitor został zainstalowany ponownie, ale potrzebuje dostępu, który nie został jeszcze potwierdzony. Otwórz krok instalacji przyciskiem (Napraw), aby go sprawdzić</string>
+    <string name="selftest_reinstall_error_grants">Health Monitor został zainstalowany ponownie, ale nie udało się ponownie zastosować części jego dostępu. Otwórz krok instalacji przyciskiem (Napraw)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Ponowna instalacja Health Monitor na zegarku nie wystarczyła. W ostateczności wyczyść dane Google Play services na tym telefonie (Napraw): ekran Rozwiązywanie problemów wyjaśnia, co zostanie zresetowane, i najpierw pyta o zgodę.</string>
     <string name="selftest_detail_watch_no_answer">Zegarek nie odpowiedział</string>
     <string name="selftest_detail_error">Nie można było wykonać tej kontroli</string>
     <string name="selftest_detail_stock_still_on">Nadal włączona</string>
@@ -457,6 +474,8 @@
     <string name="selftest_detail_stock_absent">Nie ma jej na zegarku</string>
     <string name="selftest_detail_leftovers_none">Brak kopii z wcześniejszej instalacji</string>
     <string name="selftest_detail_leftovers_found">Kopie z wcześniejszej instalacji: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Kopie z wcześniejszej instalacji podpisane innym kluczem: %1$s. LibreWrist ich nie usuwa; odinstaluj je samodzielnie, jeśli już ich nie używasz.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Kopie z wcześniejszej instalacji: %1$s. Podpisane innym kluczem, pozostawione: %2$s</string>
     <string name="selftest_detail_bridge_missing">Mostek nie odpowiada. Czy jest zainstalowany?</string>
     <string name="selftest_detail_bridge_denied">Mostek odrzucił zapytanie o stan. Zbudowano go innym kluczem</string>
     <string name="selftest_detail_bridge_not_running">Usługa mostka nie działa</string>
@@ -634,6 +653,8 @@
     <string name="troubleshoot_open">Problem z parowaniem?</string>
     <string name="troubleshoot_title">Problem z parowaniem?</string>
     <string name="troubleshoot_intro">Jeśli Galaxy Wearable nie może dokończyć parowania zegarka, wypróbuj poniższe kroki po kolei.</string>
+    <string name="troubleshoot_title_watch">Problemy z zegarkiem</string>
+    <string name="troubleshoot_intro_watch">Jeśli zegarek nie łączy się z tym telefonem albo ten telefon nie widzi aplikacji zegarka, wypróbuj poniższe kroki po kolei.</string>
     <string name="troubleshoot_fixes_title">Szybkie rozwiązania</string>
     <string name="troubleshoot_fix_1">Włącz Bluetooth w telefonie i zegarku i trzymaj je blisko siebie.</string>
     <string name="troubleshoot_fix_2">Uruchom ponownie telefon i zegarek.</string>
@@ -670,11 +691,6 @@
     <string name="skip_reason_watchpair">Zegarek jest już połączony przez debugowanie bezprzewodowe.</string>
     <string name="skip_confirm">Rozumiem</string>
     <string name="skip_manual">Skonfiguruj ręcznie</string>
-    <string name="selfadb_guide_title">Jak działa parowanie z tym telefonem</string>
-    <string name="selfadb_guide_sub_1">Dotknij przycisku poniżej</string>
-    <string name="selfadb_guide_sub_2">W Opcjach programisty włącz debugowanie bezprzewodowe</string>
-    <string name="selfadb_guide_sub_3">Dotknij Sparuj urządzenie za pomocą kodu parowania</string>
-    <string name="selfadb_guide_sub_4">Wpisz sześć cyfr w powiadomieniu LibreWrist albo tutaj, na tym ekranie</string>
     <string name="selfadb_guide_already">Jeśli sparowano już wcześniej, połączy się samo.</string>
     <string name="selfadb_guide_ui_pair_code">Sparuj urządzenie za pomocą kodu parowania</string>
     <string name="selfadb_guide_ui_paired">Sparowane urządzenia</string>
@@ -703,8 +719,6 @@
     <string name="device_logs_empty">Brak jeszcze wierszy dziennika. Wiersze z załatanych aplikacji pojawią się tutaj, gdy zostaną zapisane.</string>
     <string name="device_logs_export">Eksportuj .txt</string>
     <string name="device_logs_stop">Zatrzymaj nagrywanie</string>
-    <string name="device_logs_resume">Wznów nagrywanie</string>
-    <string name="device_logs_clear">Wyczyść</string>
     <string name="device_logs_exported">Dzienniki wyeksportowane</string>
     <string name="device_logs_export_failed">Nie udało się wyeksportować dzienników</string>
     <string name="device_logs_sheet_watch_title">Zegarek niepołączony</string>
@@ -724,7 +738,6 @@
     <string name="revert_action_enable">Włącz ponownie</string>
     <string name="revert_action_restore">Przywróć</string>
     <string name="revert_setting_label">Ustawienie Always On Display</string>
-    <string name="revert_setting_note">Wcześniejsza wersja patchera je wyłączyła; zostanie włączone ponownie.</string>
     <string name="revert_exemption_label">Wyjątek dostępu do czujników</string>
     <string name="revert_exemption_note">Nasz wpis na liście wyjątków ukrytych API zegarka zostanie usunięty; wpisy innych aplikacji pozostaną.</string>
     <string name="revert_enable_note">Konfiguracja je wyłączyła; zostanie włączone ponownie.</string>
@@ -746,8 +759,6 @@
     <string name="revert_result_cancelled">Anulowano przez Ciebie</string>
     <string name="revert_result_failed">Niepowodzenie: %1$s</string>
     <string name="revert_result_watch">Nie połączono z zegarkiem</string>
-    <string name="revert_done_complete_title">Wszystko cofnięte</string>
-    <string name="revert_done_complete_body">Aplikacji nie ma już na telefonie ani na zegarku, a ustawienia wróciły do poprzednich.</string>
     <string name="revert_done_partial_title">Niektóre zmiany nadal obowiązują</string>
     <string name="revert_done_partial_body">Nie udało się cofnąć wszystkiego. Usuń wymienione przyczyny i sprawdź ponownie; dane konfiguracji zostają zachowane, abyś mógł dokończyć.</string>
     <string name="revert_title_watch">Przywróć zegarek</string>
@@ -760,7 +771,6 @@
     <string name="revert_confirm_action_watch">Przywróć</string>
     <string name="revert_start_app">Usuń</string>
     <string name="revert_done_scoped_title">Przywrócono</string>
-    <string name="revert_done_watch_body">Aplikacje zniknęły z zegarka, a jego ustawienia wróciły do poprzedniego stanu. Telefon pozostaje bez zmian.</string>
     <string name="revert_done_app_body">Aplikacja %1$s została usunięta. Reszta konfiguracji pozostaje bez zmian.</string>
     <string name="revert_check_again">Sprawdź ponownie</string>
     <string name="revert_manual_title">Do zrobienia ręcznie</string>

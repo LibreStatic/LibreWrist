@@ -166,7 +166,7 @@ class OwnAppTest {
   "schema": 2, "serial": 1, "minAppVersion": 1,
   "inputs": [{"id": "syn", "file": "syn.apk", "sha256": "${"0".repeat(64)}", "label": "Synthetic", "package": "com.example.syn",
     "versionName": "1", "versionCode": 1, "minSdk": 21, "targetSdk": 21, "abis": [], "dpi": "nodpi", "format": "apk",
-    "target": "phone", "role": "patched"}],
+    "target": "phone", "role": "patched", "obtain": {}}],
   "families": [{"id": "syn", "package": "com.example.syn"}],
   "profiles": {"p": {"description": "synthetic", "families": {"syn": []}, "inject": {}}},
   "patterns": {},
@@ -415,5 +415,14 @@ $entries
     @Test fun lambdaNamesFollowThePrefixWithDashes() {
         val staged = PrefixStager("com.example.oracle").smali(".method static lambda\$x\$0\$shminterop-shmbridge-phone-Hub()V\n")
         assertEquals(".method static lambda\$x\$0\$com-example-oracle-shmbridge-phone-Hub()V\n", staged)
+    }
+
+    @Test fun enumSwitchMapNamesFollowThePrefixWithDollars() {
+        val line = ".field static final synthetic \$SwitchMap\$shminterop\$shmbridge\$common\$AssociationStore\$State:[I\n"
+        val staged = PrefixStager("io.openshm.u29b49c").smali(line)
+        assertEquals(
+            ".field static final synthetic \$SwitchMap\$io\$openshm\$u29b49c\$shmbridge\$common\$AssociationStore\$State:[I\n",
+            staged,
+        )
     }
 }

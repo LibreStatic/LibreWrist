@@ -98,6 +98,29 @@ class AppUpdaterTest {
         assertTrue(AppUpdater("owner/name", 6, fetcher(release()), "openshm-patcher-noguide").check() is AppUpdateResult.Failed)
     }
 
+    @Test fun eachOfTheThreePackagesPicksOnlyItsOwnApkFromAReleaseWithAllThree() {
+        val names = listOf("openshm-patcher", "openshm-patcher-noguide", "openshm-patcher-guide")
+        val hashes = names.mapIndexed { i, _ -> "%02x".format(0xa0 + i).repeat(32) }
+        val assets = names.joinToString(",\n") {
+            """{"name":"$it-0.1.0-r9.apk","browser_download_url":"https://example.invalid/$it-0.1.0-r9.apk","size":${it.length}}"""
+        }
+        val all = """{"tag_name":"patcher-v0.1.0-r9","body":"","assets":[$assets,
+            {"name":"SHA256SUMS","browser_download_url":"$sumsUrl","size":300}]}""".toByteArray()
+        val sums = names.indices.joinToString("") { "${hashes[it]}  ${names[it]}-0.1.0-r9.apk\n" }
+        names.forEachIndexed { i, prefix ->
+            val result = AppUpdater("owner/name", 6, fetcher(all, sums), prefix).check() as AppUpdateResult.Available
+            assertEquals("$prefix-0.1.0-r9.apk", result.update.apkName)
+            assertEquals("https://example.invalid/$prefix-0.1.0-r9.apk", result.update.apkUrl)
+            assertEquals(hashes[i], result.update.sha256)
+        }
+        // A release from before the guide build existed offers nothing to it, never the default APK.
+        val two = """{"tag_name":"patcher-v0.1.0-r9","body":"","assets":[
+            {"name":"openshm-patcher-0.1.0-r9.apk","browser_download_url":"$apkUrl","size":12345},
+            {"name":"openshm-patcher-noguide-0.1.0-r9.apk","browser_download_url":"https://example.invalid/n.apk","size":1},
+            {"name":"SHA256SUMS","browser_download_url":"$sumsUrl","size":200}]}""".toByteArray()
+        assertTrue(AppUpdater("owner/name", 6, fetcher(two, sums), "openshm-patcher-guide").check() is AppUpdateResult.Failed)
+    }
+
     @Test fun theSameOrAnOlderBuildIsUpToDate() {
         assertEquals(AppUpdateResult.UpToDate, check(fetcher(release()), versionCode = 9))
         assertEquals(AppUpdateResult.UpToDate, check(fetcher(release()), versionCode = 12))

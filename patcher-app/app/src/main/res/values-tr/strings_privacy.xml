@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Google hesabınızda da bir kopya saklansın mı?</string>
+    <string name="privacy_cloud_ask_body">Google hesabınızdaki şifreli bir kopya, yeniden kurulumdan sonra veya yeni bir telefonda anahtarı geri getirir. Bu telefonda ekran kilidi varsa uçtan uca şifrelenir. Daha sonra İmza anahtarı bölümünden silebilirsiniz.</string>
+    <string name="privacy_cloud_ask_keep">Kopya sakla</string>
+    <string name="privacy_cloud_ask_no">Hayır, teşekkürler</string>
+    <string name="privacy_cloud_manage">Yönet</string>
+    <string name="privacy_cloud_notice">Önceki sürümler, sormadan anahtarınızın bir kopyasını Google hesabınızda sakladı. Kopya hâlâ orada ve güncel tutuluyor. Saklayabilir veya silebilirsiniz.</string>
+    <string name="privacy_cloud_notice_restored">Anahtarınız Google hesabınızdaki kopyadan geri yüklendi. Kopya orada kalıyor ve güncel tutuluyor. Saklayabilir veya silebilirsiniz.</string>
+    <string name="privacy_cloud_notice_keep">Sakla</string>
+    <string name="privacy_cloud_switch">Google hesabınızdaki kopya</string>
+    <string name="privacy_cloud_state_saved">Kaydedildi, uçtan uca şifreli</string>
+    <string name="privacy_cloud_state_pending">Açık. Google Play Hizmetleri yanıt verir vermez kaydedilir.</string>
+    <string name="privacy_cloud_state_off">Kapalı. Hiçbir şey yüklenmez.</string>
+    <string name="privacy_cloud_state_off_stored">Kapalı. Önceki bir kopya hâlâ saklanıyor.</string>
+    <string name="privacy_cloud_state_differs">Google hesabınızda farklı bir anahtarın kopyası var. Olduğu gibi bırakılır.</string>
+    <string name="privacy_cloud_delete">Kopyayı sil</string>
+    <string name="privacy_cloud_off_title">Google hesabınızdaki kopya silinsin mi?</string>
+    <string name="privacy_cloud_off_body">Artık hiçbir şey yüklenmez ve saklanan kopya silinir. Anahtar bu telefonda kalır. Yeniden kurulumdan sonra veya yeni bir telefonda diğer yedeklerinizden birine ihtiyacınız olur.</string>
+    <string name="privacy_cloud_off_other_key">Saklanan kopya, bu telefondakinden farklı bir anahtara ait. Silmek o anahtarın tek kopyasını kaldırabilir ve onunla imzalanmış uygulamalar artık güncellenemez.</string>
+    <string name="privacy_cloud_off_confirm">Sil</string>
+    <string name="privacy_cloud_deleted">Kopya Google hesabınızdan silindi</string>
+    <string name="privacy_cloud_delete_failed">Kopya şu anda silinemedi. Artık hiçbir şey yüklenmiyor; daha sonra tekrar deneyin.</string>
+    <string name="privacy_key_check_title">Google hesabınızda kayıtlı bir anahtar olup olmadığı kontrol edilemedi</string>
+    <string name="privacy_key_check_body">LibreWrist’i daha önce kullandıysanız, uygulamalarınızın güncellenmesi için aynı anahtar gerekir. Tekrar deneyin veya bir yedeği içe aktarın. Yeni anahtarı yalnızca ilk kez kullanıyorsanız oluşturun. Başka bir anahtarla oluşturulan uygulamalar yeni bir anahtarla güncellenemez.</string>
+    <string name="privacy_key_check_import">Yedeği içe aktar</string>
+    <string name="privacy_key_check_new">Yeni anahtar oluştur</string>
+    <string name="privacy_logs_intro_body">Hata raporu için, yamalı uygulamaların saatte ve bu telefonda günlüğe yazdıklarını kaydeder. Günlükler bu telefonda kalır ve hiçbir şey gönderilmez. Kayıt 30 dakika sonra kendiliğinden durur ve günlükler durduktan 24 saat sonra silinir.</string>
+    <string name="privacy_logs_include_health">Sağlık verilerini dahil et</string>
+    <string name="privacy_logs_include_health_hint">LibreWrist’in kendi kodunun günlüğe yazdığı nabız, EKG ve kan oksijeni ayrıntılarını ekler. Üretici uygulamaları, LibreWrist’in tanıyamadığı sağlık değerlerini günlüğe yazabilir.</string>
+    <string name="privacy_logs_start">Kaydı başlat</string>
+    <string name="privacy_logs_recording_left">Kaydediliyor · %1$s kaldı</string>
+    <string name="privacy_logs_extend">+30 dk</string>
+    <string name="privacy_logs_timed_out">Son kayıt süre sınırında durdu.</string>
+    <string name="privacy_logs_delete">Günlükleri sil</string>
+    <string name="privacy_logs_deleted">Günlükler silindi</string>
+    <string name="privacy_export_title">Kaydetmeden önce gözden geçirin</string>
+    <string name="privacy_export_counts">Saat: %1$d satır · Telefon: %2$d satır</string>
+    <string name="privacy_export_redact">Kişisel bilgileri gizle</string>
+    <string name="privacy_export_redact_hint">Paket önekinizi, ağ ve cihaz adreslerini, seri numaralarını, e-posta adreslerini, kodları ve bildirim metinlerini değiştirir. Cihaz modeli ve Android sürümü kalır.</string>
+    <string name="privacy_export_save">.txt olarak kaydet…</string>
+    <string name="privacy_report_title">Raporu kontrol edin</string>
+    <string name="privacy_report_hide_prefix">Paket önekini gizle</string>
+    <string name="privacy_report_hint">Paylaşılacak metin budur. Bir uygulama seçene kadar hiçbir şey gönderilmez.</string>
+    <string name="privacy_settings_catalogue_check">Yama kataloğu güncellemelerini denetle</string>
+    <string name="privacy_settings_catalogue_hint">Ana ekran günde bir kez bu projenin GitHub deposundan daha yeni, imzalı bir yama kataloğu ister. Bu kapalıyken de Ana ekran menüsünden denetleme çalışır.</string>
+</resources>

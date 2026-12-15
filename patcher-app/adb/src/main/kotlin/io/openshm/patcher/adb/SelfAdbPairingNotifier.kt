@@ -17,6 +17,9 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
 /**
@@ -37,6 +40,8 @@ data class SelfAdbTexts(
     val connected: String = "Connected to this phone's ADB",
     val ambiguous: String = "More than one Wireless debugging service was found on this phone. Turn Wireless debugging off and on, then try again.",
     val failed: String = "Could not connect",
+    val backToApp: String = "Back to LibreWrist",
+    val nextStep: String = "Next step",
 )
 
 /**
@@ -49,6 +54,10 @@ data class SelfAdbTexts(
  * up as a heads-up over the pairing dialog with an inline reply, so the code can be typed without
  * leaving it. A wrong code pops it up again.
  *
+ * While the user looks for the pairing screen, [setStepHint] replaces the progress text with the next
+ * step the app worked out; with a [contentIntent], the progress notification opens the app and offers
+ * it as a "back" action too.
+ *
  * Needs the `POST_NOTIFICATIONS` runtime permission on Android 13+ (the app requests it). The
  * session is only as long-lived as the process: run it from a foreground service while pairing.
  */
@@ -59,6 +68,9 @@ class SelfAdbPairingNotifier(
     private val texts: SelfAdbTexts = SelfAdbTexts(),
     private val smallIconRes: Int = android.R.drawable.ic_dialog_info,
     discovery: AdbDiscovery = AdbDiscovery(context),
+    private val contentIntent: PendingIntent? = null,
+    /** The key a new pairing uses (see [SelfAdbSession]); reconnects use [backend]. */
+    pairingBackend: AdbBackend = backend,
 ) {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(NotificationManager::class.java)
@@ -71,8 +83,15 @@ class SelfAdbPairingNotifier(
         isLocalHost = AndroidOwnAddresses(appContext)::contains,
         log = { Log.i(LOG_TAG, it) },
         endpointStore = PrefsSelfAdbEndpointStore(appContext),
+        pairingBackend = pairingBackend,
     )
     private var renderJob: Job? = null
+    private val stepHint = MutableStateFlow<String?>(null)
+
+    /** The next step's text, shown while discovery waits for the pairing screen; null for the default. */
+    fun setStepHint(text: String?) {
+        stepHint.value = text
+    }
 
     /** Posts the notification and starts discovery. Fails if notifications are not allowed. */
     fun start() {
@@ -93,7 +112,12 @@ class SelfAdbPairingNotifier(
         Log.i(LOG_TAG, "notifier start")
         session.start()
         renderJob?.cancel()
-        renderJob = scope.launch { session.state.collect { render(it) } }
+        renderJob = scope.launch {
+            // One collector, so a hint change never races a state change; the hint only matters while waiting.
+            combine(session.state, stepHint) { state, hint -> state to hint.takeIf { state == SelfAdbState.WaitingForPairingService } }
+                .distinctUntilChanged()
+                .collect { (state, hint) -> render(state, hint) }
+        }
     }
 
     fun stop() {
@@ -111,7 +135,7 @@ class SelfAdbPairingNotifier(
         render(SelfAdbState.Pairing)
     }
 
-    private fun render(state: SelfAdbState) {
+    private fun render(state: SelfAdbState, hint: String? = null) {
         Log.i(LOG_TAG, "render ${state.javaClass.simpleName}")
         if (state is SelfAdbState.WaitingForCode) {
             // Not "only alert once": every prompt, including the retry after a wrong code, must
@@ -131,13 +155,20 @@ class SelfAdbPairingNotifier(
         val builder = Notification.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(smallIconRes)
             .setOnlyAlertOnce(true)
+        contentIntent?.let {
+            builder.setContentIntent(it)
+                .addAction(Notification.Action.Builder(Icon.createWithResource(appContext, smallIconRes), texts.backToApp, it).build())
+        }
         when (state) {
             SelfAdbState.Idle -> {
                 manager.cancel(NOTIFICATION_ID)
                 return
             }
-            SelfAdbState.WaitingForPairingService ->
-                builder.setContentTitle(texts.enterCodeTitle).setContentText(texts.waitingForService).setOngoing(true)
+            SelfAdbState.WaitingForPairingService -> {
+                val text = hint ?: texts.waitingForService
+                builder.setContentTitle(if (hint != null) texts.nextStep else texts.enterCodeTitle).setContentText(text)
+                    .setStyle(Notification.BigTextStyle().bigText(text)).setOngoing(true)
+            }
             is SelfAdbState.WaitingForCode -> return // posted above on its own channel
             SelfAdbState.AmbiguousService ->
                 builder.setContentTitle(texts.failed).setContentText(texts.ambiguous).setOngoing(true)

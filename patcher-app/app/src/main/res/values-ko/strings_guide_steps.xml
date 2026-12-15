@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Tic의 팁 표시</string>
+    <string name="setup_tips_help">작은 시계 Tic이 LibreWrist 화면에서 다음 설정 단계를 알려 줍니다. 이 앱 안에서만 나타나며, 다른 화면의 내용을 읽거나 탭하지 않습니다.</string>
+    <string name="setup_step_heading">다음 단계</string>
+    <string name="setup_progress_cd">%2$d단계 중 %1$d단계</string>
+    <string name="setup_step_blocked">이 휴대전화는 디버깅 기능을 허용하지 않습니다(직장 프로필이나 제한으로 차단됨). 그래서 LibreWrist가 이 방법으로 연결할 수 없습니다.</string>
+    <string name="setup_step_unlock">개발자 옵션이 아직 숨겨져 있습니다. **휴대전화 정보**를 열고 **빌드 번호**를 7번 탭하세요(Samsung 휴대전화는 **소프트웨어 정보** 안에 있습니다). PIN을 요구할 수 있습니다. 그런 다음 여기로 돌아오세요.</string>
+    <string name="setup_step_unlock_action">휴대전화 정보 열기</string>
+    <string name="setup_step_turn_on">**개발자 옵션** › **무선 디버깅**을 열고 켜세요. 이 Wi-Fi 네트워크에 대해 묻는다면 내 네트워크일 때만 허용하세요.</string>
+    <string name="setup_step_pair">**무선 디버깅**에서 **페어링 코드로 기기 페어링**을 탭하세요.</string>
+    <string name="setup_step_code">페어링 화면의 6자리 코드를 LibreWrist 알림이나 여기에 입력하세요.</string>
+    <string name="setup_step_connected">이 휴대전화에 연결되었습니다.</string>
+    <string name="setup_back_to_app">LibreWrist로 돌아가기</string>
+    <string name="setup_step_unlock_notification">개발자 옵션이 아직 숨겨져 있습니다. 휴대전화 정보에서 빌드 번호를 7번 탭한 다음(Samsung 휴대전화는 소프트웨어 정보 안에 있음) LibreWrist로 돌아오세요.</string>
+    <string name="setup_blocked_way_out_install">대신 위의 각 항목을 해당 버튼으로 켜세요.</string>
+    <string name="setup_blocked_way_out_unattended">뒤로 가서 무인 모드를 끄고 이 휴대전화를 직접 설정하세요.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Tic के सुझाव दिखाएँ</string>
+    <string name="setup_tips_help">Tic, एक छोटी घड़ी, LibreWrist की अपनी स्क्रीन पर सेटअप का अगला चरण समझाती है। यह सिर्फ़ इस ऐप के अंदर दिखती है: दूसरी स्क्रीन पर यह न कुछ पढ़ती है, न कुछ टैप करती है।</string>
+    <string name="setup_step_heading">अगला चरण</string>
+    <string name="setup_progress_cd">चरण %1$d / %2$d</string>
+    <string name="setup_step_blocked">यह फ़ोन डीबगिंग सुविधाओं की अनुमति नहीं देता (कोई वर्क प्रोफ़ाइल या पाबंदी इन्हें रोकती है), इसलिए LibreWrist इस तरीके से इससे कनेक्ट नहीं हो सकता।</string>
+    <string name="setup_step_unlock">डेवलपर विकल्प अभी छिपे हुए हैं। **फ़ोन के बारे में** खोलें और **बिल्ड नंबर** पर 7 बार टैप करें (Samsung फ़ोन में यह **सॉफ़्टवेयर जानकारी** में होता है)। Android आपका PIN माँग सकता है। फिर यहाँ वापस आएँ।</string>
+    <string name="setup_step_unlock_action">फ़ोन के बारे में खोलें</string>
+    <string name="setup_step_turn_on">**डेवलपर विकल्प** › **वायरलेस डीबगिंग** खोलें और इसे चालू करें। अगर Android इस Wi-Fi नेटवर्क के बारे में पूछे, तो इसे सिर्फ़ तभी अनुमति दें जब यह आपका अपना नेटवर्क हो।</string>
+    <string name="setup_step_pair">**वायरलेस डीबगिंग** में **पेयरिंग कोड से डिवाइस पेयर करें** पर टैप करें।</string>
+    <string name="setup_step_code">पेयरिंग स्क्रीन पर दिखा छह अंकों का कोड LibreWrist की सूचना में, या यहाँ टाइप करें।</string>
+    <string name="setup_step_connected">इस फ़ोन से कनेक्ट हो गया।</string>
+    <string name="setup_back_to_app">LibreWrist पर वापस जाएँ</string>
+    <string name="setup_step_unlock_notification">डेवलपर विकल्प अभी छिपे हुए हैं। फ़ोन के बारे में में बिल्ड नंबर पर 7 बार टैप करें (Samsung फ़ोन में यह सॉफ़्टवेयर जानकारी में होता है), फिर LibreWrist पर वापस आएँ।</string>
+    <string name="setup_blocked_way_out_install">इसके बजाय ऊपर दी गई हर चीज़ को उसके अपने बटन से चालू करें।</string>
+    <string name="setup_blocked_way_out_unattended">वापस जाएँ और इस फ़ोन को हाथ से सेट करने के लिए बिना निगरानी मोड बंद करें।</string>
+</resources>

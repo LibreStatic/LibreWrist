@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acquire_app_new">جديد</string>
+    <string name="home_update_new_access">سيطلب %1$s أيضًا:</string>
+    <string name="home_update_new_apps">يضيف أيضًا: %1$s</string>
+    <string name="home_update_access_only">تحتاج بعض تطبيقاتك إلى أذونات جديدة. راجعها أدناه قبل التحديث.</string>
+</resources>

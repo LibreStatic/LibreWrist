@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">إظهار نصائح Tic</string>
+    <string name="setup_tips_help">Tic، ساعة صغيرة، تشرح خطوة الإعداد التالية على شاشات LibreWrist نفسها. تظهر داخل هذا التطبيق فقط: لا تقرأ أي شيء ولا تنقر على أي شيء في الشاشات الأخرى.</string>
+    <string name="setup_step_heading">الخطوة التالية</string>
+    <string name="setup_progress_cd">الخطوة %1$d من %2$d</string>
+    <string name="setup_step_blocked">لا يسمح هذا الهاتف بميزات تصحيح الأخطاء (يحظرها ملف عمل أو قيد ما)، لذلك لا يمكن لـ LibreWrist الاتصال به بهذه الطريقة.</string>
+    <string name="setup_step_unlock">خيارات المطوّر ما زالت مخفية. افتح **حول الهاتف** وانقر على **رقم الإصدار** 7 مرات (في هواتف Samsung تجده ضمن **معلومات البرنامج**). قد يطلب Android رمز PIN. ثم عُد إلى هنا.</string>
+    <string name="setup_step_unlock_action">فتح حول الهاتف</string>
+    <string name="setup_step_turn_on">افتح **خيارات المطوّر** › **تصحيح الأخطاء اللاسلكي** وفعّله. إذا سألك Android عن شبكة Wi-Fi هذه، فاسمح بها فقط إذا كانت شبكتك.</string>
+    <string name="setup_step_pair">في **تصحيح الأخطاء اللاسلكي**، انقر على **إقران الجهاز باستخدام رمز الإقران**.</string>
+    <string name="setup_step_code">اكتب الرمز المكوّن من ستة أرقام الظاهر في شاشة الإقران في إشعار LibreWrist، أو هنا.</string>
+    <string name="setup_step_connected">تم الاتصال بهذا الهاتف.</string>
+    <string name="setup_back_to_app">العودة إلى LibreWrist</string>
+    <string name="setup_step_unlock_notification">خيارات المطوّر ما زالت مخفية. في «حول الهاتف»، انقر على «رقم الإصدار» 7 مرات (في هواتف Samsung تجده ضمن «معلومات البرنامج»)، ثم عُد إلى LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">فعّل كل عنصر أعلاه بالزر الخاص به بدلاً من ذلك.</string>
+    <string name="setup_blocked_way_out_unattended">ارجع وأوقف الوضع التلقائي لإعداد هذا الهاتف يدويًا.</string>
+</resources>

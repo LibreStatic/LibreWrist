@@ -18,6 +18,7 @@ import io.openshm.patcher.data.InputStore
 import io.openshm.patcher.data.RebuildScope
 import io.openshm.patcher.data.SetupSession
 import io.openshm.patcher.data.cloudKeyBackup
+import io.openshm.patcher.data.playServicesInstalled
 import io.openshm.patcher.data.effectiveChinaMode
 import io.openshm.patcher.data.sourceInputId
 import io.openshm.patcher.data.CloudRestoreResult
@@ -76,7 +77,7 @@ class BuildService : Service() {
         val key = buildKey(AppCatalogue.current.serial, session.packagePrefix, outputIds, disabled, chinaMode)
         if (!BuildController.tryBegin(key)) return START_NOT_STICKY
         val keepAlive = WatchKeepAlive.get(this)
-        keepAlive.start()
+        keepAlive.start(pinned = true) // the pending watch install needs the link: idleness does not close it
         job = scope.launch {
             val lock = (getSystemService(POWER_SERVICE) as PowerManager)
                 .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "openshm:build")
@@ -147,8 +148,16 @@ class BuildService : Service() {
                 null
             }
             if (restored is CloudRestoreResult.Restored) BuildController.onLog("signing key restored from the Google account backup")
+            val decision = firstKeyDecision(keyStore.exists(), restored, playServicesInstalled(this), FirstKeyGate.newKeyConfirmed)
+            if (decision == FirstKeyDecision.Block) {
+                // Never a silent new key while an earlier one may be waiting in the Google account.
+                BuildController.onLog("FAILED: the Google account could not be checked for an earlier signing key")
+                BuildController.failKeyCheck("The Google account could not be checked for an earlier signing key.")
+                return
+            }
         }
         val signingKey = keyStore.load()
+        FirstKeyGate.consumed()
         val storage = BuildStorage(this)
         // The previous record tells which outputs can be kept; read it before it is cleared.
         val reusable = storage.record.read()?.takeIf { it.prefix == prefix }?.outputs?.associateBy { it.outputId }.orEmpty()
@@ -179,7 +188,7 @@ class BuildService : Service() {
             BuildController.cancelled()
         } else if (outcome.ok) {
             storage.record.write(
-                BuiltBuild(key, prefix, catalogue.serial, System.currentTimeMillis(), records, buildFacts(catalogue, outputIds, chinaMode)),
+                BuiltBuild(key, prefix, catalogue.serial, System.currentTimeMillis(), records, buildFacts(catalogue, outputIds, chinaMode, SetupSession.state.value.skippedApps)),
             )
             // A rebuild from Home also installs every app this run patched again instead of reusing it.
             RebuildScope.addRebuilt(records.filterNot { it.reused }.map { it.outputId })

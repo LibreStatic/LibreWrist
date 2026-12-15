@@ -19,11 +19,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -35,6 +37,7 @@ import io.openshm.patcher.ui.components.HapticWhen
 import io.openshm.patcher.ui.components.GroupedSpacing
 import io.openshm.patcher.ui.components.IconAction
 import io.openshm.patcher.ui.components.OutlinedAction
+import io.openshm.patcher.ui.components.PatcherAlertDialog
 import io.openshm.patcher.ui.components.PrimaryAction
 import io.openshm.patcher.ui.components.SectionTitle
 import io.openshm.patcher.ui.components.SetupStep
@@ -49,8 +52,8 @@ data class SelfTestText(@StringRes val res: Int, val args: List<String> = emptyL
 internal fun SelfTestText.asString(): String = stringResource(res, *args.toTypedArray())
 
 /** The existing screen a failed row can send the user to. */
-/** How a row gets repaired: a screen to open, or [WatchGrants], applied in place over watch ADB. */
-enum class SelfTestFix { InstallPhone, InstallWatch, WatchPair, Build, DisableStock, DevMode, WearablePairing, WatchGrants }
+/** How a row gets repaired: a screen to open, or [WatchGrants] and [ReinstallWatchApp], applied in place over watch ADB. */
+enum class SelfTestFix { InstallPhone, InstallWatch, WatchPair, Build, DisableStock, DevMode, WearablePairing, WearableTroubleshoot, WatchGrants, ReinstallWatchApp, Review }
 
 data class SelfTestRow(
     val id: String,
@@ -79,6 +82,8 @@ data class SelfTestUiState(
     val resolvingManual: Boolean = false,
     /** The questions were answered from the last time, not by the user in this run. */
     val manualReused: Boolean = false,
+    /** Asks the user to confirm reinstalling the watch app (the Fix of the Wear Data Layer row). */
+    val confirmingReinstall: Boolean = false,
 ) {
     private val allRows get() = sections.flatMap { it.rows }
     val passedCount: Int get() = allRows.count { it.status == CheckStatus.Passed }
@@ -88,6 +93,22 @@ data class SelfTestUiState(
 
     /** Sections of automated checks, in order; the questions live in [manualSection]. */
     val automatedSections: List<SelfTestSection> get() = sections.filter { s -> s.rows.none { it.isHuman } }
+
+    /**
+     * [automatedSections] as shown: failed rows, then warnings, are lifted into a first "Needs attention"
+     * section so a problem is never below the fold; the sections they came from keep the rest, and a
+     * section left empty is dropped. Display only: the report and the rows' order elsewhere do not change.
+     */
+    val displayedSections: List<SelfTestSection>
+        get() {
+            val automated = automatedSections
+            val problems = automated.flatMap { it.rows }.filter { it.status == CheckStatus.Failed } +
+                automated.flatMap { it.rows }.filter { it.status == CheckStatus.Warning }
+            if (problems.isEmpty()) return automated
+            val lifted = problems.map { it.id }.toSet()
+            val rest = automated.map { s -> s.copy(rows = s.rows.filter { it.id !in lifted }) }.filter { it.rows.isNotEmpty() }
+            return listOf(SelfTestSection(R.string.selftest_section_attention, problems)) + rest
+        }
 
     /** The questions only the person holding the devices can answer, if any. */
     val manualSection: SelfTestSection? get() = sections.firstOrNull { s -> s.rows.any { it.isHuman } }
@@ -127,6 +148,8 @@ sealed interface SelfTestEvent {
     data class Fix(val rowId: String) : SelfTestEvent
     data object Share : SelfTestEvent
     data object Rerun : SelfTestEvent
+    data object ConfirmReinstall : SelfTestEvent
+    data object DismissReinstall : SelfTestEvent
     data class Answer(val yes: Boolean) : SelfTestEvent
     data object AskAgain : SelfTestEvent
 }
@@ -140,6 +163,9 @@ fun SelfTestScreen(
     modifier: Modifier = Modifier,
 ) {
     val split = state.splitIndex()
+    if (state.confirmingReinstall) {
+        ReinstallWatchAppDialog(onConfirm = { onEvent(SelfTestEvent.ConfirmReinstall) }, onDismiss = { onEvent(SelfTestEvent.DismissReinstall) })
+    }
     // A question to answer, or a failed check to fix.
     UnattendedAttention(state.humanCheck != null || (state.finished && state.failedCount > 0))
     HapticWhen(state.allPassed, HapticFeedbackType.Confirm)
@@ -154,7 +180,7 @@ fun SelfTestScreen(
         },
         footer = { PrimaryAction(stringResource(R.string.action_continue), onContinue, enabled = state.canContinue, auto = true) },
         secondary = {
-            state.automatedSections.drop(split).forEach { SectionBlock(it, onEvent) }
+            state.displayedSections.drop(split).forEach { SectionBlock(it, onEvent) }
             OutlinedAction(
                 stringResource(R.string.selftest_rerun),
                 { onEvent(SelfTestEvent.Rerun) },
@@ -166,13 +192,26 @@ fun SelfTestScreen(
         // On top, so the questions are not lost below the automated rows.
         val manual = state.manualSection
         if (manual != null && state.manualOpen) ManualStage(manual, state.humanCheck, state.manualReused, onEvent)
-        state.automatedSections.take(split).forEach { SectionBlock(it, onEvent) }
+        state.displayedSections.take(split).forEach { SectionBlock(it, onEvent) }
     }
+}
+
+/** Asks before Health Monitor is reinstalled on the watch (its data is kept). */
+@Composable
+private fun ReinstallWatchAppDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    PatcherAlertDialog(
+        modifier = Modifier.testTag("selftest-reinstall-dialog"),
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.selftest_reinstall_title)) },
+        text = { Text(stringResource(R.string.selftest_reinstall_body)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.selftest_reinstall_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }
 
 /** Automated sections are shared between the two panes by row count; narrow, the secondary simply follows the primary. */
 private fun SelfTestUiState.splitIndex(): Int {
-    val automated = automatedSections
+    val automated = displayedSections
     val total = automated.sumOf { it.rows.size }
     var seen = 0
     automated.forEachIndexed { i, s ->

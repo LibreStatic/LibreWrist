@@ -12,6 +12,8 @@ import java.util.concurrent.atomic.AtomicReference
 class AdbClient(
     private val transport: AdbTransport,
     private val defaultTimeoutMillis: Long = DEFAULT_TIMEOUT_MS,
+    /** Commands in flight on this connection and its last real activity (see [OpKind]). */
+    val activity: AdbActivity = AdbActivity(),
 ) : Closeable {
 
     val isConnected: Boolean get() = transport.isConnected
@@ -22,9 +24,13 @@ class AdbClient(
      *
      * [command] is passed to the device shell as is; build it from validated parts only.
      */
-    suspend fun shell(command: String, timeoutMillis: Long = defaultTimeoutMillis): ShellResult {
+    suspend fun shell(
+        command: String,
+        timeoutMillis: Long = defaultTimeoutMillis,
+        kind: OpKind = OpKind.Normal,
+    ): ShellResult = activity.track(kind) {
         val channel = AtomicReference<AdbChannel?>()
-        return blockingIo(timeoutMillis, "shell: ${command.take(60)}", onAbort = { channel.get()?.close() }) {
+        blockingIo(timeoutMillis, "shell: ${command.take(60)}", onAbort = { channel.get()?.close() }) {
             runShell(command) { channel.set(it) }
         }
     }
@@ -32,17 +38,24 @@ class AdbClient(
     /**
      * Opens [destination] and runs [block] with the channel, closing it afterwards. A timeout or
      * cancellation closes the channel to unblock [block]. [block] runs on an IO thread.
+     *
+     * With [stallTimeoutMillis] > 0 the operation is also aborted when no byte was read or written
+     * for that long, so a slow transfer that keeps moving is never cut by [timeoutMillis] alone.
      */
     suspend fun <T> useChannel(
         destination: String,
         timeoutMillis: Long = defaultTimeoutMillis,
+        kind: OpKind = OpKind.Normal,
+        stallTimeoutMillis: Long = 0,
         block: (AdbChannel) -> T,
-    ): T {
+    ): T = activity.track(kind) {
         val channel = AtomicReference<AdbChannel?>()
-        return blockingIo(timeoutMillis, "stream: ${destination.take(60)}", onAbort = { channel.get()?.close() }) {
+        val stall = if (stallTimeoutMillis > 0) StallWatch(stallTimeoutMillis) else null
+        blockingIo(timeoutMillis, "stream: ${destination.take(60)}", onAbort = { channel.get()?.close() }, stall = stall) {
             val opened = openChannel(destination)
             channel.set(opened)
-            opened.use(block)
+            val used = if (stall != null) ProgressChannel(opened, stall) else opened
+            used.use(block)
         }
     }
 
@@ -53,6 +66,7 @@ class AdbClient(
      * read. [onLine] runs on an IO thread. [command] must be built from validated parts only.
      */
     suspend fun streamShell(command: String, onLine: (String) -> Unit) {
+        // Normal: a log stream is real, user-started activity, so the link stays up while it runs.
         useChannel("shell:$command", Long.MAX_VALUE) { channel ->
             val splitter = Utf8LineSplitter(onLine)
             val buf = ByteArray(8192)
@@ -113,6 +127,7 @@ class AdbClient(
             host: String,
             port: Int,
             timeoutMillis: Long = 15_000,
+            activity: AdbActivity = AdbActivity(),
         ): AdbClient {
             val abort = AbortScope()
             val transport = try {
@@ -130,9 +145,94 @@ class AdbClient(
             } catch (t: Throwable) {
                 throw AdbErrors.mapConnect(t)
             }
-            return AdbClient(transport)
+            return AdbClient(transport, activity = activity)
         }
     }
+}
+
+/**
+ * How a command counts for the connection's lifetime policy:
+ * - [Critical]: installs, pushes and their verification; a connection is never closed while one runs.
+ * - [Normal]: real work; it counts as activity.
+ * - [Background]: keep-alive pings, the keep-awake heartbeat and connection checks; not activity, and
+ *   a connection may be closed under them.
+ */
+enum class OpKind { Critical, Normal, Background }
+
+/** Told when commands start and end on a connection. Called on whatever thread runs the command. */
+interface AdbActivityListener {
+    fun onOpStarted(kind: OpKind)
+
+    fun onOpEnded(kind: OpKind)
+}
+
+/** Commands in flight on one connection, and the time of its last real (non-[OpKind.Background]) command. */
+class AdbActivity(private val clock: () -> Long = System::currentTimeMillis) {
+    private val counts = IntArray(OpKind.entries.size)
+
+    @Volatile
+    var lastRealActivityAt: Long = clock()
+        private set
+
+    @Volatile
+    var listener: AdbActivityListener? = null
+
+    fun inFlight(kind: OpKind): Int = synchronized(counts) { counts[kind.ordinal] }
+
+    val criticalInFlight: Boolean get() = inFlight(OpKind.Critical) > 0
+
+    /** A [OpKind.Critical] or [OpKind.Normal] command is running. */
+    val realInFlight: Boolean get() = synchronized(counts) { counts[OpKind.Critical.ordinal] + counts[OpKind.Normal.ordinal] > 0 }
+
+    internal suspend fun <T> track(kind: OpKind, block: suspend () -> T): T {
+        begin(kind)
+        try {
+            return block()
+        } finally {
+            end(kind)
+        }
+    }
+
+    private fun begin(kind: OpKind) {
+        synchronized(counts) {
+            counts[kind.ordinal]++
+            if (kind != OpKind.Background) lastRealActivityAt = clock()
+        }
+        listener?.onOpStarted(kind)
+    }
+
+    private fun end(kind: OpKind) {
+        synchronized(counts) {
+            counts[kind.ordinal]--
+            if (kind != OpKind.Background) lastRealActivityAt = clock()
+        }
+        listener?.onOpEnded(kind)
+    }
+}
+
+/** Last time bytes moved on a channel, for [AdbClient.useChannel]'s stall timeout. */
+internal class StallWatch(val limitMillis: Long, private val nanoTime: () -> Long = System::nanoTime) {
+    @Volatile
+    private var last = nanoTime()
+
+    fun progressed() {
+        last = nanoTime()
+    }
+
+    fun idleMillis(): Long = (nanoTime() - last) / 1_000_000
+}
+
+/** Reports every read or write that moved bytes to [watch]. */
+private class ProgressChannel(private val inner: AdbChannel, private val watch: StallWatch) : AdbChannel {
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+        inner.read(buffer, offset, length).also { if (it > 0) watch.progressed() }
+
+    override fun write(buffer: ByteArray, offset: Int, length: Int) {
+        inner.write(buffer, offset, length)
+        watch.progressed()
+    }
+
+    override fun close() = inner.close()
 }
 
 /** [serial] is empty when the device does not expose one. */

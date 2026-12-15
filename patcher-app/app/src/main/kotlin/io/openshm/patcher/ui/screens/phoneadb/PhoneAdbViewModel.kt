@@ -107,7 +107,7 @@ class PhoneAdbViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun begin() {
-        if (_state.value.done || !SelfAdbController.begin(SelfAdbPurpose.Setup)) return
+        if (_state.value.done || !SelfAdbController.begin(SelfAdbPurpose.Setup, this)) return
         settingsOpened = false
         SelfAdbService.start(getApplication())
     }
@@ -132,7 +132,7 @@ class PhoneAdbViewModel(application: Application) : AndroidViewModel(application
             openWirelessDebugging()
         }
         if (snapshot.phase == SelfAdbPhase.Granting) {
-            val client = SelfAdbController.takeClient(SelfAdbPurpose.Setup) ?: return
+            val client = SelfAdbController.takeClient(SelfAdbPurpose.Setup, this) ?: return
             viewModelScope.launch(Dispatchers.IO) {
                 try {
                     val app = getApplication<Application>()
@@ -165,6 +165,6 @@ class PhoneAdbViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
-        SelfAdbController.finishIfOwned(SelfAdbPurpose.Setup)
+        SelfAdbController.finishIfOwned(SelfAdbPurpose.Setup, this)
     }
 }

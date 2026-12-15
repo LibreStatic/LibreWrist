@@ -1,6 +1,5 @@
 package io.openshm.patcher.adb
 
-import android.content.Context
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -18,7 +17,6 @@ import java.security.interfaces.RSAPublicKey
 import java.security.spec.PKCS8EncodedKeySpec
 import java.util.Date
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.atomic.AtomicBoolean
 import javax.security.auth.x500.X500Principal
 import org.bouncycastle.x509.X509V3CertificateGenerator
 
@@ -32,6 +30,8 @@ import org.bouncycastle.x509.X509V3CertificateGenerator
  * - The private key (PKCS#8) lives only in [dir]/[KEY_FILE]. The directory is under
  *   `noBackupFilesDir`, so it is excluded from backups and is not readable by other apps. Files are
  *   additionally restricted to the owner where the filesystem allows it.
+ * - Damaged files raise [AdbException.IdentityUnreadable]; a new key replaces them only through
+ *   [replaceUnreadable], after the user agreed to pair again.
  * - Key material is never logged, never put in exception messages, and never returned as text.
  *   [fingerprint] exposes only a SHA-256 digest of the public key.
  * - All instances for one directory share one process-wide lock, so concurrent first runs cannot
@@ -40,7 +40,7 @@ import org.bouncycastle.x509.X509V3CertificateGenerator
  * - Write order: certificate first, then key, each fsynced before its rename. The only partial
  *   state a crash can leave is a lone certificate, which counts as "not created yet".
  */
-class AdbKeyStore(private val dir: File) {
+class AdbKeyStore(val dir: File) {
     private val lock: Any = lockFor(dir)
 
     private class Identity(val privateKey: PrivateKey, val certificate: X509Certificate)
@@ -57,18 +57,61 @@ class AdbKeyStore(private val dir: File) {
             .joinToString("") { "%02x".format(it) }
     }
 
+    /** True when the key and its certificate are on disk. Never creates anything. */
+    fun exists(): Boolean = synchronized(lock) { File(dir, KEY_FILE).isFile && File(dir, CERT_FILE).isFile }
+
+    /** What is on disk, without creating anything. */
+    fun status(): KeyStatus = synchronized(lock) {
+        val keyFile = File(dir, KEY_FILE)
+        when {
+            !keyFile.exists() -> KeyStatus.Missing
+            !File(dir, CERT_FILE).isFile -> KeyStatus.Unreadable
+            else -> try {
+                load(keyFile, File(dir, CERT_FILE))
+                KeyStatus.Ready
+            } catch (e: AdbException.IdentityUnreadable) {
+                KeyStatus.Unreadable
+            }
+        }
+    }
+
+    /** [fingerprint] of the key on disk, or null when there is none yet. Never creates a key. */
+    fun fingerprintIfExists(): String? = synchronized(lock) { if (exists()) fingerprint() else null }
+
     /**
-     * Deletes the identity. Devices that paired with it will need to pair again.
-     *
-     * libadb caches its TLS context, built from the first key it sees, for the life of the
-     * process. If TLS has already used this process's key (see [markTlsUse]), a new key cannot take
-     * effect until the process restarts, so after such a reset [markTlsUse] (called by
-     * [LibAdbBackend] before every pair and connect) throws [AdbException.RestartRequired].
+     * The fingerprint Android shows for this key under Wireless debugging > Paired devices: MD5 of
+     * the ADB public key encoding, as upper-case hex pairs joined by colons. Display only.
+     */
+    fun androidFingerprint(): String = synchronized(lock) {
+        val pub = identity().certificate.publicKey as RSAPublicKey
+        MessageDigest.getInstance("MD5").digest(AdbPublicKeyEncoding.encode(pub))
+            .joinToString(":") { "%02X".format(it) }
+    }
+
+    /**
+     * Deletes the identity ("forget on this phone"). Devices that paired with it will need to pair
+     * again. The next use creates a new key; [LibAdbTlsGate] makes libadb pick it up.
      */
     fun reset() = synchronized(lock) {
         File(dir, KEY_FILE).delete()
         File(dir, CERT_FILE).delete()
-        if (tlsUsed.get()) restartRequired.set(true)
+    }
+
+    /**
+     * Replaces an unreadable identity with a new one, for when the user agreed to pair again. The
+     * damaged files are kept next to it as `*.broken` (an earlier copy is overwritten), never
+     * silently deleted. Does nothing to a readable key. Returns the new [fingerprint].
+     */
+    fun replaceUnreadable(): String = synchronized(lock) {
+        if (status() != KeyStatus.Unreadable) return fingerprint()
+        for (name in listOf(KEY_FILE, CERT_FILE)) {
+            val file = File(dir, name)
+            if (!file.exists()) continue
+            val broken = File(dir, "$name.broken")
+            broken.delete()
+            if (!file.renameTo(broken)) throw IOException("Cannot move the damaged ADB key file aside")
+        }
+        fingerprint()
     }
 
     private fun identity(): Identity {
@@ -76,14 +119,14 @@ class AdbKeyStore(private val dir: File) {
         val certFile = File(dir, CERT_FILE)
         return when {
             keyFile.isFile && certFile.isFile -> load(keyFile, certFile)
-            keyFile.exists() -> throw IOException("ADB key store is incomplete; call reset() to regenerate it")
+            keyFile.exists() -> throw AdbException.IdentityUnreadable()
             // Nothing, or a lone certificate left by an interrupted first run: not created yet.
             else -> generate(keyFile, certFile)
         }
     }
 
     private fun load(keyFile: File, certFile: File): Identity {
-        val unreadable = IOException("ADB key store is unreadable; call reset() to regenerate it")
+        val unreadable = AdbException.IdentityUnreadable()
         val key: PrivateKey
         val cert: X509Certificate
         try {
@@ -158,29 +201,42 @@ class AdbKeyStore(private val dir: File) {
         private const val VALID_DAYS = 365L * 30
 
         private val locks = ConcurrentHashMap<String, Any>()
-        private val tlsUsed = AtomicBoolean(false)
-        private val restartRequired = AtomicBoolean(false)
 
         private fun lockFor(dir: File): Any = locks.computeIfAbsent(dir.absoluteFile.normalize().path) { Any() }
+    }
+}
 
-        /**
-         * Called before libadb uses the key for TLS (pairing or connecting). Throws
-         * [AdbException.RestartRequired] if the key was reset after TLS had already used a key in
-         * this process; otherwise records that TLS now holds the current key.
-         */
-        fun markTlsUse() {
-            if (restartRequired.get()) throw AdbException.RestartRequired()
-            tlsUsed.set(true)
-        }
+/** What an [AdbKeyStore] holds on disk. */
+enum class KeyStatus { Missing, Ready, Unreadable }
 
-        /** Clears the process-wide TLS bookkeeping. Tests only. */
-        internal fun resetProcessStateForTests() {
-            tlsUsed.set(false)
-            restartRequired.set(false)
-        }
+/**
+ * The ADB RSA public key format (`struct RSAPublicKey` in AOSP `libcrypto_utils/android_pubkey.cpp`):
+ * little-endian modulus size in words, n0inv = -1/n mod 2^32, the modulus, R^2 mod n (R = 2^2048) and
+ * the exponent, 524 bytes. Only used to compute the fingerprint Android displays; plain BigInteger
+ * arithmetic, no cryptography.
+ */
+internal object AdbPublicKeyEncoding {
+    private const val MODULUS_BYTES = 256
+    const val SIZE = 4 + 4 + MODULUS_BYTES + MODULUS_BYTES + 4
 
-        /** The key store of this app, under `noBackupFilesDir/adb`. */
-        fun forContext(context: Context): AdbKeyStore =
-            AdbKeyStore(File(context.applicationContext.noBackupFilesDir, "adb"))
+    fun encode(key: RSAPublicKey): ByteArray {
+        val n = key.modulus
+        require(n.bitLength() <= MODULUS_BYTES * 8) { "Only RSA keys up to 2048 bits are supported" }
+        require(key.publicExponent.bitLength() <= 32) { "Unsupported RSA exponent" }
+        val r32 = BigInteger.ONE.shiftLeft(32)
+        val n0inv = n.mod(r32).modInverse(r32).negate().mod(r32)
+        val rr = BigInteger.ONE.shiftLeft(MODULUS_BYTES * 8 * 2).mod(n)
+        val buf = java.nio.ByteBuffer.allocate(SIZE).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        buf.putInt(MODULUS_BYTES / 4)
+        buf.putInt(n0inv.toInt())
+        buf.put(littleEndian(n))
+        buf.put(littleEndian(rr))
+        buf.putInt(key.publicExponent.toInt())
+        return buf.array()
+    }
+
+    private fun littleEndian(value: BigInteger): ByteArray {
+        val bigEndian = value.toByteArray()
+        return ByteArray(MODULUS_BYTES) { i -> bigEndian.getOrElse(bigEndian.size - 1 - i) { 0 } }
     }
 }

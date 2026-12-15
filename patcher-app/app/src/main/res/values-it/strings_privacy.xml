@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Tenere anche una copia nel tuo account Google?</string>
+    <string name="privacy_cloud_ask_body">Una copia crittografata nel tuo account Google recupera la chiave dopo una reinstallazione o su un nuovo telefono. È crittografata end-to-end se questo telefono ha un blocco schermo. Puoi eliminarla in seguito in Chiave di firma.</string>
+    <string name="privacy_cloud_ask_keep">Tieni una copia</string>
+    <string name="privacy_cloud_ask_no">No, grazie</string>
+    <string name="privacy_cloud_manage">Gestisci</string>
+    <string name="privacy_cloud_notice">Le versioni precedenti tenevano una copia della tua chiave nel tuo account Google senza chiedere. È ancora lì e resta aggiornata. Puoi tenerla o eliminarla.</string>
+    <string name="privacy_cloud_notice_restored">La tua chiave è stata recuperata dalla copia nel tuo account Google. La copia resta lì ed è tenuta aggiornata. Puoi tenerla o eliminarla.</string>
+    <string name="privacy_cloud_notice_keep">Tieni</string>
+    <string name="privacy_cloud_switch">Copia nel tuo account Google</string>
+    <string name="privacy_cloud_state_saved">Salvata, crittografata end-to-end</string>
+    <string name="privacy_cloud_state_pending">Attiva. Viene salvata appena risponde Google Play Services.</string>
+    <string name="privacy_cloud_state_off">Disattiva. Non viene caricato nulla.</string>
+    <string name="privacy_cloud_state_off_stored">Disattiva. Una copia precedente è ancora salvata.</string>
+    <string name="privacy_cloud_state_differs">Il tuo account Google contiene la copia di una chiave diversa. Viene lasciata com’è.</string>
+    <string name="privacy_cloud_delete">Elimina la copia</string>
+    <string name="privacy_cloud_off_title">Eliminare la copia dal tuo account Google?</string>
+    <string name="privacy_cloud_off_body">Non viene caricato più nulla e la copia salvata viene eliminata. La chiave resta su questo telefono. Dopo una reinstallazione o su un nuovo telefono ti servirebbe uno degli altri backup.</string>
+    <string name="privacy_cloud_off_other_key">La copia salvata è di una chiave diversa da quella di questo telefono. Eliminarla può cancellare l’unica copia di quella chiave, e le app firmate con essa non si potrebbero più aggiornare.</string>
+    <string name="privacy_cloud_off_confirm">Elimina</string>
+    <string name="privacy_cloud_deleted">Copia eliminata dal tuo account Google</string>
+    <string name="privacy_cloud_delete_failed">Al momento non è stato possibile eliminare la copia. Non viene caricato più nulla; riprova più tardi.</string>
+    <string name="privacy_key_check_title">Impossibile controllare se il tuo account Google ha una chiave salvata</string>
+    <string name="privacy_key_check_body">Se hai già usato LibreWrist, le tue app hanno bisogno della stessa chiave per aggiornarsi. Riprova o importa un backup. Crea una nuova chiave solo se è la prima volta. Le app create con un’altra chiave non possono essere aggiornate con una nuova.</string>
+    <string name="privacy_key_check_import">Importa un backup</string>
+    <string name="privacy_key_check_new">Crea una nuova chiave</string>
+    <string name="privacy_logs_intro_body">Registra ciò che le app modificate scrivono nei log sull’orologio e su questo telefono, per una segnalazione di bug. I log restano su questo telefono e non viene inviato nulla. La registrazione si ferma da sola dopo 30 minuti e i log vengono eliminati 24 ore dopo la fine.</string>
+    <string name="privacy_logs_include_health">Includi dati sulla salute</string>
+    <string name="privacy_logs_include_health_hint">Aggiunge i dettagli di frequenza cardiaca, ECG e ossigeno nel sangue che il codice di LibreWrist scrive nei log. Le app del produttore possono registrare valori sulla salute che LibreWrist non riconosce.</string>
+    <string name="privacy_logs_start">Avvia registrazione</string>
+    <string name="privacy_logs_recording_left">Registrazione · %1$s rimanenti</string>
+    <string name="privacy_logs_extend">+30 min</string>
+    <string name="privacy_logs_timed_out">L’ultima registrazione si è fermata al limite di tempo.</string>
+    <string name="privacy_logs_delete">Elimina log</string>
+    <string name="privacy_logs_deleted">Log eliminati</string>
+    <string name="privacy_export_title">Controlla prima di salvare</string>
+    <string name="privacy_export_counts">%1$d righe orologio · %2$d righe telefono</string>
+    <string name="privacy_export_redact">Nascondi dati personali</string>
+    <string name="privacy_export_redact_hint">Sostituisce il prefisso del pacchetto, gli indirizzi di rete e dei dispositivi, i numeri di serie, gli indirizzi email, i codici e i testi delle notifiche. Il modello del dispositivo e la versione di Android restano.</string>
+    <string name="privacy_export_save">Salva .txt…</string>
+    <string name="privacy_report_title">Controlla il report</string>
+    <string name="privacy_report_hide_prefix">Nascondi prefisso del pacchetto</string>
+    <string name="privacy_report_hint">Questo è il testo che verrà condiviso. Non viene inviato nulla finché non scegli un’app.</string>
+    <string name="privacy_settings_catalogue_check">Cerca aggiornamenti del catalogo patch</string>
+    <string name="privacy_settings_catalogue_hint">Una volta al giorno, la Home chiede al repository GitHub di questo progetto un catalogo patch firmato più recente. Il controllo dal menu della Home funziona anche quando questa opzione è disattivata.</string>
+</resources>

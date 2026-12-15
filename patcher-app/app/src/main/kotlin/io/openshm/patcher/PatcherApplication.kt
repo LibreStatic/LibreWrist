@@ -10,6 +10,7 @@ import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.Automation
 import io.openshm.patcher.data.Region
 import io.openshm.patcher.data.SetupSession
+import io.openshm.patcher.device.DeviceLogs
 import io.openshm.patcher.device.SelfAdbService
 
 /** Loads the verified catalogue and the persisted setup before any screen runs. */
@@ -23,6 +24,8 @@ class PatcherApplication : Application() {
         Region.init(this)
         BuildService.clearStaleProgress(this)
         SelfAdbService.clearStale(this)
+        // Device logs are deleted 24 h after their recording ended; checked off the main thread.
+        Thread({ runCatching { DeviceLogs.purgeExpired(this) } }, "log-retention").start()
     }
 
     /**

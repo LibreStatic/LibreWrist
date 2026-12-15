@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bridge_link_notice_pending">أصبح الهاتف والساعة مرتبطين ببعضهما، لكنهما لم يتصلا بعد. أبقِ البلوتوث مفعّلًا والساعة قريبة من الهاتف؛ سيُظهر الاختبار الذاتي متى يصبح الاتصال نشطًا.</string>
+    <string name="bridge_link_notice_update_phone">جسر الهاتف قديم، لذا تعذّر تأمين رابطه مع الساعة. أنشئ وثبّت من جديد لتحديثه، ثم كرّر هذه الخطوة.</string>
+    <string name="bridge_link_notice_update_watch">جسر الساعة قديم، لذا تعذّر تأمين رابطه مع الهاتف. أنشئ وثبّت من جديد لتحديثه، ثم كرّر هذه الخطوة.</string>
+    <string name="bridge_link_notice_phone_missing">تعذّر الوصول إلى جسر الهاتف، لذا لم تُربط الساعة به. أكمل التثبيت على الهاتف، ثم كرّر هذه الخطوة.</string>
+    <string name="bridge_link_notice_failed">تعذّر ربط جسري الهاتف والساعة. وحتى يتم ذلك، قد لا تصل المنبهات والإشعارات إلى الساعة. كرّر هذه الخطوة؛ ويمكن أن يساعد الاختبار الذاتي إذا تكرر ذلك.</string>
+    <string name="bridge_selftest_update_phone">جسر الهاتف قديم ورابطه مع الساعة غير مؤمَّن. أنشئ وثبّت من جديد لتحديثه.</string>
+    <string name="bridge_selftest_unlinked">جسرا الهاتف والساعة غير مرتبطين بعد. ثبّت على الساعة مرة أخرى لربطهما.</string>
+    <string name="bridge_selftest_peer_changed">أُعيد تثبيت جسر الساعة أو استُبدل، لذا لم يعد الهاتف يتعرّف عليه. ثبّت على الساعة مرة أخرى لربطهما من جديد.</string>
+    <string name="bridge_selftest_handshake">تعذّر على الهاتف والساعة إنشاء اتصالهما الآمن. ثبّت على الساعة مرة أخرى لربطهما من جديد.</string>
+    <string name="bridge_selftest_update_watch">جسر الساعة قديم والرابط غير مؤمَّن. أنشئ وثبّت من جديد لتحديثه.</string>
+    <string name="bridge_selftest_legacy">الاتصال يعمل لكنه غير مؤمَّن بعد. ثبّت على الساعة مرة أخرى لتأمينه.</string>
+    <string name="bridge_link_notice_half_linked">أصبحت الساعة مرتبطة بالهاتف، لكن جسر الهاتف لم يقبل الساعة بعد، لذا لا يمكنهما الاتصال. كرّر هذه الخطوة لإكمال الربط.</string>
+    <string name="bridge_selftest_half_linked">لا يزال جسر الهاتف يستخدم الاتصال القديم وهو غير متصل بالساعة. ثبّت على الساعة مرة أخرى لربطهما بشكل آمن.</string>
+</resources>

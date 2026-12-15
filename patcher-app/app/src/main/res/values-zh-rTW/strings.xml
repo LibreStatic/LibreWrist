@@ -46,11 +46,9 @@
     <string name="welcome_title">你的應用程式，你的手錶，由你做主</string>
     <string name="welcome_promise_download">官方應用程式需要由你自行取得，這裡不會附帶任何應用程式。</string>
     <string name="welcome_promise_patch">修補程式可讓 Samsung Health Monitor 在非三星製造的手機上運作，修補過的手錶應用程式會與內建的應用程式並存安裝。</string>
-    <string name="welcome_promise_undo">所有變更都可以復原，原始應用程式絕不會被解除安裝。</string>
+    <string name="welcome_promise_undo">幾乎所有變更之後都能在此應用程式中復原，且絕不會解除安裝原版應用程式。</string>
     <string name="welcome_get_started">開始使用</string>
     <string name="welcome_what_changes">我的裝置會有什麼變化？</string>
-    <string name="automation_guide_title">互動導覽</string>
-    <string name="automation_guide_help">小手錶 Tic 會出現在 LibreWrist 帶你前往的 Android 設定畫面上。它會告訴你該點哪裡，並自己完成簡單的輕觸；安全確認和任何會刪除資料的操作都由你來完成。它需要無障礙服務，而且只在這些畫面上使用。</string>
     <string name="automation_unattended_title">無人值守模式</string>
     <string name="automation_unattended_help">在無人值守模式下，LibreWrist 會透過 ADB 在手機和手錶上完成所有可以自動化的操作（安裝、授予權限、開啟選項），並且在沒有與兩者建立 ADB 連線時不會繼續。步驟之間會等待幾秒（預設 5 秒，可在設定中調整）：如果在按鈕上的進度條填充期間觸碰或捲動螢幕，就會暫停，由你手動繼續；之後的步驟會再次自動前進。</string>
     <string name="settings_advance_wait">步驟之間的等待時間</string>
@@ -59,7 +57,7 @@
         <item quantity="other">%d 秒</item>
     </plurals>
     <string name="automation_free_run_title">不停頓地前進</string>
-    <string name="automation_free_run_help">在操作確認（修正設定檔、通知）處不會停下，直到完成或發生失敗。</string>
+    <string name="automation_free_run_help">在到達終點或發生失敗之前，不會在通知或步驟確認（修正設定檔、已略過的步驟）處停下。但仍會在審查新變更時以及任何會刪除資料的動作之前停下。</string>
     <string name="automation_uninstall_title">刪除其他金鑰簽署的應用程式</string>
     <string name="automation_uninstall_help">如果手機或手錶上的應用程式使用了其他金鑰簽署，LibreWrist 會&lt;b&gt;不經詢問將其解除安裝，其所有資料都會遺失&lt;/b&gt;（例如該應用程式中儲存的測量記錄）。這是安裝已修補副本的唯一方式。&lt;b&gt;此操作無法復原。&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">不停頓地前進？</string>
@@ -70,7 +68,6 @@
     <string name="automation_apps_notice_title">先準備官方應用程式</string>
     <string name="automation_apps_notice_body">無人值守模式要&lt;b&gt;在你第一次下載好要修補的應用程式之後&lt;/b&gt;才能從頭執行到尾。LibreWrist 不會自行下載：在「取得官方應用程式」這一步，你需要逐一下載，或選擇手邊已有的檔案。如果你還沒有這些 APK，或應用程式清單有變動（例如推出新版本），無人值守模式會&lt;b&gt;停在這一步，直到你下載完成&lt;/b&gt;，之後再自動繼續。</string>
     <string name="changes_title">將會有的變化</string>
-    <string name="changes_intro">顯示所有會安裝的應用程式、它們的用途以及允許執行的操作。未經你確認不會清除任何內容，所有變更都可以復原。</string>
     <string name="changes_on_phone">在這支手機上</string>
     <string name="changes_on_watch">在你的手錶上</string>
     <string name="changes_allowed_to">允許執行的操作</string>
@@ -280,11 +277,9 @@
     <string name="install_phone_title">安裝到這支手機</string>
     <string name="install_phone_intro">Android 會要求你確認每次安裝。應用程式所需的存取權限會在之後檢查；缺少的權限需要你在**設定**中開啟。</string>
     <string name="leftover_removing_title">正在移除舊副本</string>
-    <string name="leftover_removing_body">Android 會要求您確認每次解除安裝。舊的橋接應用程式副本會與目前副本爭用手錶連線；舊的 Samsung Health+ 副本是目前副本的重複項。</string>
     <string name="leftover_kept_title">已保留舊副本</string>
     <string name="leftover_kept_body">它們可能干擾手錶連線，或在啟動器中顯示兩次。您可以稍後在 Android 的應用程式設定中解除安裝。</string>
     <string name="leftover_remove_action">移除舊副本</string>
-    <string name="leftover_found_body">先前的設定以不同的套件名稱留下了這些應用程式。舊的橋接應用程式副本會與目前副本爭用手錶連線；舊的 Samsung Health+ 副本是目前副本的重複項，目前副本會從您的 Samsung 帳號取得相同的資料。Android 會要求您確認每次解除安裝。</string>
     <string name="leftover_found_title">先前設定留下的舊副本</string>
     <string name="install_phone_note">權限、顯示在其他應用程式上層、通知存取權、電池使用不受限制以及受限制的設定，都需要由你自行開啟。之後回到此畫面，它會重新檢查。</string>
     <string name="bridge_open_body">在某些手機上，橋接會一直停著，直到你開啟一次。之後回到此畫面，它會重新檢查。</string>
@@ -387,6 +382,7 @@
     <string name="selftest_title">正在測試所有項目</string>
     <string name="selftest_section_phone">手機</string>
     <string name="selftest_section_watch">手錶</string>
+    <string name="selftest_section_attention">需要注意</string>
     <string name="selftest_section_link">手機 ↔ 手錶連結</string>
     <string name="selftest_section_human">由你確認</string>
     <string name="selftest_rerun">重新執行</string>
@@ -426,6 +422,27 @@
     <string name="selftest_detail_grants_optional">選用，未設定：%1$s</string>
     <string name="selftest_detail_skipped_not_installed">已略過，未安裝</string>
     <string name="selftest_detail_watch_skipped">已略過，手錶未連線</string>
+    <string name="selftest_wear_title">手機能看到手錶的 Health Monitor</string>
+    <string name="selftest_detail_wear_phone_unavailable">無法從這支手機檢查。請在這支手機上開啟無線偵錯，然後重新執行測試</string>
+    <string name="selftest_detail_wear_watch_not_seen">這支手機上的 Google Play services 看不到手錶。請讓手錶靠近、開啟藍牙、重新啟動手錶，然後重新執行測試</string>
+    <string name="selftest_detail_wear_ok">這支手機能看到手錶的 Health Monitor</string>
+    <string name="selftest_detail_wear_transfer_pending">手錶從另一支手機的轉移尚未完成。請在手錶上重新安裝 Health Monitor（修正）；其資料會保留。萬不得已時，請在「疑難排解」中清除 Google Play services 資料</string>
+    <string name="selftest_detail_wear_watch_silent">手錶沒有發布 Health Monitor 的功能。請重新啟動手錶，等待一分鐘，然後重新執行測試</string>
+    <string name="selftest_detail_wear_not_received">此手機尚未收到手錶 Health Monitor 的功能。請在手錶上重新安裝 Health Monitor（修正）；其資料會保留。萬不得已時，請在「疑難排解」中清除 Google Play services 資料</string>
+    <string name="selftest_reinstall_title">要在手錶上重新安裝 Health Monitor 嗎？</string>
+    <string name="selftest_reinstall_body">將使用你上次的建置在手錶上重新安裝 Health Monitor，讓手錶再次向此手機發布。其在手錶上的資料會保留。應用程式會關閉幾秒鐘，進行中的測量會停止。存取設定會重新套用。</string>
+    <string name="selftest_reinstall_confirm">重新安裝</string>
+    <string name="selftest_reinstall_progress">正在手錶上重新安裝 Health Monitor…</string>
+    <string name="selftest_reinstall_waiting">正在等待此手機看到手錶應用程式…</string>
+    <string name="selftest_reinstall_error_build">上次的建置遺失或已變更。請重新建置後再試。未做任何變更</string>
+    <string name="selftest_reinstall_error_not_user_app">Health Monitor 未以一般應用程式安裝在手錶上。未做任何變更</string>
+    <string name="selftest_reinstall_error_signer">手錶上的副本不是用你的金鑰簽署的。未做任何變更</string>
+    <string name="selftest_reinstall_error_unreachable">無法連線手錶。未做任何變更</string>
+    <string name="selftest_reinstall_error_uninstall">手錶未移除 Health Monitor，它仍已安裝</string>
+    <string name="selftest_reinstall_error_install">Health Monitor 已從手錶移除，但無法重新安裝。請用按鈕（修正）再次安裝；其資料會保留</string>
+    <string name="selftest_reinstall_error_grants_review">Health Monitor 已重新安裝，但它需要尚未確認的存取權限。請用按鈕（修正）開啟安裝步驟進行檢查</string>
+    <string name="selftest_reinstall_error_grants">Health Monitor 已重新安裝，但部分存取權限無法重新套用。請用按鈕（修正）開啟安裝步驟</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">在手錶上重新安裝 Health Monitor 沒有解決問題。萬不得已時，請清除此手機上的 Google Play services 資料（修正）：「疑難排解」畫面會說明將重設的內容，並會先徵求確認。</string>
     <string name="selftest_detail_watch_no_answer">手錶沒有回應</string>
     <string name="selftest_detail_error">無法執行此項檢查</string>
     <string name="selftest_detail_stock_still_on">仍處於開啟狀態</string>
@@ -433,6 +450,8 @@
     <string name="selftest_detail_stock_absent">手錶上沒有</string>
     <string name="selftest_detail_leftovers_none">沒有先前安裝留下的副本</string>
     <string name="selftest_detail_leftovers_found">先前安裝留下的副本：%1$s</string>
+    <string name="selftest_detail_leftovers_foreign">先前安裝留下、由其他金鑰簽署的副本：%1$s。LibreWrist 不會移除它們；如果不再使用，請自行解除安裝。</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">先前安裝留下的副本：%1$s。由其他金鑰簽署、保持不動的：%2$s</string>
     <string name="selftest_detail_bridge_missing">橋接應用程式沒有回應。是否已安裝？</string>
     <string name="selftest_detail_bridge_denied">橋接應用程式拒絕了狀態要求。它是用另一個金鑰建置的</string>
     <string name="selftest_detail_bridge_not_running">橋接服務未執行</string>
@@ -607,6 +626,8 @@
     <string name="troubleshoot_open">配對遇到問題？</string>
     <string name="troubleshoot_title">配對遇到問題？</string>
     <string name="troubleshoot_intro">如果 Galaxy Wearable 無法完成手錶配對，請依序嘗試以下方法。</string>
+    <string name="troubleshoot_title_watch">手錶問題排解</string>
+    <string name="troubleshoot_intro_watch">如果手錶無法連線到這支手機，或這支手機看不到手錶上的應用程式，請依序嘗試以下方法。</string>
     <string name="troubleshoot_fixes_title">快速修復</string>
     <string name="troubleshoot_fix_1">為手機和手錶開啟藍牙，並讓兩者靠近。</string>
     <string name="troubleshoot_fix_2">重新啟動手機和手錶。</string>
@@ -643,11 +664,6 @@
     <string name="skip_reason_watchpair">你的手錶已透過無線偵錯連線。</string>
     <string name="skip_confirm">我知道了</string>
     <string name="skip_manual">手動設定</string>
-    <string name="selfadb_guide_title">與此手機配對的方式</string>
-    <string name="selfadb_guide_sub_1">輕觸下方的按鈕</string>
-    <string name="selfadb_guide_sub_2">在開發人員選項中開啟無線偵錯</string>
-    <string name="selfadb_guide_sub_3">輕觸「使用配對碼配對裝置」</string>
-    <string name="selfadb_guide_sub_4">在 LibreWrist 通知或此畫面中輸入六位數字</string>
     <string name="selfadb_guide_already">如果你之前已經配對過，它會自動連線。</string>
     <string name="selfadb_guide_ui_pair_code">使用配對碼配對裝置</string>
     <string name="selfadb_guide_ui_paired">已配對的裝置</string>
@@ -676,8 +692,6 @@
     <string name="device_logs_empty">尚無記錄行。已修補的應用程式產生記錄後會顯示在這裡。</string>
     <string name="device_logs_export">匯出 .txt</string>
     <string name="device_logs_stop">停止記錄</string>
-    <string name="device_logs_resume">繼續記錄</string>
-    <string name="device_logs_clear">清除</string>
     <string name="device_logs_exported">記錄已匯出</string>
     <string name="device_logs_export_failed">無法匯出記錄</string>
     <string name="device_logs_sheet_watch_title">手錶未連線</string>
@@ -697,7 +711,6 @@
     <string name="revert_action_enable">重新開啟</string>
     <string name="revert_action_restore">還原</string>
     <string name="revert_setting_label">Always On Display 設定</string>
-    <string name="revert_setting_note">舊版修補工具曾關閉此設定；它將重新開啟。</string>
     <string name="revert_exemption_label">感測器存取例外</string>
     <string name="revert_exemption_note">將從手錶的隱藏 API 例外清單中移除 LibreWrist 的項目；其他應用程式的項目維持不變。</string>
     <string name="revert_enable_note">設定過程中將其關閉，將重新開啟。</string>
@@ -719,8 +732,6 @@
     <string name="revert_result_cancelled">已由你取消</string>
     <string name="revert_result_failed">失敗：%1$s</string>
     <string name="revert_result_watch">無法連線至手錶</string>
-    <string name="revert_done_complete_title">所有變更均已復原</string>
-    <string name="revert_done_complete_body">這些應用程式已從你的手機和手錶中移除，設定也已還原。</string>
     <string name="revert_done_partial_title">仍有部分變更未復原</string>
     <string name="revert_done_partial_body">並非所有內容都能復原。請解決列出的問題後重新檢查；設定資訊已保留，你可以繼續完成。</string>
     <string name="revert_title_watch">還原手錶</string>
@@ -733,7 +744,6 @@
     <string name="revert_confirm_action_watch">還原</string>
     <string name="revert_start_app">移除</string>
     <string name="revert_done_scoped_title">已還原</string>
-    <string name="revert_done_watch_body">這些應用程式已從手錶中移除，手錶設定已還原。手機維持不變。</string>
     <string name="revert_done_app_body">%1$s 已移除。其餘設定維持不變。</string>
     <string name="revert_check_again">重新檢查</string>
     <string name="revert_manual_title">仍需手動完成</string>

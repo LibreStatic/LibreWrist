@@ -6,6 +6,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.device.HealthPlatformDevMode
+import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.WatchLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -29,7 +30,8 @@ import kotlinx.coroutines.sync.withLock
 class DevModeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val platform = AppCatalogue.current.platform.healthPlatform
-    private val probe = HealthPlatformDevMode(platform) { WatchLink.get(application).client() }
+    private val watchLease = WatchLink.get(application).holder(AdbPurpose.DevMode)
+    private val probe = HealthPlatformDevMode(platform) { watchLease.client() }
 
     /** One watch command at a time: the poll and the buttons share the connection. */
     private val watchLock = Mutex()
@@ -44,8 +46,8 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
 
     fun onEvent(event: DevModeEvent) {
         when (event) {
-            DevModeEvent.OpenHealthPlatformSettings -> viewModelScope.launch { open() }
-            DevModeEvent.Enable -> viewModelScope.launch { enable() }
+            DevModeEvent.OpenHealthPlatformSettings -> viewModelScope.launch { watchLease.using { open() } }
+            DevModeEvent.Enable -> viewModelScope.launch { watchLease.using { enable() } }
             DevModeEvent.DismissNotice -> _state.update { it.copy(notice = null) }
             DevModeEvent.Celebrated -> _state.update { it.copy(celebrate = false) }
         }
@@ -57,22 +59,24 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         watcher = viewModelScope.launch {
             _state.update { it.copy(watching = true) }
             try {
-                while (isActive && !_state.value.detected) {
-                    val delayMs = try {
-                        if (poll()) {
-                            onDetected()
-                            break
+                watchLease.using {
+                    while (isActive && !_state.value.detected) {
+                        val delayMs = try {
+                            if (poll()) {
+                                onDetected()
+                                break
+                            }
+                            _state.update { it.copy(watchReachable = true) }
+                            POLL_MS
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            Log.i(TAG, "watch poll failed: ${e.javaClass.simpleName}: ${e.message}")
+                            _state.update { it.copy(watchReachable = false) }
+                            RETRY_MS
                         }
-                        _state.update { it.copy(watchReachable = true) }
-                        POLL_MS
-                    } catch (e: CancellationException) {
-                        throw e
-                    } catch (e: Exception) {
-                        Log.i(TAG, "watch poll failed: ${e.javaClass.simpleName}: ${e.message}")
-                        _state.update { it.copy(watchReachable = false) }
-                        RETRY_MS
+                        delay(delayMs)
                     }
-                    delay(delayMs)
                 }
             } finally {
                 _state.update { it.copy(watching = false) }
@@ -90,7 +94,7 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         returnTo = null
         viewModelScope.launch {
             try {
-                val left = watchLock.withLock { probe.leaveSettings() }
+                val left = watchLease.using { watchLock.withLock { probe.leaveSettings() } }
                 Log.i(TAG, if (left) "left the Health Platform settings for $previous" else "Health Platform settings still in front")
             } catch (e: CancellationException) {
                 throw e
@@ -103,7 +107,12 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
     /** Stops the background watch; called when the screen leaves the foreground. */
     fun stopWatching() {
         watcher?.cancel()
-        watcher = null
+        watcher = null // its lease goes back when it ends; a running button action keeps its own
+    }
+
+    override fun onCleared() {
+        watchLease.close()
+        super.onCleared()
     }
 
     private suspend fun poll(): Boolean = watchLock.withLock {

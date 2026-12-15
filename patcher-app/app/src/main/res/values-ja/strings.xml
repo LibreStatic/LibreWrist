@@ -46,11 +46,9 @@
     <string name="welcome_title">あなたのアプリ、あなたのウォッチ、あなたの使い方で</string>
     <string name="welcome_promise_download">公式アプリはご自身で入手します。このアプリには何も同梱されていません。</string>
     <string name="welcome_promise_patch">パッチにより、Samsung Health Monitor がSamsung製以外のスマートフォンでも動作し、パッチ適用済みのウォッチアプリは標準アプリと並べてインストールされます。</string>
-    <string name="welcome_promise_undo">すべての変更は元に戻せます。元のアプリがアンインストールされることはありません。</string>
+    <string name="welcome_promise_undo">ほとんどの変更は後でこのアプリから元に戻せます。元のアプリがアンインストールされることはありません。</string>
     <string name="welcome_get_started">始める</string>
     <string name="welcome_what_changes">デバイスには何が変わりますか？</string>
-    <string name="automation_guide_title">インタラクティブガイド</string>
-    <string name="automation_guide_help">小さな時計の Tic が、LibreWrist が開く Android の設定画面に現れます。どこをタップすればよいかを教え、簡単なタップは自分で行います。セキュリティの確認やデータを削除する操作はあなたが行います。ユーザー補助サービスが必要ですが、使うのはそれらの画面だけです。</string>
     <string name="automation_unattended_title">無人モード</string>
     <string name="automation_unattended_help">無人モードでは、LibreWrist が自動化できることをすべて（インストール、権限の付与、オプションの有効化）スマートフォンとウォッチで ADB 経由で行い、両方との ADB 接続がないと先へ進みません。手順の合間に数秒（既定は 5 秒、設定で変更可能）待ちます。ボタンのバーが埋まっている間に画面をタッチまたはスクロールすると一時停止し、そこからは手動で進めます。次の手順は再び自動で進みます。</string>
     <string name="settings_advance_wait">手順の間の待ち時間</string>
@@ -59,7 +57,7 @@
         <item quantity="other">%d 秒</item>
     </plurals>
     <string name="automation_free_run_title">止まらずに進む</string>
-    <string name="automation_free_run_help">操作の確認（プロファイルの修正、お知らせ）では、最後まで到達するか何かが失敗するまで停止しません。</string>
+    <string name="automation_free_run_help">最後まで進むか何かが失敗するまで、通知や手順の確認（プロファイルの修正、スキップした手順）では止まりません。ただし、新しい変更の確認と、データを削除する操作の前では止まります。</string>
     <string name="automation_uninstall_title">別の鍵のアプリを削除</string>
     <string name="automation_uninstall_help">スマートフォンまたはウォッチのアプリが別の鍵で署名されている場合、LibreWrist は&lt;b&gt;確認なしでアンインストールし、そのデータはすべて失われます&lt;/b&gt;（そのアプリに保存された測定結果など）。パッチ適用済みのコピーをインストールする方法はこれしかありません。&lt;b&gt;元に戻すことはできません。&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">止まらずに進みますか？</string>
@@ -70,7 +68,6 @@
     <string name="automation_apps_notice_title">まず公式アプリを</string>
     <string name="automation_apps_notice_body">無人モードで最初から最後まで進めるのは、&lt;b&gt;パッチを当てるアプリを一度ダウンロードした後&lt;/b&gt;です。LibreWrist が自動でダウンロードすることはありません。「公式アプリを用意する」のステップで、各アプリをダウンロードするか、手元のファイルを選んでください。APK をまだ持っていない場合や、アプリの一覧が変わった場合（新しいバージョンなど）、無人モードは&lt;b&gt;ダウンロードが終わるまでそのステップで止まり&lt;/b&gt;、その後は自動で進みます。</string>
     <string name="changes_title">変更される内容</string>
-    <string name="changes_intro">インストールされるすべてのアプリと、その用途、許可される操作を表示します。事前の確認なしに消去されるものはなく、すべて元に戻せます。</string>
     <string name="changes_on_phone">このスマートフォン</string>
     <string name="changes_on_watch">ウォッチ</string>
     <string name="changes_allowed_to">許可される操作</string>
@@ -280,11 +277,9 @@
     <string name="install_phone_title">このスマートフォンにインストール</string>
     <string name="install_phone_intro">Androidがインストールごとに確認を求めます。アプリに必要なアクセス権はその後で確認されます。不足しているものは**設定**でオンにしてください。</string>
     <string name="leftover_removing_title">古いコピーを削除しています</string>
-    <string name="leftover_removing_body">Androidがアンインストールのたびに確認を求めます。古いブリッジのコピーは、ウォッチとの接続を現在のブリッジと取り合います。古いSamsung Health+のコピーは現在のものと重複しています。</string>
     <string name="leftover_kept_title">古いコピーを残しました</string>
     <string name="leftover_kept_body">ウォッチとの接続の妨げになったり、ランチャーに二重に表示されたりする可能性があります。後でAndroidのアプリ設定からアンインストールできます。</string>
     <string name="leftover_remove_action">古いコピーを削除</string>
-    <string name="leftover_found_body">以前のセットアップが、別のパッケージ名でこれらのアプリを残しています。古いブリッジのコピーは、ウォッチとの接続を現在のブリッジと取り合います。古いSamsung Health+のコピーは現在のものと重複しており、現在のものはSamsungアカウントから同じデータを取得します。Androidがアンインストールのたびに確認を求めます。</string>
     <string name="leftover_found_title">以前のセットアップの古いコピー</string>
     <string name="install_phone_note">権限、他のアプリの上に重ねて表示、通知へのアクセス、バッテリー使用量の制限なし、制限付き設定は、ご自身でオンにしてください。その後この画面に戻ると、再確認されます。</string>
     <string name="bridge_open_body">一部のスマートフォンでは、ブリッジは一度開くまで止まったままです。その後この画面に戻ると、再確認されます。</string>
@@ -387,6 +382,7 @@
     <string name="selftest_title">すべてをテスト中</string>
     <string name="selftest_section_phone">スマートフォン</string>
     <string name="selftest_section_watch">ウォッチ</string>
+    <string name="selftest_section_attention">要確認</string>
     <string name="selftest_section_link">スマートフォンとウォッチのリンク</string>
     <string name="selftest_section_human">ご自身で確認</string>
     <string name="selftest_rerun">もう一度実行</string>
@@ -426,6 +422,27 @@
     <string name="selftest_detail_grants_optional">任意、未設定：%1$s</string>
     <string name="selftest_detail_skipped_not_installed">スキップ、未インストール</string>
     <string name="selftest_detail_watch_skipped">スキップ、ウォッチが未接続</string>
+    <string name="selftest_wear_title">スマートフォンがウォッチのHealth Monitorを認識</string>
+    <string name="selftest_detail_wear_phone_unavailable">このスマートフォンからは確認できませんでした。このスマートフォンでワイヤレスデバッグをオンにして、テストをもう一度実行してください</string>
+    <string name="selftest_detail_wear_watch_not_seen">このスマートフォンのGoogle Play servicesがウォッチを認識していません。ウォッチを近くに置き、Bluetoothをオンにして、ウォッチを再起動し、テストをもう一度実行してください</string>
+    <string name="selftest_detail_wear_ok">このスマートフォンはウォッチのHealth Monitorを認識しています</string>
+    <string name="selftest_detail_wear_transfer_pending">別のスマートフォンからのウォッチの引き継ぎが完了していません。ウォッチで Health Monitor を再インストールしてください（修正）。データは保持されます。最後の手段として、トラブルシューティングから Google Play services のデータを消去してください</string>
+    <string name="selftest_detail_wear_watch_silent">ウォッチがHealth Monitorの機能を公開していません。ウォッチを再起動し、1分待ってから、テストをもう一度実行してください</string>
+    <string name="selftest_detail_wear_not_received">このスマートフォンはウォッチの Health Monitor の機能をまだ受信していません。ウォッチで Health Monitor を再インストールしてください（修正）。データは保持されます。最後の手段として、トラブルシューティングから Google Play services のデータを消去してください</string>
+    <string name="selftest_reinstall_title">ウォッチで Health Monitor を再インストールしますか？</string>
+    <string name="selftest_reinstall_body">ウォッチが再びこのスマートフォンへ公開するよう、前回のビルドから Health Monitor をウォッチに再インストールします。ウォッチ上のデータは保持されます。数秒間オフになり、実行中の測定は停止します。アクセス設定は再適用されます。</string>
+    <string name="selftest_reinstall_confirm">再インストール</string>
+    <string name="selftest_reinstall_progress">ウォッチで Health Monitor を再インストールしています…</string>
+    <string name="selftest_reinstall_waiting">このスマートフォンがウォッチのアプリを認識するのを待っています…</string>
+    <string name="selftest_reinstall_error_build">前回のビルドが見つからないか、変更されています。もう一度ビルドしてからやり直してください。何も変更していません</string>
+    <string name="selftest_reinstall_error_not_user_app">Health Monitor はウォッチに通常のアプリとしてインストールされていません。何も変更していません</string>
+    <string name="selftest_reinstall_error_signer">ウォッチ上のコピーはあなたの鍵で署名されていません。何も変更していません</string>
+    <string name="selftest_reinstall_error_unreachable">ウォッチに接続できませんでした。何も変更していません</string>
+    <string name="selftest_reinstall_error_uninstall">ウォッチが Health Monitor を削除しなかったため、インストールされたままです</string>
+    <string name="selftest_reinstall_error_install">Health Monitor はウォッチから削除されましたが、再インストールできませんでした。ボタン（修正）でもう一度インストールしてください。データは保持されます</string>
+    <string name="selftest_reinstall_error_grants_review">Health Monitor は再インストールされましたが、まだ確認されていないアクセスが必要です。ボタン（修正）でインストール手順を開いて確認してください</string>
+    <string name="selftest_reinstall_error_grants">Health Monitor は再インストールされましたが、一部のアクセスを再適用できませんでした。ボタン（修正）でインストール手順を開いてください</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">ウォッチで Health Monitor を再インストールしても解決しませんでした。最後の手段として、このスマートフォンの Google Play services のデータを消去してください（修正）。トラブルシューティング画面でリセットされる内容を説明し、事前に確認します。</string>
     <string name="selftest_detail_watch_no_answer">ウォッチが応答しませんでした</string>
     <string name="selftest_detail_error">このチェックを実行できませんでした</string>
     <string name="selftest_detail_stock_still_on">まだオンです</string>
@@ -433,6 +450,8 @@
     <string name="selftest_detail_stock_absent">ウォッチにありません</string>
     <string name="selftest_detail_leftovers_none">以前のインストールのコピーはありません</string>
     <string name="selftest_detail_leftovers_found">以前のインストールのコピー: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">別の鍵で署名された以前のインストールのコピー: %1$s。LibreWrist はこれらを削除しません。使わない場合はご自身でアンインストールしてください。</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">以前のインストールのコピー: %1$s。別の鍵で署名されたもの（そのまま残します）: %2$s</string>
     <string name="selftest_detail_bridge_missing">ブリッジが応答しません。インストールされていますか？</string>
     <string name="selftest_detail_bridge_denied">ブリッジがステータス要求を拒否しました。別のキーでビルドされています</string>
     <string name="selftest_detail_bridge_not_running">ブリッジサービスが実行されていません</string>
@@ -607,6 +626,8 @@
     <string name="troubleshoot_open">ペア設定できない場合</string>
     <string name="troubleshoot_title">ペア設定できない場合</string>
     <string name="troubleshoot_intro">Galaxy Wearableでウォッチのペア設定を完了できない場合は、次の方法を順に試してください。</string>
+    <string name="troubleshoot_title_watch">ウォッチのトラブルシューティング</string>
+    <string name="troubleshoot_intro_watch">ウォッチがこのスマートフォンに接続しない場合や、このスマートフォンからウォッチのアプリが見えない場合は、次の方法を順に試してください。</string>
     <string name="troubleshoot_fixes_title">簡単な対処法</string>
     <string name="troubleshoot_fix_1">スマートフォンとウォッチのBluetoothをオンにして、近づけておきます。</string>
     <string name="troubleshoot_fix_2">スマートフォンとウォッチを再起動します。</string>
@@ -643,11 +664,6 @@
     <string name="skip_reason_watchpair">ウォッチはすでにワイヤレスデバッグで接続されています。</string>
     <string name="skip_confirm">OK</string>
     <string name="skip_manual">手動で設定</string>
-    <string name="selfadb_guide_title">このスマートフォンとのペア設定のしくみ</string>
-    <string name="selfadb_guide_sub_1">下のボタンをタップします</string>
-    <string name="selfadb_guide_sub_2">開発者向けオプションでワイヤレスデバッグをオンにします</string>
-    <string name="selfadb_guide_sub_3">「ペア設定コードによるデバイスのペア設定」をタップします</string>
-    <string name="selfadb_guide_sub_4">6桁の数字を LibreWrist の通知、またはこの画面に入力します</string>
     <string name="selfadb_guide_already">以前にペア設定済みの場合は、自動的に接続されます。</string>
     <string name="selfadb_guide_ui_pair_code">ペア設定コードによるデバイスのペア設定</string>
     <string name="selfadb_guide_ui_paired">ペア設定済みのデバイス</string>
@@ -676,8 +692,6 @@
     <string name="device_logs_empty">ログはまだありません。パッチ適用済みアプリのログは、記録され次第ここに表示されます。</string>
     <string name="device_logs_export">.txt を書き出す</string>
     <string name="device_logs_stop">記録を停止</string>
-    <string name="device_logs_resume">記録を再開</string>
-    <string name="device_logs_clear">クリア</string>
     <string name="device_logs_exported">ログを書き出しました</string>
     <string name="device_logs_export_failed">ログを書き出せませんでした</string>
     <string name="device_logs_sheet_watch_title">ウォッチに接続されていません</string>
@@ -697,7 +711,6 @@
     <string name="revert_action_enable">再び有効にする</string>
     <string name="revert_action_restore">復元</string>
     <string name="revert_setting_label">常時表示の設定</string>
-    <string name="revert_setting_note">以前のバージョンのパッチャーがオフにしました。オンに戻します。</string>
     <string name="revert_exemption_label">センサーアクセスの例外</string>
     <string name="revert_exemption_note">ウォッチの非公開API例外リストからLibreWristの項目を削除します。他のアプリの項目はそのまま残ります。</string>
     <string name="revert_enable_note">セットアップでオフにされました。オンに戻します。</string>
@@ -719,8 +732,6 @@
     <string name="revert_result_cancelled">ユーザーが中止しました</string>
     <string name="revert_result_failed">失敗: %1$s</string>
     <string name="revert_result_watch">ウォッチに接続できませんでした</string>
-    <string name="revert_done_complete_title">すべて元に戻しました</string>
-    <string name="revert_done_complete_body">アプリはスマートフォンとウォッチから削除され、設定も元の状態に戻りました。</string>
     <string name="revert_done_partial_title">一部の変更が残っています</string>
     <string name="revert_done_partial_body">すべてを元に戻せませんでした。表示された内容を解決して、もう一度確認してください。セットアップの情報は保持されているので、続きから完了できます。</string>
     <string name="revert_title_watch">ウォッチを復元</string>
@@ -733,7 +744,6 @@
     <string name="revert_confirm_action_watch">復元</string>
     <string name="revert_start_app">削除</string>
     <string name="revert_done_scoped_title">復元しました</string>
-    <string name="revert_done_watch_body">アプリはウォッチから削除され、設定も元に戻りました。スマートフォンはそのままです。</string>
     <string name="revert_done_app_body">%1$s を削除しました。ほかのセットアップはそのままです。</string>
     <string name="revert_check_again">もう一度確認</string>
     <string name="revert_manual_title">手動で行うこと</string>

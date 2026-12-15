@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Tampilkan tips Tic</string>
+    <string name="setup_tips_help">Tic, jam tangan kecil, menjelaskan langkah penyiapan berikutnya di layar LibreWrist sendiri. Tic hanya muncul di dalam aplikasi ini: tidak membaca atau mengetuk apa pun di layar lain.</string>
+    <string name="setup_step_heading">Langkah berikutnya</string>
+    <string name="setup_progress_cd">Langkah %1$d dari %2$d</string>
+    <string name="setup_step_blocked">Ponsel ini tidak mengizinkan fitur debug (diblokir oleh profil kerja atau batasan), jadi LibreWrist tidak bisa terhubung dengan cara ini.</string>
+    <string name="setup_step_unlock">Opsi developer masih tersembunyi. Buka **Tentang ponsel** dan ketuk **Nomor build** 7 kali (di ponsel Samsung ada di **Informasi perangkat lunak**). Android mungkin meminta PIN Anda. Lalu kembali ke sini.</string>
+    <string name="setup_step_unlock_action">Buka Tentang ponsel</string>
+    <string name="setup_step_turn_on">Buka **Opsi developer** › **Debug nirkabel** lalu aktifkan. Jika Android bertanya tentang jaringan Wi-Fi ini, izinkan hanya jika itu jaringan Anda sendiri.</string>
+    <string name="setup_step_pair">Di **Debug nirkabel**, ketuk **Sambungkan perangkat dengan kode penyambungan**.</string>
+    <string name="setup_step_code">Ketik kode enam digit dari layar penyambungan di notifikasi LibreWrist, atau di sini.</string>
+    <string name="setup_step_connected">Terhubung ke ponsel ini.</string>
+    <string name="setup_back_to_app">Kembali ke LibreWrist</string>
+    <string name="setup_step_unlock_notification">Opsi developer masih tersembunyi. Di Tentang ponsel, ketuk Nomor build 7 kali (di ponsel Samsung ada di Informasi perangkat lunak), lalu kembali ke LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">Sebagai gantinya, aktifkan setiap item di atas dengan tombolnya sendiri.</string>
+    <string name="setup_blocked_way_out_unattended">Kembali dan nonaktifkan mode tanpa pengawasan untuk menyiapkan ponsel ini secara manual.</string>
+</resources>

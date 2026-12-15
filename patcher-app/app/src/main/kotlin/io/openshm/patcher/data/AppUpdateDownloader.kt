@@ -3,7 +3,6 @@ package io.openshm.patcher.data
 import android.content.Context
 import android.content.pm.PackageInfo
 import android.content.pm.PackageManager
-import io.openshm.patcher.BuildConfig
 import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
@@ -46,7 +45,7 @@ class AppUpdateDownloader(context: Context) {
         val part = File(dir, update.apkName + ".part")
         try {
             val cap = minOf(update.sizeBytes + MARGIN_BYTES, MAX_BYTES)
-            val request = DownloadRequest(update.apkUrl, "LibreWrist/${BuildConfig.VERSION_NAME}", null, null, update.sizeBytes)
+            val request = DownloadRequest(update.apkUrl, LibreWristHttp.userAgent(), null, null, update.sizeBytes)
             val result = ApkDownloader(maxBytes = cap).fetch(request, onOpen) { stream, _ ->
                 var done = 0L
                 part.outputStream().use { out ->

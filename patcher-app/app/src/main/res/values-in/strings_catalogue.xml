@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acquire_app_new">Baru</string>
+    <string name="home_update_new_access">%1$s juga akan meminta:</string>
+    <string name="home_update_new_apps">Juga menambahkan: %1$s</string>
+    <string name="home_update_access_only">Beberapa aplikasi Anda memerlukan akses baru. Periksa di bawah sebelum memperbarui.</string>
+</resources>

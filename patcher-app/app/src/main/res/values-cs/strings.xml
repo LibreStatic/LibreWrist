@@ -46,11 +46,9 @@
     <string name="welcome_title">Vaše aplikace, vaše hodinky, vaše pravidla</string>
     <string name="welcome_promise_download">Oficiální aplikace si stahujete sami, nic z nich zde není přibaleno.</string>
     <string name="welcome_promise_patch">Záplaty zajistí, že Samsung Health Monitor funguje na telefonu, který nevyrobil Samsung, a upravená aplikace pro hodinky se nainstaluje vedle původní.</string>
-    <string name="welcome_promise_undo">Každou změnu lze vrátit zpět a původní aplikace se nikdy neodinstalují.</string>
+    <string name="welcome_promise_undo">Téměř vše lze později v této aplikaci vrátit zpět a původní aplikace se nikdy neodinstalují.</string>
     <string name="welcome_get_started">Začít</string>
     <string name="welcome_what_changes">Co se na mých zařízeních změní?</string>
-    <string name="automation_guide_title">Interaktivní průvodce</string>
-    <string name="automation_guide_help">Tic, malé hodinky, se objeví na obrazovkách nastavení Androidu, na které vás LibreWrist pošle. Řekne vám, na co klepnout, a jednoduchá klepnutí provede sám. Bezpečnostní potvrzení a vše, co maže data, zůstává na vás. Potřebuje službu usnadnění, kterou používá jen na těchto obrazovkách.</string>
     <string name="automation_unattended_title">Režim bez dohledu</string>
     <string name="automation_unattended_help">V režimu bez dohledu LibreWrist provede přes ADB vše, co lze automatizovat (instalaci, udělení oprávnění, zapnutí voleb), na telefonu i na hodinkách a bez ADB připojení k oběma zařízením nepokračuje. Mezi kroky počká několik sekund (výchozí jsou 5, lze změnit v Nastavení): pokud se během plnění pruhu na tlačítku dotknete obrazovky nebo na ní posunete obsah, pozastaví se a pokračujete ručně. Další kroky pak znovu běží samy.</string>
     <string name="settings_advance_wait">Čekání mezi kroky</string>
@@ -62,7 +60,7 @@
         <item quantity="other">%d sekund</item>
     </plurals>
     <string name="automation_free_run_title">Pokračovat bez zastavení</string>
-    <string name="automation_free_run_help">Nezastaví se u potvrzení operací (oprava profilu, upozornění), dokud nedojde na konec nebo něco neselže.</string>
+    <string name="automation_free_run_help">Nezastaví se u upozornění ani potvrzení kroků (oprava profilu, přeskočené kroky), dokud nedojde na konec nebo něco neselže. Stále se ale zastaví u kontroly nových změn a před čímkoli, co maže data.</string>
     <string name="automation_uninstall_title">Odebrat aplikace s jiným klíčem</string>
     <string name="automation_uninstall_help">Pokud je aplikace v telefonu nebo v hodinkách podepsaná jiným klíčem, LibreWrist ji &lt;b&gt;odinstaluje bez ptaní a všechna její data se ztratí&lt;/b&gt; (například měření uložená v této aplikaci). Je to jediný způsob, jak nainstalovat upravenou kopii. &lt;b&gt;Nelze to vrátit zpět.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">Pokračovat bez zastavení?</string>
@@ -73,7 +71,6 @@
     <string name="automation_apps_notice_title">Nejdřív oficiální aplikace</string>
     <string name="automation_apps_notice_body">Režim bez dohledu může proběhnout od začátku do konce, až když &lt;b&gt;stáhnete aplikace k úpravě&lt;/b&gt;. LibreWrist je nestahuje sám: v kroku „Přineste oficiální aplikace“ každou získáte nebo vyberete soubor, který již máte. Pokud APK ještě nemáte nebo se změní seznam aplikací (například novou verzí), režim bez dohledu se &lt;b&gt;v tomto kroku zastaví, dokud je nestáhnete&lt;/b&gt;, a pak pokračuje sám.</string>
     <string name="changes_title">Co se změní</string>
-    <string name="changes_intro">Každá nainstalovaná aplikace, k čemu slouží a co smí dělat. Nic se nesmaže, aniž byste o tom věděli, a vše lze vrátit zpět.</string>
     <string name="changes_on_phone">V tomto telefonu</string>
     <string name="changes_on_watch">V hodinkách</string>
     <string name="changes_allowed_to">Smí</string>
@@ -179,6 +176,8 @@
     <string name="troubleshoot_open">Potíže s párováním?</string>
     <string name="troubleshoot_title">Potíže s párováním?</string>
     <string name="troubleshoot_intro">Pokud Galaxy Wearable nedokáže dokončit párování hodinek, zkuste tyto kroky popořadě.</string>
+    <string name="troubleshoot_title_watch">Problémy s hodinkami</string>
+    <string name="troubleshoot_intro_watch">Pokud se hodinky nepřipojí k tomuto telefonu nebo tento telefon nevidí aplikace v hodinkách, zkuste tyto kroky popořadě.</string>
     <string name="troubleshoot_fixes_title">Rychlé opravy</string>
     <string name="troubleshoot_fix_1">Zapněte Bluetooth v telefonu i v hodinkách a mějte je blízko u sebe.</string>
     <string name="troubleshoot_fix_2">Restartujte telefon i hodinky.</string>
@@ -406,11 +405,9 @@
     <string name="install_phone_title">Instalace do tohoto telefonu</string>
     <string name="install_phone_intro">Android vás požádá o potvrzení každé instalace. Přístupy, které aplikace potřebují, se zkontrolují až poté. Chybějící zapnete v **Nastavení**.</string>
     <string name="leftover_removing_title">Odebírám staré kopie</string>
-    <string name="leftover_removing_body">Android vás požádá o potvrzení každého odinstalování. Staré kopie mostu soupeří s aktuální o spojení s hodinkami. Stará kopie Samsung Health+ je duplikát té aktuální.</string>
     <string name="leftover_kept_title">Staré kopie ponechány</string>
     <string name="leftover_kept_body">Mohou rušit spojení s hodinkami nebo se mohou v nabídce aplikací zobrazit dvakrát. Později je můžete odinstalovat v nastavení aplikací Androidu.</string>
     <string name="leftover_remove_action">Odebrat staré kopie</string>
-    <string name="leftover_found_body">Předchozí nastavení zanechalo tyto aplikace pod jiným názvem balíčku. Staré kopie mostu soupeří s aktuální o spojení s hodinkami. Stará kopie Samsung Health+ je duplikát té aktuální, která dostává stejná data z vašeho účtu Samsung. Android vás požádá o potvrzení každého odinstalování.</string>
     <string name="leftover_found_title">Staré kopie z dřívějšího nastavení</string>
     <string name="install_phone_note">Oprávnění, zobrazení přes jiné aplikace, přístup k oznámením, neomezené používání baterie a omezená nastavení zapínáte vy. Poté se vraťte na tuto obrazovku a znovu se zkontrolují.</string>
     <string name="bridge_open_body">Na některých telefonech most zůstane zastavený, dokud ho jednou neotevřete. Poté se vraťte na tuto obrazovku a znovu se zkontroluje.</string>
@@ -516,6 +513,7 @@
     <string name="selftest_title">Testuji vše</string>
     <string name="selftest_section_phone">Telefon</string>
     <string name="selftest_section_watch">Hodinky</string>
+    <string name="selftest_section_attention">Vyžaduje pozornost</string>
     <string name="selftest_section_link">Propojení telefonu a hodinek</string>
     <string name="selftest_section_human">Kontrolujete vy</string>
     <string name="selftest_rerun">Spustit znovu</string>
@@ -555,6 +553,27 @@
     <string name="selftest_detail_grants_optional">Volitelné, nenastaveno: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Přeskočeno, není nainstalováno</string>
     <string name="selftest_detail_watch_skipped">Přeskočeno, hodinky nejsou připojené</string>
+    <string name="selftest_wear_title">Telefon vidí Health Monitor v hodinkách</string>
+    <string name="selftest_detail_wear_phone_unavailable">Z tohoto telefonu se nepodařilo zkontrolovat. Zapněte na tomto telefonu bezdrátové ladění a spusťte test znovu</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services v tomto telefonu hodinky nevidí. Držte hodinky blízko, zapněte Bluetooth, restartujte hodinky a spusťte test znovu</string>
+    <string name="selftest_detail_wear_ok">Tento telefon vidí Health Monitor v hodinkách</string>
+    <string name="selftest_detail_wear_transfer_pending">Přenos hodinek z jiného telefonu se nedokončil. Přeinstalujte Health Monitor v hodinkách (Opravit); jeho data zůstanou zachována. Jako poslední možnost vymažte data Google Play services v Řešení potíží</string>
+    <string name="selftest_detail_wear_watch_silent">Hodinky nezveřejňují funkce Health Monitor. Restartujte hodinky, počkejte minutu a spusťte test znovu</string>
+    <string name="selftest_detail_wear_not_received">Tento telefon zatím nepřijímá funkce Health Monitor z hodinek. Přeinstalujte Health Monitor v hodinkách (Opravit); jeho data zůstanou zachována. Jako poslední možnost vymažte data Google Play services v Řešení potíží</string>
+    <string name="selftest_reinstall_title">Přeinstalovat Health Monitor v hodinkách?</string>
+    <string name="selftest_reinstall_body">Health Monitor se v hodinkách přeinstaluje z vašeho posledního sestavení, aby ho hodinky znovu zveřejnily pro tento telefon. Jeho data v hodinkách zůstanou zachována. Několik sekund bude vypnutý a probíhající měření se zastaví. Jeho nastavení přístupu se použije znovu.</string>
+    <string name="selftest_reinstall_confirm">Přeinstalovat</string>
+    <string name="selftest_reinstall_progress">Přeinstalovává se Health Monitor v hodinkách…</string>
+    <string name="selftest_reinstall_waiting">Čeká se, až tento telefon uvidí aplikaci v hodinkách…</string>
+    <string name="selftest_reinstall_error_build">Poslední sestavení chybí nebo se změnilo. Sestavte znovu a zkuste to znovu. Nic se nezměnilo</string>
+    <string name="selftest_reinstall_error_not_user_app">Health Monitor není v hodinkách nainstalovaný jako běžná aplikace. Nic se nezměnilo</string>
+    <string name="selftest_reinstall_error_signer">Kopie v hodinkách není podepsaná vaším klíčem. Nic se nezměnilo</string>
+    <string name="selftest_reinstall_error_unreachable">Hodinky se nepodařilo zkontaktovat. Nic se nezměnilo</string>
+    <string name="selftest_reinstall_error_uninstall">Hodinky Health Monitor neodebraly, je tedy stále nainstalovaný</string>
+    <string name="selftest_reinstall_error_install">Health Monitor byl z hodinek odebrán a nepodařilo se ho nainstalovat znovu. Nainstalujte ho znovu tlačítkem (Opravit); jeho data zůstanou zachována</string>
+    <string name="selftest_reinstall_error_grants_review">Health Monitor byl přeinstalován, ale potřebuje přístup, který ještě nebyl potvrzen. Otevřete krok instalace tlačítkem (Opravit) a zkontrolujte ho</string>
+    <string name="selftest_reinstall_error_grants">Health Monitor byl přeinstalován, ale část jeho přístupu se nepodařilo znovu použít. Otevřete krok instalace tlačítkem (Opravit)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Přeinstalování Health Monitor v hodinkách nestačilo. Jako poslední možnost vymažte data Google Play services v tomto telefonu (Opravit): obrazovka Řešení potíží vysvětlí, co se resetuje, a předem se zeptá.</string>
     <string name="selftest_detail_watch_no_answer">Hodinky neodpověděly</string>
     <string name="selftest_detail_error">Tuto kontrolu nešlo provést</string>
     <string name="selftest_detail_stock_still_on">Stále zapnuto</string>
@@ -562,6 +581,8 @@
     <string name="selftest_detail_stock_absent">V hodinkách není</string>
     <string name="selftest_detail_leftovers_none">Žádné kopie z dřívější instalace</string>
     <string name="selftest_detail_leftovers_found">Kopie z dřívější instalace: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Kopie z dřívější instalace podepsané jiným klíčem: %1$s. LibreWrist je neodebírá; pokud je už nepoužíváte, odinstalujte je sami.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Kopie z dřívější instalace: %1$s. Podepsané jiným klíčem, ponechány: %2$s</string>
     <string name="selftest_detail_bridge_missing">Most neodpovídá. Je nainstalován?</string>
     <string name="selftest_detail_bridge_denied">Most odmítl žádost o stav. Byl sestaven s jiným klíčem.</string>
     <string name="selftest_detail_bridge_not_running">Služba mostu neběží</string>
@@ -670,11 +691,6 @@
     <string name="skip_reason_watchpair">Vaše hodinky jsou již připojené přes Bezdrátové ladění.</string>
     <string name="skip_confirm">Rozumím</string>
     <string name="skip_manual">Nastavit ručně</string>
-    <string name="selfadb_guide_title">Jak funguje párování s tímto telefonem</string>
-    <string name="selfadb_guide_sub_1">Klepněte na tlačítko níže</string>
-    <string name="selfadb_guide_sub_2">V Možnostech pro vývojáře zapněte Bezdrátové ladění</string>
-    <string name="selfadb_guide_sub_3">Klepněte na Spárovat zařízení pomocí párovacího kódu</string>
-    <string name="selfadb_guide_sub_4">Zadejte šest číslic do oznámení LibreWrist nebo přímo na této obrazovce</string>
     <string name="selfadb_guide_already">Pokud jste již dříve párovali, připojí se samo.</string>
     <string name="selfadb_guide_ui_pair_code">Spárovat zařízení pomocí párovacího kódu</string>
     <string name="selfadb_guide_ui_paired">Spárovaná zařízení</string>
@@ -703,8 +719,6 @@
     <string name="device_logs_empty">Zatím žádné řádky protokolu. Řádky z upravených aplikací se zde zobrazí, jakmile se zapíšou.</string>
     <string name="device_logs_export">Exportovat .txt</string>
     <string name="device_logs_stop">Zastavit záznam</string>
-    <string name="device_logs_resume">Pokračovat v záznamu</string>
-    <string name="device_logs_clear">Vymazat</string>
     <string name="device_logs_exported">Protokoly exportovány</string>
     <string name="device_logs_export_failed">Protokoly se nepodařilo exportovat</string>
     <string name="device_logs_sheet_watch_title">Hodinky nejsou připojené</string>
@@ -724,7 +738,6 @@
     <string name="revert_action_enable">Znovu zapnout</string>
     <string name="revert_action_restore">Obnovit</string>
     <string name="revert_setting_label">Nastavení trvale zapnutého displeje</string>
-    <string name="revert_setting_note">Dřívější verze záplatovacího nástroje ho vypnula, nyní se znovu zapne.</string>
     <string name="revert_exemption_label">Výjimka pro přístup k senzorům</string>
     <string name="revert_exemption_note">Náš záznam v seznamu výjimek skrytého API v hodinkách se odebere, záznamy jiných aplikací zůstanou.</string>
     <string name="revert_enable_note">Nastavení ji vypnulo, nyní se znovu zapne.</string>
@@ -746,8 +759,6 @@
     <string name="revert_result_cancelled">Zrušeno vámi</string>
     <string name="revert_result_failed">Selhalo: %1$s</string>
     <string name="revert_result_watch">Hodinky nejsou dostupné</string>
-    <string name="revert_done_complete_title">Vše je vráceno</string>
-    <string name="revert_done_complete_body">Aplikace jsou pryč z telefonu i hodinek a nastavení je zpět tak, jak bylo.</string>
     <string name="revert_done_partial_title">Některé změny stále platí</string>
     <string name="revert_done_partial_body">Nepodařilo se vrátit všechno. Opravte, co je uvedeno, a zkontrolujte znovu. Údaje o nastavení se uchovávají, abyste to mohli dokončit.</string>
     <string name="revert_title_watch">Obnovit hodinky</string>
@@ -760,7 +771,6 @@
     <string name="revert_confirm_action_watch">Obnovit</string>
     <string name="revert_start_app">Odebrat</string>
     <string name="revert_done_scoped_title">Obnoveno</string>
-    <string name="revert_done_watch_body">Aplikace jsou pryč z hodinek a jejich nastavení je zpět tak, jak bylo. Telefon zůstává, jak je.</string>
     <string name="revert_done_app_body">%1$s je odebrána. Zbytek vašeho nastavení zůstává, jak je.</string>
     <string name="revert_check_again">Zkontrolovat znovu</string>
     <string name="revert_manual_title">Ještě je třeba udělat ručně</string>

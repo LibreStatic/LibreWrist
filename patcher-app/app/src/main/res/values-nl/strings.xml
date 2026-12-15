@@ -46,11 +46,9 @@
     <string name="welcome_title">Jouw apps, jouw horloge, op jouw manier</string>
     <string name="welcome_promise_download">Je haalt de officiële apps zelf op; hier wordt niets meegeleverd.</string>
     <string name="welcome_promise_patch">Met de patches werkt Samsung Health Monitor op een telefoon die niet van Samsung is, en de gepatchte horloge-app wordt naast de originele geïnstalleerd.</string>
-    <string name="welcome_promise_undo">Elke wijziging kan ongedaan worden gemaakt, en de originele apps worden nooit verwijderd.</string>
+    <string name="welcome_promise_undo">Bijna alles kan later vanuit deze app ongedaan worden gemaakt, en de originele apps worden nooit verwijderd.</string>
     <string name="welcome_get_started">Aan de slag</string>
     <string name="welcome_what_changes">Wat verandert er op mijn apparaten?</string>
-    <string name="automation_guide_title">Interactieve gids</string>
-    <string name="automation_guide_help">Tic, een klein horloge, verschijnt op de Android-instellingenschermen waar LibreWrist je naartoe stuurt. Het vertelt je waarop je moet tikken en doet de eenvoudige tikken zelf; beveiligingsbevestigingen en alles wat gegevens wist, blijven bij jou. Het heeft de toegankelijkheidsservice nodig, die het alleen op die schermen gebruikt.</string>
     <string name="automation_unattended_title">Onbeheerde modus</string>
     <string name="automation_unattended_help">In de onbeheerde modus doet LibreWrist alles wat te automatiseren valt (installeren, rechten verlenen, opties inschakelen) via ADB op de telefoon en op het horloge, en gaat het niet verder zonder ADB-verbinding met beide. Tussen de stappen wacht het een paar seconden (standaard 5, aanpasbaar in Instellingen): als je het scherm aanraakt of scrolt terwijl de balk op de knop zich vult, pauzeert het en ga je zelf verder; de volgende stappen gaan weer vanzelf verder.</string>
     <string name="settings_advance_wait">Wachttijd tussen stappen</string>
@@ -60,7 +58,7 @@
         <item quantity="other">%d seconden</item>
     </plurals>
     <string name="automation_free_run_title">Zonder stoppen doorgaan</string>
-    <string name="automation_free_run_help">Het stopt niet bij bevestigingen van handelingen (het profiel corrigeren, meldingen) totdat het einde is bereikt of er iets misgaat.</string>
+    <string name="automation_free_run_help">Stopt niet bij meldingen of stapbevestigingen (profiel corrigeren, overgeslagen stappen) tot het einde is bereikt of iets mislukt. Het stopt wel voor de controle van nieuwe wijzigingen en vóór alles wat gegevens wist.</string>
     <string name="automation_uninstall_title">Apps met andere sleutel wissen</string>
     <string name="automation_uninstall_help">Als een app op de telefoon of het horloge met een andere sleutel is ondertekend, &lt;b&gt;verwijdert LibreWrist die zonder te vragen en gaan alle gegevens verloren&lt;/b&gt; (bijvoorbeeld de metingen die in die app zijn opgeslagen). Alleen zo kan de aangepaste kopie worden geïnstalleerd. &lt;b&gt;Dit kan niet ongedaan worden gemaakt.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">Zonder stoppen doorgaan?</string>
@@ -71,7 +69,6 @@
     <string name="automation_apps_notice_title">Eerst de officiële apps</string>
     <string name="automation_apps_notice_body">De onbeheerde modus kan pas van begin tot eind doorlopen &lt;b&gt;nadat je de te patchen apps een keer hebt gedownload&lt;/b&gt;. LibreWrist downloadt ze niet zelf: bij de stap ‘Haal de officiële apps op’ download je elke app of kies je een bestand dat je al hebt. Als je de APK\'s nog niet hebt, of als de lijst met apps verandert (bijvoorbeeld met een nieuwe versie), &lt;b&gt;stopt de onbeheerde modus bij die stap tot je ze hebt gedownload&lt;/b&gt; en gaat daarna vanzelf verder.</string>
     <string name="changes_title">Wat verandert er</string>
-    <string name="changes_intro">Elke app die wordt geïnstalleerd, waarvoor die dient en wat die mag doen. Er wordt niets gewist zonder het je eerst te vragen, en alles kan ongedaan worden gemaakt.</string>
     <string name="changes_on_phone">Op deze telefoon</string>
     <string name="changes_on_watch">Op je horloge</string>
     <string name="changes_allowed_to">Het mag</string>
@@ -287,11 +284,9 @@
     <string name="install_phone_title">Installeren op deze telefoon</string>
     <string name="install_phone_intro">Android vraagt je elke installatie te bevestigen. De toegang die de apps nodig hebben, wordt daarna gecontroleerd; wat ontbreekt, zet je zelf aan in **Instellingen**.</string>
     <string name="leftover_removing_title">Oude kopieën worden verwijderd</string>
-    <string name="leftover_removing_body">Android vraagt je elke verwijdering te bevestigen. Oude bridge-kopieën concurreren met de huidige om de verbinding met het horloge; een oude Samsung Health+-kopie is een duplicaat van de huidige.</string>
     <string name="leftover_kept_title">Oude kopieën bewaard</string>
     <string name="leftover_kept_body">Ze kunnen de verbinding met het horloge storen of dubbel in de launcher verschijnen. Je kunt ze later verwijderen via de app-instellingen van Android.</string>
     <string name="leftover_remove_action">Oude kopieën verwijderen</string>
-    <string name="leftover_found_body">Een eerdere installatie heeft deze apps achtergelaten onder een andere pakketnaam. Oude bridge-kopieën concurreren met de huidige om de verbinding met het horloge; een oude Samsung Health+-kopie is een duplicaat van de huidige, die dezelfde gegevens van je Samsung-account krijgt. Android vraagt je elke verwijdering te bevestigen.</string>
     <string name="leftover_found_title">Oude kopieën van een eerdere installatie</string>
     <string name="install_phone_note">Machtigingen, weergeven over andere apps, toegang tot meldingen, onbeperkt batterijgebruik en beperkte instellingen zet je zelf aan. Kom daarna terug naar dit scherm, dan wordt het opnieuw gecontroleerd.</string>
     <string name="bridge_open_body">Op sommige telefoons blijft de bridge gestopt tot je hem één keer opent. Kom daarna terug naar dit scherm, dan wordt het opnieuw gecontroleerd.</string>
@@ -395,6 +390,7 @@
     <string name="selftest_title">Alles testen</string>
     <string name="selftest_section_phone">Telefoon</string>
     <string name="selftest_section_watch">Horloge</string>
+    <string name="selftest_section_attention">Vraagt aandacht</string>
     <string name="selftest_section_link">Verbinding telefoon ↔ horloge</string>
     <string name="selftest_section_human">Door jou gecontroleerd</string>
     <string name="selftest_rerun">Opnieuw uitvoeren</string>
@@ -434,6 +430,27 @@
     <string name="selftest_detail_grants_optional">Optioneel, niet ingesteld: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Overgeslagen, niet geïnstalleerd</string>
     <string name="selftest_detail_watch_skipped">Overgeslagen, horloge niet verbonden</string>
+    <string name="selftest_wear_title">Telefoon ziet de Health Monitor van het horloge</string>
+    <string name="selftest_detail_wear_phone_unavailable">Controleren vanaf deze telefoon is niet gelukt. Schakel draadloze foutopsporing in op deze telefoon en voer de test opnieuw uit</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services op deze telefoon ziet het horloge niet. Houd het horloge dichtbij, zet Bluetooth aan, herstart het horloge en voer de test opnieuw uit</string>
+    <string name="selftest_detail_wear_ok">Deze telefoon ziet de Health Monitor van het horloge</string>
+    <string name="selftest_detail_wear_transfer_pending">De overdracht van het horloge van een andere telefoon is niet voltooid. Installeer Health Monitor opnieuw op het horloge (Oplossen); de gegevens blijven behouden. Wis als laatste redmiddel de gegevens van Google Play services via Probleemoplossing</string>
+    <string name="selftest_detail_wear_watch_silent">Het horloge publiceert de mogelijkheden van Health Monitor niet. Herstart het horloge, wacht een minuut en voer de test opnieuw uit</string>
+    <string name="selftest_detail_wear_not_received">Deze telefoon ontvangt de mogelijkheden van Health Monitor van het horloge nog niet. Installeer Health Monitor opnieuw op het horloge (Oplossen); de gegevens blijven behouden. Wis als laatste redmiddel de gegevens van Google Play services via Probleemoplossing</string>
+    <string name="selftest_reinstall_title">Health Monitor opnieuw installeren op het horloge?</string>
+    <string name="selftest_reinstall_body">Health Monitor wordt op het horloge opnieuw geïnstalleerd vanuit je laatste build, zodat het horloge het opnieuw naar deze telefoon publiceert. De gegevens op het horloge blijven behouden. De app is een paar seconden uit en een lopende meting stopt. De toegangsinstellingen worden opnieuw toegepast.</string>
+    <string name="selftest_reinstall_confirm">Opnieuw installeren</string>
+    <string name="selftest_reinstall_progress">Health Monitor wordt opnieuw geïnstalleerd op het horloge…</string>
+    <string name="selftest_reinstall_waiting">Wachten tot deze telefoon de horloge-app ziet…</string>
+    <string name="selftest_reinstall_error_build">Je laatste build ontbreekt of is gewijzigd. Bouw opnieuw en probeer het nog eens. Er is niets gewijzigd</string>
+    <string name="selftest_reinstall_error_not_user_app">Health Monitor is op het horloge niet als gewone app geïnstalleerd. Er is niets gewijzigd</string>
+    <string name="selftest_reinstall_error_signer">De kopie op het horloge is niet met je sleutel ondertekend. Er is niets gewijzigd</string>
+    <string name="selftest_reinstall_error_unreachable">Het horloge was niet bereikbaar. Er is niets gewijzigd</string>
+    <string name="selftest_reinstall_error_uninstall">Het horloge heeft Health Monitor niet verwijderd, dus het staat er nog op</string>
+    <string name="selftest_reinstall_error_install">Health Monitor is van het horloge verwijderd en kon niet opnieuw worden geïnstalleerd. Installeer het opnieuw met de knop (Oplossen); de gegevens blijven behouden</string>
+    <string name="selftest_reinstall_error_grants_review">Health Monitor is opnieuw geïnstalleerd, maar heeft toegang nodig die nog niet is bevestigd. Open de installatiestap met de knop (Oplossen) om dit te controleren</string>
+    <string name="selftest_reinstall_error_grants">Health Monitor is opnieuw geïnstalleerd, maar een deel van de toegang kon niet opnieuw worden toegepast. Open de installatiestap met de knop (Oplossen)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Health Monitor opnieuw installeren op het horloge was niet genoeg. Wis als laatste redmiddel de gegevens van Google Play services op deze telefoon (Oplossen): het scherm Probleemoplossing legt uit wat er wordt gereset en vraagt eerst om bevestiging.</string>
     <string name="selftest_detail_watch_no_answer">Het horloge reageerde niet</string>
     <string name="selftest_detail_error">Deze controle kon niet worden uitgevoerd</string>
     <string name="selftest_detail_stock_still_on">Staat nog aan</string>
@@ -441,6 +458,8 @@
     <string name="selftest_detail_stock_absent">Niet op het horloge</string>
     <string name="selftest_detail_leftovers_none">Geen kopieën van een eerdere installatie</string>
     <string name="selftest_detail_leftovers_found">Kopieën van een eerdere installatie: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Kopieën van een eerdere installatie, ondertekend met een andere sleutel: %1$s. LibreWrist verwijdert ze niet; verwijder ze zelf als je ze niet meer gebruikt.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Kopieën van een eerdere installatie: %1$s. Ondertekend met een andere sleutel, met rust gelaten: %2$s</string>
     <string name="selftest_detail_bridge_missing">De bridge reageert niet. Is hij geïnstalleerd?</string>
     <string name="selftest_detail_bridge_denied">De bridge weigerde het statusverzoek. Hij is met een andere sleutel gebouwd</string>
     <string name="selftest_detail_bridge_not_running">De bridge-service draait niet</string>
@@ -616,6 +635,8 @@
     <string name="troubleshoot_open">Problemen met koppelen?</string>
     <string name="troubleshoot_title">Problemen met koppelen?</string>
     <string name="troubleshoot_intro">Als Galaxy Wearable het koppelen van je horloge niet kan voltooien, probeer dan dit in volgorde.</string>
+    <string name="troubleshoot_title_watch">Problemen met het horloge</string>
+    <string name="troubleshoot_intro_watch">Als het horloge geen verbinding maakt met deze telefoon, of deze telefoon de apps van het horloge niet ziet, probeer dan dit in volgorde.</string>
     <string name="troubleshoot_fixes_title">Snelle oplossingen</string>
     <string name="troubleshoot_fix_1">Schakel Bluetooth in op de telefoon en het horloge en houd ze dicht bij elkaar.</string>
     <string name="troubleshoot_fix_2">Start de telefoon en het horloge opnieuw op.</string>
@@ -652,11 +673,6 @@
     <string name="skip_reason_watchpair">Je horloge is al verbonden via draadloze foutopsporing.</string>
     <string name="skip_confirm">Begrepen</string>
     <string name="skip_manual">Handmatig instellen</string>
-    <string name="selfadb_guide_title">Hoe het koppelen met deze telefoon werkt</string>
-    <string name="selfadb_guide_sub_1">Tik op de knop hieronder</string>
-    <string name="selfadb_guide_sub_2">Zet in Ontwikkelaarsopties draadloze foutopsporing aan</string>
-    <string name="selfadb_guide_sub_3">Tik op Apparaat koppelen met koppelcode</string>
-    <string name="selfadb_guide_sub_4">Typ de zes cijfers in de melding van LibreWrist, of hier op dit scherm</string>
     <string name="selfadb_guide_already">Als je al eerder hebt gekoppeld, maakt hij vanzelf verbinding.</string>
     <string name="selfadb_guide_ui_pair_code">Apparaat koppelen met koppelcode</string>
     <string name="selfadb_guide_ui_paired">Gekoppelde apparaten</string>
@@ -685,8 +701,6 @@
     <string name="device_logs_empty">Nog geen logregels. Regels van de gepatchte apps verschijnen hier zodra ze worden gelogd.</string>
     <string name="device_logs_export">.txt exporteren</string>
     <string name="device_logs_stop">Opname stoppen</string>
-    <string name="device_logs_resume">Opname hervatten</string>
-    <string name="device_logs_clear">Wissen</string>
     <string name="device_logs_exported">Logs geëxporteerd</string>
     <string name="device_logs_export_failed">De logs konden niet worden geëxporteerd</string>
     <string name="device_logs_sheet_watch_title">Horloge niet verbonden</string>
@@ -706,7 +720,6 @@
     <string name="revert_action_enable">Weer inschakelen</string>
     <string name="revert_action_restore">Herstellen</string>
     <string name="revert_setting_label">Instelling Always-on display</string>
-    <string name="revert_setting_note">Een eerdere versie van de patcher heeft het uitgezet; het wordt weer ingeschakeld.</string>
     <string name="revert_exemption_label">Uitzondering voor sensortoegang</string>
     <string name="revert_exemption_note">Onze vermelding in de uitzonderingslijst voor verborgen API\'s van het horloge wordt verwijderd; vermeldingen van andere apps blijven staan.</string>
     <string name="revert_enable_note">De configuratie heeft het uitgezet; het wordt weer ingeschakeld.</string>
@@ -728,8 +741,6 @@
     <string name="revert_result_cancelled">Door jou geannuleerd</string>
     <string name="revert_result_failed">Mislukt: %1$s</string>
     <string name="revert_result_watch">Horloge niet bereikt</string>
-    <string name="revert_done_complete_title">Alles is ongedaan gemaakt</string>
-    <string name="revert_done_complete_body">De apps zijn van je telefoon en horloge verdwenen en de instellingen staan weer zoals ze waren.</string>
     <string name="revert_done_partial_title">Sommige wijzigingen zijn nog actief</string>
     <string name="revert_done_partial_body">Niet alles kon ongedaan worden gemaakt. Los op wat vermeld staat en controleer opnieuw; de configuratiegegevens blijven bewaard zodat je kunt afronden.</string>
     <string name="revert_title_watch">Horloge herstellen</string>
@@ -742,7 +753,6 @@
     <string name="revert_confirm_action_watch">Herstellen</string>
     <string name="revert_start_app">Verwijderen</string>
     <string name="revert_done_scoped_title">Hersteld</string>
-    <string name="revert_done_watch_body">De apps zijn van je horloge verdwenen en de instellingen zijn terug zoals ze waren. Je telefoon blijft zoals hij is.</string>
     <string name="revert_done_app_body">%1$s is verwijderd. De rest van je instellingen blijft zoals het is.</string>
     <string name="revert_check_again">Opnieuw controleren</string>
     <string name="revert_manual_title">Nog handmatig te doen</string>

@@ -30,9 +30,16 @@ class PrefixStager(val prefix: String) {
      *
      * d8 also names desugared lambdas after the class (`lambda$run$0$shminterop-shmbridge-X`, the
      * dots of the package turned into dashes), so `shminterop-` becomes the prefix with dashes.
+     * javac names the class map of a `switch` over an enum after the enum's full name with `$` for
+     * the dots (`$SwitchMap$shminterop$shmbridge$X$State`), so `$shminterop$` becomes the prefix
+     * with dollars: a dot is not valid in a field name.
      */
     fun smali(original: String): String {
-        val staged = text(original.replace("$PLACEHOLDER-", prefix.replace('.', '-') + "-"))
+        val staged = text(
+            original
+                .replace("$PLACEHOLDER-", prefix.replace('.', '-') + "-")
+                .replace("\$$PLACEHOLDER\$", "\$" + prefix.replace('.', '$') + "\$"),
+        )
         if (staged == original || ".sparse-switch" !in staged) return staged
         val old = original.split('\n')
         val new = staged.split('\n').toMutableList()

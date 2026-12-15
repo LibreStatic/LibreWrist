@@ -25,8 +25,15 @@ import io.openshm.patcher.device.SessionPhoneInstaller
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.Automation
 import io.openshm.patcher.data.Device
+import io.openshm.patcher.data.InstallConsent
+import io.openshm.patcher.data.OutputApp
+import io.openshm.patcher.data.PrefsAppliedGrants
+import io.openshm.patcher.data.PrefsConsent
+import io.openshm.patcher.data.PrefsSetupJournal
+import io.openshm.patcher.data.ownSigner
 import io.openshm.patcher.data.RebuildScope
 import io.openshm.patcher.data.SetupSession
+import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.WatchAwake
 import io.openshm.patcher.device.WatchKeepAlive
@@ -34,6 +41,7 @@ import io.openshm.patcher.device.WatchLink
 import io.openshm.patcher.ui.components.CheckStatus
 import io.openshm.patcher.ui.screens.selftest.BridgeStatus
 import io.openshm.patcher.ui.screens.selftest.ContentResolverBridgeStatus
+import io.openshm.patcher.ui.screens.selftest.ContentResolverPhoneBridge
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
@@ -64,23 +72,71 @@ private val USER_ONLY_ON_PHONE = setOf(GrantKind.Permission, GrantKind.AppOp, Gr
  */
 internal fun installItemsFor(device: Device): List<InstallItem> {
     val session = SetupSession.state.value
-    return AppCatalogue.current.outputs
-        .filter { it.device == device && it.id in session.outputIds && RebuildScope.includes(it.id) }
-        // A rebuild leaves out the outputs restored from Home: they stay out until installed again.
-        .filter { RebuildScope.scope == null || it.id !in session.restoredOutputs }
+    return runOutputs()
+        .filter { it.device == device }
         .map { out ->
             InstallItem(
                 outputId = out.id,
                 label = out.label,
                 packageName = out.packageName(session.packagePrefix),
                 status = CheckStatus.Pending,
-                grants = AppCatalogue.current.grants[out.id].orEmpty().map {
+                grants = AppCatalogue.current.grantsFor(out.id, session.skippedApps).map {
                     // On the phone the app cannot apply permissions, app ops and the battery exemption; only the user (or self-ADB) can.
                     GrantRow(it, CheckStatus.Pending, manual = device == Device.Phone && it.kind in USER_ONLY_ON_PHONE)
                 },
                 onboarding = out.userOnboarding,
             )
         }
+}
+
+/**
+ * The outputs this install run covers on both devices, in install order: the session's, limited to the
+ * rebuild scope (a rebuild leaves out the outputs restored from Home: they stay out until installed again).
+ */
+internal fun runOutputs(): List<OutputApp> {
+    val session = SetupSession.state.value
+    return AppCatalogue.current.outputs
+        .filter { it.id in session.outputIds && RebuildScope.includes(it.id) }
+        .filter { RebuildScope.scope == null || it.id !in session.restoredOutputs }
+}
+
+/** What the confirmation of this run must cover (see [consentItems]). */
+internal fun runConsentItems(): Set<String> {
+    val session = SetupSession.state.value
+    return consentItems(AppCatalogue.current, runOutputs(), session.packagePrefix, session.skippedApps)
+}
+
+/** Keeps [state]'s [InstallUiState.consentCovered] in step with the stored confirmation. */
+private fun trackConsent(scope: kotlinx.coroutines.CoroutineScope, application: Application, state: MutableStateFlow<InstallUiState>) {
+    InstallConsent.attach(PrefsConsent(application))
+    scope.launch {
+        InstallConsent.record.collect { record ->
+            val covered = record?.covers(runConsentItems()) == true
+            state.update { it.copy(consentCovered = covered) }
+        }
+    }
+}
+
+private fun installNotes(application: Application) =
+    application.getSharedPreferences("install_notes", android.content.Context.MODE_PRIVATE)
+
+/** The similar apps (another key's) the user already acknowledged on an install step. */
+private fun foreignLeftoversSeen(application: Application): Set<String> =
+    installNotes(application).getStringSet(KEY_FOREIGN_SEEN, emptySet()).orEmpty().toSet()
+
+private fun dismissForeignLeftovers(application: Application, state: MutableStateFlow<InstallUiState>) {
+    val seen = foreignLeftoversSeen(application) + state.value.leftoversForeign
+    installNotes(application).edit().putStringSet(KEY_FOREIGN_SEEN, seen).apply()
+    state.update { it.copy(leftoversForeignSeen = seen) }
+}
+
+private const val KEY_FOREIGN_SEEN = "foreignLeftoversSeen"
+
+/** Records the signer of an output the setup installed, for the revert's signer check. */
+private fun journalInstall(application: Application, device: Device, outputId: String) {
+    val signer = ownSigner(application) ?: return
+    val pkg = AppCatalogue.current.outputs.firstOrNull { it.id == outputId }?.packageName(SetupSession.state.value.packagePrefix) ?: return
+    PrefsSetupJournal.get(application).installed(device, pkg, signer)
 }
 
 /**
@@ -99,13 +155,27 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
 
     private val sessionInstaller = SessionPhoneInstaller(application) { outgoing.trySend(LaunchRequest(it)) }
 
+    private val applied = PrefsAppliedGrants(application)
+
+    /** Read off the main thread, on the first leftover check. */
+    private val own by lazy { ownSigner(getApplication()) }
+
+    /** Our signing certificate and the one recorded for [pkg] if the setup installed it under an earlier key. */
+    private fun signerCheck(pkg: String): SignerMatch {
+        val expected = setOfNotNull(own?.sha256, PrefsSetupJournal.get(getApplication()).read().signer(Device.Phone, pkg)?.sha256)
+        return signerMatch(sessionInstaller.signingCertificates(pkg), expected)
+    }
+
     private val runner = PhoneInstallRunner(
         installer = sessionInstaller,
         grants = PhoneGrants(AndroidPhoneProbe(application)),
         build = { BuildStorage(application).record.read() },
         prefix = { SetupSession.state.value.packagePrefix },
         lockPrefix = { SetupSession.update { it.copy(prefixLocked = true) } },
-        onInstalled = { id -> SetupSession.update { it.copy(restoredOutputs = it.restoredOutputs - id) } },
+        onInstalled = { id ->
+            SetupSession.update { it.copy(restoredOutputs = it.restoredOutputs - id) }
+            journalInstall(application, Device.Phone, id)
+        },
         log = { Log.w("BridgeStart", it) },
         // only the apps this setup builds: an app the user skipped is not replaced, so its older copies stay
         outputs = AppCatalogue.current.outputs.filter { it.id in SetupSession.state.value.outputIds },
@@ -116,17 +186,33 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
                 BridgeStatus.Denied, BridgeStatus.ProviderMissing -> false
             }
         },
+        applied = applied,
+        signerCheck = ::signerCheck,
+        consented = { InstallConsent.covers(runConsentItems()) },
+        journal = PrefsSetupJournal.get(application),
     )
 
     init {
         viewModelScope.launch { SelfAdbController.state.collect(::onAdb) }
+        trackConsent(viewModelScope, application, _state)
+        _state.update { it.copy(leftoversForeignSeen = foreignLeftoversSeen(application)) }
+    }
+
+    override fun onCleared() {
+        // A connection nobody will take any more closes now instead of waiting for the attempt's limits.
+        if (!_state.value.running) SelfAdbController.finishIfOwned(SelfAdbPurpose.PhoneGrants, this)
+        super.onCleared()
     }
 
     fun onEvent(event: InstallEvent) {
         when (event) {
             InstallEvent.Start -> start()
             InstallEvent.Refresh -> viewModelScope.launch(Dispatchers.IO) { runner.refresh(_state) }
-            InstallEvent.RemoveLeftovers -> removeLeftovers()
+            InstallEvent.RemoveLeftovers -> _state.update { if (it.leftoversFound.isNotEmpty() && !it.running) it.copy(confirmingLeftovers = true) else it }
+            InstallEvent.CancelRemoveLeftovers -> _state.update { it.copy(confirmingLeftovers = false) }
+            InstallEvent.DismissForeignLeftovers -> dismissForeignLeftovers(getApplication(), _state)
+            InstallEvent.ConfirmRemoveLeftovers -> removeLeftovers()
+            is InstallEvent.AllowGrantAgain -> allowGrantAgain(_state, event.outputId, event.grantName, applied)
             is InstallEvent.OpenGrantSettings -> openSettings(event)
             InstallEvent.OpenUnknownSources -> outgoing.trySend(PhoneSettings.unknownSources(getApplication()))
             is InstallEvent.OpenApp -> openApp(event.outputId)
@@ -144,8 +230,8 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
     }
 
     private fun removeLeftovers() {
-        if (_state.value.running) return
-        _state.update { it.copy(running = true) }
+        if (_state.value.running || !_state.value.confirmingLeftovers) return
+        _state.update { it.copy(running = true, confirmingLeftovers = false) }
         viewModelScope.launch(Dispatchers.IO) { runner.removeLeftoversOnly(_state) }
     }
 
@@ -161,6 +247,11 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
 
     private fun start() {
         if (_state.value.running) return
+        // Nothing starts before the user confirmed this set of changes on the review screen.
+        if (!InstallConsent.covers(runConsentItems())) {
+            _state.update { it.copy(consentCovered = false) }
+            return
+        }
         if (Automation.state.value.unattended) {
             startUnattended(PendingInstall.Install)
             return
@@ -192,7 +283,7 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
      */
     private fun startUnattended(action: PendingInstall) {
         pending = action
-        if (!SelfAdbController.begin(SelfAdbPurpose.PhoneGrants)) {
+        if (!SelfAdbController.begin(SelfAdbPurpose.PhoneGrants, this)) {
             pending = null
             return
         }
@@ -227,7 +318,7 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
     }
 
     private fun startAdb() {
-        if (_state.value.running || !SelfAdbController.begin(SelfAdbPurpose.PhoneGrants)) return
+        if (_state.value.running || !SelfAdbController.begin(SelfAdbPurpose.PhoneGrants, this)) return
         _state.update { it.copy(errorRes = null, errorDetail = null) }
         settingsOpened = false
         SelfAdbService.start(getApplication())
@@ -246,7 +337,8 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
      */
     private fun onAdb(snapshot: SelfAdbSnapshot) {
         // An attempt of another screen (troubleshooting) is not ours to show or to take.
-        if (snapshot.purpose != null && snapshot.purpose != SelfAdbPurpose.PhoneGrants) {
+        // Neither is another copy of this screen's attempt (the step opened twice in the back stack).
+        if (snapshot.purpose != null && (snapshot.purpose != SelfAdbPurpose.PhoneGrants || !snapshot.ownedBy(this))) {
             _state.update { it.copy(selfAdb = null) }
             return
         }
@@ -268,7 +360,7 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
             }
         }
         if (snapshot.phase == SelfAdbPhase.Granting) {
-            val client = SelfAdbController.takeClient(SelfAdbPurpose.PhoneGrants) ?: return
+            val client = SelfAdbController.takeClient(SelfAdbPurpose.PhoneGrants, this) ?: return
             val action = pending
             pending = null
             viewModelScope.launch(Dispatchers.IO) {
@@ -346,12 +438,17 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
     private val _state = MutableStateFlow(InstallUiState(installItemsFor(Device.Watch)))
     val state: StateFlow<InstallUiState> = _state.asStateFlow()
 
+    private val watchLease = WatchLink.get(application).holder(AdbPurpose.Install)
+
     private val runner = WatchInstallRunner(
-        device = WatchLink.get(application).let { AdbWatchDevice(it, WatchAwake.forWatch(application, it)) },
+        device = watchLease.let { AdbWatchDevice(it, WatchAwake.forWatch(application, it)) },
         build = { BuildStorage(application).record.read() },
         prefix = { SetupSession.state.value.packagePrefix },
         lockPrefix = { SetupSession.update { it.copy(prefixLocked = true) } },
-        onInstalled = { id -> SetupSession.update { it.copy(restoredOutputs = it.restoredOutputs - id) } },
+        onInstalled = { id ->
+            SetupSession.update { it.copy(restoredOutputs = it.restoredOutputs - id) }
+            journalInstall(application, Device.Watch, id)
+        },
         log = { Log.w("BridgeStart", it) },
         // only the apps this setup builds: an app the user skipped is not replaced, so its older copies stay
         outputs = AppCatalogue.current.outputs.filter { it.id in SetupSession.state.value.outputIds },
@@ -360,9 +457,26 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
             val session = SetupSession.state.value
             AppCatalogue.current.startSwitches(out, session.watchProfile.sdk, session.skippedApps)
         },
+        applied = PrefsAppliedGrants(application),
+        ownSignatures = {
+            // Our current key, plus the keys recorded for copies the setup installed earlier.
+            val journal = PrefsSetupJournal.get(application).read()
+            setOfNotNull(ownSigner(application)?.short) + journal.signers.filterKeys { it.startsWith("${Device.Watch.name}:") }.values.map { it.short }
+        },
+        phoneBridge = {
+            val session = SetupSession.state.value
+            AppCatalogue.current.outputs
+                .firstOrNull { it.device == Device.Phone && it.statusAuthority != null && it.id in session.outputIds }
+                ?.statusAuthority(session.packagePrefix)
+                ?.let { ContentResolverPhoneBridge.forAuthority(application, it) }
+        },
+        consented = { InstallConsent.covers(runConsentItems()) },
+        journal = PrefsSetupJournal.get(application),
     )
 
     init {
+        trackConsent(viewModelScope, application, _state)
+        _state.update { it.copy(leftoversForeignSeen = foreignLeftoversSeen(application)) }
         // The keep-alive of the build only matters until the watch install is complete.
         viewModelScope.launch {
             _state.first { it.done }
@@ -376,19 +490,40 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
             InstallEvent.RequestReinstall -> requestReinstall(_state)
             InstallEvent.CancelReinstall -> cancelReinstall(_state)
             InstallEvent.ConfirmReinstall -> reinstall()
+            InstallEvent.RemoveLeftovers -> _state.update { if (it.leftoversFound.isNotEmpty() && !it.running) it.copy(confirmingLeftovers = true) else it }
+            InstallEvent.CancelRemoveLeftovers -> _state.update { it.copy(confirmingLeftovers = false) }
+            InstallEvent.DismissForeignLeftovers -> dismissForeignLeftovers(getApplication(), _state)
+            InstallEvent.ConfirmRemoveLeftovers -> removeLeftovers()
+            is InstallEvent.AllowGrantAgain -> viewModelScope.launch(Dispatchers.IO) { watchLease.using { runner.allowAgain(_state, event.outputId, event.grantName) } }
             else -> Unit
         }
+    }
+
+    private fun removeLeftovers() {
+        if (_state.value.running || !_state.value.confirmingLeftovers) return
+        _state.update { it.copy(running = true, confirmingLeftovers = false) }
+        viewModelScope.launch(Dispatchers.IO) { watchLease.using { runner.removeLeftoversOnly(_state) } }
     }
 
     private fun reinstall() {
         if (_state.value.running || _state.value.conflict == null) return
         _state.update { it.copy(running = true, confirmingReinstall = false) }
-        viewModelScope.launch(Dispatchers.IO) { runner.reinstall(_state) }
+        viewModelScope.launch(Dispatchers.IO) { watchLease.using { runner.reinstall(_state) } }
     }
 
     private fun start() {
         if (_state.value.running) return
+        // Nothing starts before the user confirmed this set of changes on the review screen.
+        if (!InstallConsent.covers(runConsentItems())) {
+            _state.update { it.copy(consentCovered = false) }
+            return
+        }
         _state.update { it.copy(running = true) }
-        viewModelScope.launch(Dispatchers.IO) { runner.run(_state) }
+        viewModelScope.launch(Dispatchers.IO) { watchLease.using { runner.run(_state) } }
+    }
+
+    override fun onCleared() {
+        watchLease.close()
+        super.onCleared()
     }
 }

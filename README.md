@@ -75,6 +75,7 @@ the bridge texts into the same 88 locales as the call notice.
 - [Repository layout](#repository-layout)
 - [Building on a PC](#building-on-a-pc)
   - [Building the patcher app](#building-the-patcher-app)
+  - [Verifying a release](#verifying-a-release)
 - [Tests](#tests)
 - [Scope](#scope)
 - [Licence](#licence)
@@ -94,10 +95,23 @@ The easiest way is **LibreWrist** (`patcher-app/`). This Android app does the wh
 phone itself; no PC is needed. Download the latest APK from the
 [Releases](https://github.com/LibreStatic/LibreWrist/releases) page and install it on the phone.
 
-Each release also carries `openshm-patcher-noguide-<version>-r<build>.apk`: the same app without the
-interactive guide (Tic), so it declares no accessibility service. Use it on phones where Play Protect
-blocks apps that declare one. It installs as a separate app (`io.openshm.patcher.noguide`), does not
-upgrade the regular build, and updates itself from its own file.
+Each release carries three APKs with the same version. Pick one:
+
+- **`openshm-patcher-<version>-r<build>.apk`**: recommended for everyone. It declares no accessibility
+  service; Tic, the guide, shows its tips and the next setup step inside the app and in its notification.
+- **`openshm-patcher-noguide-<version>-r<build>.apk`**: only for phones that already have it. It is the
+  same app as the recommended one under a separate package (`io.openshm.patcher.noguide`), kept so those
+  installs keep updating from their own file. It does not upgrade the recommended build and declares no
+  accessibility service either.
+- **`openshm-patcher-guide-<version>-r<build>.apk`**: opt-in. A separate app (`io.openshm.patcher.guide`)
+  with Tic's interactive guide on top of the same in-app steps: once you turn its accessibility service
+  on in Android's settings, Tic points at what to tap in Settings and does the safe taps itself (never
+  security confirmations or anything that deletes data). It only works on the screens LibreWrist opens
+  for a setup step and can be turned off at any time. Because it declares an accessibility service,
+  Play Protect may block it on some phones, and Android 13+ may grey its switch out until you choose
+  **Allow restricted settings** in its App info (⋮ menu).
+
+Each of the three updates itself only from its own file.
 
 The app guides you through these steps:
 
@@ -121,11 +135,20 @@ repository. The catalogue is data only: the app checks its ECDSA signature and n
 it.
 
 Export the signing key from the app after the first build (the export and import forms open as
-dialogs; the app also offers an automatic backup right after the first build). The app also keeps a
-copy in your Google account (Google Play services Block Store, end-to-end encrypted when the phone
-has a screen lock) and restores it by itself when the phone has no key, for example after a
-reinstall. Upgrading the installed apps without losing data requires the **same key and the same
-package prefix**.
+dialogs; the app also offers an automatic backup right after the first build). A copy in your Google
+account (Google Play services Block Store, end-to-end encrypted when the phone has a screen lock) is
+**optional**: the done screen asks once, and the **Signing key** screen has a switch that also
+deletes it. When the phone has no key, for example after a reinstall, the app restores your Google
+account copy by itself; if the account cannot be checked, it asks before creating a new key.
+Upgrading the installed apps without losing data requires the **same key and the same package
+prefix** (the prefix moves to a new phone with Android's backup; the key never does).
+
+**Privacy:** the patcher has no account, analytics or crash reporting. It contacts GitHub (catalogue
+and app updates, each with a switch in **Settings**), the APK sites only in the guided browser you
+open, and Google Play services only for the key copy you allow. Device logs record only after you tap
+Start, leave health data out by default, and are reviewed (with personal details hidden) before you
+save them. See [docs/privacy.md](docs/privacy.md) for every stored item, every key copy and every
+connection.
 
 [↑ Back to contents](#contents)
 
@@ -173,6 +196,13 @@ same Wi-Fi network, then follow the guide on screen:
 
 The patcher finds the watch on the network by itself. Type the 6-digit code shown on the watch and
 tap **Pair**.
+
+The patcher connects to the watch only while a step needs it, and disconnects when the step is done
+or after 15 minutes without activity (it never changes your Wireless debugging settings). The watch
+and this phone each get their own LibreWrist key. **Settings → Devices** shows both devices, whether
+they are connected, what the connection is used for, and the key fingerprint as Android shows it
+under *Paired devices*. From there you can disconnect, forget a device on this phone, or see how to
+remove LibreWrist's access on the device itself (only the device can do that).
 
 <p>
   <img src="docs/images/walkthrough/05-watch-adb-pairing.png" width="260" alt="Connect to the watch">
@@ -384,8 +414,8 @@ every 12 hours in the background. When there is one, the app shows an update dia
 notification if the background check found it first); tapping **Update** downloads the APK, checks
 its SHA-256 against the release's `SHA256SUMS`, checks that it is this app signed with the same key,
 and then asks Android to install it. The app closes while it updates; open it again afterwards. Only
-official releases signed with the same key can update the app. The build without the guide looks for
-its own `openshm-patcher-noguide-…` file in the same release.
+official releases signed with the same key can update the app. The `noguide` and `guide` builds look for
+their own `openshm-patcher-noguide-…` and `openshm-patcher-guide-…` files in the same release.
 
 GitHub is asked at most once an hour; in between, the app offers the last build it found each time
 it opens. **Later** shows it again on the next opening; ticking **Don't show this version again**
@@ -397,12 +427,17 @@ To turn this off, open **Settings** (the gear on the first screen, or the Home m
 
 #### Device logs
 
-When a paired watch answers over ADB, Welcome and All set show a **View device logs** link. It
-streams logcat from the watch and from the phone (through the phone's own Wireless debugging),
-filtered to the patched apps and the system lines that name them. A foreground service keeps
-capturing in the background, and **Export** writes both logs into one `.txt` file, handy for bug
-reports. Each tab shows whether its device is connected; tap the broken link icon for help, and it
-reconnects by itself once the device shows up on the network again.
+When a paired watch answers over ADB, Welcome and All set show a **View device logs** link. Opening
+it records nothing: tap **Start recording** to stream logcat from the watch and from the phone
+(through the phone's own Wireless debugging), filtered to the patched apps and the system lines that
+name them. A recording lasts 30 minutes (**+30 min** adds time, up to 4 hours); the screen and an
+ongoing notification show the time left, and **Stop** ends it at once. Health data is left out unless
+you turn on **Include health data** first. **Export** shows a review with a preview, hides personal
+details (package prefix, addresses, serials, e-mail addresses, codes, notification texts, Bluetooth
+device names) by default, and writes both logs into one `.txt` file, handy for bug reports. Logs are
+deleted by a background job about 24 hours after the recording stops, even if the app is not opened
+again, or at once with **Delete logs**. Each tab shows whether its device is connected; tap the
+broken link icon for help, and it reconnects by itself once the device shows up on the network again.
 
 #### Undo all changes
 
@@ -538,18 +573,30 @@ the problem and tap **Export .txt**. Attach the file to the issue.
   - **Cause, second night:** the recording stopped after midnight without a trace (the app was closed, or the watch shut down). Since 0.10.14 the device log records how the app was last closed and the battery level every 15 minutes, so a log from such a night shows the cause.
   - **Workaround:** keep Health Platform developer mode on (see the setup steps) and charge the watch before sleeping.
 - :mag: **Google Play Protect blocks the installation** ([#31](https://github.com/LibreStatic/LibreWrist/issues/31))
-  - :hourglass_flowing_sand: **Blocked with "This app may request access to sensitive data".** In some countries Play Protect blocks apps installed outside the store that declare an accessibility service, and LibreWrist declares one for its optional interactive guide. Confirmed. Since 0.11.1 each release also carries `openshm-patcher-noguide-….apk`, the same app without the guide and without an accessibility service. An affected user still needs to report that it installs.
+  - :hourglass_flowing_sand: **Blocked with "This app may request access to sensitive data".** In some countries Play Protect blocks apps installed outside the store that declare an accessibility service, and LibreWrist declared one for its optional interactive guide. Confirmed. Since 0.13.8 the default APK and `openshm-patcher-noguide-….apk` declare no accessibility service: the guided setup works from LibreWrist's own screens and notifications. The interactive guide is in a separate, opt-in `openshm-patcher-guide-….apk`, which still declares the service and may still be blocked. An affected user still needs to report that the 0.13.8 default APK installs.
   - :mag: **Blocked with "Harmful app blocked".** Play Protect flags the release files since 0.10.10. Confirmed on a clean device. The flag is tied to the published files, not to anything the app does on the phone, and its cause is not known. The build without the guide does not address it, and it is not yet known whether that file gets the same flag.
   - **Workaround:** install the APK from a PC over ADB with **Verify apps over USB** turned off in Developer options; Play Protect stays on for everything else.
 - :hourglass_flowing_sand: **On Android 12 the build stops at "Apply patches" with `NoSuchMethodError: readNBytes`** ([#41](https://github.com/LibreStatic/LibreWrist/issues/41))
   - **Cause:** the patch engine called a Java method that only exists from Android 13 on, and only the Samsung Health+ build reaches it. The tests run on Android 13 and newer, so they did not catch it. Confirmed on a Xiaomi phone with MIUI 13 (Android 12).
   - **Status:** fixed in 0.11.7, and the build now also checks the engine against Android 12. An affected user still needs to report that the build works.
   - **Workaround (before 0.11.7):** leave Samsung Health+ out; the other apps still build.
+- :mag: **The watch alarm rings an hour early on Xiaomi phones with HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
+  - **Cause:** not confirmed yet. The watch rings when the Xiaomi Clock app posts its "upcoming alarm" notification, an hour before the alarm. An earlier fix for the Clock app's upcoming-alarm reminder ([#10](https://github.com/LibreStatic/LibreWrist/issues/10)) does not cover this case.
+  - **Workaround:** turn off the upcoming alarm notification in the Xiaomi Clock app's settings.
+  - **Also reported:** after a cleanup tool cleared LibreWrist's storage, LibreWrist started the setup from the beginning although the patched apps were still installed.
+- :mag: **The watch alarm rings about 15 minutes early on Xiaomi phones with HyperOS 4** ([#54](https://github.com/LibreStatic/LibreWrist/issues/54))
+  - **Cause:** not known yet. With the Xiaomi Clock upcoming alarm notification turned off, the watch still sounds its alarm about 15 minutes before the phone does. Reported on a Xiaomi 15 with a Galaxy Watch7.
+- :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
+  - **Cause:** confirmed in part. On this watch every blood pressure sample arrives marked as unusable, with values far smaller than on other watches, so Samsung's calibration rejects them. It is not known yet whether One UI 8 Watch sends the data in another format or the sensor needs other settings. A log from the diagnostic build 0.11.7-diag42 is waiting for analysis.
+  - **Workaround:** none known.
 - :construction: **Samsung Health+ 7.2.0.041 asks for a Samsung Account even with the Local-only option** ([#32](https://github.com/LibreStatic/LibreWrist/issues/32))
   - **Cause:** this version checks for an account in more places during first-run setup. The Local-only patch only covered the first one. Without an account, setup shows the sign-in screen again after **Start**, closes with "Server error occurred (0x2F#131072)", or keeps spinning. Reproduced on an emulator.
   - **Status:** the fix is in progress. It covers each of those checks and was tested from first-run setup to the dashboard with no account.
-- :mag: **Blood pressure calibration fails at 99% with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
-  - **Cause:** not known yet. The log shows that the watch delivers optical heart sensor data during the calibration, but it flags every sample as unusable, and the values look different from those of watches where blood pressure works. A test build that logs the raw sensor data is linked in the issue.
+- :mag: **The Samsung Health+ fitness page is blank with a Chinese SIM card** ([#53](https://github.com/LibreStatic/LibreWrist/issues/53))
+  - **Cause (reported):** the fitness page checks the SIM's network country and loads nothing when it reads China. Not confirmed yet.
+  - **Workaround:** remove the SIM card, then open Samsung Health+ again.
+- :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))
+  - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
 
 [↑ Back to contents](#contents)
 
@@ -611,9 +658,24 @@ JAVA_HOME=/path/to/jdk17 patcher-app/gradlew :engine:test :app:testDebugUnitTest
 Builds are signed with `patcher.p12` and `patcher.pass` from `OPENSHM_KEYS_DIR` (key alias
 `PATCHER_KEY_ALIAS`, default `patcher`). Without them, builds fall back to the SDK debug key. The
 published releases are built by `.github/workflows/patcher-release.yml` and signed with the
-LibreStatic release key. `-PnoGuide` (or `PATCHER_NO_GUIDE=1`) builds the variant without the
-interactive guide (package `io.openshm.patcher.noguide`, no accessibility service); the workflow
-publishes both.
+LibreStatic release key. `-PnoGuide` (or `PATCHER_NO_GUIDE=1`) builds the `io.openshm.patcher.noguide`
+package, which existing installs of the former build without the guide update from. `-Pguide` (or
+`PATCHER_GUIDE=1`) builds the opt-in `io.openshm.patcher.guide` package, the only one that compiles
+`patcher-app/app/src/guide` and declares Tic's accessibility service; the two flags cannot be combined.
+The workflow publishes all three. The default and `noguide` builds declare no accessibility service.
+
+### Verifying a release
+
+Every release lists the SHA-256 of the three APKs in `SHA256SUMS`. All three are signed with the
+LibreStatic release key, whose certificate SHA-256 digest is:
+
+```
+db369d992e2c3bc29fa2e0b7441e0d9cb9ddef1c9031afac8376a0a605b136bd
+```
+
+Check a downloaded APK with `sha256sum -c SHA256SUMS --ignore-missing` and
+`apksigner verify --print-certs <apk>`. The release workflow refuses to publish APKs signed with
+any other certificate, and the app only accepts self-updates signed like the installed copy.
 
 [↑ Back to contents](#contents)
 
@@ -624,8 +686,16 @@ python3 -m unittest discover -s superpatcher -p 'test_*.py'
 python3 -m unittest discover -s scripts -p 'test_*.py'
 shm-bridge/watch/test/run-tests.sh
 watch-mod/test/run-tests.sh
-JAVA_HOME=/path/to/jdk17 patcher-app/gradlew :engine:test :app:testDebugUnitTest
+python3 scripts/catalogue.py check && python3 scripts/catalogue.py verify
+JAVA_HOME=/path/to/jdk17 patcher-app/gradlew :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest
 ```
+
+`.github/workflows/ci.yml` runs all of these on every pull request and on pushes to branches other
+than `main`, plus a debug build of both variants and a check of the permissions and exported
+components of the release manifests and the bridge APKs against `patcher-app/manifest-baseline/`
+(`scripts/apk_manifest_inventory.py`). It uses no secrets. The release workflow runs the same Gradle
+tests before it builds. Supply-chain rules and the remaining risks are listed in
+[AGENTS.md](AGENTS.md#ci-and-supply-chain).
 
 [↑ Back to contents](#contents)
 

@@ -46,11 +46,9 @@
     <string name="welcome_title">Deine Apps, deine Uhr, dein Weg</string>
     <string name="welcome_promise_download">Du besorgst die offiziellen Apps selbst; hier ist nichts enthalten.</string>
     <string name="welcome_promise_patch">Die Patches sorgen dafür, dass Samsung Health Monitor auf einem Smartphone läuft, das nicht von Samsung stammt, und die gepatchte Uhren-App wird neben der Original-App installiert.</string>
-    <string name="welcome_promise_undo">Jede Änderung lässt sich rückgängig machen, und die Original-Apps werden nie deinstalliert.</string>
+    <string name="welcome_promise_undo">Fast alles lässt sich später in dieser App rückgängig machen, und die Original-Apps werden nie deinstalliert.</string>
     <string name="welcome_get_started">Los geht\'s</string>
     <string name="welcome_what_changes">Was ändert sich auf meinen Geräten?</string>
-    <string name="automation_guide_title">Interaktive Anleitung</string>
-    <string name="automation_guide_help">Tic, eine kleine Uhr, erscheint auf den Android-Einstellungsseiten, zu denen LibreWrist dich schickt. Sie sagt dir, was du antippen sollst, und erledigt einfache Tipps selbst; Sicherheitsbestätigungen und alles, was Daten löscht, bleiben bei dir. Sie braucht den Bedienungshilfendienst, den sie nur auf diesen Seiten nutzt.</string>
     <string name="automation_unattended_title">Unbeaufsichtigter Modus</string>
     <string name="automation_unattended_help">Im unbeaufsichtigten Modus erledigt LibreWrist alles, was sich automatisieren lässt (installieren, Berechtigungen erteilen, Optionen aktivieren), per ADB auf dem Smartphone und auf der Uhr und macht ohne ADB-Verbindung zu beiden nicht weiter. Zwischen den Schritten wartet es ein paar Sekunden (standardmäßig 5, in den Einstellungen anpassbar): Wenn du den Bildschirm berührst oder scrollst, während sich der Balken auf der Schaltfläche füllt, pausiert es und du machst von Hand weiter; die folgenden Schritte laufen wieder von selbst weiter.</string>
     <string name="settings_advance_wait">Wartezeit zwischen Schritten</string>
@@ -60,7 +58,7 @@
         <item quantity="other">%d Sekunden</item>
     </plurals>
     <string name="automation_free_run_title">Ohne Anhalten fortfahren</string>
-    <string name="automation_free_run_help">Es hält bei Bestätigungen von Vorgängen (Profil korrigieren, Hinweise) nicht an, bis es das Ende erreicht oder etwas fehlschlägt.</string>
+    <string name="automation_free_run_help">Hält nicht bei Hinweisen oder Schrittbestätigungen an (Profil korrigieren, übersprungene Schritte), bis das Ende erreicht ist oder etwas fehlschlägt. Für die Prüfung neuer Änderungen und vor allem, was Daten löscht, hält es weiterhin an.</string>
     <string name="automation_uninstall_title">Fremdsignierte Apps löschen</string>
     <string name="automation_uninstall_help">Ist eine App auf dem Smartphone oder der Uhr mit einem anderen Schlüssel signiert, &lt;b&gt;deinstalliert LibreWrist sie ohne Rückfrage und alle ihre Daten gehen verloren&lt;/b&gt; (zum Beispiel die in dieser App gespeicherten Messungen). Nur so lässt sich die gepatchte Kopie installieren. &lt;b&gt;Das lässt sich nicht rückgängig machen.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">Ohne Anhalten fortfahren?</string>
@@ -71,7 +69,6 @@
     <string name="automation_apps_notice_title">Zuerst die offiziellen Apps</string>
     <string name="automation_apps_notice_body">Der unbeaufsichtigte Modus kann erst von Anfang bis Ende durchlaufen, &lt;b&gt;nachdem du die zu patchenden Apps einmal heruntergeladen hast&lt;/b&gt;. LibreWrist lädt sie nicht selbst herunter: Im Schritt „Die offiziellen Apps besorgen“ lädst du jede App herunter oder wählst eine Datei, die du schon hast. Wenn du die APKs noch nicht hast oder sich die Liste der Apps ändert (zum Beispiel mit einer neuen Version), &lt;b&gt;hält der unbeaufsichtigte Modus bei diesem Schritt an, bis du sie heruntergeladen hast&lt;/b&gt;, und macht danach von selbst weiter.</string>
     <string name="changes_title">Was sich ändert</string>
-    <string name="changes_intro">Jede App, die installiert wird, wofür sie da ist und was sie tun darf. Nichts wird gelöscht, ohne dich vorher zu fragen, und alles lässt sich rückgängig machen.</string>
     <string name="changes_on_phone">Auf diesem Smartphone</string>
     <string name="changes_on_watch">Auf deiner Uhr</string>
     <string name="changes_allowed_to">Sie darf</string>
@@ -287,11 +284,9 @@
     <string name="install_phone_title">Auf diesem Smartphone installieren</string>
     <string name="install_phone_intro">Android bittet dich, jede Installation zu bestätigen. Der benötigte Zugriff wird danach geprüft; fehlende Berechtigungen aktivierst du in den **Einstellungen**.</string>
     <string name="leftover_removing_title">Alte Kopien werden entfernt</string>
-    <string name="leftover_removing_body">Android bittet dich, jede Deinstallation zu bestätigen. Alte Bridge-Kopien konkurrieren mit der aktuellen um die Verbindung zur Uhr; eine alte Samsung Health+-Kopie ist ein Duplikat der aktuellen.</string>
     <string name="leftover_kept_title">Alte Kopien behalten</string>
     <string name="leftover_kept_body">Sie können die Verbindung zur Uhr stören oder im Launcher doppelt erscheinen. Du kannst sie später in den App-Einstellungen von Android deinstallieren.</string>
     <string name="leftover_remove_action">Alte Kopien entfernen</string>
-    <string name="leftover_found_body">Eine frühere Einrichtung hat diese Apps unter einem anderen Paketnamen hinterlassen. Alte Bridge-Kopien konkurrieren mit der aktuellen um die Verbindung zur Uhr; eine alte Samsung Health+-Kopie ist ein Duplikat der aktuellen, die dieselben Daten von deinem Samsung-Konto erhält. Android bittet dich, jede Deinstallation zu bestätigen.</string>
     <string name="leftover_found_title">Alte Kopien einer früheren Einrichtung</string>
     <string name="install_phone_note">Berechtigungen, Über anderen Apps einblenden, Benachrichtigungszugriff, uneingeschränkte Akkunutzung und eingeschränkte Einstellungen schaltest du selbst ein. Komm danach zu diesem Bildschirm zurück, dann wird erneut geprüft.</string>
     <string name="bridge_open_body">Auf manchen Telefonen bleibt die Bridge stehen, bis du sie einmal öffnest. Komm danach zu diesem Bildschirm zurück, dann wird erneut geprüft.</string>
@@ -395,6 +390,7 @@
     <string name="selftest_title">Alles wird getestet</string>
     <string name="selftest_section_phone">Smartphone</string>
     <string name="selftest_section_watch">Uhr</string>
+    <string name="selftest_section_attention">Braucht Aufmerksamkeit</string>
     <string name="selftest_section_link">Verbindung Smartphone ↔ Uhr</string>
     <string name="selftest_section_human">Von dir geprüft</string>
     <string name="selftest_rerun">Erneut ausführen</string>
@@ -434,6 +430,27 @@
     <string name="selftest_detail_grants_optional">Optional, nicht gesetzt: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Übersprungen, nicht installiert</string>
     <string name="selftest_detail_watch_skipped">Übersprungen, Uhr nicht verbunden</string>
+    <string name="selftest_wear_title">Telefon sieht den Health Monitor der Uhr</string>
+    <string name="selftest_detail_wear_phone_unavailable">Prüfung von diesem Telefon aus nicht möglich. Schalte auf diesem Telefon das kabellose Debugging ein und führe den Test erneut aus</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services auf diesem Telefon sieht die Uhr nicht. Halte die Uhr in der Nähe, schalte Bluetooth ein, starte die Uhr neu und führe den Test erneut aus</string>
+    <string name="selftest_detail_wear_ok">Dieses Telefon sieht den Health Monitor der Uhr</string>
+    <string name="selftest_detail_wear_transfer_pending">Die Übertragung der Uhr von einem anderen Telefon wurde nicht abgeschlossen. Installiere Health Monitor auf der Uhr neu (Beheben); die Daten bleiben erhalten. Als letzte Möglichkeit lösche die Daten von Google Play services unter Fehlerbehebung</string>
+    <string name="selftest_detail_wear_watch_silent">Die Uhr veröffentlicht die Funktionen von Health Monitor nicht. Starte die Uhr neu, warte eine Minute und führe den Test erneut aus</string>
+    <string name="selftest_detail_wear_not_received">Dieses Telefon empfängt die Funktionen des Health Monitor der Uhr noch nicht. Installiere Health Monitor auf der Uhr neu (Beheben); die Daten bleiben erhalten. Als letzte Möglichkeit lösche die Daten von Google Play services unter Fehlerbehebung</string>
+    <string name="selftest_reinstall_title">Health Monitor auf der Uhr neu installieren?</string>
+    <string name="selftest_reinstall_body">Health Monitor wird auf der Uhr aus deinem letzten Build neu installiert, damit die Uhr ihn erneut an dieses Telefon veröffentlicht. Die Daten auf der Uhr bleiben erhalten. Die App ist einige Sekunden aus, und eine laufende Messung wird beendet. Seine Zugriffseinstellungen werden erneut angewendet.</string>
+    <string name="selftest_reinstall_confirm">Neu installieren</string>
+    <string name="selftest_reinstall_progress">Health Monitor wird auf der Uhr neu installiert…</string>
+    <string name="selftest_reinstall_waiting">Warten, bis dieses Telefon die Uhr-App sieht…</string>
+    <string name="selftest_reinstall_error_build">Dein letzter Build fehlt oder hat sich geändert. Erstelle ihn neu und versuche es erneut. Es wurde nichts geändert</string>
+    <string name="selftest_reinstall_error_not_user_app">Health Monitor ist auf der Uhr nicht als normale App installiert. Es wurde nichts geändert</string>
+    <string name="selftest_reinstall_error_signer">Die Kopie auf der Uhr ist nicht mit deinem Schlüssel signiert. Es wurde nichts geändert</string>
+    <string name="selftest_reinstall_error_unreachable">Die Uhr war nicht erreichbar. Es wurde nichts geändert</string>
+    <string name="selftest_reinstall_error_uninstall">Die Uhr hat Health Monitor nicht entfernt, er ist weiterhin installiert</string>
+    <string name="selftest_reinstall_error_install">Health Monitor wurde von der Uhr entfernt und konnte nicht erneut installiert werden. Installiere ihn mit der Schaltfläche (Beheben) noch einmal; die Daten bleiben erhalten</string>
+    <string name="selftest_reinstall_error_grants_review">Health Monitor wurde neu installiert, braucht aber einen Zugriff, der noch nicht bestätigt wurde. Öffne den Installationsschritt mit der Schaltfläche (Beheben), um ihn zu prüfen</string>
+    <string name="selftest_reinstall_error_grants">Health Monitor wurde neu installiert, aber ein Teil seiner Zugriffe konnte nicht erneut angewendet werden. Öffne den Installationsschritt mit der Schaltfläche (Beheben)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Die Neuinstallation von Health Monitor auf der Uhr hat nicht gereicht. Als letzte Möglichkeit lösche die Daten von Google Play services auf diesem Telefon (Beheben): Der Bildschirm Fehlerbehebung erklärt, was zurückgesetzt wird, und fragt vorher nach.</string>
     <string name="selftest_detail_watch_no_answer">Die Uhr hat nicht geantwortet</string>
     <string name="selftest_detail_error">Diese Prüfung konnte nicht ausgeführt werden</string>
     <string name="selftest_detail_stock_still_on">Noch aktiviert</string>
@@ -441,6 +458,8 @@
     <string name="selftest_detail_stock_absent">Nicht auf der Uhr</string>
     <string name="selftest_detail_leftovers_none">Keine Kopien einer früheren Installation</string>
     <string name="selftest_detail_leftovers_found">Kopien einer früheren Installation: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Kopien einer früheren Installation, mit einem anderen Schlüssel signiert: %1$s. LibreWrist entfernt sie nicht; deinstalliere sie selbst, wenn du sie nicht mehr nutzt.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Kopien einer früheren Installation: %1$s. Mit einem anderen Schlüssel signiert, unverändert gelassen: %2$s</string>
     <string name="selftest_detail_bridge_missing">Die Bridge antwortet nicht. Ist sie installiert?</string>
     <string name="selftest_detail_bridge_denied">Die Bridge hat die Statusanfrage abgelehnt. Sie wurde mit einem anderen Schlüssel erstellt</string>
     <string name="selftest_detail_bridge_not_running">Der Bridge-Dienst läuft nicht</string>
@@ -616,6 +635,8 @@
     <string name="troubleshoot_open">Probleme beim Koppeln?</string>
     <string name="troubleshoot_title">Probleme beim Koppeln?</string>
     <string name="troubleshoot_intro">Wenn Galaxy Wearable das Koppeln deiner Uhr nicht abschließen kann, probiere diese Schritte der Reihe nach.</string>
+    <string name="troubleshoot_title_watch">Probleme mit der Uhr</string>
+    <string name="troubleshoot_intro_watch">Wenn sich die Uhr nicht mit diesem Telefon verbindet oder dieses Telefon die Apps der Uhr nicht sieht, probiere diese Schritte der Reihe nach.</string>
     <string name="troubleshoot_fixes_title">Schnelle Lösungen</string>
     <string name="troubleshoot_fix_1">Aktiviere Bluetooth auf dem Smartphone und der Uhr und halte beide dicht beieinander.</string>
     <string name="troubleshoot_fix_2">Starte das Smartphone und die Uhr neu.</string>
@@ -652,11 +673,6 @@
     <string name="skip_reason_watchpair">Deine Uhr ist bereits per Debugging über WLAN verbunden.</string>
     <string name="skip_confirm">Verstanden</string>
     <string name="skip_manual">Manuell einrichten</string>
-    <string name="selfadb_guide_title">So funktioniert die Kopplung mit diesem Smartphone</string>
-    <string name="selfadb_guide_sub_1">Tippe auf die Schaltfläche unten</string>
-    <string name="selfadb_guide_sub_2">Aktiviere in den Entwickleroptionen das Debugging über WLAN</string>
-    <string name="selfadb_guide_sub_3">Tippe auf Gerät mit Kopplungscode koppeln</string>
-    <string name="selfadb_guide_sub_4">Gib die sechs Ziffern in der LibreWrist-Benachrichtigung ein oder hier auf diesem Bildschirm</string>
     <string name="selfadb_guide_already">Wenn du schon einmal gekoppelt hast, verbindet es sich von selbst.</string>
     <string name="selfadb_guide_ui_pair_code">Gerät mit Kopplungscode koppeln</string>
     <string name="selfadb_guide_ui_paired">Gekoppelte Geräte</string>
@@ -685,8 +701,6 @@
     <string name="device_logs_empty">Noch keine Protokollzeilen. Zeilen der gepatchten Apps erscheinen hier, sobald sie protokolliert werden.</string>
     <string name="device_logs_export">.txt exportieren</string>
     <string name="device_logs_stop">Aufzeichnung beenden</string>
-    <string name="device_logs_resume">Aufzeichnung fortsetzen</string>
-    <string name="device_logs_clear">Leeren</string>
     <string name="device_logs_exported">Protokolle exportiert</string>
     <string name="device_logs_export_failed">Die Protokolle konnten nicht exportiert werden</string>
     <string name="device_logs_sheet_watch_title">Uhr nicht verbunden</string>
@@ -706,7 +720,6 @@
     <string name="revert_action_enable">Wieder einschalten</string>
     <string name="revert_action_restore">Wiederherstellen</string>
     <string name="revert_setting_label">Einstellung Always-on-Display</string>
-    <string name="revert_setting_note">Eine frühere Version des Patchers hat es ausgeschaltet; es wird wieder eingeschaltet.</string>
     <string name="revert_exemption_label">Ausnahme für den Sensorzugriff</string>
     <string name="revert_exemption_note">Unser Eintrag in der Ausnahmeliste für verborgene APIs der Uhr wird entfernt; Einträge anderer Apps bleiben bestehen.</string>
     <string name="revert_enable_note">Die Einrichtung hat es ausgeschaltet; es wird wieder eingeschaltet.</string>
@@ -728,8 +741,6 @@
     <string name="revert_result_cancelled">Von dir abgebrochen</string>
     <string name="revert_result_failed">Fehlgeschlagen: %1$s</string>
     <string name="revert_result_watch">Uhr nicht erreicht</string>
-    <string name="revert_done_complete_title">Alles ist rückgängig gemacht</string>
-    <string name="revert_done_complete_body">Die Apps sind von deinem Smartphone und deiner Uhr verschwunden, und die Einstellungen sind wieder wie vorher.</string>
     <string name="revert_done_partial_title">Einige Änderungen bestehen noch</string>
     <string name="revert_done_partial_body">Nicht alles ließ sich rückgängig machen. Behebe das Aufgeführte und prüfe erneut; die Einrichtungsdaten bleiben erhalten, damit du fortfahren kannst.</string>
     <string name="revert_title_watch">Uhr wiederherstellen</string>
@@ -742,7 +753,6 @@
     <string name="revert_confirm_action_watch">Wiederherstellen</string>
     <string name="revert_start_app">Entfernen</string>
     <string name="revert_done_scoped_title">Wiederhergestellt</string>
-    <string name="revert_done_watch_body">Die Apps sind von deiner Uhr verschwunden und ihre Einstellungen sind wieder wie vorher. Dein Smartphone bleibt unverändert.</string>
     <string name="revert_done_app_body">%1$s wurde entfernt. Der Rest deiner Einrichtung bleibt unverändert.</string>
     <string name="revert_check_again">Erneut prüfen</string>
     <string name="revert_manual_title">Noch von Hand zu erledigen</string>

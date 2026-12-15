@@ -2,6 +2,7 @@ package io.openshm.patcher.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.annotation.VisibleForTesting
 import io.openshm.patcher.engine.Catalogue
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -26,7 +27,8 @@ data class SessionState(
      *  optional patch is applied. Each `offByDefault` pattern is added once, the first time the app
      *  sees it (see [seedOffByDefault]); after that the user's choice stands. */
     val disabledPatches: Set<String> = emptySet(),
-    /** Ids of the optional catalogue apps the user switched off on the Acquire screen; empty means all are included. */
+    /** Ids of the optional catalogue apps the user switched off on the Acquire screen; empty means all are included.
+     *  An optional app a catalogue update adds is added here once for an existing setup (see [seedNewApps]). */
     val skippedApps: Set<String> = emptySet(),
     /** Ids of the outputs the user restored (removed) from Home; they stay out of Home and the self-test until installed again. */
     val restoredOutputs: Set<String> = emptySet(),
@@ -62,6 +64,47 @@ internal fun seedOffByDefault(stored: Set<String>?, known: Set<String>?, catalog
 }
 
 /**
+ * The apps an install from before the `knownApps` record already offered (the catalogue `apps` when it
+ * shipped). An existing setup without the record knows exactly these, so only apps added later count as new.
+ */
+internal val LEGACY_KNOWN_APPS = setOf("health-monitor", "alarm", "bridge", "samsung-health")
+
+/** Result of [seedNewApps]: the skipped set, the new known set and the apps [fresh]ly skipped by this seeding. */
+internal data class AppSeed(val skipped: Set<String>, val known: Set<String>, val fresh: Set<String>)
+
+/**
+ * New optional apps are opt-in for an existing setup: every optional app of [catalogue] that is not in
+ * [known] (the app ids this setup has already seen) is added to [storedSkipped], so a catalogue update
+ * never adds an app, and the access it asks for, without the user turning it on. A first run
+ * ([existingUser] false) keeps every app on, as before. An existing setup without a stored [known]
+ * set (from before it was recorded) starts from [LEGACY_KNOWN_APPS].
+ */
+internal fun seedNewApps(storedSkipped: Set<String>?, known: Set<String>?, existingUser: Boolean, catalogue: Catalogue): AppSeed {
+    val all = catalogue.apps.map { it.id }.toSet()
+    val seen = known ?: if (existingUser) LEGACY_KNOWN_APPS else all
+    val candidates = catalogue.apps.filter { it.optional && it.id !in seen }.map { it.id }.toSet()
+    // A new app that an app the user already has (directly or transitively) requires is not switched off:
+    // that would silently drop the existing app. It is still never applied unseen: the Home update offer
+    // lists new apps and the install review asks again because the plan gained an app and its grants.
+    val skippedBefore = storedSkipped.orEmpty()
+    val requiresOf = catalogue.apps.associate { it.id to it.requires.toSet() }
+    val neededByKept = HashSet<String>()
+    // Apps the user keeps: known, not skipped, and not switched off through `requires` (the same closure
+    // as LoadedCatalogue.effectiveSkipped), so a new app only a skipped app needs stays off.
+    val effectivelySkipped = skippedBefore.toMutableSet()
+    do {
+        val grew = catalogue.apps.filter { it.id !in effectivelySkipped && it.requires.any { r -> r in effectivelySkipped } }
+            .map { effectivelySkipped.add(it.id) }.isNotEmpty()
+    } while (grew)
+    val queue = ArrayDeque(all.filter { it in seen && it !in effectivelySkipped })
+    while (queue.isNotEmpty()) {
+        for (r in requiresOf[queue.removeFirst()].orEmpty()) if (neededByKept.add(r)) queue.add(r)
+    }
+    val fresh = candidates - neededByKept
+    return AppSeed(skippedBefore + fresh, seen + all, fresh)
+}
+
+/**
  * The selections that later screens read (profile, prefix). Persisted in SharedPreferences once
  * [init] has run (the app does it in `PatcherApplication`); purely in-memory before that, which is
  * what unit tests see.
@@ -76,12 +119,19 @@ object SetupSession {
     private const val KEY_LEGACY_SAMSUNG_HEALTH = "includeSamsungHealth" // dropped flag, removed on the next save
     private const val KEY_SKIPPED_APPS = "skippedApps"
     private const val KEY_RESTORED = "restoredOutputs"
+    private const val KEY_KNOWN_APPS = "knownApps"
 
     private val _state = MutableStateFlow(SessionState())
     val state: StateFlow<SessionState> = _state.asStateFlow()
 
+    private val _newApps = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Optional apps a catalogue added that were left off for this setup during this process (the "New" chip on Acquire). */
+    val newApps: StateFlow<Set<String>> = _newApps.asStateFlow()
+
     private var prefs: SharedPreferences? = null
     private var knownOptional: Set<String> = emptySet()
+    private var knownApps: Set<String> = emptySet()
 
     /** Loads the stored setup; a first run stores the freshly generated prefix so it stays stable. */
     @Synchronized
@@ -90,24 +140,73 @@ object SetupSession {
         val locked = p.getBoolean(KEY_LOCKED, false)
         // A locked prefix is kept even if the validation rules changed: installed apps depend on it.
         val stored = p.getString(KEY_PREFIX, null)?.takeIf { locked || PackagePrefix.validate(it) == null }
-        val (disabled, known) = seedOffByDefault(
+        _newApps.value = emptySet()
+        knownOptional = p.getStringSet(KEY_KNOWN_OPTIONAL, null)?.toSet().orEmpty()
+        knownApps = p.getStringSet(KEY_KNOWN_APPS, null)?.toSet().orEmpty()
+        val (disabled, skipped) = seed(
             p.getStringSet(KEY_DISABLED, null)?.toSet(),
-            p.getStringSet(KEY_KNOWN_OPTIONAL, null)?.toSet(),
-            AppCatalogue.current.engine,
+            p.getStringSet(KEY_SKIPPED_APPS, null)?.toSet(),
+            knownOptionalStored = p.contains(KEY_KNOWN_OPTIONAL),
+            knownAppsStored = p.contains(KEY_KNOWN_APPS),
+            existingUser = p.contains(KEY_PROFILE),
+            catalogue = AppCatalogue.current.engine,
         )
-        knownOptional = known
         val loaded = SessionState(
             watchProfile = WatchProfile.entries.firstOrNull { it.name == p.getString(KEY_PROFILE, null) }
                 ?: SessionState().watchProfile,
             packagePrefix = stored ?: PackagePrefix.generate(),
             prefixLocked = locked && stored != null,
             disabledPatches = disabled,
-            skippedApps = p.getStringSet(KEY_SKIPPED_APPS, null)?.toSet().orEmpty(),
+            skippedApps = skipped,
             restoredOutputs = p.getStringSet(KEY_RESTORED, null)?.toSet().orEmpty(),
         )
         prefs = p
         _state.value = loaded
         persist(p, loaded)
+    }
+
+    /**
+     * A new catalogue replaced the loaded one while the process runs (`CatalogueUpdates.adoptPendingIfIdle`):
+     * seeds its new `offByDefault` patterns and new optional apps right away, as the next start would, so no
+     * build made before that start applies them. Choices the user made stay: only ids this setup never saw
+     * are added. Does nothing before [init] (previews and unit tests have no stored setup to seed).
+     */
+    @Synchronized
+    fun onCatalogueChanged(catalogue: Catalogue) {
+        val p = prefs ?: return
+        val current = _state.value
+        val (disabled, skipped) = seed(
+            current.disabledPatches, current.skippedApps,
+            knownOptionalStored = true, knownAppsStored = true, existingUser = true, catalogue = catalogue,
+        )
+        val next = current.copy(disabledPatches = disabled, skippedApps = skipped)
+        _state.value = next
+        persist(p, next)
+    }
+
+    /** The one seeding path of [init] and [onCatalogueChanged]; updates the known sets and [newApps]. */
+    private fun seed(
+        disabled: Set<String>?, skipped: Set<String>?, knownOptionalStored: Boolean, knownAppsStored: Boolean,
+        existingUser: Boolean, catalogue: Catalogue,
+    ): Pair<Set<String>, Set<String>> {
+        val (nextDisabled, nextKnownOptional) =
+            seedOffByDefault(disabled, knownOptional.takeIf { knownOptionalStored }, catalogue)
+        val apps = seedNewApps(skipped, knownApps.takeIf { knownAppsStored }, existingUser, catalogue)
+        knownOptional = nextKnownOptional
+        knownApps = apps.known
+        _newApps.value = _newApps.value + apps.fresh
+        return nextDisabled to apps.skipped
+    }
+
+    /** Back to the state before [init] (unit tests share this object across test classes). */
+    @VisibleForTesting
+    @Synchronized
+    internal fun resetForTests() {
+        prefs = null
+        knownOptional = emptySet()
+        knownApps = emptySet()
+        _newApps.value = emptySet()
+        _state.value = SessionState()
     }
 
     @Synchronized
@@ -124,6 +223,7 @@ object SetupSession {
             .putBoolean(KEY_LOCKED, s.prefixLocked)
             .putStringSet(KEY_DISABLED, s.disabledPatches.toSet())
             .putStringSet(KEY_KNOWN_OPTIONAL, knownOptional)
+            .putStringSet(KEY_KNOWN_APPS, knownApps)
             .putStringSet(KEY_SKIPPED_APPS, s.skippedApps.toSet())
             .remove(KEY_LEGACY_SAMSUNG_HEALTH)
             .putStringSet(KEY_RESTORED, s.restoredOutputs.toSet())

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acquire_app_new">Nouveau</string>
+    <string name="home_update_new_access">%1$s demandera aussi :</string>
+    <string name="home_update_new_apps">Ajoute aussi : %1$s</string>
+    <string name="home_update_access_only">Certaines de vos applis ont besoin de nouveaux accès. Vérifiez-les ci-dessous avant de mettre à jour.</string>
+</resources>

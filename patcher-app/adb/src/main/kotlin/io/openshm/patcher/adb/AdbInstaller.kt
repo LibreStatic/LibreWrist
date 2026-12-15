@@ -41,11 +41,17 @@ class AdbInstaller(private val client: AdbClient) {
      * Installs [apks] (base first, then splits) in one session. [onProgress] gets (bytes written, total).
      * On any failure after the session exists it is abandoned. Transport failures are thrown as
      * [AdbException]; package-manager refusals come back as [InstallResult.Failure].
+     *
+     * An APK write is aborted when no byte moved for [stallTimeoutMillis]; [writeTimeoutMillis] is only
+     * a generous absolute cap, so a slow transfer that keeps moving is never cut. Every command here is
+     * [OpKind.Critical]: the connection is not closed under it.
      */
     suspend fun install(
         apks: List<ApkSource>,
         options: InstallOptions = InstallOptions(),
         writeTimeoutMillis: Long = WRITE_TIMEOUT_MS,
+        stallTimeoutMillis: Long = STALL_TIMEOUT_MS,
+        commitTimeoutMillis: Long = COMMIT_TIMEOUT_MS,
         onProgress: (written: Long, total: Long) -> Unit = { _, _ -> },
     ): InstallResult {
         require(apks.isNotEmpty()) { "Nothing to install" }
@@ -53,7 +59,7 @@ class AdbInstaller(private val client: AdbClient) {
         val total = apks.sumOf { it.sizeBytes }
 
         val createCmd = InstallCommands.create(total, options)
-        val created = client.shell(createCmd)
+        val created = client.shell(createCmd, kind = OpKind.Critical)
         val sessionId = InstallOutput.parseSessionId(created.stdout)
         if (!created.isSuccess || sessionId == null) {
             return InstallOutput.failure(created, InstallResult.Stage.CREATE)
@@ -64,13 +70,13 @@ class AdbInstaller(private val client: AdbClient) {
             var written = 0L
             for (apk in apks) {
                 val base = written
-                val out = streamApk(sessionId, apk, writeTimeoutMillis) { onProgress(base + it, total) }
+                val out = streamApk(sessionId, apk, writeTimeoutMillis, stallTimeoutMillis) { onProgress(base + it, total) }
                 if (!out.isSuccess || !InstallOutput.isSuccess(out.stdout)) {
                     return InstallOutput.failure(out, InstallResult.Stage.WRITE)
                 }
                 written += apk.sizeBytes
             }
-            val commit = client.shell(InstallCommands.commit(sessionId), writeTimeoutMillis)
+            val commit = client.shell(InstallCommands.commit(sessionId), commitTimeoutMillis, OpKind.Critical)
             if (!commit.isSuccess || !InstallOutput.isSuccess(commit.stdout)) {
                 return InstallOutput.failure(commit, InstallResult.Stage.COMMIT)
             }
@@ -85,8 +91,9 @@ class AdbInstaller(private val client: AdbClient) {
         sessionId: Int,
         apk: ApkSource,
         timeoutMillis: Long,
+        stallTimeoutMillis: Long,
         progress: (Long) -> Unit,
-    ): ShellResult = client.useChannel(InstallCommands.write(sessionId, apk), timeoutMillis) { channel ->
+    ): ShellResult = client.useChannel(InstallCommands.write(sessionId, apk), timeoutMillis, OpKind.Critical, stallTimeoutMillis) { channel ->
         var sent = 0L
         apk.open().use { input ->
             // Each chunk goes out as one stdin packet: the shell-protocol header, then the bytes.
@@ -110,13 +117,20 @@ class AdbInstaller(private val client: AdbClient) {
         // Best effort, and it must still run when the install coroutine itself was cancelled.
         runCatching {
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                client.shell(InstallCommands.abandon(sessionId), 15_000)
+                client.shell(InstallCommands.abandon(sessionId), 15_000, OpKind.Critical)
             }
         }
     }
 
     companion object {
-        const val WRITE_TIMEOUT_MS = 10 * 60_000L
+        /** Absolute cap of one APK write; the stall timeout is what normally ends a dead transfer. */
+        const val WRITE_TIMEOUT_MS = 2 * 60 * 60_000L
+
+        /** An APK write with no byte moving for this long is aborted. */
+        const val STALL_TIMEOUT_MS = 120_000L
+
+        /** `install-commit` has no progress to watch; the package manager may take a while to verify. */
+        const val COMMIT_TIMEOUT_MS = 10 * 60_000L
     }
 }
 

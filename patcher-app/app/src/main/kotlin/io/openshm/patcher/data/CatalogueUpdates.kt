@@ -42,7 +42,7 @@ object CatalogueUpdates {
         val pem = app.assets.open("catalogue/catalogue.pub").use { String(it.readBytes(), Charsets.UTF_8) }
         val result = CatalogueUpdater(
             BuildConfig.CATALOGUE_URL, pem, BuildConfig.VERSION_CODE, AppCatalogue.bundledSerial,
-            StoredCatalogue(File(app.filesDir, "catalogue")), state, HttpsCatalogueFetcher(),
+            StoredCatalogue(File(app.filesDir, "catalogue")), state, HttpsCatalogueFetcher(LibreWristHttp.headers()),
         ).check()
         // Stamped on every attempt, a failed one included, so an offline phone is not retried on every resume.
         state.lastCheckMillis = nowMillis
@@ -55,6 +55,8 @@ object CatalogueUpdates {
         if (!pending || BuildController.state.value.phase == BuildRunPhase.Running) return false
         pending = false
         AppCatalogue.adoptStored(context)
+        // New offByDefault patterns and new optional apps are seeded now, not at the next start.
+        SetupSession.onCatalogueChanged(AppCatalogue.current.engine)
         return true
     }
 }

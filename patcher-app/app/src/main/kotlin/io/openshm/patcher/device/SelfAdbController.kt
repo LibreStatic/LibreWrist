@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** Who started the attempt, so the one that owns the connection is the only one that takes it. */
-enum class SelfAdbPurpose { PhoneGrants, Troubleshoot, PhoneLog, Setup }
+enum class SelfAdbPurpose { PhoneGrants, Troubleshoot, PhoneLog, Setup, SelfTest }
 
 /**
  * What the screens see of the phone's Wireless debugging fallback. [client] is set once connected
@@ -23,9 +23,18 @@ data class SelfAdbSnapshot(
     val granting: Boolean = false,
     val error: String? = null,
     val needsNotifications: Boolean = false,
+    /**
+     * The object that began the attempt (a view model), compared by identity. Two screens of the same
+     * [purpose] can be alive at once (the same step opened twice in the back stack); only this one takes
+     * the connection and acts on the outcome. Null: any caller of the purpose may.
+     */
+    val owner: Any? = null,
 ) {
     /** The attempt is under way, so [SelfAdbService] has to keep running. */
     val active: Boolean get() = phase != null && phase != SelfAdbPhase.Failed
+
+    /** True when [caller] may act on this attempt: it began it, or the attempt has no owner. */
+    fun ownedBy(caller: Any?): Boolean = owner == null || owner === caller
 }
 
 /**
@@ -42,8 +51,8 @@ object SelfAdbController {
     private var codeSink: ((String) -> Unit)? = null
 
     /**
-     * A code that arrived before the session was ready for it: the guide reads it from the pairing
-     * dialog the moment it opens, while the session still needs a moment to discover the pairing service.
+     * A code that arrived before the session was ready for it: the user can type it in the app the
+     * moment the pairing dialog opens, while the session still needs a moment to discover the pairing service.
      */
     @Volatile
     private var pendingCode: String? = null
@@ -52,12 +61,12 @@ object SelfAdbController {
     @Volatile
     private var waitingForCode = false
 
-    /** Starts an attempt for [purpose]; false (nothing changes) when one is already under way. */
-    fun begin(purpose: SelfAdbPurpose): Boolean {
+    /** Starts an attempt for [purpose] owned by [owner]; false (nothing changes) when one is already under way. */
+    fun begin(purpose: SelfAdbPurpose, owner: Any? = null): Boolean {
         while (true) {
             val current = _state.value
             if (current.active) return false
-            if (_state.compareAndSet(current, SelfAdbSnapshot(purpose, SelfAdbPhase.Reconnecting))) {
+            if (_state.compareAndSet(current, SelfAdbSnapshot(purpose, SelfAdbPhase.Reconnecting, owner = owner))) {
                 pendingCode = null
                 return true
             }
@@ -88,20 +97,28 @@ object SelfAdbController {
 
     /**
      * Hands out the connection once, to the owner of the attempt. Null when not connected, when
-     * the attempt belongs to another [purpose] or when it was already taken.
+     * the attempt belongs to another [purpose] or another [owner], or when it was already taken.
      */
-    fun takeClient(purpose: SelfAdbPurpose): AdbClient? {
+    fun takeClient(purpose: SelfAdbPurpose, owner: Any? = null): AdbClient? {
         while (true) {
             val current = _state.value
             val client = current.client
-            if (!current.active || current.purpose != purpose || client == null || current.granting) return null
+            if (!current.active || current.purpose != purpose || !current.ownedBy(owner) || client == null || current.granting) return null
             if (_state.compareAndSet(current, current.copy(granting = true))) return client
         }
     }
 
-    fun fail(message: String?, needsNotifications: Boolean = false) {
-        pendingCode = null
-        _state.update { SelfAdbSnapshot(it.purpose, SelfAdbPhase.Failed, error = message, needsNotifications = needsNotifications) }
+    /**
+     * Ends the attempt as failed. Once its owner took the connection ([SelfAdbSnapshot.granting]) only
+     * the owner ends it (with [finish]), or [force] when the connection is gone anyway (the service is
+     * being destroyed): a timeout or a late failure must not cut an install or a grant run.
+     */
+    fun fail(message: String?, needsNotifications: Boolean = false, force: Boolean = false) {
+        _state.update {
+            if (it.granting && !force) return@update it
+            pendingCode = null
+            SelfAdbSnapshot(it.purpose, SelfAdbPhase.Failed, error = message, needsNotifications = needsNotifications, owner = it.owner)
+        }
     }
 
     /** The attempt is over (grants done, or the user cancelled): back to idle; the service stops. */
@@ -110,9 +127,9 @@ object SelfAdbController {
         _state.value = SelfAdbSnapshot()
     }
 
-    /** [finish], but only for an attempt of [purpose] that is still under way (a view model going away). */
-    fun finishIfOwned(purpose: SelfAdbPurpose) {
-        _state.update { if (it.active && it.purpose == purpose) SelfAdbSnapshot() else it }
+    /** [finish], but only for an attempt of [purpose] (and [owner]) that is still under way (a view model going away). */
+    fun finishIfOwned(purpose: SelfAdbPurpose, owner: Any? = null) {
+        _state.update { if (it.active && it.purpose == purpose && it.ownedBy(owner)) SelfAdbSnapshot() else it }
     }
 
     fun submitCode(code: String) {

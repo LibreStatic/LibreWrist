@@ -46,11 +46,9 @@
     <string name="welcome_title">Aplikasi Anda, jam Anda, cara Anda</string>
     <string name="welcome_promise_download">Anda mengunduh sendiri aplikasi resminya; tidak ada yang disertakan di sini.</string>
     <string name="welcome_promise_patch">Patch membuat Samsung Health Monitor bisa berjalan di ponsel yang bukan buatan Samsung, dan aplikasi jam yang dipatch dipasang berdampingan dengan aplikasi aslinya.</string>
-    <string name="welcome_promise_undo">Setiap perubahan bisa diurungkan, dan aplikasi asli tidak pernah dicopot.</string>
+    <string name="welcome_promise_undo">Hampir semuanya bisa diurungkan nanti dari aplikasi ini, dan aplikasi aslinya tidak pernah dicopot.</string>
     <string name="welcome_get_started">Mulai</string>
     <string name="welcome_what_changes">Apa yang akan berubah di perangkat saya?</string>
-    <string name="automation_guide_title">Panduan interaktif</string>
-    <string name="automation_guide_help">Tic, jam tangan kecil, muncul di layar Setelan Android yang dibuka LibreWrist untuk Anda. Tic memberi tahu apa yang perlu diketuk dan melakukan ketukan sederhana sendiri; konfirmasi keamanan dan apa pun yang menghapus data tetap Anda yang melakukan. Tic memerlukan layanan aksesibilitas, yang hanya digunakan di layar tersebut.</string>
     <string name="automation_unattended_title">Mode tanpa pengawasan</string>
     <string name="automation_unattended_help">Dalam mode tanpa pengawasan, LibreWrist melakukan lewat ADB semua yang bisa diotomatisasi (memasang, memberi izin, mengaktifkan opsi) di ponsel dan jam tangan, dan tidak melanjutkan tanpa koneksi ADB ke keduanya. Di antara langkah, ia menunggu beberapa detik (default 5, dapat diatur di Pengaturan): jika Anda menyentuh atau menggulir layar saat bilah pada tombol terisi, ia berhenti sejenak dan Anda melanjutkan secara manual; langkah berikutnya kembali maju sendiri.</string>
     <string name="settings_advance_wait">Jeda antar langkah</string>
@@ -59,7 +57,7 @@
         <item quantity="other">%d detik</item>
     </plurals>
     <string name="automation_free_run_title">Lanjut tanpa berhenti</string>
-    <string name="automation_free_run_help">Ia tidak akan berhenti pada konfirmasi operasi (memperbaiki profil, pemberitahuan) sampai selesai atau ada yang gagal.</string>
+    <string name="automation_free_run_help">Tidak berhenti di pemberitahuan atau konfirmasi langkah (memperbaiki profil, langkah yang dilewati) sampai selesai atau ada yang gagal. Tetap berhenti untuk meninjau perubahan baru dan sebelum apa pun yang menghapus data.</string>
     <string name="automation_uninstall_title">Hapus aplikasi berkunci lain</string>
     <string name="automation_uninstall_help">Jika aplikasi di ponsel atau jam tangan ditandatangani dengan kunci lain, LibreWrist &lt;b&gt;mencopotnya tanpa bertanya dan semua datanya hilang&lt;/b&gt; (misalnya hasil pengukuran yang tersimpan di aplikasi itu). Hanya dengan cara ini salinan yang sudah di-patch dapat dipasang. &lt;b&gt;Ini tidak dapat dibatalkan.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">Lanjut tanpa berhenti?</string>
@@ -70,7 +68,6 @@
     <string name="automation_apps_notice_title">Pertama, aplikasi resmi</string>
     <string name="automation_apps_notice_body">Mode tanpa pengawasan baru bisa berjalan dari awal sampai akhir &lt;b&gt;setelah Anda mengunduh aplikasi yang akan di-patch untuk pertama kali&lt;/b&gt;. LibreWrist tidak mengunduhnya sendiri: di langkah “Siapkan aplikasi resmi” Anda mengunduh setiap aplikasi atau memilih file yang sudah Anda miliki. Jika Anda belum punya APK-nya, atau daftar aplikasinya berubah (misalnya dengan versi baru), mode tanpa pengawasan &lt;b&gt;berhenti di langkah itu sampai Anda mengunduhnya&lt;/b&gt;, lalu melanjutkan sendiri.</string>
     <string name="changes_title">Apa yang akan berubah</string>
-    <string name="changes_intro">Setiap aplikasi yang dipasang, gunanya, dan apa yang boleh dilakukannya. Tidak ada yang dihapus tanpa menanyakannya kepada Anda terlebih dahulu, dan semuanya bisa diurungkan.</string>
     <string name="changes_on_phone">Di ponsel ini</string>
     <string name="changes_on_watch">Di jam tangan Anda</string>
     <string name="changes_allowed_to">Aplikasi ini boleh</string>
@@ -280,11 +277,9 @@
     <string name="install_phone_title">Pasang di ponsel ini</string>
     <string name="install_phone_intro">Android meminta Anda mengonfirmasi setiap pemasangan. Akses yang dibutuhkan aplikasi diperiksa sesudahnya; Anda dapat mengaktifkan yang belum ada di **Setelan**.</string>
     <string name="leftover_removing_title">Menghapus salinan lama</string>
-    <string name="leftover_removing_body">Android akan meminta Anda mengonfirmasi setiap pencopotan. Salinan lama bridge bersaing dengan yang sekarang untuk tautan ke jam; salinan lama Samsung Health+ adalah duplikat dari yang sekarang.</string>
     <string name="leftover_kept_title">Salinan lama dipertahankan</string>
     <string name="leftover_kept_body">Salinan ini dapat mengganggu tautan ke jam atau muncul dua kali di peluncur. Anda dapat mencopotnya nanti dari pengaturan aplikasi Android.</string>
     <string name="leftover_remove_action">Hapus salinan lama</string>
-    <string name="leftover_found_body">Penyiapan sebelumnya meninggalkan aplikasi ini dengan nama paket yang berbeda. Salinan lama bridge bersaing dengan yang sekarang untuk tautan ke jam; salinan lama Samsung Health+ adalah duplikat dari yang sekarang, yang mendapat data yang sama dari akun Samsung Anda. Android meminta Anda mengonfirmasi setiap pencopotan.</string>
     <string name="leftover_found_title">Salinan lama dari penyiapan sebelumnya</string>
     <string name="install_phone_note">Izin, tampilkan di atas aplikasi lain, akses notifikasi, penggunaan baterai tanpa batasan, dan setelan terbatas Anda aktifkan sendiri. Setelah itu, kembali ke layar ini dan semuanya akan diperiksa lagi.</string>
     <string name="bridge_open_body">Di beberapa ponsel, bridge tetap berhenti sampai Anda membukanya sekali. Setelah itu, kembali ke layar ini dan semuanya akan diperiksa lagi.</string>
@@ -387,6 +382,7 @@
     <string name="selftest_title">Menguji semuanya</string>
     <string name="selftest_section_phone">Ponsel</string>
     <string name="selftest_section_watch">Jam</string>
+    <string name="selftest_section_attention">Perlu perhatian</string>
     <string name="selftest_section_link">Tautan ponsel ↔ jam</string>
     <string name="selftest_section_human">Diperiksa oleh Anda</string>
     <string name="selftest_rerun">Jalankan lagi</string>
@@ -426,6 +422,27 @@
     <string name="selftest_detail_grants_optional">Opsional, belum diatur: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Dilewati, tidak terpasang</string>
     <string name="selftest_detail_watch_skipped">Dilewati, jam tidak terhubung</string>
+    <string name="selftest_wear_title">Ponsel melihat Health Monitor di jam</string>
+    <string name="selftest_detail_wear_phone_unavailable">Tidak dapat memeriksa dari ponsel ini. Aktifkan proses debug nirkabel di ponsel ini lalu jalankan tes lagi</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services di ponsel ini tidak melihat jam. Dekatkan jam, aktifkan Bluetooth, mulai ulang jam, lalu jalankan tes lagi</string>
+    <string name="selftest_detail_wear_ok">Ponsel ini melihat Health Monitor di jam</string>
+    <string name="selftest_detail_wear_transfer_pending">Transfer jam tangan dari ponsel lain belum selesai. Pasang ulang Health Monitor di jam tangan (Perbaiki); datanya tetap ada. Sebagai pilihan terakhir, hapus data Google Play services dari Pemecahan masalah</string>
+    <string name="selftest_detail_wear_watch_silent">Jam tidak mempublikasikan kemampuan Health Monitor. Mulai ulang jam, tunggu semenit, lalu jalankan tes lagi</string>
+    <string name="selftest_detail_wear_not_received">Ponsel ini belum menerima kemampuan Health Monitor dari jam tangan. Pasang ulang Health Monitor di jam tangan (Perbaiki); datanya tetap ada. Sebagai pilihan terakhir, hapus data Google Play services dari Pemecahan masalah</string>
+    <string name="selftest_reinstall_title">Pasang ulang Health Monitor di jam tangan?</string>
+    <string name="selftest_reinstall_body">Health Monitor dipasang ulang di jam tangan dari build terakhir Anda agar jam tangan menerbitkannya lagi ke ponsel ini. Datanya di jam tangan tetap ada. Aplikasi mati beberapa detik, dan pengukuran yang sedang berjalan berhenti. Pengaturan aksesnya diterapkan lagi.</string>
+    <string name="selftest_reinstall_confirm">Pasang ulang</string>
+    <string name="selftest_reinstall_progress">Memasang ulang Health Monitor di jam tangan…</string>
+    <string name="selftest_reinstall_waiting">Menunggu ponsel ini melihat aplikasi jam tangan…</string>
+    <string name="selftest_reinstall_error_build">Build terakhir Anda tidak ada atau berubah. Buat build lagi lalu coba lagi. Tidak ada yang diubah</string>
+    <string name="selftest_reinstall_error_not_user_app">Health Monitor tidak terpasang di jam tangan sebagai aplikasi biasa. Tidak ada yang diubah</string>
+    <string name="selftest_reinstall_error_signer">Salinan di jam tangan tidak ditandatangani dengan kunci Anda. Tidak ada yang diubah</string>
+    <string name="selftest_reinstall_error_unreachable">Jam tangan tidak dapat dijangkau. Tidak ada yang diubah</string>
+    <string name="selftest_reinstall_error_uninstall">Jam tangan tidak menghapus Health Monitor, jadi masih terpasang</string>
+    <string name="selftest_reinstall_error_install">Health Monitor dihapus dari jam tangan dan tidak dapat dipasang lagi. Pasang lagi dengan tombol (Perbaiki); datanya tetap ada</string>
+    <string name="selftest_reinstall_error_grants_review">Health Monitor sudah dipasang ulang, tetapi membutuhkan akses yang belum dikonfirmasi. Buka langkah pemasangan dengan tombol (Perbaiki) untuk meninjaunya</string>
+    <string name="selftest_reinstall_error_grants">Health Monitor sudah dipasang ulang, tetapi sebagian aksesnya tidak dapat diterapkan lagi. Buka langkah pemasangan dengan tombol (Perbaiki)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Memasang ulang Health Monitor di jam tangan belum cukup. Sebagai pilihan terakhir, hapus data Google Play services di ponsel ini (Perbaiki): layar Pemecahan masalah menjelaskan apa yang direset dan bertanya lebih dulu.</string>
     <string name="selftest_detail_watch_no_answer">Jam tidak merespons</string>
     <string name="selftest_detail_error">Pemeriksaan ini tidak dapat dijalankan</string>
     <string name="selftest_detail_stock_still_on">Masih menyala</string>
@@ -433,6 +450,8 @@
     <string name="selftest_detail_stock_absent">Tidak ada di jam</string>
     <string name="selftest_detail_leftovers_none">Tidak ada salinan dari instalasi sebelumnya</string>
     <string name="selftest_detail_leftovers_found">Salinan dari instalasi sebelumnya: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Salinan dari instalasi sebelumnya yang ditandatangani dengan kunci lain: %1$s. LibreWrist tidak menghapusnya; copot sendiri jika sudah tidak digunakan.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Salinan dari instalasi sebelumnya: %1$s. Ditandatangani dengan kunci lain, dibiarkan: %2$s</string>
     <string name="selftest_detail_bridge_missing">Bridge tidak merespons. Apakah sudah terpasang?</string>
     <string name="selftest_detail_bridge_denied">Bridge menolak permintaan status. Dibangun dengan kunci lain</string>
     <string name="selftest_detail_bridge_not_running">Layanan bridge tidak berjalan</string>
@@ -607,6 +626,8 @@
     <string name="troubleshoot_open">Gagal menyandingkan?</string>
     <string name="troubleshoot_title">Gagal menyandingkan?</string>
     <string name="troubleshoot_intro">Jika Galaxy Wearable tidak bisa menyelesaikan penyandingan jam, coba langkah berikut secara berurutan.</string>
+    <string name="troubleshoot_title_watch">Masalah jam</string>
+    <string name="troubleshoot_intro_watch">Jika jam tidak terhubung ke ponsel ini, atau ponsel ini tidak melihat aplikasi di jam, coba langkah berikut secara berurutan.</string>
     <string name="troubleshoot_fixes_title">Perbaikan cepat</string>
     <string name="troubleshoot_fix_1">Aktifkan Bluetooth di ponsel dan jam, lalu letakkan keduanya berdekatan.</string>
     <string name="troubleshoot_fix_2">Mulai ulang ponsel dan jam.</string>
@@ -643,11 +664,6 @@
     <string name="skip_reason_watchpair">Jam Anda sudah terhubung melalui Proses debug nirkabel.</string>
     <string name="skip_confirm">Mengerti</string>
     <string name="skip_manual">Siapkan secara manual</string>
-    <string name="selfadb_guide_title">Cara kerja penyandingan dengan ponsel ini</string>
-    <string name="selfadb_guide_sub_1">Ketuk tombol di bawah</string>
-    <string name="selfadb_guide_sub_2">Di Opsi pengembang, aktifkan Proses debug nirkabel</string>
-    <string name="selfadb_guide_sub_3">Ketuk Sambungkan perangkat dengan kode penyambungan</string>
-    <string name="selfadb_guide_sub_4">Ketik enam digit di notifikasi LibreWrist, atau di sini pada layar ini</string>
     <string name="selfadb_guide_already">Jika Anda sudah pernah menyandingkannya, ponsel akan terhubung dengan sendirinya.</string>
     <string name="selfadb_guide_ui_pair_code">Sambungkan perangkat dengan kode penyambungan</string>
     <string name="selfadb_guide_ui_paired">Perangkat yang disandingkan</string>
@@ -676,8 +692,6 @@
     <string name="device_logs_empty">Belum ada baris log. Baris dari aplikasi yang dipatch akan muncul di sini saat dicatat.</string>
     <string name="device_logs_export">Ekspor .txt</string>
     <string name="device_logs_stop">Hentikan perekaman</string>
-    <string name="device_logs_resume">Lanjutkan perekaman</string>
-    <string name="device_logs_clear">Hapus</string>
     <string name="device_logs_exported">Log diekspor</string>
     <string name="device_logs_export_failed">Tidak dapat mengekspor log</string>
     <string name="device_logs_sheet_watch_title">Jam tangan tidak terhubung</string>
@@ -697,7 +711,6 @@
     <string name="revert_action_enable">Aktifkan kembali</string>
     <string name="revert_action_restore">Pulihkan</string>
     <string name="revert_setting_label">Setelan Always-on display</string>
-    <string name="revert_setting_note">Versi patcher sebelumnya mematikannya; setelan ini akan diaktifkan kembali.</string>
     <string name="revert_exemption_label">Pengecualian akses sensor</string>
     <string name="revert_exemption_note">Entri kami di daftar pengecualian API tersembunyi pada jam akan dihapus; entri dari aplikasi lain tetap ada.</string>
     <string name="revert_enable_note">Penyiapan menonaktifkannya; akan diaktifkan kembali.</string>
@@ -719,8 +732,6 @@
     <string name="revert_result_cancelled">Dibatalkan oleh Anda</string>
     <string name="revert_result_failed">Gagal: %1$s</string>
     <string name="revert_result_watch">Jam tidak terjangkau</string>
-    <string name="revert_done_complete_title">Semuanya sudah diurungkan</string>
-    <string name="revert_done_complete_body">Aplikasi sudah tidak ada di ponsel dan jam Anda, dan setelan kembali seperti semula.</string>
     <string name="revert_done_partial_title">Beberapa perubahan masih ada</string>
     <string name="revert_done_partial_body">Tidak semuanya dapat diurungkan. Perbaiki yang tercantum, lalu periksa lagi; informasi penyiapan disimpan agar Anda dapat menyelesaikannya.</string>
     <string name="revert_title_watch">Pulihkan jam tangan</string>
@@ -733,7 +744,6 @@
     <string name="revert_confirm_action_watch">Pulihkan</string>
     <string name="revert_start_app">Hapus</string>
     <string name="revert_done_scoped_title">Dipulihkan</string>
-    <string name="revert_done_watch_body">Aplikasi sudah tidak ada di jam tangan Anda dan pengaturannya kembali seperti semula. Ponsel Anda tetap seperti semula.</string>
     <string name="revert_done_app_body">%1$s telah dihapus. Pengaturan Anda yang lain tetap seperti semula.</string>
     <string name="revert_check_again">Periksa lagi</string>
     <string name="revert_manual_title">Masih harus dilakukan manual</string>

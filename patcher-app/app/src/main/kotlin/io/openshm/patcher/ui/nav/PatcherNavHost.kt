@@ -73,6 +73,8 @@ import io.openshm.patcher.ui.screens.settings.SettingsScreen
 import io.openshm.patcher.ui.screens.settings.SettingsViewModel
 import io.openshm.patcher.ui.update.AppUpdateViewModel
 import androidx.activity.ComponentActivity
+import io.openshm.patcher.ui.screens.devices.DevicesScreen
+import io.openshm.patcher.ui.screens.devices.DevicesViewModel
 import io.openshm.patcher.ui.screens.signingkey.SigningKeyRequest
 import io.openshm.patcher.ui.screens.signingkey.SigningKeyScreen
 import io.openshm.patcher.ui.screens.signingkey.SigningKeyViewModel
@@ -83,6 +85,7 @@ import io.openshm.patcher.ui.screens.acquire.GuidedBrowserHost
 import io.openshm.patcher.data.CredentialManagerPasswords
 import io.openshm.patcher.ui.screens.build.BuildDoneScreen
 import io.openshm.patcher.ui.screens.build.KeyBackupViewModel
+import io.openshm.patcher.ui.screens.build.CloudPromptActions
 import io.openshm.patcher.ui.screens.build.BuildEvent
 import io.openshm.patcher.ui.screens.build.BuildScreen
 import io.openshm.patcher.ui.screens.build.LocalAppIconLoader
@@ -98,6 +101,10 @@ import io.openshm.patcher.ui.screens.home.HomeEvent
 import io.openshm.patcher.ui.screens.home.HomeScreen
 import io.openshm.patcher.ui.screens.home.HomeViewModel
 import io.openshm.patcher.ui.screens.install.InstallPhoneScreen
+import io.openshm.patcher.ui.screens.install.InstallReviewScreen
+import io.openshm.patcher.ui.screens.install.ReviewViewModel
+import io.openshm.patcher.ui.screens.install.runConsentItems
+import io.openshm.patcher.data.InstallConsent
 import io.openshm.patcher.ui.screens.install.InstallPhoneViewModel
 import io.openshm.patcher.ui.screens.install.InstallWatchViewModel
 import io.openshm.patcher.ui.screens.install.WatchInstallScreen
@@ -110,6 +117,7 @@ import io.openshm.patcher.ui.screens.selftest.SelfTestEvent
 import io.openshm.patcher.ui.screens.selftest.SelfTestFix
 import io.openshm.patcher.ui.screens.selftest.SelfTestScreen
 import io.openshm.patcher.ui.screens.selftest.SelfTestViewModel
+import io.openshm.patcher.ui.screens.selftest.ReportPreviewDialog
 import io.openshm.patcher.ui.screens.watchpair.WatchPairScreen
 import io.openshm.patcher.ui.screens.watchpair.WatchPairViewModel
 import io.openshm.patcher.ui.screens.wearable.WearablePairingEvent
@@ -150,6 +158,9 @@ fun PatcherNavHost(
     modifier: Modifier = Modifier,
     navController: NavHostController = rememberNavController(),
 ) {
+    // The stored confirmation decides whether the review step is passed over.
+    val appContext = LocalContext.current.applicationContext
+    remember { InstallConsent.attach(io.openshm.patcher.data.PrefsConsent(appContext)) }
     fun go(target: Route, leaving: Route? = null) = navController.navigate(target.path) {
         // A step that is walked once leaves no entry: Back from the next one skips it. The phone's own ADB
         // pairing, and the build: a finished build forwards at once, so Back onto it would bounce forward again.
@@ -166,7 +177,8 @@ fun PatcherNavHost(
         val devMode = catalogue.platform.healthPlatform.requiredBy
         return StepSkips.routes + rebuildSkippedRoutes(catalogue.outputs, scope, devMode, catalogue.stockAppsToDisable) +
             automationSkippedRoutes(Automation.state.value.unattended) +
-            selectionSkippedRoutes(session.outputIds, devMode, catalogue.stockAppsToDisable)
+            selectionSkippedRoutes(session.outputIds, devMode, catalogue.stockAppsToDisable) +
+            reviewSkippedRoutes(InstallConsent.covers(runConsentItems()))
     }
     // A run of skipped steps right after the current one, announced before it is passed over. The
     // welcome screen announces its own run (together with the watch check), so it never lands here.
@@ -343,6 +355,27 @@ fun PatcherNavHost(
                     onBack = back,
                 )
             }
+            composable(Route.WatchTroubleshoot.path) {
+                val vm: WearableTroubleshootViewModel = viewModel()
+                val state by vm.state.collectAsStateWithLifecycle()
+                val context = LocalContext.current
+                val launchSettings = rememberSettingsLauncher()
+                LaunchedEffect(vm) {
+                    vm.launches.collect { launchSettings(it) }
+                }
+                val whenNotificationsAllowed = rememberNotificationGate()
+                WearableTroubleshootScreen(
+                    state,
+                    onEvent = { event ->
+                        when (event) {
+                            TroubleshootEvent.PairAdb, TroubleshootEvent.ClearConfirmed -> whenNotificationsAllowed { vm.onEvent(event) }
+                            else -> vm.onEvent(event)
+                        }
+                    },
+                    onBack = back,
+                    fromPairing = false,
+                )
+            }
             composable(Route.WatchPair.path) {
                 val vm: WatchPairViewModel = viewModel()
                 val state by vm.state.collectAsStateWithLifecycle()
@@ -408,6 +441,7 @@ fun PatcherNavHost(
                             if (state.cancelled) vm.onEvent(BuildEvent.Dismiss)
                             back()
                         },
+                        onImportKey = { navController.navigate(Route.SigningKey.path) },
                     )
                 }
             }
@@ -418,15 +452,35 @@ fun PatcherNavHost(
                 val backupVm: KeyBackupViewModel = viewModel()
                 val scope = rememberCoroutineScope()
                 val backup by backupVm.status.collectAsStateWithLifecycle()
+                val cloudPrompt by backupVm.cloud.collectAsStateWithLifecycle()
                 val activity = LocalActivity.current
                 LaunchedEffect(backupVm) { activity?.let { backupVm.run(it) } }
                 BuildDoneScreen(
-                    base.copy(backup = backup),
+                    base.copy(backup = backup, cloud = cloudPrompt),
                     onInstall = { next(Route.BuildDone) },
                     onBack = back,
                     onBackUpKey = { navController.navigate(Route.SigningKey.path) },
                     onSaveWithPassword = backupVm::saveWithPassword,
                     onSaveBackup = { activity?.let { a -> scope.launch { backupVm.run(a, force = true) } } },
+                    cloudActions = CloudPromptActions(
+                        onKeep = backupVm::keepCloudCopy,
+                        onDecline = backupVm::declineCloudCopy,
+                        onNoticeSeen = backupVm::cloudNoticeSeen,
+                    ),
+                )
+            }
+            composable(Route.Review.path) {
+                val vm: ReviewViewModel = viewModel()
+                val state by vm.state.collectAsStateWithLifecycle()
+                InstallReviewScreen(
+                    state,
+                    onConfirm = {
+                        vm.confirm()
+                        // Opened from an install screen (its "Review the changes") or a self-test fix: go back to it.
+                        val from = navController.previousBackStackEntry?.destination?.route
+                        if (from == Route.InstallPhone.path || from == Route.WatchInstall.path || from == Route.SelfTest.path) back() else next(Route.Review)
+                    },
+                    onBack = back,
                 )
             }
             composable(Route.InstallPhone.path) {
@@ -447,12 +501,16 @@ fun PatcherNavHost(
                     },
                     onContinue = { next(Route.InstallPhone) },
                     onBack = back,
+                    onReview = { navController.navigate(Route.Review.path) },
                 )
             }
             composable(Route.WatchInstall.path) {
                 val vm: InstallWatchViewModel = viewModel()
                 val state by vm.state.collectAsStateWithLifecycle()
-                WatchInstallScreen(state, vm::onEvent, onContinue = { next(Route.WatchInstall) }, onBack = back)
+                WatchInstallScreen(
+                    state, vm::onEvent, onContinue = { next(Route.WatchInstall) }, onBack = back,
+                    onReview = { navController.navigate(Route.Review.path) },
+                )
             }
             composable(Route.DevMode.path) {
                 val vm: DevModeViewModel = viewModel()
@@ -493,12 +551,26 @@ fun PatcherNavHost(
                 val context = LocalContext.current
                 // After a fix the checks run again when this screen is back in front.
                 LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
+                var previewReport by remember { mutableStateOf(false) }
+                if (previewReport) {
+                    ReportPreviewDialog(
+                        textFor = vm::reportText,
+                        onShare = { text -> previewReport = false; shareReport(context, text) },
+                        onDismiss = { previewReport = false },
+                    )
+                }
                 SelfTestScreen(
                     state,
                     onEvent = { event ->
                         when (event) {
-                            is SelfTestEvent.Fix -> vm.fixFor(event.rowId)?.let { navController.navigate(it.route().path) }
-                            SelfTestEvent.Share -> shareReport(context, vm.reportText())
+                            is SelfTestEvent.Fix -> vm.fixFor(event.rowId)?.let { fix ->
+                                val path = fix.route().path
+                                // A step already on the stack is replaced (with everything above it), not
+                                // stacked again: repeated fixes never pile up copies of the same screen.
+                                val onStack = runCatching { navController.getBackStackEntry(path) }.isSuccess
+                                navController.navigate(path) { if (onStack) popUpTo(path) { inclusive = true } }
+                            }
+                            SelfTestEvent.Share -> previewReport = true
                             else -> vm.onEvent(event)
                         }
                     },
@@ -511,11 +583,19 @@ fun PatcherNavHost(
                 val vm: SelfTestViewModel = viewModel(selfTest)
                 val state by vm.state.collectAsStateWithLifecycle()
                 val context = LocalContext.current
+                var previewReport by remember { mutableStateOf(false) }
+                if (previewReport) {
+                    ReportPreviewDialog(
+                        textFor = vm::reportText,
+                        onShare = { text -> previewReport = false; shareReport(context, text) },
+                        onDismiss = { previewReport = false },
+                    )
+                }
                 // The device logs link shows once a device was paired; the logs screen connects and says what is missing.
                 AllSetScreen(
                     AllSetUiState(state.passedCount, state.totalCount, logsAvailable = AdbPresence.hasEverPaired(context)),
                     onDone = { next(Route.AllSet) },
-                    onShare = { shareReport(context, vm.reportText()) },
+                    onShare = { previewReport = true },
                     onDeviceLogs = { navController.navigate(Route.DeviceLogs.path) },
                     onRevert = { navController.navigate(Route.Revert.path) },
                 )
@@ -593,7 +673,22 @@ fun PatcherNavHost(
                     onAdvanceSeconds = vm::setAdvanceSeconds,
                     onCheckNow = appUpdate::checkNow,
                     onSigningKey = { navController.navigate(Route.SigningKey.path) },
+                    onDevices = { navController.navigate(Route.Devices.path) },
                     onBack = back,
+                    onCatalogueAutoCheck = vm::setCatalogueAutoCheck,
+                )
+            }
+            columnComposable(Route.Devices.path) {
+                val vm: DevicesViewModel = viewModel()
+                val state by vm.state.collectAsStateWithLifecycle()
+                val launchSettings = rememberSettingsLauncher()
+                LaunchedEffect(vm) {
+                    vm.launches.collect { launchSettings(it) }
+                }
+                DevicesScreen(
+                    state, vm::onEvent, onBack = back,
+                    onSelfTest = { navController.navigate(Route.SelfTest.path) },
+                    onWatchTroubleshoot = { navController.navigate(Route.WatchTroubleshoot.path) },
                 )
             }
             columnComposable(Route.DeviceLogs.path) {
@@ -613,7 +708,7 @@ fun PatcherNavHost(
                     state,
                     onEvent = { event ->
                         when (event) {
-                            DeviceLogsEvent.Export -> createDocument.launch(DeviceLogs.exportFileName())
+                            DeviceLogsEvent.SaveExport -> createDocument.launch(DeviceLogs.exportFileName())
                             DeviceLogsEvent.OpenWatchPair -> {
                                 vm.onEvent(event)
                                 navController.navigate(Route.WatchPair.path)
@@ -646,7 +741,16 @@ fun PatcherNavHost(
                         if (event is HomeEvent.OpenSettings) navController.navigate(Route.Settings.path)
                         if (event is HomeEvent.Uninstall) navController.navigate(Route.Revert.path)
                         // Inputs whose verified files still match are already Verified on Acquire.
-                        if (event is HomeEvent.StartUpdate) navController.navigate(Route.Acquire.path)
+                        if (event is HomeEvent.StartUpdate) {
+                            val own = state.update?.ownApps.orEmpty()
+                            // Only LibreWrist's own apps are out of date: rebuild just them (nothing to download).
+                            if (own.isNotEmpty() && state.update?.let { it.fromVersion.isEmpty() && !it.accessOnly && !it.patchesOnly } == true) {
+                                io.openshm.patcher.data.RebuildScope.begin(own.toSet())
+                                navController.navigate(Route.Build.path)
+                            } else {
+                                navController.navigate(Route.Acquire.path)
+                            }
+                        }
                         if (event is HomeEvent.Rebuild) {
                             rebuildStartRoute(event.buildId, InputStore(context))?.let { navController.navigate(it.path) }
                         }
@@ -723,7 +827,10 @@ internal fun SelfTestFix.route(): Route = when (this) {
     SelfTestFix.DisableStock -> Route.DisableStock
     SelfTestFix.DevMode -> Route.DevMode
     SelfTestFix.WearablePairing -> Route.WearablePairing
+    SelfTestFix.WearableTroubleshoot -> Route.WatchTroubleshoot
     SelfTestFix.WatchGrants -> Route.WatchInstall // applied in place by the self-test; not navigated to
+    SelfTestFix.ReinstallWatchApp -> Route.WatchInstall // applied in place by the self-test; not navigated to
+    SelfTestFix.Review -> Route.Review
 }
 
 /** Offers the self-test report (plain text) to any app that takes it. */

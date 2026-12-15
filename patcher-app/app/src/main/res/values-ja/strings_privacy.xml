@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Google アカウントにもコピーを保存しますか？</string>
+    <string name="privacy_cloud_ask_body">Google アカウントの暗号化コピーがあれば、再インストール後や新しいスマートフォンでキーを復元できます。このスマートフォンに画面ロックがあれば、エンドツーエンドで暗号化されます。あとで「署名キー」から削除できます。</string>
+    <string name="privacy_cloud_ask_keep">コピーを保存</string>
+    <string name="privacy_cloud_ask_no">保存しない</string>
+    <string name="privacy_cloud_manage">管理</string>
+    <string name="privacy_cloud_notice">以前のバージョンは、確認せずにキーのコピーを Google アカウントに保存していました。コピーは今も残っていて、最新の状態に保たれています。残すことも削除することもできます。</string>
+    <string name="privacy_cloud_notice_restored">キーは Google アカウントのコピーから復元されました。コピーはそのまま残り、最新の状態に保たれます。残すことも削除することもできます。</string>
+    <string name="privacy_cloud_notice_keep">残す</string>
+    <string name="privacy_cloud_switch">Google アカウントのコピー</string>
+    <string name="privacy_cloud_state_saved">保存済み（エンドツーエンド暗号化）</string>
+    <string name="privacy_cloud_state_pending">オン。Google Play 開発者サービスが応答しだい保存されます。</string>
+    <string name="privacy_cloud_state_off">オフ。何もアップロードされません。</string>
+    <string name="privacy_cloud_state_off_stored">オフ。以前のコピーがまだ保存されています。</string>
+    <string name="privacy_cloud_state_differs">Google アカウントには別のキーのコピーがあります。そのままにしておきます。</string>
+    <string name="privacy_cloud_delete">コピーを削除</string>
+    <string name="privacy_cloud_off_title">Google アカウントのコピーを削除しますか？</string>
+    <string name="privacy_cloud_off_body">今後は何もアップロードされず、保存済みのコピーは削除されます。キーはこのスマートフォンに残ります。再インストール後や新しいスマートフォンでは、ほかのバックアップが必要になります。</string>
+    <string name="privacy_cloud_off_other_key">保存済みのコピーは、このスマートフォンのキーとは別のキーです。削除すると、そのキーの唯一のコピーが失われ、そのキーで署名されたアプリを更新できなくなるおそれがあります。</string>
+    <string name="privacy_cloud_off_confirm">削除</string>
+    <string name="privacy_cloud_deleted">Google アカウントからコピーを削除しました</string>
+    <string name="privacy_cloud_delete_failed">今はコピーを削除できませんでした。今後は何もアップロードされません。あとでもう一度お試しください。</string>
+    <string name="privacy_key_check_title">Google アカウントに保存済みのキーがあるか確認できませんでした</string>
+    <string name="privacy_key_check_body">以前 LibreWrist を使ったことがある場合、アプリを更新するには同じキーが必要です。もう一度試すか、バックアップをインポートしてください。新しいキーは、初めて使う場合だけ作成してください。別のキーで作成したアプリは、新しいキーでは更新できません。</string>
+    <string name="privacy_key_check_import">バックアップをインポート</string>
+    <string name="privacy_key_check_new">新しいキーを作成</string>
+    <string name="privacy_logs_intro_body">不具合の報告用に、パッチ適用済みアプリが時計とこのスマートフォンで出力するログを記録します。ログはこのスマートフォンに残り、何も送信されません。記録は 30 分で自動的に止まり、ログは停止から 24 時間後に削除されます。</string>
+    <string name="privacy_logs_include_health">健康データを含める</string>
+    <string name="privacy_logs_include_health_hint">LibreWrist 自身のコードが出力する心拍数、心電図、血中酸素の詳細を含めます。メーカーのアプリは、LibreWrist が認識できない健康データをログに出力することがあります。</string>
+    <string name="privacy_logs_start">記録を開始</string>
+    <string name="privacy_logs_recording_left">記録中 · 残り %1$s</string>
+    <string name="privacy_logs_extend">+30 分</string>
+    <string name="privacy_logs_timed_out">前回の記録は制限時間で停止しました。</string>
+    <string name="privacy_logs_delete">ログを削除</string>
+    <string name="privacy_logs_deleted">ログを削除しました</string>
+    <string name="privacy_export_title">保存する前に確認</string>
+    <string name="privacy_export_counts">時計 %1$d 行 · スマートフォン %2$d 行</string>
+    <string name="privacy_export_redact">個人情報を隠す</string>
+    <string name="privacy_export_redact_hint">パッケージ接頭辞、ネットワークとデバイスのアドレス、シリアル番号、メールアドレス、コード、通知の本文を置き換えます。デバイスのモデルと Android のバージョンは残ります。</string>
+    <string name="privacy_export_save">.txt で保存…</string>
+    <string name="privacy_report_title">レポートを確認</string>
+    <string name="privacy_report_hide_prefix">パッケージ接頭辞を隠す</string>
+    <string name="privacy_report_hint">共有されるのはこのテキストです。アプリを選ぶまで何も送信されません。</string>
+    <string name="privacy_settings_catalogue_check">パッチカタログの更新を確認</string>
+    <string name="privacy_settings_catalogue_hint">1 日に 1 回、ホームがこのプロジェクトの GitHub リポジトリに新しい署名付きパッチカタログを問い合わせます。オフにしても、ホームのメニューからの確認は使えます。</string>
+</resources>

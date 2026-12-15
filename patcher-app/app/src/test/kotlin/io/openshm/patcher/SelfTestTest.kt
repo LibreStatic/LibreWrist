@@ -1,5 +1,6 @@
 package io.openshm.patcher
 
+import io.openshm.patcher.ui.screens.install.SignerMatch
 import io.openshm.patcher.R
 import io.openshm.patcher.adb.ShellResult
 import io.openshm.patcher.build.BuiltBuild
@@ -71,7 +72,7 @@ private class World(val catalogue: LoadedCatalogue) {
     )
     val installed = (PHONE_OUTPUTS).associate { pkg(it) to InstalledPackage("1.0", setOf(CERT), "/phone/$it.apk") }.toMutableMap<String, InstalledPackage?>()
     val phoneFileSha = PHONE_OUTPUTS.associate { "/phone/$it.apk" to sha(it) }.toMutableMap<String, String?>()
-    var bridgeStatus: BridgeStatus = BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = true)
+    var bridgeStatus: BridgeStatus = BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = true, proto = 2, auth = "ok")
     val queriedAuthorities = ArrayList<String>()
     var watchConnected = true
     val watchCommands = ArrayList<String>()
@@ -96,8 +97,15 @@ private class World(val catalogue: LoadedCatalogue) {
     var healthUpdated = "2025-01-02 03:04:05"
     val store = FakeManualAnswers()
 
+    /** What this phone's Wear Data Layer dump is (null: no phone connection) and what the watch's is (null: the command fails). */
+    var phoneWearDump: String? = wearDump()
+    var watchWearDump: String? = wearDump(watchIsLocal = true)
+    var phoneDumpCalls = 0
+
     val leftoverWatch = mutableListOf<String>()
     val leftoverPhone = mutableListOf<String>()
+    /** Leftovers another key signed; every other leftover is signed with ours. */
+    val foreignLeftovers = mutableSetOf<String>()
 
     val inspector = object : PackageInspector {
         override fun inspect(pkg: String) = installed[pkg]
@@ -139,6 +147,9 @@ private class World(val catalogue: LoadedCatalogue) {
                 else watchInstalled[words[2]]?.let { ok("package:$it\n") } ?: fail()
             words[0] == "sha256sum" -> watchFileSha[words[1]]?.let { ok("$it  ${words[1]}\n") } ?: fail()
             command == "getprop ro.build.fingerprint" -> watchBuild?.let { ok("$it\n") } ?: fail()
+            words[0] == "dumpsys" && words[1] == "package" && words[2] in leftoverWatch -> ok(
+                "  Package [${words[2]}] (1a2b):\n    signatures=PackageSignatures{9f0 version:2, signatures:[${if (words[2] in foreignLeftovers) "deadbeef" else OWN_WATCH_SIGNER}], past signatures:[]}\n",
+            )
             words[0] == "dumpsys" && words[1] == "package" -> ok(
                 (if (words[2] == healthPackage) healthVersion?.let { "    versionCode=$it minSdk=30\n    lastUpdateTime=$healthUpdated\n" }.orEmpty() else "") +
                 catalogue.grants.values.flatten().filter { it.engine?.kind == "permission" }.joinToString("\n") {
@@ -146,6 +157,7 @@ private class World(val catalogue: LoadedCatalogue) {
                     "      $name: granted=${name !in missingWatchPermissions}, flags=[ ]"
                 },
             )
+            words[0] == "dumpsys" && words[1] == "activity" -> watchWearDump?.let { ok(it) } ?: fail()
             words[0] == "dumpsys" && words[1] == "deviceidle" -> ok(watchInstalled.keys.joinToString("\n") { "user,$it,10100" })
             words[0] == "appops" -> ok("${words[3]}: allow\n")
             command == "settings get secure enabled_notification_listeners" ->
@@ -162,6 +174,14 @@ private class World(val catalogue: LoadedCatalogue) {
 
     private fun listenOf() = listenerOn.toList()
 
+    /** The grant keys earlier install runs recorded, per output. */
+    val applied = mutableMapOf<String, Set<String>>()
+
+    fun recordApplied(outputId: String, name: String) {
+        val grant = catalogue.grantsFor(outputId, emptySet()).first { it.name == name }
+        applied[outputId] = applied[outputId].orEmpty() + io.openshm.patcher.ui.screens.install.grantKey(grant)
+    }
+
     fun runner(outputIds: List<String> = PHONE_OUTPUTS + WATCH_OUTPUTS) = SelfTestRunner(
         catalogue = catalogue,
         outputIds = outputIds,
@@ -176,8 +196,14 @@ private class World(val catalogue: LoadedCatalogue) {
         io = Dispatchers.Unconfined,
         phoneBuild = { phoneBuild },
         manualAnswers = store,
+        applied = { applied[it].orEmpty() },
+        phoneLeftoverSigner = { if (it in foreignLeftovers) SignerMatch.Foreign else SignerMatch.Ours },
+        watchOwnSignatures = { setOf(OWN_WATCH_SIGNER) },
+        phoneWearDump = { phoneDumpCalls++; phoneWearDump },
     )
 }
+
+private const val OWN_WATCH_SIGNER = "c0ffee12"
 
 private fun SelfTestUiState.rows() = sections.flatMap { it.rows }
 private fun SelfTestUiState.row(id: String): SelfTestRow = rows().first { it.id == id }
@@ -200,6 +226,66 @@ class SelfTestRunnerTest {
     private fun automated(state: SelfTestUiState) = state.rows().filter { !it.isHuman }
 
     @Test
+    fun `the Wear Data Layer row passes when the phone sees the watch capabilities`() {
+        assertEquals("com.samsung.android.shealthmonitors", world.pkg("shm-phone"))
+        assertEquals(world.pkg("shm-phone"), world.pkg("shm-watch"))
+        val row = run().row("watch-data-layer")
+        assertEquals(CheckStatus.Passed, row.status)
+        assertEquals(R.string.selftest_detail_wear_ok, row.detail?.res)
+        assertEquals(1, world.phoneDumpCalls)
+        assertTrue(world.watchCommands.any { it.startsWith("dumpsys activity service") })
+    }
+
+    @Test
+    fun `an unfinished transfer from another phone fails with the reinstall fix`() {
+        world.phoneWearDump = wearDump(watchCaps = emptyList(), denylist = "{ddb4a2ee=[AppKey[com.google.android.gms,38918a453d07199354f8b19af05ec6562ced5788]]}")
+        val row = run().row("watch-data-layer")
+        assertEquals(CheckStatus.Failed, row.status)
+        assertEquals(R.string.selftest_detail_wear_transfer_pending, row.detail?.res)
+        assertEquals(SelfTestFix.ReinstallWatchApp, row.fix)
+    }
+
+    @Test
+    fun `no phone connection only warns, with no fix`() {
+        world.phoneWearDump = null
+        val row = run().row("watch-data-layer")
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_wear_phone_unavailable, row.detail?.res)
+        assertNull(row.fix)
+    }
+
+    @Test
+    fun `a watch that does not publish the capabilities and one that is not received are told apart`() {
+        world.phoneWearDump = wearDump(watchCaps = emptyList())
+        world.watchWearDump = wearDump(watchCaps = emptyList(), watchIsLocal = true)
+        val silent = run().row("watch-data-layer")
+        assertEquals(CheckStatus.Failed, silent.status)
+        assertEquals(R.string.selftest_detail_wear_watch_silent, silent.detail?.res)
+        assertNull(silent.fix)
+        world.watchWearDump = wearDump(watchIsLocal = true)
+        val notReceived = run().row("watch-data-layer")
+        assertEquals(R.string.selftest_detail_wear_not_received, notReceived.detail?.res)
+        assertEquals(SelfTestFix.ReinstallWatchApp, notReceived.fix)
+    }
+
+    @Test
+    fun `the watch dump is optional`() {
+        world.phoneWearDump = wearDump(watchCaps = emptyList())
+        world.watchWearDump = null
+        assertEquals(R.string.selftest_detail_wear_not_received, run().row("watch-data-layer").detail?.res)
+        world.watchConnected = false
+        assertEquals(R.string.selftest_detail_wear_not_received, run().row("watch-data-layer").detail?.res)
+    }
+
+    @Test
+    fun `the Wear Data Layer row is absent without a phone and a watch output of the same package`() {
+        val runner = world.runner(listOf("shm-phone", "bridge-phone", "bridge-watch", "alarm-fork"))
+        assertTrue(runner.initial().rows().none { it.id == "watch-data-layer" })
+        val runnerWatchOnly = world.runner(listOf("shm-watch"))
+        assertTrue(runnerWatchOnly.initial().rows().none { it.id == "watch-data-layer" })
+    }
+
+    @Test
     fun `leftover bridge rows pass when no copy of an earlier prefix is installed`() {
         val state = run()
         assertEquals(CheckStatus.Passed, state.row("watch-leftovers").status)
@@ -219,6 +305,31 @@ class SelfTestRunnerTest {
         assertEquals(CheckStatus.Failed, phoneRow.status)
         assertEquals(listOf("ar.facu.shmbridge.phone"), phoneRow.detail?.args)
         assertEquals(SelfTestFix.InstallPhone, phoneRow.fix)
+    }
+
+    @Test
+    fun `leftovers another key signed only warn, with no fix that would loop back to the install step`() {
+        world.leftoverWatch += "io.openshm.u98ff48.shmbridge.watch"
+        world.leftoverPhone += "ar.facu.shmbridge.phone"
+        world.foreignLeftovers += listOf("io.openshm.u98ff48.shmbridge.watch", "ar.facu.shmbridge.phone")
+        val state = run()
+        for (id in listOf("watch-leftovers", "phone-leftovers")) {
+            val row = state.row(id)
+            assertEquals(CheckStatus.Warning, row.status)
+            assertNull(row.fix)
+            assertEquals(R.string.selftest_detail_leftovers_foreign, row.detail?.res)
+        }
+    }
+
+    @Test
+    fun `mixed leftovers fail with the install fix and name both groups`() {
+        world.leftoverWatch += listOf("io.openshm.u98ff48.shmbridge.watch", "io.openshm.u98ff48.shmbridge.alarm")
+        world.foreignLeftovers += "io.openshm.u98ff48.shmbridge.alarm"
+        val row = run().row("watch-leftovers")
+        assertEquals(CheckStatus.Failed, row.status)
+        assertEquals(SelfTestFix.InstallWatch, row.fix)
+        assertEquals(R.string.selftest_detail_leftovers_found_and_foreign, row.detail?.res)
+        assertEquals(listOf("io.openshm.u98ff48.shmbridge.watch", "io.openshm.u98ff48.shmbridge.alarm"), row.detail?.args)
     }
 
     @Test
@@ -303,6 +414,26 @@ class SelfTestRunnerTest {
         assertTrue(state.finished)
         assertFalse(state.canContinue)
         assertEquals(CheckStatus.Failed, state.result(1L)!!.overall)
+    }
+
+    @Test
+    fun `problems are shown first, failures before warnings, and leave their sections`() {
+        fun row(id: String, status: CheckStatus) = SelfTestRow(id, SelfTestText(R.string.selftest_title), status)
+        val state = SelfTestUiState(
+            listOf(
+                SelfTestSection(R.string.selftest_section_phone, listOf(row("a", CheckStatus.Passed), row("w", CheckStatus.Warning))),
+                SelfTestSection(R.string.selftest_section_watch, listOf(row("f", CheckStatus.Failed))),
+            ),
+        )
+        val shown = state.displayedSections
+        assertEquals(R.string.selftest_section_attention, shown.first().title)
+        assertEquals(listOf("f", "w"), shown.first().rows.map { it.id })
+        // The watch section held only the failure, so it is gone; the phone section keeps its passed row.
+        assertEquals(listOf(R.string.selftest_section_attention, R.string.selftest_section_phone), shown.map { it.title })
+        assertEquals(listOf("a"), shown[1].rows.map { it.id })
+        // Nothing to lift: the sections stay as they are.
+        val clean = SelfTestUiState(listOf(SelfTestSection(R.string.selftest_section_phone, listOf(row("a", CheckStatus.Passed)))))
+        assertEquals(clean.automatedSections, clean.displayedSections)
     }
 
     @Test
@@ -404,9 +535,9 @@ class SelfTestRunnerTest {
     fun `bridge link states are reported one by one`() {
         val cases = listOf(
             BridgeStatus.Reading(serviceRunning = false, linkUp = false, hello = false) to (CheckStatus.Failed to R.string.selftest_detail_bridge_not_running),
-            BridgeStatus.Reading(serviceRunning = true, linkUp = false, hello = false) to (CheckStatus.Failed to R.string.selftest_detail_bridge_link_down),
-            BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = false) to (CheckStatus.Warning to R.string.selftest_detail_bridge_no_hello),
-            BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = true) to (CheckStatus.Passed to R.string.selftest_detail_bridge_ok),
+            BridgeStatus.Reading(serviceRunning = true, linkUp = false, hello = false, proto = 2, auth = "associated") to (CheckStatus.Failed to R.string.selftest_detail_bridge_link_down),
+            BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = false, proto = 2, auth = "ok") to (CheckStatus.Warning to R.string.selftest_detail_bridge_no_hello),
+            BridgeStatus.Reading(serviceRunning = true, linkUp = true, hello = true, proto = 2, auth = "ok") to (CheckStatus.Passed to R.string.selftest_detail_bridge_ok),
         )
         for ((status, expected) in cases) {
             world.bridgeStatus = status
@@ -417,16 +548,42 @@ class SelfTestRunnerTest {
     }
 
     @Test
+    fun `bridge link security states are reported with the step that fixes them`() {
+        fun reading(proto: Int = 2, auth: String, linkUp: Boolean = true, update: String = "") =
+            BridgeStatus.Reading(serviceRunning = true, linkUp = linkUp, hello = linkUp, proto = proto, auth = auth, update = update)
+        val cases = listOf(
+            reading(proto = 1, auth = "") to Triple(CheckStatus.Warning, R.string.bridge_selftest_update_phone, SelfTestFix.Build),
+            reading(auth = "unassociated", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_unlinked, SelfTestFix.InstallWatch),
+            reading(auth = "peer_mismatch", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_peer_changed, SelfTestFix.InstallWatch),
+            reading(auth = "handshake_failed", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_handshake, SelfTestFix.InstallWatch),
+            reading(auth = "legacy", update = "watch") to Triple(CheckStatus.Warning, R.string.bridge_selftest_update_watch, SelfTestFix.Build),
+            reading(auth = "legacy") to Triple(CheckStatus.Warning, R.string.bridge_selftest_legacy, SelfTestFix.InstallWatch),
+            // Half-linked (the watch pins the phone, the phone kept its legacy link) and pinned-but-down.
+            reading(auth = "legacy", linkUp = false) to Triple(CheckStatus.Failed, R.string.bridge_selftest_half_linked, SelfTestFix.InstallWatch),
+            reading(auth = "associated", linkUp = false) to Triple(CheckStatus.Failed, R.string.selftest_detail_bridge_link_down, SelfTestFix.InstallWatch),
+        )
+        for ((status, expected) in cases) {
+            world.bridgeStatus = status
+            val row = run().row("link-bridge")
+            assertEquals(status.toString(), expected.first, row.status)
+            assertEquals(status.toString(), expected.second, row.detail?.res)
+            assertEquals(status.toString(), expected.third, row.fix)
+        }
+    }
+
+    @Test
     fun `watch not connected skips every watch row with a pairing fix and runs no command`() {
         world.watchConnected = false
         val state = run()
-        val watchRows = state.sections[1].rows
+        // The Wear Data Layer row is checked from the phone, so it is not skipped (its watch part is optional).
+        val watchRows = state.sections[1].rows.filter { it.id != "watch-data-layer" }
         assertTrue(watchRows.isNotEmpty())
         for (row in watchRows) {
             assertEquals(row.id, CheckStatus.Warning, row.status)
             assertEquals(R.string.selftest_detail_watch_skipped, row.detail?.res)
             assertEquals(SelfTestFix.WatchPair, row.fix)
         }
+        assertEquals(CheckStatus.Passed, state.row("watch-data-layer").status)
         assertTrue(world.watchCommands.isEmpty())
         // The phone side is unaffected.
         assertEquals(CheckStatus.Passed, state.row("phone-pkg-shm-phone").status)
@@ -468,6 +625,39 @@ class SelfTestRunnerTest {
         val state = run()
         assertEquals(CheckStatus.Failed, state.row("watch-pkg-alarm-fork").status)
         assertEquals(R.string.selftest_detail_skipped_not_installed, state.row("watch-grants-alarm-fork").detail?.res)
+    }
+
+    @Test
+    fun `a phone grant turned off since the last setup is a warning that leads to the install step`() {
+        world.deniedPermissions += "android.permission.BLUETOOTH_CONNECT"
+        world.recordApplied("bridge-phone", "BLUETOOTH_CONNECT")
+        val row = run().row("phone-grants-bridge-phone")
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_grants_turned_off, row.detail?.res)
+        assertTrue("BLUETOOTH_CONNECT" in row.detail!!.args.single())
+        assertEquals(SelfTestFix.InstallPhone, row.fix)
+    }
+
+    @Test
+    fun `a missing grant never recorded still fails even next to one turned off`() {
+        world.listenerOn.clear()
+        world.deniedPermissions += "android.permission.BLUETOOTH_CONNECT"
+        world.recordApplied("bridge-phone", "BLUETOOTH_CONNECT")
+        val row = run().row("phone-grants-bridge-phone")
+        assertEquals(CheckStatus.Failed, row.status)
+        assertEquals(R.string.selftest_detail_grants_missing, row.detail?.res)
+        assertFalse("BLUETOOTH_CONNECT" in row.detail!!.args.single())
+    }
+
+    @Test
+    fun `a watch grant turned off since the last setup is a warning whose fix is the watch install step`() {
+        world.missingWatchPermissions += "android.permission.BLUETOOTH_CONNECT"
+        world.recordApplied("bridge-watch", "BLUETOOTH_CONNECT")
+        val state = run()
+        val row = state.row("watch-grants-bridge-watch")
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_grants_turned_off, row.detail?.res)
+        assertEquals(SelfTestFix.InstallWatch, row.fix)
     }
 
     @Test

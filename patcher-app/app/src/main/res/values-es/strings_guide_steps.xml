@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Mostrar los consejos de Tic</string>
+    <string name="setup_tips_help">Tic, un pequeño reloj, explica el siguiente paso de la configuración en las pantallas de LibreWrist. Solo aparece dentro de esta app: no lee ni toca nada en otras pantallas.</string>
+    <string name="setup_step_heading">Siguiente paso</string>
+    <string name="setup_progress_cd">Paso %1$d de %2$d</string>
+    <string name="setup_step_blocked">Este teléfono no permite las funciones de depuración (las bloquea un perfil de trabajo o una restricción), así que LibreWrist no puede conectarse a él de esta forma.</string>
+    <string name="setup_step_unlock">Las opciones para desarrolladores siguen ocultas. Abre **Información del teléfono** y toca **Número de compilación** 7 veces (en los Samsung está en **Información de software**). Android puede pedirte el PIN. Después vuelve aquí.</string>
+    <string name="setup_step_unlock_action">Abrir Información del teléfono</string>
+    <string name="setup_step_turn_on">Abre **Opciones para desarrolladores** › **Depuración inalámbrica** y actívala. Si Android pregunta por esta red Wi-Fi, permítela solo si es la tuya.</string>
+    <string name="setup_step_pair">En **Depuración inalámbrica**, toca **Vincular dispositivo con código de vinculación**.</string>
+    <string name="setup_step_code">Escribe el código de seis dígitos de la pantalla de vinculación en la notificación de LibreWrist, o aquí.</string>
+    <string name="setup_step_connected">Conectado a este teléfono.</string>
+    <string name="setup_back_to_app">Volver a LibreWrist</string>
+    <string name="setup_step_unlock_notification">Las opciones para desarrolladores siguen ocultas. En Información del teléfono, toca Número de compilación 7 veces (en los Samsung está en Información de software) y luego vuelve a LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">En su lugar, activa cada elemento de arriba con su propio botón.</string>
+    <string name="setup_blocked_way_out_unattended">Vuelve atrás y desactiva el modo desatendido para configurar este teléfono a mano.</string>
+</resources>

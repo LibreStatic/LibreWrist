@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acquire_app_new">Yeni</string>
+    <string name="home_update_new_access">%1$s ayrıca şunları isteyecek:</string>
+    <string name="home_update_new_apps">Ayrıca ekler: %1$s</string>
+    <string name="home_update_access_only">Bazı uygulamalarınız yeni erişime ihtiyaç duyuyor. Güncellemeden önce aşağıdan kontrol edin.</string>
+</resources>

@@ -11,6 +11,18 @@ import android.os.Build;
 import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.net.Uri;
+import android.os.Bundle;
+import android.util.Log;
+
+import java.util.Map;
+
+import shminterop.shmbridge.common.AndroidIdentity;
+import shminterop.shmbridge.common.AndroidPrefs;
+import shminterop.shmbridge.common.AssociationStore;
+import shminterop.shmbridge.common.LinkPolicy;
+import shminterop.shmbridge.common.LinkStatus;
+import shminterop.shmbridge.common.PeerKeys;
+import shminterop.shmbridge.common.Provisioning;
 
 /**
  * Read-only status of the bridge for the patcher app and other signature-level callers
@@ -23,10 +35,16 @@ import android.net.Uri;
  * certificate (the permission's {@code knownCerts} is a hidden API, hence the meta-data). The
  * patcher cannot request the permission itself, because its name carries the per-user prefix.</p>
  *
- * <p>A single row with the columns of {@link #COLUMNS}. It has no side effects: it never creates
- * the {@link CommsHub} nor starts the link or the service; without a hub it reports zeros and
- * empty strings. Nothing sensitive is exposed (state flags, capability names, an age, the
- * version).</p>
+ * <p>A single row with the columns of {@link #COLUMNS}. It never creates the {@link CommsHub}
+ * nor starts the link or the service; without a hub it reports zeros and empty strings. Its only
+ * side effect is creating this bridge's identity key on first use, so the patcher can read the
+ * public key. Nothing sensitive is exposed (state flags, capability names, an age, the version,
+ * public keys and fingerprints; see {@link LinkStatus} for the protocol 2 columns).</p>
+ *
+ * <p>{@link #call} answers the provisioning methods of {@link Provisioning} ({@code associate},
+ * {@code revoke}, {@code identity}). Its gate is stricter than the query's: only this app, the
+ * shell, root or the patcher certificate, never "any STATUS holder" (that would include other apps
+ * re-signed with the user's key).</p>
  */
 public class StatusProvider extends ContentProvider {
 
@@ -36,7 +54,8 @@ public class StatusProvider extends ContentProvider {
     /** Provider meta-data holding the patcher app's signing certificate digest (empty = none). */
     static final String PATCHER_CERT_KEY = "shminterop.shmbridge.PATCHER_CERT";
     static final String[] COLUMNS = {
-            "service_running", "link_up", "hello", "peer_caps", "caps", "last_rx_age_ms", "version_code"};
+            "service_running", "link_up", "hello", "peer_caps", "caps", "last_rx_age_ms", "version_code",
+            "proto", "link_proto", "auth", "update", "peer_app", "id_spki", "id_fp", "peer_fp", "transport"};
 
     @Override public boolean onCreate() { return true; }
 
@@ -45,6 +64,9 @@ public class StatusProvider extends ContentProvider {
                         String sortOrder) {
         if (!callerAllowed()) throw new SecurityException("bridge status: caller not allowed");
         CommsHub hub = CommsHub.peek();
+        AssociationStore store = AndroidPrefs.store(getContext());
+        LinkStatus ls = CommsHub.LINK;
+        byte[] own = AndroidIdentity.spkiOrNull(LinkPolicy.ROLE_PHONE);
         MatrixCursor c = new MatrixCursor(COLUMNS, 1);
         c.addRow(new Object[] {
                 CommsService.running ? 1 : 0,
@@ -53,8 +75,48 @@ public class StatusProvider extends ContentProvider {
                 hub == null ? "" : hub.peerCapsCsv(),
                 hub == null ? "" : hub.capsCsv(),
                 hub == null ? -1L : hub.lastRxAgeMs(),
-                versionCode()});
+                versionCode(),
+                LinkStatus.PROTO,
+                ls.linkProto(),
+                ls.auth(store.state()),
+                ls.update(),
+                ls.peerApp(),
+                own == null ? "" : PeerKeys.encode(own),
+                own == null ? "" : PeerKeys.fingerprint(own),
+                store.peerFp(),
+                ls.transport()});
         return c;
+    }
+
+    /** Provisioning ({@link Provisioning}): {@code associate} (arg = watch key, base64url),
+     *  {@code revoke}, {@code identity}. Returns string extras; {@code ok} tells the outcome. */
+    @Override
+    public Bundle call(String method, String arg, Bundle extras) {
+        if (!provisionerAllowed()) throw new SecurityException("bridge provisioning: caller not allowed");
+        AssociationStore store = AndroidPrefs.store(getContext());
+        byte[] own = AndroidIdentity.spkiOrNull(LinkPolicy.ROLE_PHONE);
+        Map<String, String> r = Provisioning.handle(method, arg, store, own);
+        Log.i(CommsHub.TAG, "provisioning: " + method + " -> " + (Boolean.parseBoolean(r.get("ok"))
+                ? "ok" + (r.containsKey("peer_fp") ? " peer " + PeerKeys.shortFp(r.get("peer_fp")) : "")
+                : "failed (" + r.get("error") + ")"));
+        if ("true".equals(r.get("changed"))) {
+            CommsHub.LINK.associationChanged();
+            CommsHub.get(getContext()).onAssociationChanged();
+        }
+        return AndroidPrefs.toBundle(r);
+    }
+
+    /** Provisioning callers: this app, the shell, root, or the patcher certificate. */
+    private boolean provisionerAllowed() {
+        int uid = Binder.getCallingUid();
+        if (uid == android.os.Process.myUid() || uid == android.os.Process.SHELL_UID
+                || uid == android.os.Process.ROOT_UID) {
+            return true;
+        }
+        byte[] digest = patcherDigest();
+        return digest != null
+                && getContext().getPackageManager().hasSigningCertificate(
+                        uid, digest, PackageManager.CERT_INPUT_SHA256);
     }
 
     private boolean callerAllowed() {

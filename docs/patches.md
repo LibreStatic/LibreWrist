@@ -58,7 +58,10 @@ scripts/build_shm_watch.sh        # -> $DIST_DIR/shm-watch-1.5.2.009-gms.apk
     that install (`userOnboarding` = the user completes the in-app onboarding).
   - `grants`: closed set of kinds, each with exactly these fields plus the optional
     `"optional": true` (best effort / recommended), `"note"` (one line, <= 300 chars; a technical
-    note) and `"why"` (a key of `strings.en`: the plain-language reason shown to the user):
+    note), `"why"` (a key of `strings.en`: the plain-language reason shown to the user; every grant
+    has one) and `"forApp"` (the id of an optional app: the grant is applied only while that app is
+    selected, e.g. the watch bridge's `GET_USAGE_STATS` and `.SamsungAlarmListener`, which only the
+    alarm link uses, carry `"forApp": "alarm"`; without it the output itself needs the grant):
 
     | `kind` | fields | meaning (adb equivalent) |
     |---|---|---|
@@ -134,8 +137,15 @@ scripts/build_shm_watch.sh        # -> $DIST_DIR/shm-watch-1.5.2.009-gms.apk
 
 - **Family detection**: the first rule whose `package` equals the manifest `package` and, if
   `markerClass` is set (a class type without `L`/`;`), whose class exists in any `smali*` dir.
+- **Inputs**: `inputs[]` has a closed key set (`id`, `file`, `sha256`, `package`, `versionName`,
+  `versionCode`, `minSdk`, `abis`, `dpi`, `format`, `target`, `role`, `obtain`, optional `label` and
+  `targetSdk`) with typed values: `minSdk`/`targetSdk` integers 1..99, `abis` a list of ABI names,
+  `format` `"apk"`, and `obtain` limited to `apkmirror` (a slug path under the fixed APKMirror host),
+  `apkmirrorRelease` (one slug), `onApkMirror` (bool), `yyb` (bool or slug) and `note`. Both
+  validators (Python and the app) reject anything else.
 - **Profile**: an ORDERED list of pattern ids per family. `inject` lists the names of the extra
-  smali sets the build merges in (ids only: that code ships separately, never in the catalogue).
+  smali sets the build merges in (ids only: that code ships separately, never in the catalogue);
+  the names are a closed set (`watch-mod`, `alarm-fork`), like the op names.
 - **Pattern**: `ops` run in order; the logs of all steps are concatenated. A pattern whose
   combined log is empty fails the build (unless `optional`), and so does any step that raises.
 - **Optional patterns** (`"optional": true`): the patcher app lets the user switch these off in
@@ -207,25 +217,39 @@ engine fails, it never continues silently.
 **Signing**: `scripts/catalogue.py genkey` once (ECDSA P-256 key at `$CATALOGUE_KEY`, public key
 `catalogue/catalogue.pub`), then `scripts/catalogue.py sign` after every change (it increments
 `serial` and writes `catalogue/catalogue.json.sig`, a DER ECDSA/SHA-256 signature; verify with
-`scripts/catalogue.py verify`).
+`scripts/catalogue.py verify`). Before signing, `sign` prints a *privilege diff* against the
+previously signed catalogue (the one committed at git HEAD, or `--previous FILE`): new or widened
+grants (a `forApp` dropped or changed), new apps and outputs, outputs with another package, apps
+made required, optional patterns that are new and on by default or no longer `offByDefault`,
+patterns made required, and new `manifestAddChild` `uses-permission`/`permission` entries. When the
+diff is not empty it refuses until it is reviewed and run again with `--ack-privileges`. CI only runs
+`check`. Remember that ops like `setMethodBody` carry smali text that ends up in the patched vendor
+APKs: the signing key, not the op vocabulary, is the trust anchor.
 
 **Publishing a catalogue update** (no app release needed): change the catalogue, `scripts/catalogue.py
 check`, `scripts/catalogue.py sign` (bumps `serial`), commit `catalogue.json` and `catalogue.json.sig`
 and push. A patcher app built with `CATALOGUE_URL` set (config.env; an https base URL of the raw
 `catalogue/` directory, exported to Gradle) checks `<CATALOGUE_URL>/catalogue.json` and `.sig` when
-Home is shown, at most once a day, or on demand from the Home menu. It accepts a download only if
+Home is shown, at most once a day (unless **Settings → Check for patch catalogue updates** is off),
+or on demand from the Home menu; the request carries only `User-Agent: LibreWrist/<version>`. It accepts a download only if
 the signature verifies with the *bundled* `catalogue.pub` (the key is never downloaded), the serial
 is newer than the highest ever accepted, and `minAppVersion` fits (raise `minAppVersion` when an
 update needs new engine ops). Accepted files are kept in the app's private storage and used from
 the next time Home is shown with no build running, or the next start; a bundled catalogue with a
 higher serial (app update) replaces a stored one. Home offers an "update" only when the new serial
-changes an input hash or the patches of the user's last build; nothing is downloaded automatically
-(the user fetches changed inputs on the Acquire screen, then rebuilds). Never rotate the key this way:
-a new key needs a new app release.
+changes an input hash, the patches, or the access of the user's last build; nothing is downloaded
+automatically (the user fetches changed inputs on the Acquire screen, then rebuilds). The build
+record keeps the grants each output got (`grants.<output id>`) and the selected apps (`apps`), so the
+offer lists the new grants with their reasons and the new apps before the user starts it. When a
+catalogue is adopted, new `offByDefault` patterns and new optional apps are seeded at once (not at
+the next start). A new optional app is off for an existing setup until the user turns it on (Acquire
+marks it "New"); a first run still starts with every app on. Never rotate the key this way: a new
+key needs a new app release.
 
-`minAppVersion` is 45 because the catalogue uses `outputs[].chinaFrom` and an input with
-`obtain.yyb`: apps built before CI run 45 do not know them, so they would build Samsung Health+ only
-from the global input and offer no China download. Run 45 is the release that adds both.
+`minAppVersion` is 73 because the catalogue uses `grants[].forApp`: apps built before CI run 73
+reject the unknown grant field (and would apply the alarm-only grants without the alarm app), so
+they keep their bundled or last accepted catalogue. Before that it was 45 for `outputs[].chinaFrom`
+and `obtain.yyb`.
 
 **Regression oracle** for engine changes: build everything before and after with the same
 `PKG_PREFIX`, then `scripts/oracle_decoded_diff.sh <distBefore> <distAfter>` decodes both with

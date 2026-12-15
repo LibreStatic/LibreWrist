@@ -3,6 +3,7 @@ package io.openshm.patcher.ui.screens.signingkey
 import androidx.annotation.StringRes
 import io.openshm.patcher.R
 import io.openshm.patcher.data.BackupFiles
+import io.openshm.patcher.data.CloudChoice
 import io.openshm.patcher.data.CloudKeyBackup
 import io.openshm.patcher.data.CloudRestoreResult
 import io.openshm.patcher.data.CloudSaveResult
@@ -63,6 +64,20 @@ data class SigningKeyUiState(
     val cloud: CloudStatus = CloudStatus.None,
     /** The Google account holds a key that differs from the current one (or there is none here). */
     val cloudRestorable: Boolean = false,
+    /** The user's answer about the Google account copy; the switch shows it. */
+    val cloudChoice: CloudChoice = CloudChoice.Unasked,
+    /** False when Play services cannot be used: the switch is not shown. */
+    val cloudAvailable: Boolean = false,
+    /** Some copy (of any key) is in the Google account or on this phone's Block Store. */
+    val cloudStored: Boolean = false,
+    /** The stored copy is of a different key than the one here: deleting it may remove the only copy of that key. */
+    val cloudStoredOtherKey: Boolean = false,
+    /** The one-time notice that an earlier version uploaded the key without asking. */
+    val cloudNotice: Boolean = false,
+    /** The notice is about the copy the key was restored from, not one an earlier version made without asking. */
+    val cloudNoticeRestored: Boolean = false,
+    /** The "delete the Google account copy?" confirmation is open. */
+    val cloudConfirmDelete: Boolean = false,
 )
 
 enum class CloudStatus {
@@ -74,6 +89,9 @@ enum class CloudStatus {
 
     /** The copy stays on this phone until a screen lock allows the encrypted upload. */
     LocalOnly,
+
+    /** The account holds another key, which is left alone. */
+    Differs,
 }
 
 /** What the nav host asks the system document picker for. */
@@ -91,6 +109,14 @@ sealed interface SigningKeyEvent {
     data object ConfirmImport : SigningKeyEvent
     /** Imports the key held in the Google account through the usual confirmation. */
     data object RestoreFromCloud : SigningKeyEvent
+    /** The Google account switch: on uploads (with the user's consent), off asks before deleting the copy. */
+    class SetCloudCopy(val enabled: Boolean) : SigningKeyEvent
+    /** Opens the delete confirmation (also from the notice). */
+    data object AskDeleteCloudCopy : SigningKeyEvent
+    data object ConfirmDeleteCloudCopy : SigningKeyEvent
+    data object DismissDeleteCloudCopy : SigningKeyEvent
+    /** "Keep" on the one-time notice. */
+    data object KeepCloudNotice : SigningKeyEvent
     data object DismissConfirmation : SigningKeyEvent
     data object DismissMessage : SigningKeyEvent
 }
@@ -159,7 +185,11 @@ class SigningKeyPresenter(
     private var pendingImportBytes: ByteArray? = null
     private var pendingSavedDigest: String? = null
 
-    /** First load: brings the key back from the Google account when this app has none, then refreshes and syncs the copy. */
+    /**
+     * First load: brings the key back from the Google account when this app has none (reading the user's own
+     * copy needs no consent and creates no copy), then refreshes. The copy is only written when the user
+     * allowed it ([KeyBackupRecord.cloudChoice]); otherwise the screen only reads what is stored.
+     */
     suspend fun start() {
         if (cloud != null && cloudStep { cloud.restoreIfNoKey() } is CloudRestoreResult.Restored) {
             _state.update { it.copy(message = SigningKeyMessage(R.string.key_backup_cloud_restored, false)) }
@@ -168,17 +198,64 @@ class SigningKeyPresenter(
         syncCloud()
     }
 
-    /** Saves the current key to the Google account when needed and updates what the screen shows about it. */
+    /** Saves the current key to the Google account when the user allowed it and needed, and updates what the screen shows about it. */
     suspend fun syncCloud(replaceForeign: Boolean = false) {
         val c = cloud ?: return
-        val result = cloudStep { c.save(replaceForeign) }
-        val status = when (result) {
-            is CloudSaveResult.Saved -> if (result.cloud) CloudStatus.Saved else CloudStatus.LocalOnly
-            CloudSaveResult.AlreadySaved -> CloudStatus.Saved
-            else -> CloudStatus.None
+        val choice = record.cloudChoice
+        val available = cloudStep { c.available() } == true
+        val result = if (choice == CloudChoice.Allowed) cloudStep { c.save(replaceForeign) } else null
+        val stored = if (available) cloudStep { c.storedCertificateSha256() } else null
+        _state.update {
+            val status = when (result) {
+                is CloudSaveResult.Saved -> if (result.cloud) CloudStatus.Saved else CloudStatus.LocalOnly
+                CloudSaveResult.AlreadySaved -> CloudStatus.Saved
+                CloudSaveResult.Differs -> CloudStatus.Differs
+                else -> CloudStatus.None
+            }
+            it.copy(
+                cloud = status,
+                cloudRestorable = stored != null && stored != it.certificateSha256,
+                cloudChoice = choice,
+                cloudAvailable = available,
+                cloudStored = stored != null,
+                cloudStoredOtherKey = stored != null && stored != it.certificateSha256,
+                cloudNotice = record.cloudNoticePending && choice == CloudChoice.Allowed,
+                cloudNoticeRestored = record.cloudNoticeRestored,
+            )
         }
-        val stored = cloudStep { c.storedCertificateSha256() }
-        _state.update { it.copy(cloud = status, cloudRestorable = stored != null && stored != it.certificateSha256) }
+    }
+
+    /** The switch: on records the consent and uploads; off only opens the delete confirmation. */
+    suspend fun setCloudCopy(enabled: Boolean) {
+        if (cloud == null || _state.value.busy) return
+        if (!enabled) {
+            _state.update { it.copy(cloudConfirmDelete = true) }
+            return
+        }
+        record.cloudChoice = CloudChoice.Allowed
+        record.cloudNoticePending = false
+        syncCloud()
+    }
+
+    /**
+     * The user confirmed: no more uploads, and the copy is deleted from the vault. Only this explicit action
+     * ever deletes it. A failed delete keeps the choice (no upload) and says so; the user can try again.
+     */
+    suspend fun deleteCloudCopy() {
+        val c = cloud ?: return
+        record.cloudChoice = CloudChoice.Declined
+        record.cloudNoticePending = false
+        _state.update { it.copy(cloudConfirmDelete = false, busy = true, message = null) }
+        val ok = cloudStep { c.deleteAll() } == true
+        _state.update {
+            it.copy(busy = false, message = SigningKeyMessage(if (ok) R.string.privacy_cloud_deleted else R.string.privacy_cloud_delete_failed, !ok))
+        }
+        syncCloud()
+    }
+
+    fun keepCloudNotice() {
+        record.cloudNoticePending = false
+        _state.update { it.copy(cloudNotice = false) }
     }
 
     /** The optional cloud layer must never break the screen: any failure means "nothing to show". */
@@ -246,8 +323,12 @@ class SigningKeyPresenter(
             is SigningKeyEvent.SubmitExport -> submitExport(event.password, event.confirm)
             SigningKeyEvent.DismissConfirmation -> dismissConfirmation()
             SigningKeyEvent.DismissMessage -> _state.update { it.copy(message = null) }
-            // These do work and are suspend calls, see submitImport and confirmImport.
-            is SigningKeyEvent.SubmitImport, SigningKeyEvent.ConfirmImport, SigningKeyEvent.RestoreFromCloud -> Unit
+            SigningKeyEvent.AskDeleteCloudCopy -> _state.update { it.copy(cloudConfirmDelete = true) }
+            SigningKeyEvent.DismissDeleteCloudCopy -> _state.update { it.copy(cloudConfirmDelete = false) }
+            SigningKeyEvent.KeepCloudNotice -> keepCloudNotice()
+            // These do work and are suspend calls, see submitImport, confirmImport, setCloudCopy and deleteCloudCopy.
+            is SigningKeyEvent.SubmitImport, SigningKeyEvent.ConfirmImport, SigningKeyEvent.RestoreFromCloud,
+            is SigningKeyEvent.SetCloudCopy, SigningKeyEvent.ConfirmDeleteCloudCopy -> Unit
         }
     }
 

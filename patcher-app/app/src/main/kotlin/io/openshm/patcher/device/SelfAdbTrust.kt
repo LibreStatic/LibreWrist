@@ -1,21 +1,16 @@
 package io.openshm.patcher.device
 
 import android.content.Context
+import io.openshm.patcher.adb.AdbIdentity
 
 /**
- * Remembers that this phone's own Wireless debugging trusted this app's key at least once. It only
- * gates features that listen on the network (see [AdbPresence]); it never grants anything.
+ * Remembers that this phone's own Wireless debugging trusted one of this app's keys. It only gates
+ * features that listen on the network (see [AdbPresence]); it never grants anything. The record is
+ * bound to the key's fingerprint ([AdbDevices]): after the key changed it no longer counts.
  */
 object SelfAdbTrust {
-    private const val PREFS = "self_adb"
-    private const val KEY_TRUSTED = "trusted"
+    /** Called when a self-ADB session reached Connected with [identity]. */
+    fun record(context: Context, identity: AdbIdentity) = AdbDevices.recordPhone(context, identity)
 
-    /** Called when a self-ADB session reached Connected. */
-    fun record(context: Context) {
-        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean(KEY_TRUSTED, false)) prefs.edit().putBoolean(KEY_TRUSTED, true).apply()
-    }
-
-    fun isTrusted(context: Context): Boolean =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_TRUSTED, false)
+    fun isTrusted(context: Context): Boolean = AdbDevices.phonePaired(context)
 }

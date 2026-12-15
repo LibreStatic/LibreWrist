@@ -29,6 +29,10 @@ internal class FakeKeyVault(
     val entries = linkedMapOf<String, ByteArray>()
     val writes = mutableListOf<String>()
     val cloudFlags = mutableListOf<Boolean>()
+    /** Every delete call's key list, in order. */
+    val deletes = mutableListOf<List<String>>()
+    /** Reads fail (Play services not answering) while writes would still work. */
+    var failRetrieve: Boolean = false
 
     private fun check() {
         if (failing) throw java.io.IOException("vault failure")
@@ -47,11 +51,13 @@ internal class FakeKeyVault(
 
     override suspend fun retrieve(keys: List<String>): Map<String, ByteArray> {
         check()
+        if (failRetrieve) throw java.io.IOException("no answer")
         return keys.mapNotNull { k -> entries[k]?.let { k to it.copyOf() } }.toMap()
     }
 
     override suspend fun delete(keys: List<String>) {
         check()
+        deletes += keys
         keys.forEach { entries.remove(it) }
     }
 }
@@ -64,6 +70,9 @@ class CloudKeyBackupTest {
         override var cloudSha256: String? = null,
         override var backupPrivate: Boolean = false,
         override var privateBackupFile: String? = null,
+        override var cloudChoice: io.openshm.patcher.data.CloudChoice = io.openshm.patcher.data.CloudChoice.Allowed,
+        override var cloudNoticePending: Boolean = false,
+        override var cloudNoticeRestored: Boolean = false,
     ) : KeyBackupRecord
 
     private lateinit var dir: File

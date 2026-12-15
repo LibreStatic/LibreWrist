@@ -252,3 +252,142 @@ internal suspend fun applyItemGrants(
     fail(state, R.string.install_error_grant, failed.result.stderr.ifBlank { failed.result.stdout }.trim().take(200))
     return false
 }
+
+/** Whether a package was signed by our signing key. */
+enum class SignerMatch {
+    Ours,
+
+    /** Another key signed it: never removed by LibreWrist. */
+    Foreign,
+
+    /** The signer could not be read: treated like [Foreign] wherever something would be removed. */
+    Unknown,
+}
+
+/** [found] (the package's signer digests) against [expected] (ours); empty or null [found] is [SignerMatch.Unknown]. */
+internal fun signerMatch(found: Set<String>?, expected: Set<String>): SignerMatch = when {
+    found.isNullOrEmpty() || expected.isEmpty() -> SignerMatch.Unknown
+    found.any { it.lowercase() in expected.map(String::lowercase) } -> SignerMatch.Ours
+    else -> SignerMatch.Foreign
+}
+
+/** Leftover copies of an earlier prefix: [ours] (our key signed them, removable after confirmation) and [foreign] (left alone). */
+data class LeftoverScan(val ours: List<String> = emptyList(), val foreign: List<String> = emptyList())
+
+/**
+ * The one answer to "may LibreWrist remove this package?": always when our key signed it, never when
+ * another key did, and with an unreadable signer only when [unverifiedAllowed] (a package of the setup's
+ * own prefix in the revert, or one the user explicitly included). Leftovers never allow it.
+ */
+internal fun mayRemove(match: SignerMatch, unverifiedAllowed: Boolean): Boolean = when (match) {
+    SignerMatch.Ours -> true
+    SignerMatch.Foreign -> false
+    SignerMatch.Unknown -> unverifiedAllowed
+}
+
+/** Splits [candidates] by [check]; an unknown signer goes with the foreign ones (see [mayRemove]). */
+internal fun splitBySigner(candidates: List<String>, check: (String) -> SignerMatch): LeftoverScan {
+    val ours = ArrayList<String>()
+    val foreign = ArrayList<String>()
+    for (pkg in candidates) if (mayRemove(check(pkg), unverifiedAllowed = false)) ours += pkg else foreign += pkg
+    return LeftoverScan(ours, foreign)
+}
+
+/**
+ * The phone rows of [outputId] after a read of the system ([rows]): passed grants are recorded in [store];
+ * a grant [store] lists that now reads as missing was turned off by the user, so it becomes a warning
+ * marked [GrantRow.revoked] and no run applies it again until "Allow again".
+ */
+internal fun reconcileGrants(outputId: String, rows: List<GrantRow>, store: io.openshm.patcher.data.AppliedGrantStore): List<GrantRow> {
+    val applied = store.applied(outputId)
+    store.record(outputId, rows.filter { it.status == CheckStatus.Passed }.mapTo(mutableSetOf()) { grantKey(it.grant) })
+    return rows.map { row ->
+        when {
+            row.status == CheckStatus.Passed -> row.copy(revoked = false)
+            row.status == CheckStatus.Running -> row
+            grantKey(row.grant) in applied -> row.copy(status = CheckStatus.Warning, revoked = true)
+            else -> row.copy(revoked = false)
+        }
+    }
+}
+
+/**
+ * Seeds the watch rows of item [index] from a read-back ([states], parallel to the rows; null when the
+ * device could not be read) before anything is applied: a granted one passes and is not sent again, one
+ * that [applied] lists and reads as missing was turned off by the user and stays off. The rest is applied.
+ */
+internal fun seedGrants(rows: List<GrantRow>, states: List<io.openshm.patcher.adb.GrantState?>, applied: Set<String>): List<GrantRow> =
+    rows.mapIndexed { i, row ->
+        if (row.status == CheckStatus.Passed || row.revoked) return@mapIndexed row
+        when (states.getOrNull(i)) {
+            io.openshm.patcher.adb.GrantState.Granted -> row.copy(status = CheckStatus.Passed)
+            io.openshm.patcher.adb.GrantState.Missing ->
+                if (grantKey(row.grant) in applied) row.copy(status = CheckStatus.Warning, revoked = true) else row
+            else -> row
+        }
+    }
+
+/** Records the passed grants of item [index] as applied. */
+internal fun recordPassed(state: MutableStateFlow<InstallUiState>, index: Int, store: io.openshm.patcher.data.AppliedGrantStore) {
+    val item = state.value.items.getOrNull(index) ?: return
+    store.record(item.outputId, item.grants.filter { it.status == CheckStatus.Passed }.mapTo(mutableSetOf()) { grantKey(it.grant) })
+}
+
+/**
+ * "Allow again": the grant [grantName] of [outputId] is no longer treated as turned off by the user (it
+ * is forgotten in [store]) and goes back to pending, so the next grant run or the user applies it.
+ * Returns the item index, or -1 when there is no such revoked row.
+ */
+internal fun allowGrantAgain(
+    state: MutableStateFlow<InstallUiState>,
+    outputId: String,
+    grantName: String,
+    store: io.openshm.patcher.data.AppliedGrantStore,
+): Int {
+    val index = state.value.items.indexOfFirst { it.outputId == outputId }
+    if (index < 0) return -1
+    val row = state.value.items[index].grants.firstOrNull { it.grant.name == grantName && it.revoked } ?: return -1
+    store.forget(outputId, setOf(grantKey(row.grant)))
+    state.update {
+        it.updateItem(index) { item ->
+            item.copy(grants = item.grants.map { r -> if (r === row || (r.grant == row.grant && r.revoked)) r.copy(status = CheckStatus.Pending, revoked = false) else r })
+        }
+    }
+    return index
+}
+
+/**
+ * The signer digests `dumpsys package [pkg]` prints for [pkg] (`signatures:[a1b2c3d4, …]` inside its
+ * `PackageSignatures{…}`): the hex `hashCode` of each signing certificate, see [certificateShortHash].
+ * Null when the dump has no such line for that package.
+ */
+internal fun parseSignatureHashes(dump: String, pkg: String): Set<String>? {
+    val start = dump.indexOf("Package [$pkg]")
+    if (start < 0) return null
+    val end = dump.indexOf("Package [", start + 1).let { if (it < 0) dump.length else it }
+    val block = dump.indexOf("PackageSignatures{", start)
+    if (block < 0 || block >= end) return null
+    val match = SIGNATURES.find(dump, block)?.takeIf { it.range.first < end } ?: return null
+    val hashes = match.groupValues[1].split(',').map { it.trim().lowercase() }.filter { it.matches(HEX) }
+    return hashes.toSet().takeIf { it.isNotEmpty() }
+}
+
+private val SIGNATURES = Regex("""signatures:\[([0-9a-fA-F, ]*)\]""")
+private val HEX = Regex("[0-9a-f]{1,8}")
+
+/**
+ * The short form Android prints for a signing certificate in `dumpsys package`: the hex of
+ * `Signature.hashCode()`, which is `Arrays.hashCode` of the DER bytes. Only good for telling our own key
+ * from another one, never as a security check on its own.
+ */
+internal fun certificateShortHash(der: ByteArray): String = Integer.toHexString(der.contentHashCode())
+
+/**
+ * The single consent check of the runners: true when [consented] (the stored confirmation covers this
+ * run). Otherwise nothing runs and the screen offers the review instead.
+ */
+internal fun consentGate(state: MutableStateFlow<InstallUiState>, consented: () -> Boolean): Boolean {
+    if (consented()) return true
+    state.update { it.copy(consentCovered = false, running = false) }
+    return false
+}

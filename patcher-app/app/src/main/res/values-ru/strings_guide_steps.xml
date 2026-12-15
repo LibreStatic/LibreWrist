@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Показывать подсказки Тика</string>
+    <string name="setup_tips_help">Тик, маленькие часы, объясняет следующий шаг настройки на экранах самого LibreWrist. Он появляется только в этом приложении: ничего не читает и ни на что не нажимает на других экранах.</string>
+    <string name="setup_step_heading">Следующий шаг</string>
+    <string name="setup_progress_cd">Шаг %1$d из %2$d</string>
+    <string name="setup_step_blocked">На этом телефоне запрещены функции отладки (их блокирует рабочий профиль или ограничение), поэтому LibreWrist не может подключиться к нему этим способом.</string>
+    <string name="setup_step_unlock">Параметры разработчика пока скрыты. Откройте **О телефоне** и нажмите 7 раз на **Номер сборки** (на телефонах Samsung он в разделе **Сведения о ПО**). Android может запросить PIN-код. Затем вернитесь сюда.</string>
+    <string name="setup_step_unlock_action">Открыть «О телефоне»</string>
+    <string name="setup_step_turn_on">Откройте **Параметры разработчика** › **Отладка по Wi-Fi** и включите её. Если Android спросит об этой сети Wi-Fi, разрешайте, только если это ваша сеть.</string>
+    <string name="setup_step_pair">В разделе **Отладка по Wi-Fi** нажмите **Подключить устройство с помощью кода подключения**.</string>
+    <string name="setup_step_code">Введите шестизначный код с экрана подключения в уведомлении LibreWrist или здесь.</string>
+    <string name="setup_step_connected">Подключено к этому телефону.</string>
+    <string name="setup_back_to_app">Вернуться в LibreWrist</string>
+    <string name="setup_step_unlock_notification">Параметры разработчика пока скрыты. В разделе «О телефоне» нажмите 7 раз на «Номер сборки» (на телефонах Samsung — в разделе «Сведения о ПО»), затем вернитесь в LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">Вместо этого включите каждый пункт выше его собственной кнопкой.</string>
+    <string name="setup_blocked_way_out_unattended">Вернитесь назад и выключите автономный режим, чтобы настроить этот телефон вручную.</string>
+</resources>

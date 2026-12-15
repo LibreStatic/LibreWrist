@@ -20,6 +20,18 @@ enum class PairingFailure {
     UNKNOWN,
 }
 
+/** Why a connection was refused after it was established (see [AdbException.WrongDevice]). */
+enum class WrongDeviceReason {
+    /** The address belongs to this phone itself. */
+    OWN_ADDRESS,
+
+    /** The device says it is not a watch. */
+    NOT_A_WATCH,
+
+    /** The device reports a different serial number than the one recorded for this pairing. */
+    DIFFERENT_SERIAL,
+}
+
 /** Typed failures of the ADB client. All of them are [IOException]s. */
 sealed class AdbException(message: String, cause: Throwable? = null) : IOException(message, cause) {
     class Pairing(val reason: PairingFailure, cause: Throwable? = null) :
@@ -47,9 +59,23 @@ sealed class AdbException(message: String, cause: Throwable? = null) : IOExcepti
     class CommandFailed(val command: String, val result: ShellResult) :
         AdbException("Command failed (exit ${result.exitCode}): ${result.stderr.ifBlank { result.stdout }.trim().take(300)}")
 
-    /** The ADB key was reset after TLS used it in this process; libadb caches it until restart. */
+    /**
+     * A different ADB key would be needed, but libadb's cached TLS context cannot be replaced in this
+     * process (see [LibAdbTlsGate]); it takes effect after the app restarts.
+     */
     class RestartRequired :
         AdbException("The ADB key was reset; restart the app before pairing or connecting again")
+
+    /**
+     * The local ADB key files exist but cannot be read (damaged or incomplete). Nothing is
+     * regenerated on its own: a new key needs the user's consent ([AdbKeyStore.replaceUnreadable]).
+     */
+    class IdentityUnreadable :
+        AdbException("The local ADB key store cannot be read")
+
+    /** The endpoint answered, but it is not the device this link is for; it was closed at once. */
+    class WrongDevice(val reason: WrongDeviceReason) :
+        AdbException("Connected to a different device than expected: $reason")
 
     /** Our Conscrypt provider cannot be used, so TLS 1.3 would silently fall back to the platform. */
     class TlsProviderUnavailable(cause: Throwable? = null) :

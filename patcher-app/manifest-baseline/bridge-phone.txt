@@ -1,0 +1,19 @@
+application allowBackup=false
+exported activity shminterop.shmbridge.phone.MainActivity permission=-
+exported provider shminterop.shmbridge.phone.StatusProvider permission=- authorities=${applicationId}.status
+exported receiver shminterop.shmbridge.phone.CommsBootReceiver permission=- actions=android.intent.action.BOOT_COMPLETED,android.intent.action.MY_PACKAGE_REPLACED,shminterop.shmbridge.START
+exported receiver shminterop.shmbridge.phone.CommsDebugReceiver permission=android.permission.DUMP actions=shminterop.shmbridge.DEBUG_SEND
+exported service shminterop.shmbridge.phone.BridgeNotificationListener permission=android.permission.BIND_NOTIFICATION_LISTENER_SERVICE actions=android.service.notification.NotificationListenerService
+exported service shminterop.shmbridge.phone.CommsService permission=android.permission.DUMP
+permission shminterop.shmbridge.permission.STATUS protection=signature
+uses-permission android.permission.ANSWER_PHONE_CALLS
+uses-permission android.permission.BLUETOOTH
+uses-permission android.permission.BLUETOOTH_CONNECT
+uses-permission android.permission.FOREGROUND_SERVICE
+uses-permission android.permission.FOREGROUND_SERVICE_SPECIAL_USE
+uses-permission android.permission.POST_NOTIFICATIONS
+uses-permission android.permission.QUERY_ALL_PACKAGES
+uses-permission android.permission.READ_PHONE_STATE
+uses-permission android.permission.RECEIVE_BOOT_COMPLETED
+uses-permission android.permission.SYSTEM_ALERT_WINDOW
+uses-permission com.android.alarm.permission.SET_ALARM

@@ -7,6 +7,7 @@ import io.openshm.patcher.build.BuildController
 import io.openshm.patcher.build.BuildRunPhase
 import io.openshm.patcher.build.BuildRunState
 import io.openshm.patcher.build.BuildService
+import io.openshm.patcher.build.FirstKeyGate
 import io.openshm.patcher.build.BuildStorage
 import io.openshm.patcher.build.buildKey
 import io.openshm.patcher.build.currentFingerprints
@@ -58,6 +59,7 @@ internal fun BuildRunState.toUiState(patchCount: Int, logVisible: Boolean, curre
         BuildRunPhase.Failed -> base.copy(
             failed = true,
             error = error,
+            keyCheckBlocked = keyCheckBlocked,
             stages = base.stages.map { row ->
                 when {
                     stage == null -> row
@@ -122,6 +124,11 @@ class BuildViewModel(application: Application) : AndroidViewModel(application) {
             BuildEvent.Retry -> BuildService.start(getApplication())
             BuildEvent.Cancel -> BuildController.requestCancel()
             BuildEvent.Dismiss -> BuildController.clearCancelled()
+            BuildEvent.CreateNewKey -> {
+                // The user's explicit choice after the account copy could not be checked.
+                FirstKeyGate.confirmNewKey()
+                BuildService.start(getApplication())
+            }
         }
     }
 

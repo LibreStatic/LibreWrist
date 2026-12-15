@@ -375,6 +375,53 @@ public final class FrameMuxTest {
         }
     }
 
+    /**
+     * Session frame limit: before the peer's hello the link sets a small limit, so an
+     * unauthenticated peer cannot make us allocate large frames; the hub raises it after a valid
+     * hello. A frame over the current limit closes the session without being allocated.
+     */
+    static void testSessionFrameLimit() throws Exception {
+        Session s = new Session(2500);
+        try {
+            s.mux.maxFrame(4096);
+            OutputStream po = s.phone.getOutputStream();
+            po.write(FrameMux.encode("/__bridge__/hello", new byte[1000]));
+            po.flush();
+            sleep(200);
+            check(s.rec.paths.size() == 1, "small pre-hello frame delivered");
+            s.mux.maxFrame(70 * 1024);  // what BridgeHub does after a valid hello
+            po.write(FrameMux.encode("/__bridge__/notif/post", new byte[60 * 1024]));
+            po.flush();
+            sleep(300);
+            check(s.rec.paths.size() == 2, "60 KB frame delivered after the limit was raised");
+            check(!s.mux.isClosed(), "alive");
+            po.write(FrameMux.encode("/__bridge__/notif/post", new byte[70 * 1024]));
+            po.flush();
+            check(s.rec.closed.await(5, TimeUnit.SECONDS), "over-limit frame closes the session");
+            check(s.rec.closeReason.contains("desync"), "reason: " + s.rec.closeReason);
+            check(s.rec.paths.size() == 2, "over-limit frame not delivered");
+        } finally {
+            s.close();
+        }
+    }
+
+    /** Before the hello, a frame over the pre-auth limit closes the session at once. */
+    static void testPreAuthOversizeFrame() throws Exception {
+        Session s = new Session(2500);
+        try {
+            s.mux.maxFrame(4096);
+            OutputStream po = s.phone.getOutputStream();
+            // Only the 4-byte length is needed: the limit is checked before any allocation.
+            po.write(new byte[] {0, 0, 0x10, 0x01});
+            po.flush();
+            check(s.rec.closed.await(5, TimeUnit.SECONDS), "closed");
+            check(s.rec.closeReason.contains("len=4097"), "reason: " + s.rec.closeReason);
+            check(s.rec.paths.isEmpty(), "nothing delivered");
+        } finally {
+            s.close();
+        }
+    }
+
     /** If the RFCOMM dies the session is closed and sends fail. */
     static void testRemoteDeath() throws Exception {
         Session s = new Session(2500);
@@ -515,6 +562,8 @@ public final class FrameMuxTest {
         run("RFCOMM desync len>16MB", () -> testRemoteDesync(new byte[]{0x01, 0x00, 0x00, 0x01, 0, 0}, "len=16MB+1"));
         run("RFCOMM desync negative len", () -> testRemoteDesync(new byte[]{(byte) 0xff, 0, 0, 5, 0, 0}, "len<0"));
         run("RFCOMM desync pathLen>len-2", () -> testRemoteDesync(new byte[]{0, 0, 0, 4, 0, 9, 'a', 'b'}, "pathLen"));
+        run("session frame limit raised after hello", FrameMuxTest::testSessionFrameLimit);
+        run("pre-auth oversize frame closes the session", FrameMuxTest::testPreAuthOversizeFrame);
         run("RFCOMM death closes the session", FrameMuxTest::testRemoteDeath);
         run("EOF mid-frame closes the session", FrameMuxTest::testEofMidFrame);
         run("idle session is not cut", FrameMuxTest::testIdleSessionStaysUp);

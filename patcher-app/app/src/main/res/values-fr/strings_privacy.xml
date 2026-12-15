@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Garder aussi une copie dans votre compte Google ?</string>
+    <string name="privacy_cloud_ask_body">Une copie chiffrée dans votre compte Google permet de récupérer la clé après une réinstallation ou sur un nouveau téléphone. Elle est chiffrée de bout en bout si ce téléphone a un verrouillage d’écran. Vous pourrez la supprimer plus tard dans Clé de signature.</string>
+    <string name="privacy_cloud_ask_keep">Garder une copie</string>
+    <string name="privacy_cloud_ask_no">Non merci</string>
+    <string name="privacy_cloud_manage">Gérer</string>
+    <string name="privacy_cloud_notice">Les versions précédentes gardaient une copie de votre clé dans votre compte Google sans demander. Elle y est toujours et reste à jour. Vous pouvez la garder ou la supprimer.</string>
+    <string name="privacy_cloud_notice_restored">Votre clé a été récupérée depuis la copie de votre compte Google. La copie y reste et est tenue à jour. Vous pouvez la garder ou la supprimer.</string>
+    <string name="privacy_cloud_notice_keep">Garder</string>
+    <string name="privacy_cloud_switch">Copie dans votre compte Google</string>
+    <string name="privacy_cloud_state_saved">Enregistrée, chiffrée de bout en bout</string>
+    <string name="privacy_cloud_state_pending">Activée. Elle est enregistrée dès que les services Google Play répondent.</string>
+    <string name="privacy_cloud_state_off">Désactivée. Rien n’est envoyé.</string>
+    <string name="privacy_cloud_state_off_stored">Désactivée. Une copie plus ancienne est toujours enregistrée.</string>
+    <string name="privacy_cloud_state_differs">Votre compte Google contient la copie d’une autre clé. Elle est laissée telle quelle.</string>
+    <string name="privacy_cloud_delete">Supprimer la copie</string>
+    <string name="privacy_cloud_off_title">Supprimer la copie de votre compte Google ?</string>
+    <string name="privacy_cloud_off_body">Plus rien n’est envoyé et la copie enregistrée est supprimée. La clé reste sur ce téléphone. Après une réinstallation ou sur un nouveau téléphone, il vous faudrait une de vos autres sauvegardes.</string>
+    <string name="privacy_cloud_off_other_key">La copie enregistrée est celle d’une autre clé que celle de ce téléphone. La supprimer peut effacer la seule copie de cette clé, et les applis signées avec elle ne pourraient plus être mises à jour.</string>
+    <string name="privacy_cloud_off_confirm">Supprimer</string>
+    <string name="privacy_cloud_deleted">Copie supprimée de votre compte Google</string>
+    <string name="privacy_cloud_delete_failed">La copie n’a pas pu être supprimée pour le moment. Plus rien n’est envoyé ; réessayez plus tard.</string>
+    <string name="privacy_key_check_title">Impossible de vérifier si votre compte Google contient une clé enregistrée</string>
+    <string name="privacy_key_check_body">Si vous avez déjà utilisé LibreWrist, vos applis ont besoin de la même clé pour se mettre à jour. Réessayez ou importez une sauvegarde. Ne créez une nouvelle clé que s’il s’agit de votre première fois. Les applis créées avec une autre clé ne peuvent pas être mises à jour avec une nouvelle.</string>
+    <string name="privacy_key_check_import">Importer une sauvegarde</string>
+    <string name="privacy_key_check_new">Créer une nouvelle clé</string>
+    <string name="privacy_logs_intro_body">Enregistre ce que les applis patchées consignent sur la montre et sur ce téléphone, pour un rapport de bug. Les journaux restent sur ce téléphone et rien n’est envoyé. L’enregistrement s’arrête seul au bout de 30 minutes et les journaux sont supprimés 24 heures après la fin.</string>
+    <string name="privacy_logs_include_health">Inclure les données de santé</string>
+    <string name="privacy_logs_include_health_hint">Ajoute les détails de fréquence cardiaque, d’ECG et d’oxygène sanguin que consigne le code propre à LibreWrist. Les applis du fabricant peuvent consigner des valeurs de santé que LibreWrist ne sait pas reconnaître.</string>
+    <string name="privacy_logs_start">Démarrer l’enregistrement</string>
+    <string name="privacy_logs_recording_left">Enregistrement · %1$s restantes</string>
+    <string name="privacy_logs_extend">+30 min</string>
+    <string name="privacy_logs_timed_out">Le dernier enregistrement s’est arrêté à sa limite de temps.</string>
+    <string name="privacy_logs_delete">Supprimer les journaux</string>
+    <string name="privacy_logs_deleted">Journaux supprimés</string>
+    <string name="privacy_export_title">Vérifier avant d’enregistrer</string>
+    <string name="privacy_export_counts">%1$d lignes montre · %2$d lignes téléphone</string>
+    <string name="privacy_export_redact">Masquer les informations personnelles</string>
+    <string name="privacy_export_redact_hint">Remplace votre préfixe de paquet, les adresses réseau et d’appareils, les numéros de série, les adresses e-mail, les codes et les textes de notification. Le modèle de l’appareil et la version d’Android restent.</string>
+    <string name="privacy_export_save">Enregistrer en .txt…</string>
+    <string name="privacy_report_title">Vérifier le rapport</string>
+    <string name="privacy_report_hide_prefix">Masquer le préfixe de paquet</string>
+    <string name="privacy_report_hint">Voici le texte qui sera partagé. Rien n’est envoyé avant que vous choisissiez une appli.</string>
+    <string name="privacy_settings_catalogue_check">Rechercher les mises à jour du catalogue de patchs</string>
+    <string name="privacy_settings_catalogue_hint">Une fois par jour, l’accueil demande au dépôt GitHub de ce projet un catalogue de patchs signé plus récent. La vérification depuis le menu de l’accueil fonctionne toujours quand ceci est désactivé.</string>
+</resources>

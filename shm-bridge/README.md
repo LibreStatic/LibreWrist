@@ -1,12 +1,13 @@
 # SHM Bridge — phone app + Wear OS companion
 
 Our own pair of apps that mirror **notifications, alarms and call state** between an Android phone
-and a Galaxy Watch over **one direct RFCOMM session** (no PC, no Wi-Fi). Everything else
+and a Galaxy Watch over **one direct RFCOMM session** (no PC, no Wi-Fi), protected by mutual TLS once
+the two bridges are linked (see "Secure link" below). Everything else
 (SHM data, ECG/BP) travels over the GMS Data Layer created by the stock Galaxy Wearable pairing and
 is not handled here: see [../docs/architecture.md](../docs/architecture.md).
 
 ```
-┌──────────────────────────┐   RFCOMM (UUID 8b6d5c1e-…)   ┌──────────────────────────┐
+┌──────────────────────────┐  RFCOMM + mutual TLS 1.3     ┌──────────────────────────┐
 │ Phone: SHM Bridge        │ ◄─────────────────────────── │ Watch: SHM Bridge        │
 │  BridgeLink (RFCOMM      │   /__bridge__/* frames       │  RfcommLink + FrameMux   │
 │  server) + CommsHub      │ ────────────────────────────►│  BridgeHub               │
@@ -28,7 +29,9 @@ BRIDGE_ONLY=phone ./shm-bridge/scripts/build-bridge.sh   # only one of them (wat
 ```
 
 It signs with the local keystore (`KEYSTORE` in `config.env`, generated if missing).
-`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 17 / 1.16, phone 10 / 1.9).
+`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 19 / 1.18, phone 13 / 1.12).
+Both builds also compile the shared sources in `common/src` (`shminterop.shmbridge.common`: link
+policy, association store, identity keys, TLS).
 Optional `PATCHER_CERT_SHA256`: see "Status provider" below.
 
 ## Install and grants
@@ -95,8 +98,8 @@ bridge falls back to `BridgeService` (a `connectedDevice` foreground service who
 its own channel, "Phone connection", which the user can turn off). Needs Android 13+ on the watch.
 
 The patcher creates the association after installing the watch bridge and removes it when it
-reverts the setup. By hand, once the bridge has linked to the phone once (it records the phone's
-Bluetooth address, readable only by the shell):
+reverts the setup. By hand, once the bridge has had one authenticated session with the phone (it
+records the phone's Bluetooth address, readable only by the shell):
 
 ```sh
 adb -s $WATCH shell content query --uri content://$W.link          # phone_mac=..., companion=0|1
@@ -119,28 +122,31 @@ comments of `FrameMux`, `BridgeHub` and `NotifCodec` and in
 [../docs/architecture.md](../docs/architecture.md).
 
 - `RfcommLink` (kept alive by the companion binding or by `BridgeService`) connects to the phone's
-  RFCOMM server (it tries the bonded devices, reconnects with back-off) and drives `FrameMux`
-  (pure Java): it parses `[int len][short pathLen][path][data]` frames in both directions.
+  RFCOMM server according to the association state (see "Secure link"; it tries the last phone
+  first, then the Companion Device Manager addresses, then the other bonded devices, and reconnects
+  with back-off) and drives `FrameMux` (pure Java): it parses `[int len][short pathLen][path][data]`
+  frames in both directions.
   `/__bridge__/*` frames go to `BridgeHub` (in-process); any other frame is dropped (logged once
   per session, path length only). All RFCOMM writes are complete frames under a single lock, an
   own `/__bridge__/ping` keepalive is emitted after 2 min of inactivity (and every phone ping is
-  answered), and an absurd `len` (< 2 or > 16 MB) or `pathLen` means desynchronization and
-  closes the session.
+  answered), and a `len` < 2 or above the session limit (4 KB before the phone's `hello`, 70 KB
+  after it) or a bad `pathLen` means desynchronization and closes the session.
 - `BridgeNotifier` (tag `br:<id>`, channels `br_<pkg>` DEFAULT and `br_<pkg>_hi` HIGH for
   the msg/call/alarm categories), `AlarmMirror` + `AlarmRinger` + `RingActivity` (one managed
   `setAlarmClock` at `t + 5 s`, suppressed if `alarm/ring` arrived from the phone),
   `CallMirror` (`CATEGORY_CALL` notification with Answer/Reject).
 - Log: tag `SHMBridgeComms`, only path/id/package/lengths.
-- Host-side tests of the mux: `watch/test/run-tests.sh`.
+- Host-side tests (mux, link policy, association store, TLS channel): `watch/test/run-tests.sh`.
 
-Debugging (receiver protected by `android.permission.DUMP`: only shell and the app itself):
+Debugging (receiver protected by `android.permission.DUMP`: only shell and the app itself;
+`DEBUG_SEND` bypasses the link policy but still needs an open session):
 
 ```bash
 R="-n shminterop.shmbridge.watch/.BridgeActionReceiver --include-stopped-packages"
 # inject a frame as if it came from the phone
 adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_RECV --es path /__bridge__/notif/post --es json "{\"id\":\"t1\",\"pkg\":\"com.example\",\"app\":\"Example\",\"title\":\"Test\",\"text\":\"Hello\",\"cat\":\"msg\",\"actions\":[{\"i\":0,\"label\":\"Reply\",\"reply\":true,\"choices\":[\"Ok\"]}],\"dismissible\":true}"'
 # send a frame to the phone
-adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_SEND --es path /__bridge__/hello --es json "{\"v\":1,\"role\":\"watch\",\"caps\":[]}"'
+adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_SEND --es path /__bridge__/hello --es json "{\"v\":2,\"role\":\"watch\",\"app\":19,\"caps\":[]}"'
 adb logcat -s SHMBridgeComms
 ```
 
@@ -152,10 +158,11 @@ link `BridgeLink`, ping `/__bridge__/ping` after 2 min idle, alarm/next and call
 and watch actions), `StatusProvider`, `CommsDebugReceiver`, `CommsBootReceiver`, and a minimal
 `MainActivity` that starts the service and shows the same state as the provider.
 
-`BridgeLink` opens an RFCOMM server on the phone with the service UUID. The watch's `RfcommLink`
-connects by itself and its `FrameMux` delivers the `/__bridge__/*` frames. The phone ignores
-frames outside the channel. SHM does not use this channel: it goes through the native GMS Data
-Layer. A link counts as up after the first frame received from the watch.
+`BridgeLink` runs the session over `RfcommServer`, which opens the RFCOMM server(s) that match the
+association state (see "Secure link"), refuses unbonded peers and runs the TLS handshake. The
+watch's `RfcommLink` connects by itself and its `FrameMux` delivers the `/__bridge__/*` frames. The
+phone ignores frames outside the channel. SHM does not use this channel: it goes through the native
+GMS Data Layer. A link counts as up after the first frame received from the watch.
 
 Mirrored capabilities (`caps`), default `alarm`: with the watch paired through Galaxy
 Wearable, notifications and calls arrive natively and mirroring them would duplicate.
@@ -174,8 +181,8 @@ r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.
 
 ## Status provider (phone)
 
-`<prefix>.shmbridge.phone.status` (`StatusProvider`, exported) gives a read-only, single-row view of
-the bridge state for the patcher app. `query` checks the caller itself: it must hold the signature
+`<prefix>.shmbridge.phone.status` (`StatusProvider`, exported) gives a single-row view of the bridge
+state for the patcher app, and the provisioning `call` described in "Secure link". `query` checks the caller itself: it must hold the signature
 permission `<prefix>.shmbridge.permission.STATUS` (declared by the phone bridge) or be signed with a
 certificate listed in that permission's `knownCerts` (see below). There is no
 `android:readPermission`, because the patcher app cannot request a permission whose name carries the
@@ -192,6 +199,15 @@ without a hub it reports zeros and empty strings.
 | `caps` | csv of the phone's own mirrored capabilities |
 | `last_rx_age_ms` | ms since the last frame received from the watch, `-1` if never |
 | `version_code` | the phone bridge `versionCode` |
+| `proto` | highest link protocol this bridge speaks (`2`); absent on older bridges |
+| `link_proto` | protocol of the current session (`1` legacy, `2` TLS), `0` when down |
+| `auth` | `unassociated`, `legacy`, `associated` (peer pinned, no session yet), `ok`, `peer_mismatch`, `handshake_failed` |
+| `update` | `watch` when the watch bridge is too old for the secure link, `""` otherwise |
+| `peer_app` | the watch bridge `versionCode` from its `hello`, `-1` if unknown |
+| `id_spki` | this bridge's public identity key (base64url P-256 SPKI) |
+| `id_fp` | SHA-256 (hex) of `id_spki` |
+| `peer_fp` | SHA-256 of the pinned watch key, `""` when none |
+| `transport` | `legacy`, `secure` or `insecure` (RFCOMM flavour of the current session), `""` when down |
 
 ```bash
 adb shell content query --uri content://shminterop.shmbridge.phone.status   # as the shell it needs the permission
@@ -208,6 +224,117 @@ when `PackageManager.hasSigningCertificate(uid, digest, CERT_INPUT_SHA256)` hold
 (default) keeps plain `signature` and an empty meta-data, so only the bridge's own signature and the
 STATUS permission holders get in. The meta-data check also works on API 29-30, where `knownSigner`
 is ignored (the phone `minSdk` is 29).
+
+## Secure link (protocol 2)
+
+Each bridge creates, on first use, a non-exportable P-256 key in AndroidKeyStore (alias
+`shmbridge-id`, self-signed certificate `CN=shmbridge-<role>`) and keeps it across updates. Its
+public key (`id_spki`, base64url of the SubjectPublicKeyInfo DER, 122 characters) and fingerprint
+(`id_fp`, SHA-256 hex) are in both status providers. Each bridge pins exactly one peer key.
+
+**States** (`AssociationStore`, prefs `secure`):
+
+| State | When | Link |
+|---|---|---|
+| `associated` | a peer key is pinned | listens/dials only the v2 UUIDs, mutual TLS, never falls back |
+| `legacy` | updated from a protocol 1 bridge and never associated | protocol 1 on UUID `8b6d5c1e-3a24-4c0d-9f1b-6a7e2d5c4b3b`, insecure RFCOMM, no TLS, with the authorization checks |
+| `unassociated` | fresh install, or after a revoke | neither listens nor dials until associated |
+
+Leaving `legacy` (an association or a revoke) is permanent for that install. Changing the pinned
+key restarts the link at once.
+
+"Updated from protocol 1" is decided once, at the first run of the v2 code, from the install
+timestamps (`firstInstallTime != lastUpdateTime`), because nothing inside the app survives a data
+clear. So clearing the bridge's app data on an install that was ever updated, or updating a fresh v2
+install before it ever ran, starts again in `legacy` instead of `unassociated`. Both need the owner
+(or adb) on the device, the legacy link keeps the authorization checks, and running the patcher's
+watch step links the pair again and ends legacy mode for good.
+
+**Transport.** The phone listens on `5f1c2a8e-7d43-4b0e-a9c6-3e2d8b71f405` (secure RFCOMM) and
+`c3a94e17-0b6d-4f28-8e5a-91d7f2b6a3c8` (insecure RFCOMM); the watch tries the secure one first. TLS is
+mandatory on both: the insecure UUID only covers bonds where secure RFCOMM fails. TLS 1.3 only, phone
+as server with client authentication, watch as client, ALPN `shmbridge/2`, a fresh `SSLContext` per
+connection (no resumption), a 20 s handshake timeout, and a trust manager that accepts only the exact
+pinned SPKI (the certificates are self-signed; names and dates are not checked). The peer key is
+checked again after the handshake. The framing inside TLS is unchanged. The watch records the
+phone address and reports `auth=ok` only after the phone's v2 `hello`, since a TLS 1.3 client only
+learns that the server accepted it from the first data.
+
+**Hello and policy.** v2 `hello` is `{"v":2,"role":"watch|phone","app":<versionCode>,"caps":[...]}`;
+inside TLS a `hello` with another version or role ends the session. On the legacy link the hello stays
+`"v":1` and adds `"app"` and `"proto":2` (protocol 1 peers ignore both), so each side can tell which
+bridge needs an update (`update` column). On both links nothing but `hello` passes before the peer's
+`hello`, each direction has a closed path list, and the capabilities in use are both sides' `caps`
+intersected (`LinkPolicy`).
+
+**Provisioning.** Only public keys move. Both providers answer `call` with `associate` (arg: the
+peer's `id_spki`; validated as a P-256 point, rejected if it is the bridge's own key; idempotent),
+`revoke` and `identity`; the result bundle has `ok`, `error`, `peer_fp`, `id_spki`, `id_fp` and
+`changed`. The watch provider takes calls from the shell, root or the bridge itself; the phone one
+from the bridge itself, the shell, root or the patcher certificate (not every STATUS holder). The
+patcher's watch step does this in order (watch first, each write read back, the phone retried) and
+its revert revokes both sides before uninstalling. It takes the watch key only from the `identity`
+call, never from the query row (whose `status` text includes Bluetooth device names; the watch
+reduces those to plain characters and puts `status` last), checks every key against its
+fingerprint, and talks to the phone provider only after checking that it belongs to the phone
+bridge package and is signed with the setup's key. By hand:
+
+```sh
+# phone identity (as the shell; the status query itself needs the STATUS permission)
+adb -s $PHONE shell content call --uri content://$P.status --method identity
+adb -s $WATCH shell content query --uri content://$W.link       # auth, peer_fp, ...; free-text status last
+adb -s $WATCH shell content call --uri content://$W.link --method identity   # the watch key to pin
+adb -s $WATCH shell content call --uri content://$W.link --method associate --arg <phone id_spki>
+adb -s $PHONE shell content call --uri content://$P.status --method associate --arg <watch id_spki>
+# undo (each side goes to "unassociated", it does not return to the legacy link)
+adb -s $WATCH shell content call --uri content://$W.link --method revoke
+adb -s $PHONE shell content call --uri content://$P.status --method revoke
+```
+
+**Migration** (protocol 1 = phone below 13, watch below 19):
+
+| Phone | Watch | Result |
+|---|---|---|
+| 1 | 1 | protocol 1 link as before |
+| 2, updated | 1 | legacy link with the authorization checks; phone status says `update=watch` |
+| 1 | 2, updated | legacy link; the watch reports `update=phone` |
+| 2, updated | 2, updated | legacy link until the patcher links them, then TLS |
+| 2, fresh | 1 | no link (a fresh bridge never uses the legacy link): update the watch |
+| 1 | 2, fresh | no link: update the phone bridge |
+| 2, associated | 1 or legacy 2 | no link: run the watch step again |
+| 2, associated | 2, associated | TLS; `peer_mismatch` if one side was reinstalled with a new key |
+
+The patcher's self-test shows these states on the bridge row with the step that fixes them.
+
+**Threat model.** The link protects against a nearby device that is bonded or can open an RFCOMM
+socket to either bridge: before linking it can at most see the legacy link of updated bridges; after
+linking, a peer without the pinned key cannot complete the handshake, read frames or inject commands.
+A linked peer is still limited by the policy and the operation checks (only mirrored notification ids,
+alarm operations only while an alarm rings, answer/reject only while a call rings). Out of scope:
+anyone with adb or root on either device (they can provision any key), a compromised bridge or
+patcher signing key, and malware with the STATUS permission reading the status row (it cannot
+provision).
+
+**Residual risks.**
+
+- Updated installs keep the unauthenticated legacy link until the patcher links them; a bridge that
+  is never linked again stays in legacy mode (the self-test warns about it).
+- The secure session depends on the AndroidKeyStore key working as a TLS client/server key on the
+  device's provider; a broken keystore leaves the bridge without identity (`no identity key`).
+- The insecure RFCOMM fallback has no Bluetooth-level encryption; TLS still authenticates and
+  encrypts it, but connection metadata (timing, sizes) is visible.
+- Notification ids are opaque per install, but timing and frame sizes are not padded.
+- Clearing a bridge's data (or updating a v2 install before its first run) returns it to `legacy`
+  until it is linked again (see "States").
+- If the phone refuses the watch key after the watch took the phone's, the watch no longer uses the
+  legacy link and the pair stays disconnected until the watch step runs again (the patcher says so,
+  and the self-test offers that step).
+- A keystore error that is not clearly permanent fails the connection attempt and keeps the key;
+  only an entry the keystore reports as corrupted or gone (or of the wrong kind) is replaced, which
+  needs a new link from the patcher. Before Android 13 (API 33) the keystore cannot report a
+  corrupted entry, so a key that stays unreadable three times, at least a minute apart, in one run
+  of the bridge is treated the same way; a keystore that is down for longer than that can therefore
+  also cost a new link.
 
 ## Alarm Fork (`shminterop.shmbridge.alarm`)
 
@@ -233,6 +360,8 @@ Both packages (`watch` and `alarm`) are signed with the same local keystore (`KE
   native ones: that is why only `alarm` is mirrored by default.
 - The `knownSigner` flag of the STATUS permission is ignored on Android 10 (API 29-30); the provider's
   own `PATCHER_CERT` check does not depend on it.
+- Fresh bridges do not link until the patcher's watch step (or the manual commands above) pins the
+  keys; the legacy link is only kept for installs updated from protocol 1.
 
 ## Layout
 
@@ -244,7 +373,7 @@ shm-bridge/
 │       ├── MainActivity.java     # minimal status screen + start the link
 │       ├── CompanionLink.java, LinkPresenceService.java # companion mode (no notification)
 │       ├── BridgeService.java    # FGS (connectedDevice): fallback host of the RFCOMM link
-│       ├── LinkInfoProvider.java # shell-only link facts (phone_mac) for the installer
+│       ├── LinkInfoProvider.java # shell-only link facts (phone_mac, identity) + provisioning call
 │       ├── RfcommLink.java       # RFCOMM client session with the phone + FrameMux
 │       ├── FrameMux.java         # frame codec / session loop: RFCOMM <-> BridgeHub (pure Java)
 │       ├── BridgeHub.java        # /__bridge__/ channel: dispatch, hello, send()
@@ -255,17 +384,28 @@ shm-bridge/
 │       ├── AlarmFork.java        # integration with the Samsung Alarm app fork
 │       ├── AlarmForkReceiver.java # receives dismiss/snooze from the fork
 │       └── CallMirror.java, CallActivity.java, CallWatchService.java # incoming call (no audio)
-│   └── test/                     # host-side FrameMux tests (run-tests.sh)
+│   └── test/                     # host-side tests (run-tests.sh): mux + common
 ├── phone/            # phone app (Java, no dependencies)
 │   ├── AndroidManifest.xml
 │   └── src/shminterop/shmbridge/phone/
 │       ├── MainActivity.java     # minimal status screen (same data as StatusProvider)
 │       ├── CommsService.java     # FGS: link, alarm watcher, call watcher
-│       ├── BridgeLink.java       # RFCOMM server + framing + keepalive
+│       ├── BridgeLink.java       # session loop + framing + keepalive
+│       ├── RfcommServer.java     # RFCOMM servers per association state + TLS handshake
+│       ├── PhoneGate.java        # hello acceptance and operation checks (pure Java)
 │       ├── CommsHub.java         # dispatch, state, capabilities, peer hello tracking
-│       ├── StatusProvider.java   # read-only status ContentProvider (signature permission)
+│       ├── StatusProvider.java   # status ContentProvider (signature permission) + provisioning call
 │       ├── BridgeNotificationListener.java, NotifCodec.java, CallNotice.java
 │       └── CommsBootReceiver.java, CommsDebugReceiver.java
+│   └── test/                     # host-side tests (run-tests.sh): PhoneGate, TLS session
+├── common/           # shared by both bridges (Java, platform APIs only)
+│   ├── src/shminterop/shmbridge/common/
+│   │   ├── LinkPolicy.java, Hello.java     # paths, caps, frame limits, hello validation
+│   │   ├── AssociationStore.java, Provisioning.java, LinkStatus.java
+│   │   ├── PeerKeys.java                   # SPKI validation, encoding, fingerprints
+│   │   ├── BridgeTls.java, TlsChannel.java # TLS 1.3 engine with the pinned key, stream adapter
+│   │   └── AndroidIdentity.java, AndroidPrefs.java # keystore identity, prefs (Android only)
+│   └── test/                     # LinkPolicyTest, AssociationTest, TlsChannelTest
 ├── alarm-fork/       # source classes of the alarm fork (own short README)
 │   └── src/shminterop/shmbridge/alarm/
 │       ├── Link.java             # transport: /c_alarm/* in, /w_alarm/* -> bridge

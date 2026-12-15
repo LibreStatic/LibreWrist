@@ -6,10 +6,20 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// -PnoGuide (or PATCHER_NO_GUIDE=1) builds the variant without Tic, the interactive guide: a separate
-// package that declares no accessibility service (src/noguide/AndroidManifest.xml removes it), for
-// phones whose Play Protect blocks sideloaded apps that declare one. Default builds are unchanged.
+// Three packages from one source tree:
+// - default: `io.openshm.patcher`, no accessibility service. Recommended for everyone.
+// - -PnoGuide (or PATCHER_NO_GUIDE=1): `.noguide`, the same app as the default under the package of the former
+//   build without the guide, kept so existing installs keep updating from their own release file.
+// - -Pguide (or PATCHER_GUIDE=1): `.guide`, the opt-in build with Tic's interactive guide. Only this build
+//   compiles src/guide (the accessibility service, its overlay and strings, and its manifest); every other
+//   build compiles src/guideOff, which binds the no-op guide, so their APKs carry neither the service nor its code.
 val noGuide = providers.gradleProperty("noGuide").isPresent || System.getenv("PATCHER_NO_GUIDE") == "1"
+val guide = providers.gradleProperty("guide").isPresent || System.getenv("PATCHER_GUIDE") == "1"
+if (guide && noGuide) {
+    throw GradleException(
+        "-Pguide (PATCHER_GUIDE=1) and -PnoGuide (PATCHER_NO_GUIDE=1) build different packages; pass at most one of them",
+    )
+}
 
 android {
     // Lists the translated locales for the per-app language setting (Android 13+).
@@ -21,7 +31,10 @@ android {
 
     defaultConfig {
         applicationId = "io.openshm.patcher"
-        if (noGuide) applicationIdSuffix = ".noguide"
+        when {
+            noGuide -> applicationIdSuffix = ".noguide"
+            guide -> applicationIdSuffix = ".guide"
+        }
         minSdk = 31
         targetSdk = 36
         // CI sets PATCHER_VERSION_CODE (the workflow run number) so every published APK upgrades the last.
@@ -29,7 +42,7 @@ android {
         val catalogueMinApp = Regex("\"minAppVersion\":\\s*(\\d+)")
             .find(rootProject.file("../catalogue/catalogue.json").readText())?.groupValues?.get(1)?.toInt() ?: 1
         versionCode = System.getenv("PATCHER_VERSION_CODE")?.toIntOrNull() ?: catalogueMinApp
-        versionName = "0.11.8"
+        versionName = "0.13.8"
         // Base URL of the raw `catalogue/` directory of the public repository (config.env CATALOGUE_URL,
         // or -PcatalogueUrl). Empty disables catalogue updates. Only https is accepted.
         val catalogueUrl = (providers.gradleProperty("catalogueUrl").orNull ?: System.getenv("CATALOGUE_URL") ?: "").trim()
@@ -44,10 +57,16 @@ android {
             "UPDATE_REPO must look like owner/name"
         }
         buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
-        buildConfigField("boolean", "GUIDE_AVAILABLE", (!noGuide).toString())
         // Prefix of the release asset the self-update downloads (`<prefix>-<ver>-r<N>.apk`), so each build
         // updates itself from its own file.
-        buildConfigField("String", "UPDATE_ASSET_PREFIX", if (noGuide) "\"openshm-patcher-noguide\"" else "\"openshm-patcher\"")
+        val assetPrefix = when {
+            noGuide -> "openshm-patcher-noguide"
+            guide -> "openshm-patcher-guide"
+            else -> "openshm-patcher"
+        }
+        buildConfigField("String", "UPDATE_ASSET_PREFIX", "\"$assetPrefix\"")
+        // True only in the guide build, the one that declares Tic's accessibility service.
+        buildConfigField("boolean", "GUIDE_AVAILABLE", guide.toString())
         // Hash of the code that decides what a built APK contains (the engine, its library versions and the
         // build package of the app), so a build is only reused while that code is unchanged (see
         // BuildFacts.outputFingerprint).
@@ -101,6 +120,21 @@ android {
         buildConfig = true
     }
     testOptions { unitTests { isIncludeAndroidResources = true } }
+    // The guide build adds src/guide (its manifest is merged per variant below) and its tests and debug tools;
+    // the others compile the no-op binding instead.
+    sourceSets {
+        getByName("main") {
+            kotlin.directories.add(if (guide) "src/guide/kotlin" else "src/guideOff/kotlin")
+            if (guide) res.directories.add("src/guide/res")
+        }
+        if (guide) {
+            getByName("test").kotlin.directories.add("src/testGuide/kotlin")
+            getByName("debug") {
+                kotlin.directories.add("src/guideDebug/kotlin")
+                res.directories.add("src/guideDebug/res")
+            }
+        }
+    }
     lint {
         // minSdk 31: a call above it must fail the build, not just appear in a report.
         error += "NewApi"
@@ -193,8 +227,9 @@ apply { from("own-code.gradle.kts") }
 @Suppress("UNCHECKED_CAST")
 val ownCodeAssets = extra["ownCode.assetsTask"] as TaskProvider<Task>
 androidComponents.onVariants { variant ->
-    if (noGuide) {
-        variant.sources.manifests.addStaticManifestFile("src/noguide/AndroidManifest.xml")
+    if (guide) {
+        variant.sources.manifests.addStaticManifestFile("src/guide/AndroidManifest.xml")
+        if (variant.buildType == "debug") variant.sources.manifests.addStaticManifestFile("src/guideDebug/AndroidManifest.xml")
     }
     variant.sources.assets?.addGeneratedSourceDirectory(ownCodeAssets, { task: Task ->
         // The task's `assets` property (DirectoryProperty), read reflectively: its class lives in the script.

@@ -21,8 +21,9 @@ import kotlinx.coroutines.launch
 /**
  * Keeps the device-log capture ([DeviceLogs]) running while the app is in the background, so the user can
  * reproduce a problem on the watch or phone and read the log afterwards. The ongoing notification shows
- * the line counts, with Stop (ends the capture) and Open (opens the app on the logs screen through
- * [EXTRA_OPEN_ROUTE]). It is not sticky: if the process dies the capture is gone, the buffers stay.
+ * a countdown to the time limit and the line counts, with Stop (ends the capture at once), +30 min (while
+ * the limit allows) and Open (opens the app on the logs screen through [EXTRA_OPEN_ROUTE]). It is not
+ * sticky: if the process dies the capture is gone, the buffers stay (and expire, see [DeviceLogs]).
  */
 class DeviceLogService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -34,6 +35,12 @@ class DeviceLogService : Service() {
         if (intent?.action == ACTION_STOP) {
             DeviceLogs.stop(this)
             stopSelf()
+            return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_EXTEND) {
+            // Only meaningful while this service records; a stale tap never starts a recording.
+            DeviceLogs.extend()
+            if (!started) stopSelf()
             return START_NOT_STICKY
         }
         createChannel()
@@ -79,7 +86,7 @@ class DeviceLogService : Service() {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        return Notification.Builder(this, CHANNEL_ID)
+        val builder = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle(getString(R.string.device_logs_notification_title))
             .setContentText(getString(R.string.device_logs_notification_text, state.watch.lineCount, state.phone.lineCount))
@@ -87,6 +94,17 @@ class DeviceLogService : Service() {
             .setOnlyAlertOnce(true)
             .setContentIntent(open)
             .addAction(Notification.Action.Builder(null, getString(R.string.device_logs_action_stop), stop).build())
+        state.deadlineMillis?.let { deadline ->
+            // The time left, counting down in the notification itself.
+            builder.setWhen(deadline).setShowWhen(true).setUsesChronometer(true).setChronometerCountDown(true)
+        }
+        if (state.canExtend) {
+            val extend = PendingIntent.getService(
+                this, 4, Intent(this, DeviceLogService::class.java).setAction(ACTION_EXTEND), PendingIntent.FLAG_IMMUTABLE,
+            )
+            builder.addAction(Notification.Action.Builder(null, getString(R.string.privacy_logs_extend), extend).build())
+        }
+        return builder
             .addAction(Notification.Action.Builder(null, getString(R.string.device_logs_action_open), open).build())
             .build()
     }
@@ -99,6 +117,7 @@ class DeviceLogService : Service() {
         const val OPEN_ROUTE_DEVICE_LOGS = "device-logs"
 
         private const val ACTION_STOP = "io.openshm.patcher.device.STOP_LOGS"
+        private const val ACTION_EXTEND = "io.openshm.patcher.device.EXTEND_LOGS"
         private const val CHANNEL_ID = "device-logs"
         private const val NOTIFICATION_ID = 3
         private const val NOTIFICATION_INTERVAL_MS = 1_000L

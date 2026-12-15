@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Simpan juga salinan di akun Google Anda?</string>
+    <string name="privacy_cloud_ask_body">Salinan terenkripsi di akun Google Anda mengembalikan kunci setelah instal ulang atau di ponsel baru. Salinan ini dienkripsi end-to-end jika ponsel ini memiliki kunci layar. Anda dapat menghapusnya nanti di Kunci penandatanganan.</string>
+    <string name="privacy_cloud_ask_keep">Simpan salinan</string>
+    <string name="privacy_cloud_ask_no">Tidak, terima kasih</string>
+    <string name="privacy_cloud_manage">Kelola</string>
+    <string name="privacy_cloud_notice">Versi sebelumnya menyimpan salinan kunci Anda di akun Google tanpa bertanya. Salinan itu masih ada dan tetap diperbarui. Anda dapat menyimpannya atau menghapusnya.</string>
+    <string name="privacy_cloud_notice_restored">Kunci Anda dipulihkan dari salinan di akun Google Anda. Salinan itu tetap ada dan selalu diperbarui. Anda dapat menyimpannya atau menghapusnya.</string>
+    <string name="privacy_cloud_notice_keep">Simpan</string>
+    <string name="privacy_cloud_switch">Salinan di akun Google Anda</string>
+    <string name="privacy_cloud_state_saved">Tersimpan, terenkripsi end-to-end</string>
+    <string name="privacy_cloud_state_pending">Aktif. Disimpan segera setelah layanan Google Play merespons.</string>
+    <string name="privacy_cloud_state_off">Nonaktif. Tidak ada yang diunggah.</string>
+    <string name="privacy_cloud_state_off_stored">Nonaktif. Salinan lama masih tersimpan.</string>
+    <string name="privacy_cloud_state_differs">Akun Google Anda menyimpan salinan kunci lain. Salinan itu dibiarkan apa adanya.</string>
+    <string name="privacy_cloud_delete">Hapus salinan</string>
+    <string name="privacy_cloud_off_title">Hapus salinan di akun Google Anda?</string>
+    <string name="privacy_cloud_off_body">Tidak ada lagi yang diunggah dan salinan yang tersimpan dihapus. Kunci tetap ada di ponsel ini. Setelah instal ulang atau di ponsel baru, Anda memerlukan salah satu cadangan lain.</string>
+    <string name="privacy_cloud_off_other_key">Salinan yang tersimpan adalah kunci yang berbeda dari kunci di ponsel ini. Menghapusnya dapat menghilangkan satu-satunya salinan kunci itu, dan aplikasi yang ditandatangani dengannya tidak dapat diperbarui lagi.</string>
+    <string name="privacy_cloud_off_confirm">Hapus</string>
+    <string name="privacy_cloud_deleted">Salinan dihapus dari akun Google Anda</string>
+    <string name="privacy_cloud_delete_failed">Salinan tidak dapat dihapus sekarang. Tidak ada lagi yang diunggah; coba lagi nanti.</string>
+    <string name="privacy_key_check_title">Akun Google Anda tidak dapat diperiksa untuk kunci yang tersimpan</string>
+    <string name="privacy_key_check_body">Jika Anda pernah memakai LibreWrist, aplikasi Anda memerlukan kunci yang sama agar dapat diperbarui. Coba lagi, atau impor cadangan. Buat kunci baru hanya jika ini pertama kali. Aplikasi yang dibuat dengan kunci lain tidak dapat diperbarui dengan kunci baru.</string>
+    <string name="privacy_key_check_import">Impor cadangan</string>
+    <string name="privacy_key_check_new">Buat kunci baru</string>
+    <string name="privacy_logs_intro_body">Merekam apa yang dicatat aplikasi yang di-patch di jam dan di ponsel ini, untuk laporan bug. Log tetap di ponsel ini dan tidak ada yang dikirim. Perekaman berhenti sendiri setelah 30 menit, dan log dihapus 24 jam setelah perekaman berhenti.</string>
+    <string name="privacy_logs_include_health">Sertakan data kesehatan</string>
+    <string name="privacy_logs_include_health_hint">Menambahkan detail detak jantung, EKG, dan oksigen darah yang dicatat oleh kode LibreWrist sendiri. Aplikasi produsen dapat mencatat nilai kesehatan yang tidak dikenali LibreWrist.</string>
+    <string name="privacy_logs_start">Mulai merekam</string>
+    <string name="privacy_logs_recording_left">Merekam · sisa %1$s</string>
+    <string name="privacy_logs_extend">+30 mnt</string>
+    <string name="privacy_logs_timed_out">Perekaman terakhir berhenti saat batas waktunya habis.</string>
+    <string name="privacy_logs_delete">Hapus log</string>
+    <string name="privacy_logs_deleted">Log dihapus</string>
+    <string name="privacy_export_title">Tinjau sebelum menyimpan</string>
+    <string name="privacy_export_counts">%1$d baris jam · %2$d baris ponsel</string>
+    <string name="privacy_export_redact">Sembunyikan data pribadi</string>
+    <string name="privacy_export_redact_hint">Mengganti awalan paket Anda, alamat jaringan dan perangkat, nomor seri, alamat email, kode, dan teks notifikasi. Model perangkat dan versi Android tetap ada.</string>
+    <string name="privacy_export_save">Simpan .txt…</string>
+    <string name="privacy_report_title">Periksa laporan</string>
+    <string name="privacy_report_hide_prefix">Sembunyikan awalan paket</string>
+    <string name="privacy_report_hint">Inilah teks yang akan dibagikan. Tidak ada yang dikirim sampai Anda memilih aplikasi.</string>
+    <string name="privacy_settings_catalogue_check">Periksa pembaruan katalog patch</string>
+    <string name="privacy_settings_catalogue_hint">Sekali sehari, Beranda meminta katalog patch bertanda tangan yang lebih baru dari repositori GitHub proyek ini. Pemeriksaan dari menu Beranda tetap berfungsi saat opsi ini nonaktif.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">显示 Tic 的提示</string>
+    <string name="setup_tips_help">Tic 是一只小手表，会在 LibreWrist 自己的界面上说明下一步设置。它只出现在本应用内：不会读取或点按其他界面上的任何内容。</string>
+    <string name="setup_step_heading">下一步</string>
+    <string name="setup_progress_cd">第 %1$d 步，共 %2$d 步</string>
+    <string name="setup_step_blocked">此手机不允许使用调试功能（被工作资料或限制阻止），因此 LibreWrist 无法通过这种方式连接。</string>
+    <string name="setup_step_unlock">开发者选项仍处于隐藏状态。打开**关于手机**，点按**版本号** 7 次（三星手机在**软件信息**中）。Android 可能会要求输入 PIN 码。然后回到这里。</string>
+    <string name="setup_step_unlock_action">打开“关于手机”</string>
+    <string name="setup_step_turn_on">打开**开发者选项** › **无线调试**并开启。如果 Android 询问此 WLAN 网络，仅当它是你自己的网络时才允许。</string>
+    <string name="setup_step_pair">在**无线调试**中，点按**使用配对码配对设备**。</string>
+    <string name="setup_step_code">在 LibreWrist 通知中或在这里输入配对界面上的六位数配对码。</string>
+    <string name="setup_step_connected">已连接到此手机。</string>
+    <string name="setup_back_to_app">返回 LibreWrist</string>
+    <string name="setup_step_unlock_notification">开发者选项仍处于隐藏状态。在“关于手机”中点按“版本号”7 次（三星手机在“软件信息”中），然后回到 LibreWrist。</string>
+    <string name="setup_blocked_way_out_install">请改用上方每一项各自的按钮逐项开启。</string>
+    <string name="setup_blocked_way_out_unattended">返回并关闭无人值守模式，手动设置此手机。</string>
+</resources>

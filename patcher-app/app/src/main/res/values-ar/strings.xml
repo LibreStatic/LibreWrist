@@ -46,11 +46,9 @@
     <string name="welcome_title">تطبيقاتك وساعتك، على طريقتك</string>
     <string name="welcome_promise_download">تحصل على التطبيقات الرسمية بنفسك؛ لا شيء مضمَّن هنا.</string>
     <string name="welcome_promise_patch">تجعل التصحيحات تطبيق Samsung Health Monitor يعمل على هاتف ليس من صنع Samsung، ويُثبَّت تطبيق الساعة المُصحَّح بجوار التطبيق الأصلي.</string>
-    <string name="welcome_promise_undo">يمكن التراجع عن كل تغيير، ولا تُزال التطبيقات الأصلية أبدًا.</string>
+    <string name="welcome_promise_undo">يمكن التراجع عن كل شيء تقريبًا لاحقًا من هذا التطبيق، ولا تُلغى أبدًا تثبيت التطبيقات الأصلية.</string>
     <string name="welcome_get_started">ابدأ الآن</string>
     <string name="welcome_what_changes">ما الذي سيتغير على أجهزتي؟</string>
-    <string name="automation_guide_title">الدليل التفاعلي</string>
-    <string name="automation_guide_help">يظهر Tic، وهو ساعة صغيرة، في شاشات إعدادات Android التي يرسلك إليها LibreWrist. يخبرك بما يجب أن تلمسه ويقوم باللمسات البسيطة بنفسه؛ أما تأكيدات الأمان وكل ما يحذف البيانات فتبقى لك. يحتاج إلى خدمة تسهيل الاستخدام، ولا يستخدمها إلا في تلك الشاشات.</string>
     <string name="automation_unattended_title">الوضع التلقائي</string>
     <string name="automation_unattended_help">في الوضع التلقائي ينفّذ LibreWrist عبر ADB كل ما يمكن أتمتته (التثبيت ومنح الأذونات وتفعيل الخيارات) على الهاتف وعلى الساعة، ولا يتابع من دون اتصال ADB بكليهما. ينتظر بضع ثوانٍ بين الخطوات (5 افتراضيًا، ويمكن تعديلها من الإعدادات): إذا لمست الشاشة أو مررتها بينما يمتلئ الشريط على الزر، يتوقف مؤقتًا وتتابع أنت يدويًا؛ وتعود الخطوات التالية إلى التقدم تلقائيًا.</string>
     <string name="settings_advance_wait">الانتظار بين الخطوات</string>
@@ -64,7 +62,7 @@
         <item quantity="other">%d ثانية</item>
     </plurals>
     <string name="automation_free_run_title">المتابعة دون توقف</string>
-    <string name="automation_free_run_help">لن يتوقف عند تأكيدات العمليات (تصحيح الملف الشخصي والإشعارات) حتى يصل إلى النهاية أو يفشل شيء ما.</string>
+    <string name="automation_free_run_help">لا يتوقف عند الإشعارات أو تأكيدات الخطوات (تصحيح الملف الشخصي، الخطوات المتخطاة) حتى يصل إلى النهاية أو يفشل شيء ما. لكنه يتوقف لمراجعة التغييرات الجديدة وقبل أي شيء يحذف البيانات.</string>
     <string name="automation_uninstall_title">حذف التطبيقات ذات المفتاح الآخر</string>
     <string name="automation_uninstall_help">إذا كان تطبيق على الهاتف أو الساعة موقّعًا بمفتاح آخر، فإن LibreWrist &lt;b&gt;يلغي تثبيته دون سؤال وتُفقد جميع بياناته&lt;/b&gt; (مثل القياسات المحفوظة في ذلك التطبيق). هذه هي الطريقة الوحيدة لتثبيت النسخة المعدّلة. &lt;b&gt;لا يمكن التراجع عن ذلك.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">المتابعة دون توقف؟</string>
@@ -75,7 +73,6 @@
     <string name="automation_apps_notice_title">أولًا، التطبيقات الرسمية</string>
     <string name="automation_apps_notice_body">لا يمكن للوضع غير المراقَب أن يعمل من البداية إلى النهاية &lt;b&gt;إلا بعد أن تنزّل التطبيقات المراد تعديلها لأول مرة&lt;/b&gt;. لا ينزّلها LibreWrist بنفسه: في خطوة «أحضر التطبيقات الرسمية» تنزّل كل تطبيق أو تختار ملفًا لديك. إذا لم تكن لديك ملفات APK بعد، أو تغيّرت قائمة التطبيقات (مثلًا مع إصدار جديد)، &lt;b&gt;يتوقف الوضع التلقائي عند تلك الخطوة حتى تنزّلها&lt;/b&gt;، ثم يتابع وحده.</string>
     <string name="changes_title">ما الذي سيتغير</string>
-    <string name="changes_intro">كل تطبيق يتم تثبيته، وما الغرض منه، وما المسموح له به. لا يُحذف أي شيء دون سؤالك أولًا، ويمكن التراجع عن كل ذلك.</string>
     <string name="changes_on_phone">على هذا الهاتف</string>
     <string name="changes_on_watch">على ساعتك</string>
     <string name="changes_allowed_to">مسموح له بما يلي</string>
@@ -315,11 +312,9 @@
     <string name="install_phone_title">التثبيت على هذا الهاتف</string>
     <string name="install_phone_intro">يطلب منك Android تأكيد كل تثبيت. تُفحص الأذونات التي تحتاجها التطبيقات بعد ذلك؛ وتفعّل ما ينقص من **الإعدادات**.</string>
     <string name="leftover_removing_title">جارٍ إزالة النسخ القديمة</string>
-    <string name="leftover_removing_body">سيطلب منك Android تأكيد كل عملية إلغاء تثبيت. النسخ القديمة من الجسر تنافس النسخة الحالية على الاتصال بالساعة؛ ونسخة Samsung Health+ القديمة مكررة من النسخة الحالية.</string>
     <string name="leftover_kept_title">تم إبقاء النسخ القديمة</string>
     <string name="leftover_kept_body">قد تتداخل مع الاتصال بالساعة أو تظهر مرتين في شاشة التطبيقات. يمكنك إلغاء تثبيتها لاحقًا من إعدادات التطبيقات في Android.</string>
     <string name="leftover_remove_action">إزالة النسخ القديمة</string>
-    <string name="leftover_found_body">ترك إعداد سابق هذه التطبيقات باسم حزمة مختلف. النسخ القديمة من الجسر تنافس النسخة الحالية على الاتصال بالساعة؛ ونسخة Samsung Health+ القديمة مكررة من النسخة الحالية التي تحصل على البيانات نفسها من حساب Samsung الخاص بك. يطلب منك Android تأكيد كل عملية إلغاء تثبيت.</string>
     <string name="leftover_found_title">نسخ قديمة من إعداد سابق</string>
     <string name="install_phone_note">الأذونات والعرض فوق التطبيقات الأخرى والوصول إلى الإشعارات واستخدام البطارية دون قيود والإعدادات المقيّدة تفعّلها أنت. عُد إلى هذه الشاشة بعد ذلك وستتحقق منها مرة أخرى.</string>
     <string name="bridge_open_body">على بعض الهواتف يبقى الجسر متوقفاً حتى تفتحه مرة واحدة. عُد إلى هذه الشاشة بعد ذلك وستتحقق منه مرة أخرى.</string>
@@ -427,6 +422,7 @@
     <string name="selftest_title">اختبار كل شيء</string>
     <string name="selftest_section_phone">الهاتف</string>
     <string name="selftest_section_watch">الساعة</string>
+    <string name="selftest_section_attention">يحتاج إلى انتباهك</string>
     <string name="selftest_section_link">رابط الهاتف ↔ الساعة</string>
     <string name="selftest_section_human">تتحقق منها بنفسك</string>
     <string name="selftest_rerun">تشغيل مرة أخرى</string>
@@ -466,6 +462,27 @@
     <string name="selftest_detail_grants_optional">اختياري، غير مضبوط: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">تم التخطي، غير مثبَّت</string>
     <string name="selftest_detail_watch_skipped">تم التخطي، الساعة غير متصلة</string>
+    <string name="selftest_wear_title">الهاتف يرى Health Monitor الخاص بالساعة</string>
+    <string name="selftest_detail_wear_phone_unavailable">تعذّر الفحص من هذا الهاتف. فعّل التصحيح اللاسلكي على هذا الهاتف ثم شغّل الاختبار مرة أخرى</string>
+    <string name="selftest_detail_wear_watch_not_seen">خدمات Google Play على هذا الهاتف لا ترى الساعة. أبقِ الساعة قريبة، وفعّل Bluetooth، وأعد تشغيل الساعة ثم شغّل الاختبار مرة أخرى</string>
+    <string name="selftest_detail_wear_ok">هذا الهاتف يرى Health Monitor الخاص بالساعة</string>
+    <string name="selftest_detail_wear_transfer_pending">لم يكتمل نقل الساعة من هاتف آخر. أعد تثبيت Health Monitor على الساعة (إصلاح)؛ تبقى بياناته محفوظة. كحل أخير، امسح بيانات Google Play services من استكشاف الأخطاء وإصلاحها</string>
+    <string name="selftest_detail_wear_watch_silent">الساعة لا تنشر إمكانات Health Monitor. أعد تشغيل الساعة وانتظر دقيقة ثم شغّل الاختبار مرة أخرى</string>
+    <string name="selftest_detail_wear_not_received">هذا الهاتف لا يتلقى إمكانات Health Monitor من الساعة بعد. أعد تثبيت Health Monitor على الساعة (إصلاح)؛ تبقى بياناته محفوظة. كحل أخير، امسح بيانات Google Play services من استكشاف الأخطاء وإصلاحها</string>
+    <string name="selftest_reinstall_title">هل تريد إعادة تثبيت Health Monitor على الساعة؟</string>
+    <string name="selftest_reinstall_body">تتم إعادة تثبيت Health Monitor على الساعة من آخر إصدار بنيته حتى تنشره الساعة من جديد لهذا الهاتف. تبقى بياناته على الساعة محفوظة. يتوقف التطبيق لبضع ثوانٍ ويتوقف أي قياس جارٍ. يُعاد تطبيق إعدادات الوصول الخاصة به.</string>
+    <string name="selftest_reinstall_confirm">إعادة التثبيت</string>
+    <string name="selftest_reinstall_progress">جارٍ إعادة تثبيت Health Monitor على الساعة…</string>
+    <string name="selftest_reinstall_waiting">في انتظار أن يرى هذا الهاتف تطبيق الساعة…</string>
+    <string name="selftest_reinstall_error_build">آخر إصدار بنيته مفقود أو تغيّر. ابنِه من جديد ثم حاول مرة أخرى. لم يتغيّر شيء</string>
+    <string name="selftest_reinstall_error_not_user_app">Health Monitor غير مثبّت على الساعة كتطبيق عادي. لم يتغيّر شيء</string>
+    <string name="selftest_reinstall_error_signer">النسخة الموجودة على الساعة غير موقّعة بمفتاحك. لم يتغيّر شيء</string>
+    <string name="selftest_reinstall_error_unreachable">تعذّر الوصول إلى الساعة. لم يتغيّر شيء</string>
+    <string name="selftest_reinstall_error_uninstall">لم تزل الساعة Health Monitor، وما زال مثبّتًا</string>
+    <string name="selftest_reinstall_error_install">أُزيل Health Monitor من الساعة وتعذّرت إعادة تثبيته. ثبّته مجددًا بالزر (إصلاح)؛ تبقى بياناته محفوظة</string>
+    <string name="selftest_reinstall_error_grants_review">أُعيد تثبيت Health Monitor لكنه يحتاج إلى وصول لم يتم تأكيده بعد. افتح خطوة التثبيت بالزر (إصلاح) لمراجعته</string>
+    <string name="selftest_reinstall_error_grants">أُعيد تثبيت Health Monitor لكن تعذّر تطبيق جزء من أذوناته مجددًا. افتح خطوة التثبيت بالزر (إصلاح)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">لم تكفِ إعادة تثبيت Health Monitor على الساعة. كحل أخير، امسح بيانات Google Play services على هذا الهاتف (إصلاح): توضح شاشة استكشاف الأخطاء وإصلاحها ما سيُعاد ضبطه وتسأل أولًا.</string>
     <string name="selftest_detail_watch_no_answer">لم تستجب الساعة</string>
     <string name="selftest_detail_error">تعذّر تشغيل هذا الفحص</string>
     <string name="selftest_detail_stock_still_on">ما زال مفعّلًا</string>
@@ -473,6 +490,8 @@
     <string name="selftest_detail_stock_absent">غير موجود على الساعة</string>
     <string name="selftest_detail_leftovers_none">لا توجد نسخ من تثبيت سابق</string>
     <string name="selftest_detail_leftovers_found">نسخ من تثبيت سابق: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">نسخ من تثبيت سابق موقّعة بمفتاح آخر: %1$s. لا يزيلها LibreWrist؛ أزل تثبيتها بنفسك إن لم تعد تستخدمها.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">نسخ من تثبيت سابق: %1$s. موقّعة بمفتاح آخر وتُركت كما هي: %2$s</string>
     <string name="selftest_detail_bridge_missing">الجسر لا يستجيب. هل هو مثبَّت؟</string>
     <string name="selftest_detail_bridge_denied">رفض الجسر طلب الحالة. بُني بمفتاح آخر</string>
     <string name="selftest_detail_bridge_not_running">خدمة الجسر لا تعمل</string>
@@ -652,6 +671,8 @@
     <string name="troubleshoot_open">مشكلة في الإقران؟</string>
     <string name="troubleshoot_title">مشكلة في الإقران؟</string>
     <string name="troubleshoot_intro">إذا تعذّر على Galaxy Wearable إتمام إقران ساعتك، فجرّب ما يلي بالترتيب.</string>
+    <string name="troubleshoot_title_watch">مشكلات الساعة</string>
+    <string name="troubleshoot_intro_watch">إذا لم تتصل الساعة بهذا الهاتف، أو لم يرَ هذا الهاتف تطبيقات الساعة، فجرّب ما يلي بالترتيب.</string>
     <string name="troubleshoot_fixes_title">حلول سريعة</string>
     <string name="troubleshoot_fix_1">شغّل Bluetooth على الهاتف والساعة، وأبقِهما قريبين من بعضهما.</string>
     <string name="troubleshoot_fix_2">أعد تشغيل الهاتف والساعة.</string>
@@ -688,11 +709,6 @@
     <string name="skip_reason_watchpair">ساعتك متصلة بالفعل عبر تصحيح الأخطاء اللاسلكي.</string>
     <string name="skip_confirm">حسنًا</string>
     <string name="skip_manual">الإعداد يدويًا</string>
-    <string name="selfadb_guide_title">كيف يعمل الإقران بهذا الهاتف</string>
-    <string name="selfadb_guide_sub_1">انقر على الزر أدناه</string>
-    <string name="selfadb_guide_sub_2">في خيارات المطوّرين، فعّل تصحيح الأخطاء اللاسلكي</string>
-    <string name="selfadb_guide_sub_3">انقر على إقران الجهاز باستخدام رمز الإقران</string>
-    <string name="selfadb_guide_sub_4">اكتب الأرقام الستة في إشعار LibreWrist أو هنا في هذه الشاشة</string>
     <string name="selfadb_guide_already">إذا سبق أن أجريت الإقران، فسيتصل تلقائيًا.</string>
     <string name="selfadb_guide_ui_pair_code">إقران الجهاز باستخدام رمز الإقران</string>
     <string name="selfadb_guide_ui_paired">الأجهزة المقترنة</string>
@@ -721,8 +737,6 @@
     <string name="device_logs_empty">لا توجد أسطر سجل بعد. ستظهر هنا أسطر التطبيقات المُصحَّحة فور تسجيلها.</string>
     <string name="device_logs_export">تصدير .txt</string>
     <string name="device_logs_stop">إيقاف التسجيل</string>
-    <string name="device_logs_resume">استئناف التسجيل</string>
-    <string name="device_logs_clear">مسح</string>
     <string name="device_logs_exported">تم تصدير السجلات</string>
     <string name="device_logs_export_failed">تعذّر تصدير السجلات</string>
     <string name="device_logs_sheet_watch_title">الساعة غير متصلة</string>
@@ -742,7 +756,6 @@
     <string name="revert_action_enable">إعادة التشغيل</string>
     <string name="revert_action_restore">استعادة</string>
     <string name="revert_setting_label">إعداد العرض الدائم</string>
-    <string name="revert_setting_note">أوقفه إصدار سابق من المُصحِّح؛ وستتم إعادة تشغيله.</string>
     <string name="revert_exemption_label">استثناء الوصول إلى المستشعرات</string>
     <string name="revert_exemption_note">ستتم إزالة إدخالنا من قائمة استثناءات واجهات API المخفية في الساعة؛ وتبقى إدخالات التطبيقات الأخرى.</string>
     <string name="revert_enable_note">أوقفه الإعداد؛ ستتم إعادة تشغيله.</string>
@@ -764,8 +777,6 @@
     <string name="revert_result_cancelled">ألغيتَ ذلك</string>
     <string name="revert_result_failed">فشل: %1$s</string>
     <string name="revert_result_watch">تعذّر الوصول إلى الساعة</string>
-    <string name="revert_done_complete_title">تم التراجع عن كل شيء</string>
-    <string name="revert_done_complete_body">لم تعد التطبيقات على هاتفك وساعتك، وعادت الإعدادات كما كانت.</string>
     <string name="revert_done_partial_title">لا تزال بعض التغييرات قائمة</string>
     <string name="revert_done_partial_body">تعذّر التراجع عن كل شيء. عالج ما هو مذكور ثم افحص مرة أخرى؛ تُحفظ معلومات الإعداد لتتمكن من الإنهاء.</string>
     <string name="revert_title_watch">استعادة الساعة</string>
@@ -778,7 +789,6 @@
     <string name="revert_confirm_action_watch">استعادة</string>
     <string name="revert_start_app">إزالة</string>
     <string name="revert_done_scoped_title">تمت الاستعادة</string>
-    <string name="revert_done_watch_body">اختفت التطبيقات من ساعتك وعادت إعداداتها كما كانت. يبقى هاتفك كما هو.</string>
     <string name="revert_done_app_body">تمت إزالة %1$s. يبقى باقي الإعداد كما هو.</string>
     <string name="revert_check_again">افحص مرة أخرى</string>
     <string name="revert_manual_title">ما يزال عليك فعله يدويًا</string>

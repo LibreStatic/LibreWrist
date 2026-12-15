@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Translation of values/strings_privacy.xml. -->
+<resources>
+    <string name="privacy_cloud_ask_title">Google 계정에도 사본을 보관할까요?</string>
+    <string name="privacy_cloud_ask_body">Google 계정에 암호화된 사본이 있으면 다시 설치한 후나 새 휴대전화에서 키를 되찾을 수 있습니다. 이 휴대전화에 화면 잠금이 있으면 엔드 투 엔드 암호화됩니다. 나중에 서명 키에서 삭제할 수 있습니다.</string>
+    <string name="privacy_cloud_ask_keep">사본 보관</string>
+    <string name="privacy_cloud_ask_no">보관 안 함</string>
+    <string name="privacy_cloud_manage">관리</string>
+    <string name="privacy_cloud_notice">이전 버전은 묻지 않고 키 사본을 Google 계정에 보관했습니다. 사본은 아직 그대로 있으며 최신 상태로 유지됩니다. 보관하거나 삭제할 수 있습니다.</string>
+    <string name="privacy_cloud_notice_restored">키가 Google 계정의 사본에서 복원되었습니다. 사본은 그대로 남아 최신 상태로 유지됩니다. 보관하거나 삭제할 수 있습니다.</string>
+    <string name="privacy_cloud_notice_keep">보관</string>
+    <string name="privacy_cloud_switch">Google 계정의 사본</string>
+    <string name="privacy_cloud_state_saved">저장됨, 엔드 투 엔드 암호화</string>
+    <string name="privacy_cloud_state_pending">켜짐. Google Play 서비스가 응답하는 즉시 저장됩니다.</string>
+    <string name="privacy_cloud_state_off">꺼짐. 아무것도 업로드하지 않습니다.</string>
+    <string name="privacy_cloud_state_off_stored">꺼짐. 이전 사본이 아직 저장되어 있습니다.</string>
+    <string name="privacy_cloud_state_differs">Google 계정에 다른 키의 사본이 있습니다. 그대로 둡니다.</string>
+    <string name="privacy_cloud_delete">사본 삭제</string>
+    <string name="privacy_cloud_off_title">Google 계정의 사본을 삭제할까요?</string>
+    <string name="privacy_cloud_off_body">더 이상 아무것도 업로드하지 않고 저장된 사본을 삭제합니다. 키는 이 휴대전화에 남습니다. 다시 설치한 후나 새 휴대전화에서는 다른 백업이 필요합니다.</string>
+    <string name="privacy_cloud_off_other_key">저장된 사본은 이 휴대전화의 키와 다른 키입니다. 삭제하면 그 키의 유일한 사본이 사라질 수 있고, 그 키로 서명된 앱은 더 이상 업데이트할 수 없습니다.</string>
+    <string name="privacy_cloud_off_confirm">삭제</string>
+    <string name="privacy_cloud_deleted">Google 계정에서 사본을 삭제했습니다</string>
+    <string name="privacy_cloud_delete_failed">지금은 사본을 삭제할 수 없습니다. 더 이상 업로드하지 않으니 나중에 다시 시도하세요.</string>
+    <string name="privacy_key_check_title">Google 계정에 저장된 키가 있는지 확인할 수 없습니다</string>
+    <string name="privacy_key_check_body">LibreWrist를 사용한 적이 있다면 앱을 업데이트하려면 같은 키가 필요합니다. 다시 시도하거나 백업을 가져오세요. 처음 사용하는 경우에만 새 키를 만드세요. 다른 키로 만든 앱은 새 키로 업데이트할 수 없습니다.</string>
+    <string name="privacy_key_check_import">백업 가져오기</string>
+    <string name="privacy_key_check_new">새 키 만들기</string>
+    <string name="privacy_logs_intro_body">버그 신고를 위해 패치된 앱이 시계와 이 휴대전화에 남기는 로그를 기록합니다. 로그는 이 휴대전화에 남고 아무것도 전송되지 않습니다. 기록은 30분 후 자동으로 멈추고, 멈춘 지 24시간 후 로그가 삭제됩니다.</string>
+    <string name="privacy_logs_include_health">건강 데이터 포함</string>
+    <string name="privacy_logs_include_health_hint">LibreWrist 자체 코드가 기록하는 심박수, 심전도, 혈중 산소 정보를 포함합니다. 제조사 앱은 LibreWrist가 알아볼 수 없는 건강 수치를 기록할 수 있습니다.</string>
+    <string name="privacy_logs_start">기록 시작</string>
+    <string name="privacy_logs_recording_left">기록 중 · %1$s 남음</string>
+    <string name="privacy_logs_extend">+30분</string>
+    <string name="privacy_logs_timed_out">마지막 기록이 시간 제한에 도달해 멈췄습니다.</string>
+    <string name="privacy_logs_delete">로그 삭제</string>
+    <string name="privacy_logs_deleted">로그를 삭제했습니다</string>
+    <string name="privacy_export_title">저장하기 전에 확인</string>
+    <string name="privacy_export_counts">시계 %1$d줄 · 휴대전화 %2$d줄</string>
+    <string name="privacy_export_redact">개인 정보 숨기기</string>
+    <string name="privacy_export_redact_hint">패키지 접두사, 네트워크 및 기기 주소, 일련번호, 이메일 주소, 코드, 알림 텍스트를 바꿉니다. 기기 모델과 Android 버전은 남습니다.</string>
+    <string name="privacy_export_save">.txt로 저장…</string>
+    <string name="privacy_report_title">보고서 확인</string>
+    <string name="privacy_report_hide_prefix">패키지 접두사 숨기기</string>
+    <string name="privacy_report_hint">공유될 텍스트입니다. 앱을 선택하기 전에는 아무것도 전송되지 않습니다.</string>
+    <string name="privacy_settings_catalogue_check">패치 카탈로그 업데이트 확인</string>
+    <string name="privacy_settings_catalogue_hint">하루에 한 번 홈 화면이 이 프로젝트의 GitHub 저장소에 더 새로운 서명된 패치 카탈로그를 요청합니다. 이 옵션이 꺼져 있어도 홈 메뉴에서 확인할 수 있습니다.</string>
+</resources>

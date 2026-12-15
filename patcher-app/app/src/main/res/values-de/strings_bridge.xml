@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bridge_link_notice_pending">Telefon und Uhr sind jetzt miteinander verknüpft, haben sich aber noch nicht verbunden. Lass Bluetooth an und die Uhr in der Nähe des Telefons; der Selbsttest zeigt, wann die Verbindung steht.</string>
+    <string name="bridge_link_notice_update_phone">Die Telefon-Bridge ist veraltet, daher konnte ihre Verbindung zur Uhr nicht gesichert werden. Erstelle und installiere neu, um sie zu aktualisieren, und wiederhole dann diesen Schritt.</string>
+    <string name="bridge_link_notice_update_watch">Die Uhr-Bridge ist veraltet, daher konnte ihre Verbindung zum Telefon nicht gesichert werden. Erstelle und installiere neu, um sie zu aktualisieren, und wiederhole dann diesen Schritt.</string>
+    <string name="bridge_link_notice_phone_missing">Die Telefon-Bridge war nicht erreichbar, deshalb wurde die Uhr nicht mit ihr verknüpft. Schließe die Installation auf dem Telefon ab und wiederhole dann diesen Schritt.</string>
+    <string name="bridge_link_notice_failed">Die Bridges auf Telefon und Uhr konnten nicht verknüpft werden. Bis dahin kommen Wecker und Benachrichtigungen eventuell nicht auf der Uhr an. Wiederhole diesen Schritt; der Selbsttest hilft, wenn es wieder passiert.</string>
+    <string name="bridge_selftest_update_phone">Die Telefon-Bridge ist veraltet, und ihre Verbindung zur Uhr ist nicht gesichert. Erstelle und installiere neu, um sie zu aktualisieren.</string>
+    <string name="bridge_selftest_unlinked">Die Bridges auf Telefon und Uhr sind noch nicht verknüpft. Installiere erneut auf der Uhr, um sie zu verknüpfen.</string>
+    <string name="bridge_selftest_peer_changed">Die Uhr-Bridge wurde neu installiert oder ersetzt, deshalb erkennt das Telefon sie nicht mehr. Installiere erneut auf der Uhr, um sie wieder zu verknüpfen.</string>
+    <string name="bridge_selftest_handshake">Telefon und Uhr konnten ihre gesicherte Verbindung nicht aufbauen. Installiere erneut auf der Uhr, um sie wieder zu verknüpfen.</string>
+    <string name="bridge_selftest_update_watch">Die Uhr-Bridge ist veraltet, und die Verbindung ist nicht gesichert. Erstelle und installiere neu, um sie zu aktualisieren.</string>
+    <string name="bridge_selftest_legacy">Die Verbindung funktioniert, ist aber noch nicht gesichert. Installiere erneut auf der Uhr, um sie zu sichern.</string>
+    <string name="bridge_link_notice_half_linked">Die Uhr ist jetzt mit dem Telefon verknüpft, aber die Telefon-Bridge hat die Uhr noch nicht angenommen, deshalb können sie sich nicht verbinden. Wiederhole diesen Schritt, um die Verknüpfung abzuschließen.</string>
+    <string name="bridge_selftest_half_linked">Die Telefon-Bridge nutzt noch die alte Verbindung und ist nicht mit der Uhr verbunden. Installiere erneut auf der Uhr, um sie sicher zu verknüpfen.</string>
+</resources>

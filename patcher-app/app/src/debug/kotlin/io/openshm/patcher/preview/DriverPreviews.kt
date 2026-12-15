@@ -1,5 +1,6 @@
 package io.openshm.patcher.preview
 
+import io.openshm.patcher.ui.screens.build.BuildDoneScreen
 import io.openshm.patcher.ui.screens.install.AdbOutcome
 import io.openshm.patcher.ui.screens.build.KeyBackupStatus
 import io.openshm.patcher.ui.screens.build.ManualBackupDialog
@@ -25,6 +26,10 @@ import io.openshm.patcher.ui.screens.profile.WatchVersionGuide
 import io.openshm.patcher.ui.screens.signingkey.SigningKeyForm
 import io.openshm.patcher.ui.screens.install.SelfAdbPhase
 import io.openshm.patcher.ui.screens.phoneadb.PhoneAdbUiState
+import androidx.compose.runtime.CompositionLocalProvider
+import io.openshm.patcher.device.DebugSetupState
+import io.openshm.patcher.device.DebugStep
+import io.openshm.patcher.ui.screens.install.LocalDebugSetupState
 import io.openshm.patcher.ui.screens.wearable.ClearOutcome
 import io.openshm.patcher.ui.screens.wearable.TroubleshootUiState
 import io.openshm.patcher.ui.screens.welcome.ChangesContent
@@ -49,7 +54,7 @@ fun WelcomeDriver() = PreviewHost(ColorMode.Fallback) { WelcomeSample() }
 @Composable
 fun WelcomeReturningDriver() = PreviewHost(ColorMode.Fallback) { WelcomeSample(logsAvailable = true, canRevert = true) }
 
-/** The (?) of the interactive guide switch. */
+/** The (?) of the "Show Tic's tips" switch. */
 @Composable
 fun WelcomeGuideHelpDriver() = PreviewHost(ColorMode.Fallback) { WelcomeSample(help = AutomationHelp.Guide) }
 
@@ -137,6 +142,35 @@ fun DeviceLogsDriver() = PreviewHost(ColorMode.Fallback) { DeviceLogsSample() }
 /** Device logs on the phone tab, disconnected because Wireless debugging is off. */
 @Composable
 fun DeviceLogsPhoneDriver() = PreviewHost(ColorMode.Fallback) { DeviceLogsSample(PreviewData.deviceLogs(tab = LogDevice.Phone)) }
+
+/** Device logs before a recording: nothing records until Start. */
+@Composable
+fun DeviceLogsIdleDriver() = PreviewHost(ColorMode.Fallback) { DeviceLogsSample(PreviewData.deviceLogsIdle()) }
+
+/** The export review sheet with personal details hidden. */
+@Composable
+fun DeviceLogsExportReviewDriver() = PreviewHost(ColorMode.Fallback) { DeviceLogsSample(PreviewData.deviceLogsReview()) }
+
+/** The done screen asking once about the Google account copy of the key. */
+@Composable
+fun BuildDoneCloudAskDriver() = PreviewHost(ColorMode.Fallback) {
+    BuildDoneScreen(PreviewData.buildDone(io.openshm.patcher.ui.screens.build.KeyBackupStatus.Saved).copy(cloud = io.openshm.patcher.ui.screens.build.CloudPrompt.Ask), {}, {})
+}
+
+/** The signing key screen with the Google account switch and the notice for an earlier automatic upload. */
+@Composable
+fun SigningKeyCloudDriver() = PreviewHost(ColorMode.Fallback) {
+    io.openshm.patcher.ui.screens.signingkey.SigningKeyScreen(PreviewData.signingKeyCloud(), {}, {})
+}
+
+/** The Build screen after the Google account could not be checked for an earlier key. */
+@Composable
+fun BuildKeyCheckDriver() = PreviewHost(ColorMode.Fallback) {
+    io.openshm.patcher.ui.screens.build.BuildScreen(
+        PreviewData.build(io.openshm.patcher.ui.screens.build.BuildStage.Apply).copy(running = false, failed = true, keyCheckBlocked = true, currentApp = null),
+        {}, {},
+    )
+}
 
 /** Device logs on the watch tab while reconnecting. */
 @Composable
@@ -387,11 +421,37 @@ fun InstallPhoneAdbFailureDriver() = PreviewHost(ColorMode.Fallback) {
 @Composable
 fun InstallPhoneAdbWaitingDriver() = PreviewHost(ColorMode.Fallback) { InstallPhoneSample(grants = true, adb = SelfAdbPhase.WaitingForService) }
 
+/** The notification frame that goes with the code step. */
 @Composable
-fun SelfAdbGuideDriver() = PreviewHost(ColorMode.Fallback) { SelfAdbGuideSample(subStep = 3) }
+fun SetupIllustrationCodeDriver() = PreviewHost(ColorMode.Fallback) { SetupIllustrationSample(DebugStep.TypeCode) }
 
+/** The Wireless debugging frame that goes with the turn-on step. */
 @Composable
-fun SelfAdbGuideStartDriver() = PreviewHost(ColorMode.Fallback) { SelfAdbGuideSample(subStep = 0) }
+fun SetupIllustrationTurnOnDriver() = PreviewHost(ColorMode.Fallback) { SetupIllustrationSample(DebugStep.TurnOnWirelessDebugging) }
+
+/** Install step with debugging blocked by policy: no Wireless debugging buttons, the card names the way out. */
+@Composable
+fun InstallPhoneAdbBlockedDriver() = PreviewHost(ColorMode.Fallback) {
+    CompositionLocalProvider(LocalDebugSetupState provides DebugSetupState(debuggingBlocked = true, developerOptions = true, adbWifi = false)) {
+        InstallPhoneSample(grants = true, adb = null)
+    }
+}
+
+/** Install step with Developer options hidden: the card's About phone button is the only action. */
+@Composable
+fun InstallPhoneAdbUnlockDriver() = PreviewHost(ColorMode.Fallback) {
+    CompositionLocalProvider(LocalDebugSetupState provides DebugSetupState(debuggingBlocked = false, developerOptions = false, adbWifi = false)) {
+        InstallPhoneSample(grants = true, adb = null)
+    }
+}
+
+/** "Connect this phone" (unattended only) with debugging blocked: the way out is turning unattended mode off. */
+@Composable
+fun PhoneAdbBlockedDriver() = PreviewHost(ColorMode.Fallback) {
+    CompositionLocalProvider(LocalDebugSetupState provides DebugSetupState(debuggingBlocked = true, developerOptions = true, adbWifi = false)) {
+        PhoneAdbSample(PhoneAdbUiState())
+    }
+}
 
 @Composable
 fun InstallPhoneConflictDriver() = PreviewHost(ColorMode.Fallback) { InstallPhoneConflictSample() }
@@ -443,6 +503,10 @@ fun HomeDriver() = PreviewHost(ColorMode.Fallback) { HomeSample() }
 
 @Composable
 fun HomePatchesUpdateDriver() = PreviewHost(ColorMode.Fallback) { HomeSample(patchesOnly = true) }
+
+/** A catalogue update that only adds access (an app the user turned on, with its grants and reasons). */
+@Composable
+fun HomeAccessUpdateDriver() = PreviewHost(ColorMode.Fallback) { HomeSample(newAccess = true) }
 
 @Composable
 fun HomeRestoreDriver() = PreviewHost(ColorMode.Fallback) { HomeSample(restoreSheet = true) }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Показувати підказки Тіка</string>
+    <string name="setup_tips_help">Тік, маленький годинник, пояснює наступний крок налаштування на екранах самого LibreWrist. Він з’являється лише в цьому застосунку: нічого не читає й ні на що не натискає на інших екранах.</string>
+    <string name="setup_step_heading">Наступний крок</string>
+    <string name="setup_progress_cd">Крок %1$d з %2$d</string>
+    <string name="setup_step_blocked">Цей телефон не дозволяє функції налагодження (їх блокує робочий профіль або обмеження), тож LibreWrist не може підключитися до нього цим способом.</string>
+    <string name="setup_step_unlock">Параметри розробника поки приховані. Відкрийте **Про телефон** і натисніть 7 разів **Номер збірки** (на телефонах Samsung він у розділі **Відомості про ПЗ**). Android може запитати PIN-код. Потім поверніться сюди.</string>
+    <string name="setup_step_unlock_action">Відкрити «Про телефон»</string>
+    <string name="setup_step_turn_on">Відкрийте **Параметри розробника** › **Бездротове налагодження** й увімкніть його. Якщо Android запитає про цю мережу Wi-Fi, дозволяйте, лише якщо це ваша мережа.</string>
+    <string name="setup_step_pair">У розділі **Бездротове налагодження** натисніть **Підключити пристрій за допомогою коду підключення**.</string>
+    <string name="setup_step_code">Введіть шестизначний код з екрана підключення в сповіщенні LibreWrist або тут.</string>
+    <string name="setup_step_connected">Підключено до цього телефона.</string>
+    <string name="setup_back_to_app">Назад до LibreWrist</string>
+    <string name="setup_step_unlock_notification">Параметри розробника поки приховані. У розділі «Про телефон» натисніть 7 разів «Номер збірки» (на телефонах Samsung — у розділі «Відомості про ПЗ»), потім поверніться до LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">Натомість увімкніть кожен пункт вище його власною кнопкою.</string>
+    <string name="setup_blocked_way_out_unattended">Поверніться назад і вимкніть автономний режим, щоб налаштувати цей телефон вручну.</string>
+</resources>

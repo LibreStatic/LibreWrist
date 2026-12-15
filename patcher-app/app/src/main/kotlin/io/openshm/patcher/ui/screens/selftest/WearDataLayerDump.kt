@@ -1,0 +1,212 @@
+package io.openshm.patcher.ui.screens.selftest
+
+/**
+ * What the self-test reads from `dumpsys activity service com.google.android.gms/.wearable.service.WearableService`
+ * (Google Play services' Wear Data Layer), on the phone and on the watch. Plain code, no Android imports.
+ *
+ * The dump lists other apps too: it is parsed in memory, never logged, stored or put in a report, and only
+ * the facts about one package leave this file (see [classifyWearDataLayer]).
+ */
+internal const val WEAR_DUMP_COMMAND = "dumpsys activity service com.google.android.gms/.wearable.service.WearableService"
+
+/** Google Play services' package, the one whose entry in a node's denylist drops that node's capability data. */
+internal const val GMS_PACKAGE = "com.google.android.gms"
+
+/** A row of the node service's "Reachable Nodes" table. */
+internal data class WearNode(val id: String, val name: String, val isWatch: Boolean)
+
+/** One node's entry in an app's capability block: its `+` capabilities only. */
+internal data class WearCapabilityNode(
+    val nodeId: String,
+    val local: Boolean,
+    val unreachable: Boolean,
+    val isWatch: Boolean,
+    val capabilities: Set<String>,
+)
+
+/** An app's capability block. [packageField] is the plain package name or `<hidden#XXXXXXXX>`. */
+internal data class WearAppBlock(val packageField: String, val certSha1: String, val nodes: List<WearCapabilityNode>)
+
+internal data class WearDataLayerDump(
+    val reachable: List<WearNode>,
+    val apps: List<WearAppBlock>,
+    /** Node id to the package fields of the apps whose data from that node is held back. */
+    val denylist: Map<String, List<String>>,
+) {
+    /** Nothing at all could be read: the command failed or its output is not this service's dump. */
+    val isEmpty: Boolean get() = reachable.isEmpty() && apps.isEmpty() && denylist.isEmpty()
+
+    /** The capability entries of [pkg] across every signer's block. */
+    fun entriesOf(pkg: String): List<WearCapabilityNode> =
+        apps.filter { matchesWearPackage(it.packageField, pkg) }.flatMap { it.nodes }
+
+    companion object {
+        val EMPTY = WearDataLayerDump(emptyList(), emptyList(), emptyMap())
+    }
+}
+
+/** True when [field] (a plain package name or `<hidden#hash>`) names [pkg]; the hash is `Integer.toHexString(pkg.hashCode())`. */
+internal fun matchesWearPackage(field: String, pkg: String): Boolean {
+    val f = field.trim()
+    if (f == pkg) return true
+    val hidden = f.removePrefix("<").removeSuffix(">")
+    return hidden.startsWith("hidden#") && hidden.removePrefix("hidden#").equals(Integer.toHexString(pkg.hashCode()), ignoreCase = true)
+}
+
+private val nodeRow = Regex("""^\s*(.+?)\s*:\s*(\S+)\s*:\s*(\d+)\s*:\s*(true|false)\s*:\s*(true|false)\s*$""")
+private val appLine = Regex("""^\s*App <(.+), ([0-9a-fA-F]+)>:\s*$""")
+private val nodeLine = Regex("""^\s*Node (\S+) "(.*)" \((.*)\):\s*$""")
+private val capabilityLine = Regex("""^\s*([+-])\s*(\S+)\s*$""")
+private val appKey = Regex("""AppKey\[([^,\]]+),""")
+
+/** Parses [output]; sections that are missing or in an unknown shape give empty results, and it never throws. */
+internal fun parseWearDataLayerDump(output: String): WearDataLayerDump = try {
+    parse(output)
+} catch (e: RuntimeException) {
+    WearDataLayerDump.EMPTY
+}
+
+private fun parse(output: String): WearDataLayerDump {
+    val lines = output.lines()
+    val reachable = ArrayList<WearNode>()
+    val apps = ArrayList<WearAppBlock>()
+    var denylist: Map<String, List<String>> = emptyMap()
+
+    var inTable = false
+    var currentApp: Pair<String, String>? = null
+    var currentNodes = ArrayList<WearCapabilityNode>()
+    var node: WearCapabilityNode? = null
+
+    fun closeNode() {
+        node?.let { currentNodes += it }
+        node = null
+    }
+
+    fun closeApp() {
+        closeNode()
+        currentApp?.let { (field, cert) -> apps += WearAppBlock(field, cert, currentNodes) }
+        currentApp = null
+        currentNodes = ArrayList()
+    }
+
+    var i = 0
+    while (i < lines.size) {
+        val line = lines[i]
+        i++
+        val trimmed = line.trim()
+        if (trimmed.startsWith("Reachable Nodes:")) {
+            inTable = true
+            continue
+        }
+        if (inTable) {
+            val row = nodeRow.matchEntire(line)
+            if (row != null) {
+                val (name, id, _, _, isWatch) = row.destructured
+                reachable += WearNode(id, name, isWatch == "true")
+                continue
+            }
+            // The header row ("name : id : hops : ...") and blank lines belong to the table; anything else ends it.
+            if (trimmed.isNotEmpty() && !trimmed.startsWith("name")) inTable = false else continue
+        }
+        if (trimmed.startsWith("Denylist filter")) {
+            closeApp()
+            while (i < lines.size && lines[i].isBlank()) i++
+            if (i < lines.size && lines[i].trim().startsWith("{")) denylist = parseDenylist(lines[i].trim())
+            continue
+        }
+        val appMatch = appLine.matchEntire(line)
+        if (appMatch != null) {
+            closeApp()
+            currentApp = appMatch.groupValues[1] to appMatch.groupValues[2].lowercase()
+            continue
+        }
+        if (currentApp == null) continue
+        val nodeMatch = nodeLine.matchEntire(line)
+        if (nodeMatch != null) {
+            closeNode()
+            val flags = nodeMatch.groupValues[3]
+            node = WearCapabilityNode(
+                nodeId = nodeMatch.groupValues[1],
+                local = Regex("""\blocal\b""").containsMatchIn(flags),
+                unreachable = flags.contains("unreachable"),
+                isWatch = flags.contains("isWatch: true"),
+                capabilities = emptySet(),
+            )
+            continue
+        }
+        val cap = capabilityLine.matchEntire(line)
+        val open = node
+        if (cap != null && open != null) {
+            if (cap.groupValues[1] == "+") node = open.copy(capabilities = open.capabilities + cap.groupValues[2])
+            continue
+        }
+        // Anything else is not part of the block: it ends.
+        if (trimmed.isNotEmpty()) closeApp()
+    }
+    closeApp()
+    return WearDataLayerDump(reachable, apps, denylist)
+}
+
+/** `{nodeId=[AppKey[pkg,sha], ...], nodeId2=[...]}` (one line); entries that do not parse are skipped. */
+private fun parseDenylist(text: String): Map<String, List<String>> {
+    val result = LinkedHashMap<String, List<String>>()
+    var i = 0
+    while (i < text.length) {
+        val eq = text.indexOf("=[", i)
+        if (eq < 0) break
+        val idStart = maxOf(text.lastIndexOf('{', eq), text.lastIndexOf(',', eq), text.lastIndexOf(' ', eq)) + 1
+        val id = text.substring(idStart, eq).trim()
+        var depth = 1
+        var j = eq + 2
+        while (j < text.length && depth > 0) {
+            when (text[j]) {
+                '[' -> depth++
+                ']' -> depth--
+            }
+            j++
+        }
+        val body = text.substring(eq + 2, maxOf(eq + 2, j - 1))
+        if (id.isNotEmpty()) result[id] = appKey.findAll(body).map { it.groupValues[1].trim() }.toList()
+        i = j
+    }
+    return result
+}
+
+/** What the self-test makes of the two dumps for one package. */
+internal enum class WearDataLayerVerdict {
+    /** There is no phone dump: this phone's Wireless debugging could not be used. */
+    PhoneUnavailable,
+
+    /** The phone's Google Play services list no watch among the reachable nodes. */
+    WatchNotSeen,
+
+    /** The phone sees the watch's capabilities of the package. */
+    Seen,
+
+    /** The watch's data from the phone it was transferred from is still held back. */
+    TransferPending,
+
+    /** The watch's own Google Play services do not publish the package's capabilities. */
+    WatchNotPublishing,
+
+    /** The watch publishes them (or cannot be checked) but the phone does not receive them yet. */
+    NotReceived,
+}
+
+/**
+ * Classifies, for the package [pkg] that the phone and the watch app share: [phone] is the phone's dump (null
+ * when it could not be read) and [watch] the watch's (null when the watch is unavailable). Capability names are
+ * not looked at: at least one `+` entry is enough.
+ */
+internal fun classifyWearDataLayer(pkg: String, phone: WearDataLayerDump?, watch: WearDataLayerDump?): WearDataLayerVerdict {
+    if (phone == null || phone.isEmpty) return WearDataLayerVerdict.PhoneUnavailable
+    val entries = phone.entriesOf(pkg)
+    val watchIds = (phone.reachable.filter { it.isWatch }.map { it.id } +
+        phone.apps.flatMap { it.nodes }.filter { it.isWatch && !it.unreachable && !it.local }.map { it.nodeId }).toSet()
+    if (watchIds.isEmpty()) return WearDataLayerVerdict.WatchNotSeen
+    if (entries.any { it.isWatch && !it.unreachable && it.capabilities.isNotEmpty() }) return WearDataLayerVerdict.Seen
+    if (watchIds.any { id -> phone.denylist[id].orEmpty().any { matchesWearPackage(it, GMS_PACKAGE) } }) return WearDataLayerVerdict.TransferPending
+    val watchKnown = watch != null && !watch.isEmpty && watch.apps.isNotEmpty()
+    if (watchKnown && watch!!.entriesOf(pkg).none { it.local && it.capabilities.isNotEmpty() }) return WearDataLayerVerdict.WatchNotPublishing
+    return WearDataLayerVerdict.NotReceived
+}

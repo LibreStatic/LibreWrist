@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Mostrar as dicas do Tic</string>
+    <string name="setup_tips_help">O Tic, um pequeno relógio, explica o próximo passo da configuração nas telas do próprio LibreWrist. Ele só aparece dentro deste app: não lê nem toca em nada em outras telas.</string>
+    <string name="setup_step_heading">Próximo passo</string>
+    <string name="setup_progress_cd">Passo %1$d de %2$d</string>
+    <string name="setup_step_blocked">Este telefone não permite recursos de depuração (um perfil de trabalho ou uma restrição os bloqueia), então o LibreWrist não consegue se conectar a ele desta forma.</string>
+    <string name="setup_step_unlock">As opções do desenvolvedor ainda estão ocultas. Abra **Sobre o telefone** e toque 7 vezes em **Número da versão** (nos Samsung fica em **Informações do software**). O Android pode pedir seu PIN. Depois volte aqui.</string>
+    <string name="setup_step_unlock_action">Abrir Sobre o telefone</string>
+    <string name="setup_step_turn_on">Abra **Opções do desenvolvedor** › **Depuração por Wi-Fi** e ative. Se o Android perguntar sobre esta rede Wi-Fi, permita somente se ela for sua.</string>
+    <string name="setup_step_pair">Em **Depuração por Wi-Fi**, toque em **Parear o dispositivo com um código de pareamento**.</string>
+    <string name="setup_step_code">Digite o código de seis dígitos da tela de pareamento na notificação do LibreWrist, ou aqui.</string>
+    <string name="setup_step_connected">Conectado a este telefone.</string>
+    <string name="setup_back_to_app">Voltar ao LibreWrist</string>
+    <string name="setup_step_unlock_notification">As opções do desenvolvedor ainda estão ocultas. Em Sobre o telefone, toque 7 vezes em Número da versão (nos Samsung fica em Informações do software) e depois volte ao LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">Em vez disso, ative cada item acima com o próprio botão.</string>
+    <string name="setup_blocked_way_out_unattended">Volte e desative o modo autônomo para configurar este telefone manualmente.</string>
+</resources>

@@ -7,6 +7,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeout
 
 /**
@@ -97,11 +102,34 @@ internal suspend fun <T> blockingIo(
     timeoutMillis: Long,
     what: String,
     onAbort: () -> Unit = {},
+    stall: StallWatch? = null,
     block: () -> T,
 ): T {
+    // A cancelled caller must not send one more command before it notices.
+    currentCoroutineContext().ensureActive()
     val job = ioScope.async { block() }
     try {
-        return withTimeout(timeoutMillis) { job.await() }
+        return withTimeout(timeoutMillis) {
+            if (stall == null) return@withTimeout job.await()
+            coroutineScope {
+                val watchdog = launch {
+                    val step = (stall.limitMillis / 4).coerceIn(10, 1_000)
+                    while (true) {
+                        delay(step)
+                        if (stall.idleMillis() >= stall.limitMillis) throw Stalled()
+                    }
+                }
+                try {
+                    job.await()
+                } finally {
+                    watchdog.cancel()
+                }
+            }
+        }
+    } catch (e: Stalled) {
+        runCatching(onAbort)
+        job.cancel()
+        throw AdbException.Timeout("no progress for ${stall?.limitMillis} ms: $what")
     } catch (e: TimeoutCancellationException) {
         runCatching(onAbort)
         job.cancel()
@@ -112,3 +140,6 @@ internal suspend fun <T> blockingIo(
         throw e
     }
 }
+
+/** Thrown inside [blockingIo] when its [StallWatch] saw no progress for too long. */
+private class Stalled : Exception()

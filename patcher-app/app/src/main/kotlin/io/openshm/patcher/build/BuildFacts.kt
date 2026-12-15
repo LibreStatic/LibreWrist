@@ -5,14 +5,42 @@ import io.openshm.patcher.engine.OutputSource
 import java.io.InputStream
 import java.security.MessageDigest
 
+/** Separates the entries of the `grants.<id>` and `apps` facts (never part of an id or a grant field). */
+const val FACT_LIST_SEPARATOR = ";"
+
+/**
+ * Canonical one-line form of a catalogue grant, as the `grants.<id>` fact records it: the kind and its
+ * fields in sorted order (`permission:name=android.permission.CAMERA`). Text-only keys (`why`, `note`) and
+ * the scope (`forApp`, already applied when the list is made) are left out.
+ */
+fun grantFact(grant: io.openshm.patcher.engine.Grant): String =
+    grant.kind + ":" + grant.fields.toSortedMap().entries.joinToString(",") { (k, v) -> "$k=$v" }
+
+/**
+ * The grants of output [outputId] for the user's choice [skippedApps]: every grant without `forApp`, plus
+ * those whose `forApp` app is selected (not skipped, also not through `requires`).
+ */
+internal fun factGrants(catalogue: LoadedCatalogue, outputId: String, skippedApps: Set<String>): List<io.openshm.patcher.engine.Grant> =
+    // Same rule as the install (LoadedCatalogue.grantsFor), so the update offer lists what the install applies.
+    catalogue.grantsFor(outputId, skippedApps).mapNotNull { it.engine }
+
 /**
  * What a build depended on, recorded next to it so a later catalogue can be compared without keeping
  * the old one: per patched input the file hash and version (`input.<id>` = `sha256|versionName`) and
- * a fingerprint of the patterns and injections applied to it (`patches.<id>`). Plain JVM code.
+ * a fingerprint of the patterns and injections applied to it (`patches.<id>`); per output the grants it
+ * gets for [skippedApps] (`grants.<id>`, sorted [grantFact] entries) and the selected app ids (`apps`,
+ * sorted ids: the apps with an output in [outputIds]). Plain JVM code.
  */
-fun buildFacts(catalogue: LoadedCatalogue, outputIds: Collection<String>, chinaMode: Boolean = false): Map<String, String> {
+fun buildFacts(
+    catalogue: LoadedCatalogue, outputIds: Collection<String>, chinaMode: Boolean = false, skippedApps: Set<String> = emptySet(),
+): Map<String, String> {
     val engine = catalogue.engine
     val facts = sortedMapOf<String, String>()
+    for (id in outputIds) {
+        facts["grants.$id"] = factGrants(catalogue, id, skippedApps).map(::grantFact).distinct().sorted().joinToString(FACT_LIST_SEPARATOR)
+    }
+    facts["apps"] = catalogue.apps.filter { app -> app.outputIds.any { it in outputIds } }.map { it.id }.sorted()
+        .joinToString(FACT_LIST_SEPARATOR)
     val patched = engine.outputs.filter { it.id in outputIds }
         .mapNotNull { out -> (out.sourceFor(chinaMode) as? OutputSource.Patched)?.let { it to out.family } }
     for ((from, family) in patched.distinctBy { it.first.input }) {

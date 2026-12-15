@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Catalogue updates: new optional apps and the access an update adds. -->
+    <string name="acquire_app_new">New</string>
+    <string name="home_update_new_access">%1$s will also ask for:</string>
+    <string name="home_update_new_apps">Also adds: %1$s</string>
+    <string name="home_update_access_only">Some of your apps need new access. Check it below before you update.</string>
+</resources>

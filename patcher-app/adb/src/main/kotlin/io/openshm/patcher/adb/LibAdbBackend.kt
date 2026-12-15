@@ -13,35 +13,53 @@ import java.util.concurrent.TimeUnit
  *
  * TLS 1.3 needs Conscrypt; libadb loads `org.conscrypt.OpenSSLProvider` reflectively, which is
  * why `conscrypt-android` is a dependency of this module.
+ *
+ * Every TLS setup runs through [gate], so this backend always presents [identity]'s key even when
+ * another identity is used in the same process (see [LibAdbTlsGate]).
  */
 class LibAdbBackend(
-    private val keys: AdbKeyStore,
-    private val deviceName: String = "LibreWrist",
+    val identity: AdbIdentity,
     private val peerApi: Int = Build.VERSION.SDK_INT,
+    private val gate: LibAdbTlsGate = LibAdbTlsGate.process,
 ) : AdbBackend {
 
+    /** A backend for a bare key store (device tests): the watch role and the original device name. */
+    constructor(keys: AdbKeyStore, deviceName: String = AdbIdentityRegistry.WATCH_DEVICE_NAME) :
+        this(AdbIdentity(AdbRole.Watch, keys, deviceName))
+
+    private val keys get() = identity.store
+
     override fun pair(host: String, port: Int, code: String, abort: AbortScope) {
-        beforeTls()
-        val ctx = PairingConnectionCtx(
-            host,
-            port,
-            code.toByteArray(Charsets.UTF_8),
-            keys.privateKey(),
-            keys.certificate(),
-            deviceName,
-        )
+        ensureConscrypt()
+        val privateKey = keys.privateKey()
+        val certificate = keys.certificate()
+        // The constructor fetches libadb's TLS context: build it for our key.
+        val ctx = gate.with(keys.fingerprint()) {
+            PairingConnectionCtx(
+                host,
+                port,
+                code.toByteArray(Charsets.UTF_8),
+                privateKey,
+                certificate,
+                identity.deviceName,
+            )
+        }
         // Closing the context closes its socket, which unblocks a wedged read after a timeout.
         abort.register(ctx)
         ctx.use { it.start() }
     }
 
     override fun connect(host: String, port: Int, timeoutMillis: Long, abort: AbortScope): AdbTransport {
-        beforeTls()
+        ensureConscrypt()
         val connection = AdbConnection.create(host, port, keys.privateKey(), keys.certificate(), peerApi)
         try {
             abort.register(connection)
-            connection.setDeviceName(deviceName)
-            if (!connection.connect(timeoutMillis, TimeUnit.MILLISECONDS, false)) {
+            connection.setDeviceName(identity.deviceName)
+            // The STLS upgrade inside connect() fetches libadb's TLS context: build it for our key.
+            val established = gate.with(keys.fingerprint()) {
+                connection.connect(timeoutMillis, TimeUnit.MILLISECONDS, false)
+            }
+            if (!established) {
                 throw AdbException.Timeout("waiting for the ADB daemon to accept the connection")
             }
         } catch (t: Throwable) {
@@ -51,20 +69,15 @@ class LibAdbBackend(
         return LibAdbTransport(connection)
     }
 
-    /**
-     * Fails closed before any TLS use: the key must not have been reset in this process, and our
-     * Conscrypt provider (which libadb loads by this same reflective path) must be usable, because
-     * otherwise libadb silently falls back to the platform TLS stack.
-     */
-    private fun beforeTls() {
-        AdbKeyStore.markTlsUse()
-        ensureConscrypt()
-    }
-
     private companion object {
         @Volatile
         var conscryptChecked = false
 
+        /**
+         * Fails closed before any TLS use: our Conscrypt provider (which libadb loads by this same
+         * reflective path) must be usable, because otherwise libadb silently falls back to the
+         * platform TLS stack.
+         */
         fun ensureConscrypt() {
             if (conscryptChecked) return
             try {

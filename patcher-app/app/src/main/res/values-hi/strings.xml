@@ -46,11 +46,9 @@
     <string name="welcome_title">आपके ऐप, आपकी घड़ी, आपका तरीका</string>
     <string name="welcome_promise_download">आधिकारिक ऐप आप खुद डाउनलोड करते हैं; यहाँ कुछ भी साथ नहीं आता।</string>
     <string name="welcome_promise_patch">पैच Samsung Health Monitor को ऐसे फ़ोन पर चलने देते हैं जो Samsung का बना नहीं है, और पैच किया गया घड़ी ऐप स्टॉक ऐप के बगल में इंस्टॉल होता है।</string>
-    <string name="welcome_promise_undo">हर बदलाव को वापस किया जा सकता है, और स्टॉक ऐप कभी अनइंस्टॉल नहीं किए जाते।</string>
+    <string name="welcome_promise_undo">लगभग हर बदलाव बाद में इस ऐप से वापस किया जा सकता है, और मूल ऐप कभी अनइंस्टॉल नहीं होते।</string>
     <string name="welcome_get_started">शुरू करें</string>
     <string name="welcome_what_changes">मेरे डिवाइस पर क्या बदलेगा?</string>
-    <string name="automation_guide_title">इंटरैक्टिव गाइड</string>
-    <string name="automation_guide_help">Tic, एक छोटी घड़ी, Android सेटिंग्स की उन स्क्रीन पर दिखती है जहाँ LibreWrist आपको भेजता है। वह बताती है कि क्या टैप करना है और आसान टैप खुद करती है; सुरक्षा पुष्टियाँ और डेटा मिटाने वाली हर चीज़ आपके हाथ में रहती है। इसे सुलभता सेवा चाहिए, जिसका उपयोग वह केवल उन्हीं स्क्रीन पर करती है।</string>
     <string name="automation_unattended_title">बिना निगरानी मोड</string>
     <string name="automation_unattended_help">बिना निगरानी मोड में LibreWrist फ़ोन और घड़ी पर वह सब कुछ ADB से कर देता है जिसे ऑटोमेट किया जा सकता है (इंस्टॉल करना, अनुमतियाँ देना, विकल्प चालू करना), और दोनों से ADB कनेक्शन के बिना आगे नहीं बढ़ता। हर चरण के बीच यह कुछ सेकंड रुकता है (डिफ़ॉल्ट रूप से 5, सेटिंग में बदला जा सकता है): बटन की पट्टी भरते समय अगर आप स्क्रीन को छुएँ या स्क्रॉल करें, तो यह रुक जाता है और आप खुद आगे बढ़ते हैं; अगले चरण फिर अपने आप आगे बढ़ते हैं।</string>
     <string name="settings_advance_wait">चरणों के बीच प्रतीक्षा</string>
@@ -60,7 +58,7 @@
         <item quantity="other">%d सेकंड</item>
     </plurals>
     <string name="automation_free_run_title">बिना रुके आगे बढ़ें</string>
-    <string name="automation_free_run_help">यह ऑपरेशन की पुष्टियों (प्रोफ़ाइल सुधारना, सूचनाएँ) पर तब तक नहीं रुकेगा जब तक अंत तक न पहुँच जाए या कुछ विफल न हो जाए।</string>
+    <string name="automation_free_run_help">यह सूचनाओं या चरण पुष्टियों (प्रोफ़ाइल सुधारना, छोड़े गए चरण) पर नहीं रुकता, जब तक अंत तक न पहुँचे या कुछ विफल न हो। फिर भी यह नए बदलावों की समीक्षा के लिए और डेटा मिटाने वाली किसी भी चीज़ से पहले रुकता है।</string>
     <string name="automation_uninstall_title">दूसरी कुंजी वाले ऐप हटाएँ</string>
     <string name="automation_uninstall_help">अगर फ़ोन या घड़ी का कोई ऐप किसी दूसरी कुंजी से हस्ताक्षरित है, तो LibreWrist &lt;b&gt;बिना पूछे उसे अनइंस्टॉल कर देता है और उसका सारा डेटा मिट जाता है&lt;/b&gt; (जैसे उस ऐप में सहेजे गए माप)। पैच की हुई कॉपी इंस्टॉल करने का यही एकमात्र तरीका है। &lt;b&gt;इसे पूर्ववत नहीं किया जा सकता।&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">बिना रुके आगे बढ़ें?</string>
@@ -71,7 +69,6 @@
     <string name="automation_apps_notice_title">पहले, आधिकारिक ऐप</string>
     <string name="automation_apps_notice_body">बिना निगरानी मोड शुरू से अंत तक &lt;b&gt;तभी चल सकता है जब आप पैच किए जाने वाले ऐप एक बार डाउनलोड कर लें&lt;/b&gt;। LibreWrist उन्हें खुद डाउनलोड नहीं करता: “आधिकारिक ऐप लाएँ” चरण में आप हर ऐप डाउनलोड करते हैं या पहले से मौजूद फ़ाइल चुनते हैं। अगर आपके पास अभी APK नहीं हैं, या ऐप की सूची बदल जाती है (जैसे नए संस्करण के साथ), तो बिना निगरानी मोड &lt;b&gt;उस चरण पर तब तक रुका रहता है जब तक आप उन्हें डाउनलोड न कर लें&lt;/b&gt;, फिर अपने आप आगे बढ़ता है।</string>
     <string name="changes_title">क्या बदलेगा</string>
-    <string name="changes_intro">इंस्टॉल होने वाला हर ऐप, वह किस काम का है और उसे क्या करने की अनुमति है। आपसे पूछे बिना कुछ भी मिटाया नहीं जाता, और यह सब वापस किया जा सकता है।</string>
     <string name="changes_on_phone">इस फ़ोन पर</string>
     <string name="changes_on_watch">आपकी घड़ी पर</string>
     <string name="changes_allowed_to">उसे इसकी अनुमति है</string>
@@ -287,11 +284,9 @@
     <string name="install_phone_title">इस फ़ोन पर इंस्टॉल करें</string>
     <string name="install_phone_intro">Android हर इंस्टॉल की पुष्टि माँगता है। ऐप को जो पहुँच चाहिए, उसे बाद में जाँचा जाता है; जो कम है उसे आप **सेटिंग** में चालू करते हैं।</string>
     <string name="leftover_removing_title">पुरानी प्रतियाँ हटाई जा रही हैं</string>
-    <string name="leftover_removing_body">Android हर अनइंस्टॉल की पुष्टि करने को कहेगा। ब्रिज की पुरानी प्रतियाँ घड़ी से कनेक्शन के लिए मौजूदा प्रति से होड़ करती हैं; Samsung Health+ की पुरानी प्रति मौजूदा प्रति की दोहरी प्रति है।</string>
     <string name="leftover_kept_title">पुरानी प्रतियाँ रखी गईं</string>
     <string name="leftover_kept_body">वे घड़ी के कनेक्शन में बाधा डाल सकती हैं या लॉन्चर में दो बार दिख सकती हैं। आप उन्हें बाद में Android की ऐप सेटिंग से अनइंस्टॉल कर सकते हैं।</string>
     <string name="leftover_remove_action">पुरानी प्रतियाँ हटाएँ</string>
-    <string name="leftover_found_body">पिछले सेटअप ने ये ऐप अलग पैकेज नाम से छोड़ दिए हैं। ब्रिज की पुरानी प्रतियाँ घड़ी से कनेक्शन के लिए मौजूदा प्रति से होड़ करती हैं; Samsung Health+ की पुरानी प्रति मौजूदा प्रति की दोहरी प्रति है, जिसे आपके Samsung खाते से वही डेटा मिलता है। Android हर अनइंस्टॉल की पुष्टि करने को कहता है।</string>
     <string name="leftover_found_title">पिछले सेटअप की पुरानी प्रतियाँ</string>
     <string name="install_phone_note">अनुमतियाँ, दूसरे ऐप के ऊपर दिखाना, सूचना एक्सेस, बैटरी का बिना पाबंदी उपयोग और प्रतिबंधित सेटिंग आप खुद चालू करते हैं। बाद में इस स्क्रीन पर लौटें, यह फिर से जाँच करेगी।</string>
     <string name="bridge_open_body">कुछ फ़ोन पर ब्रिज तब तक रुका रहता है, जब तक आप उसे एक बार नहीं खोलते। बाद में इस स्क्रीन पर लौटें, यह फिर से जाँच करेगी।</string>
@@ -395,6 +390,7 @@
     <string name="selftest_title">सब कुछ जाँचा जा रहा है</string>
     <string name="selftest_section_phone">फ़ोन</string>
     <string name="selftest_section_watch">घड़ी</string>
+    <string name="selftest_section_attention">ध्यान देने की ज़रूरत</string>
     <string name="selftest_section_link">फ़ोन ↔ घड़ी लिंक</string>
     <string name="selftest_section_human">आपके द्वारा जाँचा गया</string>
     <string name="selftest_rerun">फिर चलाएँ</string>
@@ -434,6 +430,27 @@
     <string name="selftest_detail_grants_optional">वैकल्पिक, सेट नहीं: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">छोड़ा गया, इंस्टॉल नहीं है</string>
     <string name="selftest_detail_watch_skipped">छोड़ा गया, घड़ी जुड़ी नहीं है</string>
+    <string name="selftest_wear_title">फ़ोन को घड़ी का Health Monitor दिखता है</string>
+    <string name="selftest_detail_wear_phone_unavailable">इस फ़ोन से जाँच नहीं हो सकी। इस फ़ोन पर वायरलेस डीबगिंग चालू करें और टेस्ट दोबारा चलाएँ</string>
+    <string name="selftest_detail_wear_watch_not_seen">इस फ़ोन पर Google Play services को घड़ी नहीं दिख रही। घड़ी को पास रखें, Bluetooth चालू करें, घड़ी को रीस्टार्ट करें और टेस्ट दोबारा चलाएँ</string>
+    <string name="selftest_detail_wear_ok">इस फ़ोन को घड़ी का Health Monitor दिखता है</string>
+    <string name="selftest_detail_wear_transfer_pending">घड़ी का दूसरे फ़ोन से ट्रांसफ़र पूरा नहीं हुआ। घड़ी पर Health Monitor को फिर से इंस्टॉल करें (ठीक करें); उसका डेटा सुरक्षित रहता है। आख़िरी उपाय के रूप में, समस्या निवारण से Google Play services का डेटा साफ़ करें</string>
+    <string name="selftest_detail_wear_watch_silent">घड़ी Health Monitor की क्षमताएँ प्रकाशित नहीं कर रही। घड़ी को रीस्टार्ट करें, एक मिनट रुकें और टेस्ट दोबारा चलाएँ</string>
+    <string name="selftest_detail_wear_not_received">यह फ़ोन अभी घड़ी के Health Monitor की क्षमताएँ नहीं पा रहा है। घड़ी पर Health Monitor को फिर से इंस्टॉल करें (ठीक करें); उसका डेटा सुरक्षित रहता है। आख़िरी उपाय के रूप में, समस्या निवारण से Google Play services का डेटा साफ़ करें</string>
+    <string name="selftest_reinstall_title">घड़ी पर Health Monitor फिर से इंस्टॉल करें?</string>
+    <string name="selftest_reinstall_body">घड़ी पर Health Monitor आपके पिछले बिल्ड से फिर से इंस्टॉल होता है, ताकि घड़ी उसे इस फ़ोन के लिए दोबारा प्रकाशित करे। घड़ी पर उसका डेटा सुरक्षित रहता है। ऐप कुछ सेकंड के लिए बंद रहता है और चल रही माप रुक जाती है। उसकी एक्सेस सेटिंग फिर से लागू होती हैं।</string>
+    <string name="selftest_reinstall_confirm">फिर से इंस्टॉल करें</string>
+    <string name="selftest_reinstall_progress">घड़ी पर Health Monitor फिर से इंस्टॉल हो रहा है…</string>
+    <string name="selftest_reinstall_waiting">इस फ़ोन को घड़ी का ऐप दिखने का इंतज़ार है…</string>
+    <string name="selftest_reinstall_error_build">आपका पिछला बिल्ड मौजूद नहीं है या बदल गया है। फिर से बिल्ड करें और दोबारा कोशिश करें। कुछ नहीं बदला गया</string>
+    <string name="selftest_reinstall_error_not_user_app">Health Monitor घड़ी पर सामान्य ऐप के रूप में इंस्टॉल नहीं है। कुछ नहीं बदला गया</string>
+    <string name="selftest_reinstall_error_signer">घड़ी पर मौजूद कॉपी आपकी कुंजी से साइन नहीं है। कुछ नहीं बदला गया</string>
+    <string name="selftest_reinstall_error_unreachable">घड़ी तक पहुँचा नहीं जा सका। कुछ नहीं बदला गया</string>
+    <string name="selftest_reinstall_error_uninstall">घड़ी ने Health Monitor नहीं हटाया, इसलिए वह अब भी इंस्टॉल है</string>
+    <string name="selftest_reinstall_error_install">Health Monitor घड़ी से हटा दिया गया और दोबारा इंस्टॉल नहीं हो सका। उसे बटन (ठीक करें) से फिर इंस्टॉल करें; उसका डेटा सुरक्षित रहता है</string>
+    <string name="selftest_reinstall_error_grants_review">Health Monitor फिर से इंस्टॉल हो गया, लेकिन उसे ऐसी अनुमति चाहिए जिसकी अभी पुष्टि नहीं हुई है। समीक्षा के लिए बटन (ठीक करें) से इंस्टॉल चरण खोलें</string>
+    <string name="selftest_reinstall_error_grants">Health Monitor फिर से इंस्टॉल हो गया, लेकिन उसकी कुछ अनुमतियाँ दोबारा लागू नहीं हो सकीं। बटन (ठीक करें) से इंस्टॉल चरण खोलें</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">घड़ी पर Health Monitor को फिर से इंस्टॉल करना काफ़ी नहीं रहा। आख़िरी उपाय के रूप में, इस फ़ोन पर Google Play services का डेटा साफ़ करें (ठीक करें): समस्या निवारण स्क्रीन बताती है कि क्या रीसेट होगा और पहले पूछती है।</string>
     <string name="selftest_detail_watch_no_answer">घड़ी ने जवाब नहीं दिया</string>
     <string name="selftest_detail_error">यह जाँच चल नहीं सकी</string>
     <string name="selftest_detail_stock_still_on">अब भी चालू है</string>
@@ -441,6 +458,8 @@
     <string name="selftest_detail_stock_absent">घड़ी पर नहीं है</string>
     <string name="selftest_detail_leftovers_none">पिछली इंस्टॉलेशन की कोई प्रति नहीं है</string>
     <string name="selftest_detail_leftovers_found">पिछली इंस्टॉलेशन की प्रतियाँ: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">किसी दूसरी कुंजी से साइन की गई पिछली इंस्टॉलेशन की प्रतियाँ: %1$s. LibreWrist इन्हें नहीं हटाता; अगर आप इन्हें अब इस्तेमाल नहीं करते तो खुद अनइंस्टॉल करें।</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">पिछली इंस्टॉलेशन की प्रतियाँ: %1$s. दूसरी कुंजी से साइन की गईं, जैसी हैं वैसी छोड़ी गईं: %2$s</string>
     <string name="selftest_detail_bridge_missing">ब्रिज जवाब नहीं देता। क्या वह इंस्टॉल है?</string>
     <string name="selftest_detail_bridge_denied">ब्रिज ने स्थिति के अनुरोध से इनकार किया। वह दूसरी कुंजी से बना था</string>
     <string name="selftest_detail_bridge_not_running">ब्रिज सेवा नहीं चल रही</string>
@@ -616,6 +635,8 @@
     <string name="troubleshoot_open">पेयर करने में समस्या?</string>
     <string name="troubleshoot_title">पेयर करने में समस्या?</string>
     <string name="troubleshoot_intro">अगर Galaxy Wearable आपकी घड़ी की पेयरिंग पूरी नहीं कर पा रहा है, तो ये उपाय क्रम से आज़माएँ।</string>
+    <string name="troubleshoot_title_watch">घड़ी की समस्याएँ</string>
+    <string name="troubleshoot_intro_watch">अगर घड़ी इस फ़ोन से कनेक्ट नहीं होती, या यह फ़ोन घड़ी के ऐप नहीं देख पाता, तो ये उपाय क्रम से आज़माएँ।</string>
     <string name="troubleshoot_fixes_title">त्वरित उपाय</string>
     <string name="troubleshoot_fix_1">फ़ोन और घड़ी दोनों पर Bluetooth चालू करें और उन्हें पास-पास रखें।</string>
     <string name="troubleshoot_fix_2">फ़ोन और घड़ी को रीस्टार्ट करें।</string>
@@ -652,11 +673,6 @@
     <string name="skip_reason_watchpair">आपकी घड़ी पहले से वायरलेस डीबगिंग से कनेक्ट है।</string>
     <string name="skip_confirm">समझ गया</string>
     <string name="skip_manual">मैन्युअल रूप से सेट अप करें</string>
-    <string name="selfadb_guide_title">इस फ़ोन के साथ पेयरिंग कैसे काम करती है</string>
-    <string name="selfadb_guide_sub_1">नीचे दिए गए बटन पर टैप करें</string>
-    <string name="selfadb_guide_sub_2">डेवलपर विकल्प में वायरलेस डीबगिंग चालू करें</string>
-    <string name="selfadb_guide_sub_3">पेयरिंग कोड से डिवाइस पेयर करें पर टैप करें</string>
-    <string name="selfadb_guide_sub_4">छह अंक LibreWrist की सूचना में या यहीं इस स्क्रीन पर लिखें</string>
     <string name="selfadb_guide_already">अगर आप पहले पेयर कर चुके हैं, तो यह अपने आप कनेक्ट हो जाएगा।</string>
     <string name="selfadb_guide_ui_pair_code">पेयरिंग कोड से डिवाइस पेयर करें</string>
     <string name="selfadb_guide_ui_paired">पेयर किए गए डिवाइस</string>
@@ -685,8 +701,6 @@
     <string name="device_logs_empty">अभी कोई लॉग पंक्ति नहीं है। पैच किए गए ऐप की पंक्तियाँ दर्ज होते ही यहाँ दिखेंगी।</string>
     <string name="device_logs_export">.txt एक्सपोर्ट करें</string>
     <string name="device_logs_stop">रिकॉर्डिंग रोकें</string>
-    <string name="device_logs_resume">रिकॉर्डिंग फिर शुरू करें</string>
-    <string name="device_logs_clear">साफ़ करें</string>
     <string name="device_logs_exported">लॉग एक्सपोर्ट हो गए</string>
     <string name="device_logs_export_failed">लॉग एक्सपोर्ट नहीं हो सके</string>
     <string name="device_logs_sheet_watch_title">घड़ी कनेक्ट नहीं है</string>
@@ -706,7 +720,6 @@
     <string name="revert_action_enable">फिर से चालू करें</string>
     <string name="revert_action_restore">पहले जैसा करें</string>
     <string name="revert_setting_label">हमेशा चालू डिस्प्ले की सेटिंग</string>
-    <string name="revert_setting_note">पैचर के पिछले संस्करण ने इसे बंद किया था; इसे फिर से चालू किया जाएगा।</string>
     <string name="revert_exemption_label">सेंसर एक्सेस छूट</string>
     <string name="revert_exemption_note">घड़ी की छिपे हुए API की छूट सूची से हमारी प्रविष्टि हटा दी जाएगी; दूसरे ऐप की प्रविष्टियाँ बनी रहेंगी।</string>
     <string name="revert_enable_note">सेटअप ने इसे बंद किया था; इसे फिर से चालू किया जाएगा।</string>
@@ -728,8 +741,6 @@
     <string name="revert_result_cancelled">आपने रद्द किया</string>
     <string name="revert_result_failed">विफल: %1$s</string>
     <string name="revert_result_watch">घड़ी तक नहीं पहुँचे</string>
-    <string name="revert_done_complete_title">सब कुछ वापस हो गया</string>
-    <string name="revert_done_complete_body">ऐप आपके फ़ोन और घड़ी से हट गए हैं, और सेटिंग पहले जैसी हो गई हैं।</string>
     <string name="revert_done_partial_title">कुछ बदलाव अब भी मौजूद हैं</string>
     <string name="revert_done_partial_body">सब कुछ वापस नहीं हो सका। सूची में बताई समस्याएँ ठीक करके दोबारा जाँचें; सेटअप की जानकारी सहेजी हुई है ताकि आप पूरा कर सकें।</string>
     <string name="revert_title_watch">घड़ी को पुनर्स्थापित करें</string>
@@ -742,7 +753,6 @@
     <string name="revert_confirm_action_watch">पुनर्स्थापित करें</string>
     <string name="revert_start_app">हटाएँ</string>
     <string name="revert_done_scoped_title">पुनर्स्थापित हो गया</string>
-    <string name="revert_done_watch_body">ऐप आपकी घड़ी से हट गए हैं और उसकी सेटिंग पहले जैसी हो गई हैं। आपका फ़ोन जैसा है वैसा ही रहता है।</string>
     <string name="revert_done_app_body">%1$s हट गया है। आपका बाकी सेटअप जैसा है वैसा ही रहता है।</string>
     <string name="revert_check_again">दोबारा जाँचें</string>
     <string name="revert_manual_title">हाथ से करना बाकी</string>

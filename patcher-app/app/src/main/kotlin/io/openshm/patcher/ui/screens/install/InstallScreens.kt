@@ -72,7 +72,16 @@ import io.openshm.patcher.ui.components.StepScreenScaffold
 import io.openshm.patcher.ui.theme.PatcherTheme
 
 /** A grant applied after an install (permission, app op, setting, listener, battery exemption). */
-data class GrantRow(val grant: Grant, val status: CheckStatus, val manual: Boolean = false) {
+data class GrantRow(
+    val grant: Grant,
+    val status: CheckStatus,
+    val manual: Boolean = false,
+    /**
+     * An earlier run applied it and the device now reports it off: the user turned it off, so the run
+     * leaves it off (shown as a warning with "Allow again").
+     */
+    val revoked: Boolean = false,
+) {
     /**
      * Listener access and restricted settings are switches only the user can flip; [manual] marks
      * any other grant the app cannot apply itself (everything but the listener on this phone).
@@ -122,8 +131,22 @@ data class InstallUiState(
     val removingLeftovers: List<String> = emptyList(),
     /** Packages of an earlier prefix's bridge or Samsung Health+ that stayed because the removal was declined or failed. */
     val leftoversKept: List<String> = emptyList(),
-    /** Copies of an earlier prefix still on the phone, as last read by a refresh; the screen offers to remove them. */
+    /**
+     * Copies of an earlier prefix still on the device that our signing key signed, as last read; the screen
+     * offers to remove them, after its own confirmation.
+     */
     val leftoversFound: List<String> = emptyList(),
+    /** Packages that look like an earlier copy but another key signed them (or the signer could not be read): listed, left alone. */
+    val leftoversForeign: List<String> = emptyList(),
+    /** Foreign leftovers the user already acknowledged: the note shows again only when the set changes. */
+    val leftoversForeignSeen: Set<String> = emptySet(),
+    /** The confirmation of the leftover removal is open. */
+    val confirmingLeftovers: Boolean = false,
+    /**
+     * The changes this run makes were confirmed on the review screen (the stored consent covers them).
+     * Without it the screen offers the review instead of starting, and nothing starts by itself.
+     */
+    val consentCovered: Boolean = false,
     /** The phone install over Wireless debugging was blocked by the phone; the screen offers the platform installer. */
     val adbInstallRestricted: Boolean = false,
     /**
@@ -131,6 +154,8 @@ data class InstallUiState(
      * it; a later refresh clears this once the status provider reports the service running.
      */
     val bridgeNeedsOpen: Boolean = false,
+    /** Watch screen: how linking the phone and watch bridges went, when there is something to say. */
+    @StringRes val bridgeNotice: Int? = null,
 ) {
     /** Everything is installed but some access is still open: the user may go on without it. */
     val canSkipGrants: Boolean get() = !running && !done && items.isNotEmpty() && items.all { it.status == CheckStatus.Passed }
@@ -166,8 +191,18 @@ sealed interface InstallEvent {
     /** The user confirmed losing the installed copy's data: uninstall it, then install again. */
     data object ConfirmReinstall : InstallEvent
 
-    /** "Remove old copies" was tapped: removes only the leftover copies of an earlier prefix. */
+    /** "Remove old copies" was tapped: opens the confirmation, removes nothing yet. */
     data object RemoveLeftovers : InstallEvent
+
+    /** The user confirmed removing the leftover copies (with their data). */
+    data object ConfirmRemoveLeftovers : InstallEvent
+
+    /** "Got it" on the note about similar apps left alone. */
+    data object DismissForeignLeftovers : InstallEvent
+    data object CancelRemoveLeftovers : InstallEvent
+
+    /** "Allow again" on a grant the user had turned off: it is applied (or offered) again. */
+    data class AllowGrantAgain(val outputId: String, val grantName: String) : InstallEvent
 
     /** The error dialog of a Wireless debugging run was acknowledged, or its success overlay ran out. */
     data object AcknowledgeAdbOutcome : InstallEvent
@@ -186,6 +221,7 @@ fun InstallPhoneScreen(
     onContinue: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onReview: () -> Unit = {},
 ) = InstallStep(
     step = SetupStep.InstallPhone,
     title = stringResource(R.string.install_phone_title),
@@ -198,6 +234,7 @@ fun InstallPhoneScreen(
     modifier = modifier,
     accent = Accent.Primary,
     phone = true,
+    onReview = onReview,
 )
 
 @Composable
@@ -207,6 +244,7 @@ fun WatchInstallScreen(
     onContinue: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onReview: () -> Unit = {},
 ) = InstallStep(
     step = SetupStep.WatchInstall,
     title = stringResource(R.string.install_watch_title),
@@ -218,6 +256,7 @@ fun WatchInstallScreen(
     onBack = onBack,
     modifier = modifier,
     accent = Accent.Tertiary,
+    onReview = onReview,
 )
 
 /** The watch could not be reached: what to check, with the raw error as a detail line. Retry is the footer action. */
@@ -245,11 +284,19 @@ private fun WatchUnreachableCard(detail: String?) {
 
 /**
  * An earlier setup left copies of the bridge or Samsung Health+ under another package name. While
- * Android asks to remove them the card explains the system dialog; if the user declined, it says
- * what that leaves; otherwise it lists what was found and offers to remove it.
+ * they are removed the card says so (on the phone Android asks to confirm each one); if the user
+ * declined, it says what that leaves; otherwise it lists what was found and offers to remove it (after a
+ * confirmation). Look-alike packages another key signed are listed and left alone.
  */
 @Composable
-private fun LeftoverRemovalCard(removing: List<String>, kept: List<String>, found: List<String>, onRemove: () -> Unit) {
+private fun LeftoverRemovalCard(
+    removing: List<String>,
+    kept: List<String>,
+    found: List<String>,
+    foreign: List<String>,
+    phone: Boolean,
+    onRemove: () -> Unit,
+) {
     val isRemoving = removing.isNotEmpty()
     val isKept = !isRemoving && kept.isNotEmpty()
     val packages = if (isRemoving) removing else if (isKept) kept else found
@@ -263,21 +310,36 @@ private fun LeftoverRemovalCard(removing: List<String>, kept: List<String>, foun
                 StatusShape(CheckStatus.Warning, size = 24.dp)
                 Text(
                     stringResource(
-                        if (isRemoving) R.string.leftover_removing_title else if (isKept) R.string.leftover_kept_title else R.string.leftover_found_title,
+                        when {
+                            isRemoving -> R.string.leftover_removing_title
+                            isKept -> R.string.leftover_kept_title
+                            found.isEmpty() -> R.string.leftover_foreign_title
+                            else -> R.string.leftover_found_title
+                        },
                     ),
                     style = MaterialTheme.typography.titleMedium,
                     color = PatcherTheme.status.onWarningContainer,
                 )
             }
-            Text(
-                stringResource(
-                    if (isRemoving) R.string.leftover_removing_body else if (isKept) R.string.leftover_kept_body else R.string.leftover_found_body,
-                ),
-                style = MaterialTheme.typography.bodyMedium,
-                color = PatcherTheme.status.onWarningContainer,
-            )
+            if (packages.isNotEmpty()) {
+                Text(
+                    stringResource(
+                        when {
+                            isRemoving -> if (phone) R.string.leftover_removing_body_phone else R.string.leftover_removing_body_watch
+                            isKept -> R.string.leftover_kept_body
+                            else -> if (phone) R.string.leftover_found_body_phone else R.string.leftover_found_body_watch
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = PatcherTheme.status.onWarningContainer,
+                )
+            }
             packages.forEach { PackageId(it, maxLines = 2) }
-            if (!isRemoving) {
+            if (foreign.isNotEmpty() && !isRemoving) {
+                Text(stringResource(R.string.leftover_foreign_body), style = MaterialTheme.typography.bodyMedium, color = PatcherTheme.status.onWarningContainer)
+                foreign.forEach { PackageId(it, maxLines = 2) }
+            }
+            if (!isRemoving && !isKept && found.isNotEmpty()) {
                 ContainerTextAction(
                     stringResource(R.string.leftover_remove_action),
                     onRemove,
@@ -285,6 +347,28 @@ private fun LeftoverRemovalCard(removing: List<String>, kept: List<String>, foun
                     Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 )
             }
+        }
+    }
+}
+
+/** Only similar apps another key signed (nothing to do): a neutral note, until the user acknowledges this set. */
+internal fun foreignNoticeVisible(state: InstallUiState): Boolean =
+    !state.running && state.leftoversFound.isEmpty() && state.removingLeftovers.isEmpty() && state.leftoversKept.isEmpty() &&
+        (state.leftoversForeign.toSet() - state.leftoversForeignSeen).isNotEmpty()
+
+@Composable
+private fun ForeignLeftoversNote(foreign: List<String>, onDismiss: () -> Unit) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            NoteRow(Icons.Rounded.Info, stringResource(R.string.leftover_foreign_title))
+            Text(stringResource(R.string.leftover_foreign_body), style = MaterialTheme.typography.bodyMedium)
+            foreign.forEach { PackageId(it, maxLines = 2) }
+            ContainerTextAction(
+                stringResource(R.string.unattended_attention_ok),
+                onDismiss,
+                MaterialTheme.colorScheme.onSurface,
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            )
         }
     }
 }
@@ -302,6 +386,7 @@ private fun InstallStep(
     modifier: Modifier,
     accent: Accent,
     phone: Boolean = false,
+    onReview: () -> Unit = {},
 ) {
     UnattendedAttention(installNeedsUser(state, phone))
     // Unfinished apps first, so what blocks Continue is visible without scrolling.
@@ -312,11 +397,22 @@ private fun InstallStep(
         title = title,
         onBack = onBack,
         modifier = modifier,
-        banner = if (phone && (state.removingLeftovers.isNotEmpty() || state.leftoversKept.isNotEmpty() || (state.leftoversFound.isNotEmpty() && !state.running))) {
-            { LeftoverRemovalCard(state.removingLeftovers, state.leftoversKept, state.leftoversFound) { onEvent(InstallEvent.RemoveLeftovers) } }
+        banner = if (state.removingLeftovers.isNotEmpty() || state.leftoversKept.isNotEmpty() ||
+            (state.leftoversFound.isNotEmpty() && !state.running)
+        ) {
+            {
+                LeftoverRemovalCard(state.removingLeftovers, state.leftoversKept, state.leftoversFound, state.leftoversForeign, phone) {
+                    onEvent(InstallEvent.RemoveLeftovers)
+                }
+            }
+        } else if (foreignNoticeVisible(state)) {
+            { ForeignLeftoversNote(state.leftoversForeign) { onEvent(InstallEvent.DismissForeignLeftovers) } }
         } else null,
         footer = {
-            if (state.done) {
+            if (!state.done && !state.consentCovered && !state.running) {
+                // The changes were not confirmed (or changed since): the review comes first, never on a countdown.
+                PrimaryAction(stringResource(R.string.install_review_action), onReview, accent = accent)
+            } else if (state.done) {
                 PrimaryAction(stringResource(R.string.action_continue), onContinue, accent = accent, auto = installFooterAuto(state, phone))
             } else if (phone && state.canSkipGrants) {
                 ActionRow {
@@ -340,6 +436,7 @@ private fun InstallStep(
                 BridgeOpenCard { onEvent(InstallEvent.OpenBridge) }
             }
             if (phone) SelfAdbSection(state, onEvent)
+            if (!phone) state.bridgeNotice?.let { NoteRow(Icons.Rounded.Info, stringResource(it), Modifier.padding(top = 4.dp)) }
             NoteRow(Icons.Rounded.Info, note, Modifier.padding(top = 4.dp))
         },
     ) {
@@ -383,6 +480,14 @@ private fun InstallStep(
             )
         }
     }
+    if (state.confirmingLeftovers) {
+        LeftoverConfirmDialog(
+            packages = state.leftoversFound,
+            phone = phone,
+            onConfirm = { onEvent(InstallEvent.ConfirmRemoveLeftovers) },
+            onDismiss = { onEvent(InstallEvent.CancelRemoveLeftovers) },
+        )
+    }
     val conflict = state.conflict
     if (state.confirmingReinstall && conflict != null) {
         ReinstallDialog(
@@ -395,7 +500,7 @@ private fun InstallStep(
 }
 
 private val InstallItem.isComplete: Boolean
-    get() = status == CheckStatus.Passed && grants.all { it.status == CheckStatus.Passed || it.grant.optional }
+    get() = status == CheckStatus.Passed && grants.all { it.status == CheckStatus.Passed || it.grant.optional || it.revoked }
 
 private val InstallItem.rowCount: Int get() = 1 + grants.size + if (onboarding) 1 else 0
 
@@ -446,9 +551,20 @@ private fun InstallItemGroup(item: InstallItem, state: InstallUiState, onEvent: 
                             Column(Modifier.weight(1f)) {
                                 Text(stringResource(row.grant.kind.labelRes()), style = MaterialTheme.typography.labelMedium)
                                 PackageId(row.grant.name)
+                                if (row.revoked) {
+                                    Text(
+                                        stringResource(R.string.grant_turned_off_by_you),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                             if (row.grant.optional) InfoChip(stringResource(R.string.chip_optional))
-                            if (row.needsUser && row.status != CheckStatus.Passed) {
+                            if (row.revoked) {
+                                TextButton(onClick = { onEvent(InstallEvent.AllowGrantAgain(item.outputId, row.grant.name)) }, enabled = !state.running) {
+                                    Text(stringResource(R.string.grant_allow_again))
+                                }
+                            } else if (row.needsUser && row.status != CheckStatus.Passed) {
                                 TextButton(onClick = { onEvent(InstallEvent.OpenGrantSettings(item.outputId, row.grant.name)) }) {
                                     Text(stringResource(R.string.action_open_settings))
                                 }
@@ -493,6 +609,27 @@ private fun BridgeOpenCard(onOpen: () -> Unit) {
 private fun IntroText(intro: String) =
     InstructionText(intro, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
+/** Asks before the leftover copies of an earlier setup are removed: their data goes with them. */
+@Composable
+internal fun LeftoverConfirmDialog(packages: List<String>, phone: Boolean, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    PatcherAlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.leftover_confirm_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(if (phone) R.string.leftover_confirm_body_phone else R.string.leftover_confirm_body_watch))
+                packages.forEach { PackageId(it, maxLines = 2) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirm, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                Text(stringResource(R.string.leftover_remove_action))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
 /** Asks before the installed copy is removed: its data is lost and this cannot be undone. */
 @Composable
 internal fun ReinstallDialog(label: String, device: Device, onConfirm: () -> Unit, onDismiss: () -> Unit) {
@@ -520,6 +657,7 @@ internal fun ReinstallDialog(label: String, device: Device, onConfirm: () -> Uni
 private fun SelfAdbSection(state: InstallUiState, onEvent: (InstallEvent) -> Unit) {
     val installed = state.items.isNotEmpty() && state.items.all { it.status == CheckStatus.Passed }
     val phase = state.selfAdb
+    val step = rememberDebugStep(phase)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // A plain header, not primary-coloured: the primary colour reads as something to tap.
         SectionTitle(stringResource(R.string.phone_adb_title), color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -530,10 +668,13 @@ private fun SelfAdbSection(state: InstallUiState, onEvent: (InstallEvent) -> Uni
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             if (installed && !state.done && !state.running) {
-                SelfAdbGuide()
-                ActionRow {
-                    OutlinedAction(stringResource(R.string.phone_adb_action), { onEvent(InstallEvent.GrantWithAdb) }, Icons.Rounded.Wifi)
-                    OpenWirelessDebuggingAction(onEvent)
+                SetupGuide(step, blockedWayOut = R.string.setup_blocked_way_out_install, showAlreadyPaired = true)
+                // Blocked or still hidden: the card says what to do instead, and its own button is the one action.
+                if (step.wirelessActionsUseful()) {
+                    ActionRow {
+                        OutlinedAction(stringResource(R.string.phone_adb_action), { onEvent(InstallEvent.GrantWithAdb) }, Icons.Rounded.Wifi)
+                        OpenWirelessDebuggingAction(onEvent)
+                    }
                 }
             }
             return@Column
@@ -541,16 +682,17 @@ private fun SelfAdbSection(state: InstallUiState, onEvent: (InstallEvent) -> Uni
         // While the code is asked for, the field comes first and the guide stays below it.
         val askingForCode = phase == SelfAdbPhase.WaitingForCode || phase == SelfAdbPhase.WrongCode
         val guided = askingForCode || phase == SelfAdbPhase.Reconnecting || phase == SelfAdbPhase.WaitingForService
-        if (guided && !askingForCode) SelfAdbGuide()
+        if (guided && !askingForCode) SetupGuide(step, blockedWayOut = R.string.setup_blocked_way_out_install)
         SelfAdbProgress(
             phase,
             onSubmitCode = { onEvent(InstallEvent.SubmitPairingCode(it)) },
             onRetry = { onEvent(InstallEvent.GrantWithAdb) },
             onCancel = { onEvent(InstallEvent.CancelAdb) },
+            guideShown = guided,
         )
         if (guided) {
-            if (askingForCode) SelfAdbGuide()
-            OpenWirelessDebuggingAction(onEvent)
+            if (askingForCode) SetupGuide(step)
+            if (step.wirelessActionsUseful()) OpenWirelessDebuggingAction(onEvent)
         }
     }
 }
@@ -573,6 +715,7 @@ internal fun SelfAdbProgress(
     onRetry: () -> Unit,
     onCancel: () -> Unit,
     @StringRes retryLabel: Int = R.string.phone_adb_action,
+    guideShown: Boolean = false,
 ) {
     var code by rememberSaveable { mutableStateOf("") }
     var failures by rememberSaveable { mutableIntStateOf(0) }
@@ -605,7 +748,9 @@ internal fun SelfAdbProgress(
         onSubmitCode(value)
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        InstructionText(stringResource(phase.messageRes()), style = MaterialTheme.typography.bodyMedium)
+        // The step card already says what to do while waiting; the phase text stays for progress and errors.
+        val saidByGuide = guideShown && (phase == SelfAdbPhase.WaitingForService || phase == SelfAdbPhase.WaitingForCode)
+        if (!saidByGuide) InstructionText(stringResource(phase.messageRes()), style = MaterialTheme.typography.bodyMedium)
         if (phase == SelfAdbPhase.WaitingForCode || phase == SelfAdbPhase.WrongCode || phase == SelfAdbPhase.Connecting) {
             PairingCodeField(
                 code = code,

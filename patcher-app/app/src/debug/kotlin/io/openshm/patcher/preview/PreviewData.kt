@@ -27,6 +27,7 @@ import io.openshm.patcher.ui.screens.disable.StockAppChoice
 import io.openshm.patcher.ui.screens.home.HomeStatus
 import io.openshm.patcher.ui.screens.home.HomeUiState
 import io.openshm.patcher.ui.screens.home.InstalledBuild
+import io.openshm.patcher.ui.screens.home.OfferGrant
 import io.openshm.patcher.ui.screens.home.UpdateOffer
 import io.openshm.patcher.ui.screens.install.GrantRow
 import io.openshm.patcher.data.GrantKind
@@ -253,7 +254,10 @@ internal object PreviewData {
             AcquireCard(SampleApps.input(SampleApps.watchMain), AcquireProgress.Downloading(58 * MB, 91 * MB)),
             AcquireCard(SampleApps.input(SampleApps.watchOther)),
         ),
-        optionalApps = AppCatalogue.current.apps.filter { it.optional }.mapIndexed { i, app -> OptionalAppToggle(app, i == 0) },
+        optionalApps = AppCatalogue.current.apps.filter { it.optional }.let { apps ->
+            // the last one stands for an app a catalogue update added: off and marked new
+            apps.mapIndexed { i, app -> OptionalAppToggle(app, i == 0, isNew = i == apps.lastIndex) }
+        },
     )
 
     fun acquireAllVerified() = AcquireUiState(
@@ -566,6 +570,8 @@ internal object PreviewData {
     fun deviceLogs(tab: LogDevice = LogDevice.Watch, watchStatus: LogLinkStatus = LogLinkStatus.Streaming) = DeviceLogsUiState(
         logs = DeviceLogsState(
             capturing = true,
+            startedAtMillis = System.currentTimeMillis() - 6 * 60_000L,
+            deadlineMillis = System.currentTimeMillis() + 24 * 60_000L,
             watch = DeviceLogState(
                 LogDevice.Watch, watchStatus, lineCount = 1284,
                 packages = listOf(SampleApps.watchMain.packageName(PREFIX), SampleApps.watchLinked.packageName(PREFIX)) +
@@ -577,13 +583,47 @@ internal object PreviewData {
         tab = tab,
     )
 
+    /** Device logs before any recording: the start card with "Include health data" off. */
+    fun deviceLogsIdle() = deviceLogs().let { state ->
+        state.copy(logs = state.logs.copy(capturing = false, startedAtMillis = null, deadlineMillis = null, watch = state.logs.watch.copy(status = LogLinkStatus.Idle)))
+    }
+
+    /** The export review with personal details hidden, as the redactor writes them. */
+    fun deviceLogsReview(): DeviceLogsUiState {
+        val redactor = io.openshm.patcher.device.logs.LogRedactor(PREFIX)
+        val lines = deviceLogLines().map(redactor::redact)
+        return deviceLogsIdle().copy(
+            logs = deviceLogsIdle().logs.copy(healthCaptured = true),
+            review = io.openshm.patcher.ui.screens.devicelogs.ExportReviewState(
+                redact = true,
+                includeHealth = false,
+                preview = listOf(
+                    io.openshm.patcher.device.logs.LogExport.SectionPreview("WATCH", "SM-L320 · Android 15", lines.take(8), lines.takeLast(4), 1284),
+                    io.openshm.patcher.device.logs.LogExport.SectionPreview("PHONE", null, emptyList(), emptyList(), 0),
+                ),
+            ),
+        )
+    }
+
     /** [restoreSheet] opens the restore sheet for the build [restoreOf] (the watch Health Monitor by default). */
-    fun home(update: Boolean = true, restoreSheet: Boolean = false, menu: Boolean = false, patchesOnly: Boolean = false, restoreOf: String = SampleApps.watchMain.id): HomeUiState {
+    fun home(
+        update: Boolean = true, restoreSheet: Boolean = false, menu: Boolean = false, patchesOnly: Boolean = false,
+        restoreOf: String = SampleApps.watchMain.id, newAccess: Boolean = false,
+    ): HomeUiState {
         val builds = AppCatalogue.current.outputs.map { InstalledBuild(it.id, it.label, it.packageName(PREFIX), it.device, customizable = it.inputId != null) }
         return HomeUiState(
             status = HomeStatus(CheckStatus.Passed, daysAgo = 2),
             update = when {
                 !update -> null
+                newAccess -> {
+                    val bridge = AppCatalogue.current.output("bridge-watch")
+                    UpdateOffer(
+                        bridge.label, "", "", accessOnly = true,
+                        newGrants = AppCatalogue.current.grants.getValue(bridge.id).filter { it.engine?.forApp != null }
+                            .map { OfferGrant(bridge.label, it) },
+                        newApps = listOf(AppCatalogue.current.apps.first { it.id == "alarm" }.title),
+                    )
+                }
                 patchesOnly -> UpdateOffer(SampleApps.input(SampleApps.watchMain).label, "1.5.2.009", "1.5.2.009", patchesOnly = true)
                 else -> UpdateOffer(SampleApps.input(SampleApps.watchMain).label, "1.5.2.009", "1.5.3.000")
             },
@@ -611,4 +651,14 @@ internal object PreviewData {
         formError = formError,
         confirmation = if (confirmation) ImportConfirmation(SAMPLE_SHA, OTHER_SHA) else null,
     )
+
+    /** The signing key screen with the Google account switch on and the one-time notice for an earlier upload. */
+    fun signingKeyCloud(notice: Boolean = true, choice: io.openshm.patcher.data.CloudChoice = io.openshm.patcher.data.CloudChoice.Allowed) =
+        signingKey(backedUp = true).copy(
+            cloudAvailable = true,
+            cloudChoice = choice,
+            cloud = if (choice == io.openshm.patcher.data.CloudChoice.Allowed) io.openshm.patcher.ui.screens.signingkey.CloudStatus.Saved else io.openshm.patcher.ui.screens.signingkey.CloudStatus.None,
+            cloudStored = true,
+            cloudNotice = notice,
+        )
 }

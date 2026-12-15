@@ -1,5 +1,6 @@
 package io.openshm.patcher.ui.screens.selftest
 
+import io.openshm.patcher.ui.screens.install.grantKey
 import io.openshm.patcher.R
 import io.openshm.patcher.adb.AdbException
 import io.openshm.patcher.adb.Grant as AdbGrant
@@ -19,6 +20,11 @@ import io.openshm.patcher.device.toAdbGrant
 import io.openshm.patcher.ui.components.CheckStatus
 import io.openshm.patcher.ui.screens.install.GrantRow
 import io.openshm.patcher.ui.screens.install.LeftoverBridges
+import io.openshm.patcher.ui.screens.install.LeftoverScan
+import io.openshm.patcher.ui.screens.install.SignerMatch
+import io.openshm.patcher.ui.screens.install.parseSignatureHashes
+import io.openshm.patcher.ui.screens.install.signerMatch
+import io.openshm.patcher.ui.screens.install.splitBySigner
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -56,7 +62,28 @@ interface FileHasher {
 
 /** What the bridge's status provider answered. */
 sealed interface BridgeStatus {
-    data class Reading(val serviceRunning: Boolean, val linkUp: Boolean, val hello: Boolean) : BridgeStatus
+    /**
+     * The protocol 2 fields default to what a protocol 1 bridge (no such columns) means: [proto] 1
+     * (needs an update before it can be linked securely), no identity, nothing pinned.
+     */
+    data class Reading(
+        val serviceRunning: Boolean,
+        val linkUp: Boolean,
+        val hello: Boolean,
+        val proto: Int = 1,
+        val linkProto: Int = 0,
+        /** `unassociated` | `legacy` | `associated` | `ok` | `peer_mismatch` | `handshake_failed`; "" on protocol 1. */
+        val auth: String = "",
+        /** "" or the bridge that needs an update (`watch` on the phone's status). */
+        val update: String = "",
+        val peerApp: Int = -1,
+        /** The bridge's public identity key (base64url P-256 SPKI) and its SHA-256 fingerprint. */
+        val idSpki: String = "",
+        val idFp: String = "",
+        /** Fingerprint of the key the bridge pins (its peer), "" when none. */
+        val peerFp: String = "",
+        val transport: String = "",
+    ) : BridgeStatus
 
     /** No provider answers on the authority: the bridge is not installed or not visible. */
     data object ProviderMissing : BridgeStatus
@@ -112,7 +139,8 @@ interface ManualAnswersStore {
     fun clear()
 }
 
-private data class Outcome(val status: CheckStatus, val detail: SelfTestText? = null, val fix: SelfTestFix? = null)
+/** A null [fix] keeps the row's own fix, unless [noFix]: then the row offers none (no step can fix it). */
+private data class Outcome(val status: CheckStatus, val detail: SelfTestText? = null, val fix: SelfTestFix? = null, val noFix: Boolean = false)
 
 private fun text(res: Int, vararg args: String) = SelfTestText(res, args.toList())
 
@@ -129,6 +157,9 @@ private class RunContext(private val watch: WatchShell) {
     suspend fun shell(command: String): ShellResult = shellLock.withLock { watch.run(command) }
 }
 
+/** Row id of the Wear Data Layer check. */
+internal const val WEAR_ROW_ID = "watch-data-layer"
+
 /** Row id of the watch access check of output [outputId]. */
 internal fun watchGrantsRowId(outputId: String) = "watch-grants-$outputId"
 
@@ -139,6 +170,11 @@ internal fun outputOfWatchGrantsRow(rowId: String): String? = rowId.removePrefix
 private fun IOException.isLinkFailure(): Boolean =
     this !is AdbException || this is AdbException.ConnectionFailed || this is AdbException.Discovery ||
         this is AdbException.PairingRequired || this is AdbException.AuthenticationRejected || this is AdbException.Timeout
+private const val AUTH_UNASSOCIATED = "unassociated"
+private const val AUTH_LEGACY = "legacy"
+private const val AUTH_ASSOCIATED = "associated"
+private const val AUTH_PEER_MISMATCH = "peer_mismatch"
+private const val AUTH_HANDSHAKE_FAILED = "handshake_failed"
 private const val SECTION_PHONE = 0
 private const val SECTION_WATCH = 1
 private const val SECTION_LINK = 2
@@ -171,14 +207,29 @@ internal class SelfTestRunner(
     private val manualAnswers: ManualAnswersStore,
     /** Where a check that threw is reported (the app's log; nothing in JVM tests). */
     private val logFailure: (String, Throwable) -> Unit = { _, _ -> },
+    /** The apps the user skipped: grants tagged for one of them (`forApp`) are not expected. */
+    private val skippedApps: Set<String> = emptySet(),
+    /** The grant keys ([grantKey]) each output got from earlier runs: one of them that reads missing was turned off since. */
+    private val applied: (String) -> Set<String> = { emptySet() },
+    /** Who signed a leftover copy on the phone; only ours can be removed by the install step. */
+    private val phoneLeftoverSigner: (String) -> SignerMatch = { SignerMatch.Unknown },
+    /** Our signer digests as `dumpsys package` prints them on the watch (current key plus earlier recorded ones). */
+    private val watchOwnSignatures: () -> Set<String> = { emptySet() },
+    /**
+     * The output of [WEAR_DUMP_COMMAND] on this phone (over its own Wireless debugging, silently), or null when
+     * it cannot be read. Parsed in memory only: it names other apps, so it is never logged or stored.
+     */
+    private val phoneWearDump: suspend () -> String? = { null },
 ) {
     private val outputs = catalogue.outputs.filter { it.id in outputIds }
+
+    private fun grantsOf(outputId: String) = catalogue.grantsFor(outputId, skippedApps)
 
     private val checks: List<Check> by lazy {
         buildList {
             for (out in outputs.filter { it.device == Device.Phone }) {
                 add(Check(SECTION_PHONE, pendingRow("phone-pkg-${out.id}", text(R.string.selftest_package_title, out.label), SelfTestFix.InstallPhone)) { phonePackage(out) })
-                if (catalogue.grants[out.id].orEmpty().isNotEmpty()) {
+                if (grantsOf(out.id).isNotEmpty()) {
                     add(Check(SECTION_PHONE, pendingRow("phone-grants-${out.id}", text(R.string.selftest_grants_title, out.label), SelfTestFix.InstallPhone)) { phoneAccess(out) })
                 }
             }
@@ -187,12 +238,15 @@ internal class SelfTestRunner(
             }
             for (out in outputs.filter { it.device == Device.Watch }) {
                 add(Check(SECTION_WATCH, pendingRow("watch-pkg-${out.id}", text(R.string.selftest_package_title, out.label), SelfTestFix.InstallWatch)) { watchPackage(it, out) })
-                if (catalogue.grants[out.id].orEmpty().isNotEmpty()) {
+                if (grantsOf(out.id).isNotEmpty()) {
                     add(Check(SECTION_WATCH, pendingRow(watchGrantsRowId(out.id), text(R.string.selftest_grants_title, out.label), SelfTestFix.WatchGrants)) { watchAccess(it, out) })
                 }
             }
             if (hasBridge(Device.Watch)) {
                 add(Check(SECTION_WATCH, pendingRow("watch-leftovers", text(R.string.selftest_leftovers_title), SelfTestFix.InstallWatch)) { watchLeftovers(it) })
+            }
+            wearPackage()?.let { pkg ->
+                add(Check(SECTION_WATCH, pendingRow(WEAR_ROW_ID, text(R.string.selftest_wear_title), null)) { wearDataLayer(it, pkg) })
             }
             // A stock app is turned off for the output that replaces it: not checked once that output was restored.
             val stockApps = catalogue.stockAppsToDisable.filter { stock -> stock.device == Device.Watch && outputs.any { it.id == stock.replacedBy } }
@@ -203,6 +257,15 @@ internal class SelfTestRunner(
                 add(Check(SECTION_LINK, pendingRow("link-bridge", text(R.string.selftest_bridge_link_title), SelfTestFix.InstallPhone)) { bridgeLink(authority) })
             }
         }
+    }
+
+    /** The package a phone output and a watch output share (the Wear capabilities pair them), or null when none does. */
+    private fun wearPackage(): String? = wearWatchOutput()?.packageName(prefix)
+
+    /** The watch output behind [wearPackage]: the app whose capabilities the phone must receive, or null. */
+    internal fun wearWatchOutput(): OutputApp? {
+        val phonePackages = outputs.filter { it.device == Device.Phone }.map { it.packageName(prefix) }.toSet()
+        return outputs.filter { it.device == Device.Watch }.firstOrNull { it.packageName(prefix) in phonePackages }
     }
 
     private fun hasBridge(device: Device) = outputs.any { it.device == device && it.singleCopy }
@@ -239,7 +302,7 @@ internal class SelfTestRunner(
                     val id = check.row.id
                     state.update { it.withRow(id) { row -> row.copy(status = CheckStatus.Running, detail = null) } }
                     val outcome = execute(check, context)
-                    state.update { it.withRow(id) { row -> row.copy(status = outcome.status, detail = outcome.detail, fix = outcome.fix ?: row.fix) } }
+                    state.update { it.withRow(id) { row -> row.copy(status = outcome.status, detail = outcome.detail, fix = if (outcome.noFix) null else outcome.fix ?: row.fix) } }
                 }
             }
         }
@@ -348,18 +411,23 @@ internal class SelfTestRunner(
             return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_skipped_not_installed), SelfTestFix.InstallPhone)
         }
         // Settings and the Doze list cannot be read by another app: those rows are left out.
-        val rows = catalogue.grants[out.id].orEmpty()
+        val rows = grantsOf(out.id)
             .filter { it.kind != GrantKind.SecureSetting && it.kind != GrantKind.GlobalSetting && it.kind != GrantKind.BatteryExemption }
             .map { GrantRow(it, CheckStatus.Pending) }
         val refreshed = withContext(io) { phoneGrants.refresh(pkg, rows) }
-        val missing = refreshed.filter { it.status != CheckStatus.Passed && it.status != CheckStatus.Warning }.map { it.grant.name }
+        val recorded = applied(out.id)
+        val notGranted = refreshed.filter { it.status != CheckStatus.Passed && it.status != CheckStatus.Warning }
+        val (revoked, missing) = notGranted.partition { grantKey(it.grant) in recorded }
         val optional = refreshed.filter { it.status == CheckStatus.Warning }.map { it.grant.name }
-        return accessOutcome(missing, optional, emptyList(), SelfTestFix.InstallPhone)
+        // The install screen offers "Allow again" for what was turned off.
+        return accessOutcome(missing.map { it.grant.name }, optional, emptyList(), SelfTestFix.InstallPhone, revoked.map { it.grant.name }, SelfTestFix.InstallPhone)
     }
 
     private suspend fun phoneLeftovers(): Outcome {
         val installed = withContext(io) { packages.candidatePackages() }
-        return leftoversOutcome(LeftoverBridges.find(catalogue.outputs, Device.Phone, prefix, installed), SelfTestFix.InstallPhone)
+        val found = LeftoverBridges.find(catalogue.outputs, Device.Phone, prefix, installed)
+        val scan = withContext(io) { splitBySigner(found) { pkg -> runCatching { phoneLeftoverSigner(pkg) }.getOrDefault(SignerMatch.Unknown) } }
+        return leftoversOutcome(scan, SelfTestFix.InstallPhone)
     }
 
     private suspend fun bridgeLink(authority: String): Outcome {
@@ -368,8 +436,23 @@ internal class SelfTestRunner(
             BridgeStatus.Denied -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_bridge_denied), SelfTestFix.Build)
             is BridgeStatus.Reading -> when {
                 !status.serviceRunning -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_bridge_not_running), SelfTestFix.InstallPhone)
+                // Secure link (protocol 2): what keeps the bridges from talking comes first.
+                status.proto < 2 -> Outcome(CheckStatus.Warning, text(R.string.bridge_selftest_update_phone), SelfTestFix.Build)
+                status.auth == AUTH_UNASSOCIATED -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_unlinked), SelfTestFix.InstallWatch)
+                status.auth == AUTH_PEER_MISMATCH -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_peer_changed), SelfTestFix.InstallWatch)
+                status.auth == AUTH_HANDSHAKE_FAILED -> Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_handshake), SelfTestFix.InstallWatch)
+                // Half-linked: the phone still waits on the legacy link while the watch, which pins the
+                // phone already, only dials the secure one. Running the watch step again finishes it.
+                !status.linkUp && status.auth == AUTH_LEGACY ->
+                    Outcome(CheckStatus.Failed, text(R.string.bridge_selftest_half_linked), SelfTestFix.InstallWatch)
+                // Pinned but not connected: out of range, or the watch does not pin this phone (yet).
+                !status.linkUp && status.auth == AUTH_ASSOCIATED ->
+                    Outcome(CheckStatus.Failed, text(R.string.selftest_detail_bridge_link_down), SelfTestFix.InstallWatch)
                 !status.linkUp -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_bridge_link_down))
                 !status.hello -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_bridge_no_hello))
+                status.auth == AUTH_LEGACY && status.update == "watch" ->
+                    Outcome(CheckStatus.Warning, text(R.string.bridge_selftest_update_watch), SelfTestFix.Build)
+                status.auth == AUTH_LEGACY -> Outcome(CheckStatus.Warning, text(R.string.bridge_selftest_legacy), SelfTestFix.InstallWatch)
                 else -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_bridge_ok))
             }
         }
@@ -390,12 +473,28 @@ internal class SelfTestRunner(
         val listed = context.shell("pm list packages")
         if (!listed.isSuccess) return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_error))
         val found = LeftoverBridges.find(catalogue.outputs, Device.Watch, prefix, PmParsers.parsePackageList(listed.stdout))
-        return leftoversOutcome(found, SelfTestFix.InstallWatch)
+        val ours = watchOwnSignatures()
+        val signers = found.associateWith { pkg ->
+            val dump = context.shell("dumpsys package $pkg")
+            signerMatch(if (dump.isSuccess) parseSignatureHashes(dump.stdout, pkg) else null, ours)
+        }
+        return leftoversOutcome(splitBySigner(found) { signers.getValue(it) }, SelfTestFix.InstallWatch)
     }
 
-    private fun leftoversOutcome(found: List<String>, fix: SelfTestFix): Outcome =
-        if (found.isEmpty()) Outcome(CheckStatus.Passed, text(R.string.selftest_detail_leftovers_none))
-        else Outcome(CheckStatus.Failed, text(R.string.selftest_detail_leftovers_found, found.joinToString(", ")), fix)
+    /**
+     * Copies our key signed fail with the install step as the fix (it offers their removal); copies another
+     * key signed (or of an unreadable signer) are only a warning without a fix, since no step removes them:
+     * a fix there would send the user round in circles.
+     */
+    private fun leftoversOutcome(scan: LeftoverScan, fix: SelfTestFix): Outcome = when {
+        scan.ours.isNotEmpty() -> {
+            val detail = if (scan.foreign.isEmpty()) text(R.string.selftest_detail_leftovers_found, scan.ours.joinToString(", "))
+            else text(R.string.selftest_detail_leftovers_found_and_foreign, scan.ours.joinToString(", "), scan.foreign.joinToString(", "))
+            Outcome(CheckStatus.Failed, detail, fix)
+        }
+        scan.foreign.isNotEmpty() -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_leftovers_foreign, scan.foreign.joinToString(", ")), noFix = true)
+        else -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_leftovers_none))
+    }
 
     private suspend fun watchPackage(context: RunContext, out: OutputApp): Outcome {
         if (!context.watchAvailable()) return skippedWatch()
@@ -418,7 +517,7 @@ internal class SelfTestRunner(
         if (watchPath(context, pkg) == null) {
             return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_skipped_not_installed), SelfTestFix.InstallWatch)
         }
-        val grants: List<Grant> = catalogue.grants[out.id].orEmpty()
+        val grants: List<Grant> = grantsOf(out.id)
         val mapped = ArrayList<Pair<Grant, AdbGrant>>()
         val unknown = ArrayList<String>()
         for (grant in grants) {
@@ -431,15 +530,22 @@ internal class SelfTestRunner(
         val checks = GrantChecker { command -> context.shell(command) }.check(pkg, mapped.map { it.second })
         val missing = ArrayList<String>()
         val optional = ArrayList<String>()
+        val revoked = ArrayList<String>()
+        val recorded = applied(out.id)
         checks.forEachIndexed { i, check ->
             val (grant, _) = mapped[i]
             when (check.state) {
                 GrantState.Granted -> Unit
-                GrantState.Missing -> if (grant.optional) optional += grant.name else missing += grant.name
+                GrantState.Missing -> when {
+                    grant.optional -> optional += grant.name
+                    grantKey(grant) in recorded -> revoked += grant.name
+                    else -> missing += grant.name
+                }
                 GrantState.Unknown -> unknown += grant.name
             }
         }
-        return accessOutcome(missing, optional, unknown, SelfTestFix.WatchGrants)
+        // What was turned off since is not applied by the fix: the watch install screen offers "Allow again".
+        return accessOutcome(missing, optional, unknown, SelfTestFix.WatchGrants, revoked, SelfTestFix.InstallWatch)
     }
 
     private suspend fun watchStock(context: RunContext, pkg: String, optional: Boolean): Outcome {
@@ -456,13 +562,44 @@ internal class SelfTestRunner(
         )
     }
 
+    /** The phone's Google Play services must see the capabilities the watch app publishes, or the phone app finds no watch. */
+    private suspend fun wearDataLayer(context: RunContext, pkg: String): Outcome {
+        val phone = withContext(io) { phoneWearDump() }?.let(::parseWearDataLayerDump)
+        val watch = if (context.watchAvailable()) {
+            try {
+                context.shell(WEAR_DUMP_COMMAND).takeIf { it.isSuccess }?.let { parseWearDataLayerDump(it.stdout) }
+            } catch (e: IOException) {
+                null // the watch part is optional
+            }
+        } else {
+            null
+        }
+        return when (classifyWearDataLayer(pkg, phone, watch)) {
+            WearDataLayerVerdict.PhoneUnavailable -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_wear_phone_unavailable), noFix = true)
+            WearDataLayerVerdict.WatchNotSeen -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_watch_not_seen), noFix = true)
+            WearDataLayerVerdict.Seen -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_wear_ok))
+            WearDataLayerVerdict.TransferPending -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_transfer_pending), SelfTestFix.ReinstallWatchApp)
+            WearDataLayerVerdict.WatchNotPublishing -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_watch_silent), noFix = true)
+            WearDataLayerVerdict.NotReceived -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_not_received), SelfTestFix.ReinstallWatchApp)
+        }
+    }
+
     // Shared
 
     private fun recordOf(outputId: String): BuiltRecord? =
         build()?.takeIf { it.prefix == prefix }?.outputs?.firstOrNull { it.outputId == outputId }
 
-    private fun accessOutcome(missing: List<String>, optional: List<String>, unknown: List<String>, fix: SelfTestFix): Outcome = when {
+    private fun accessOutcome(
+        missing: List<String>,
+        optional: List<String>,
+        unknown: List<String>,
+        fix: SelfTestFix,
+        revoked: List<String> = emptyList(),
+        revokedFix: SelfTestFix = fix,
+    ): Outcome = when {
         missing.isNotEmpty() -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_grants_missing, missing.joinToString(", ")), fix)
+        // Turned off since the last setup (by the user or the system): a warning, never a blocker.
+        revoked.isNotEmpty() -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_grants_turned_off, revoked.joinToString(", ")), revokedFix)
         unknown.isNotEmpty() -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_grants_unknown, unknown.joinToString(", ")), fix)
         optional.isNotEmpty() -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_grants_optional, optional.joinToString(", ")), fix)
         else -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_grants_ok))
@@ -471,6 +608,20 @@ internal class SelfTestRunner(
 
 internal fun SelfTestUiState.withRow(id: String, change: (SelfTestRow) -> SelfTestRow) =
     copy(sections = sections.map { s -> s.copy(rows = s.rows.map { if (it.id == id) change(it) else it }) })
+
+/**
+ * After a reinstall of the watch app ran ([tried]) and the Data Layer row still fails with the reinstall as its
+ * fix, offering it again would only loop: the row then points to the troubleshooting screen (clearing Google
+ * Play services data on the phone) as the last resort. Other rows and states are returned unchanged.
+ */
+internal fun applyReinstallFallback(state: SelfTestUiState, tried: Boolean): SelfTestUiState {
+    if (!tried) return state
+    val row = state.sections.flatMap { it.rows }.firstOrNull { it.id == WEAR_ROW_ID } ?: return state
+    if (row.status != CheckStatus.Failed || row.fix != SelfTestFix.ReinstallWatchApp) return state
+    return state.withRow(WEAR_ROW_ID) {
+        it.copy(detail = SelfTestText(R.string.selftest_detail_wear_reinstall_not_enough), fix = SelfTestFix.WearableTroubleshoot)
+    }
+}
 
 /** Records the answer to the first open question: "yes" passes it, "no" fails it (and offers its fix). */
 internal fun SelfTestUiState.answer(yes: Boolean): SelfTestUiState {
@@ -486,3 +637,18 @@ internal fun SelfTestUiState.askAgain(): SelfTestUiState = copy(
     sections = sections.map { s -> s.copy(rows = s.rows.map { if (it.isHuman) it.copy(status = CheckStatus.Pending, detail = null) else it }) },
     manualReused = false,
 )
+
+/** What the self-test's watch access fix may do for one output: apply [apply], or send the user to the review first. */
+internal data class WatchGrantFix(val apply: List<Grant>, val needsReview: Boolean)
+
+/**
+ * The watch access fix follows the install's rules: a grant an earlier run applied ([applied] lists its
+ * key) is never applied again here (granted, nothing to do; missing, it was turned off since and only
+ * "Allow again" brings it back), and a grant the stored confirmation does not cover ([covers]) needs the
+ * review first, in which case nothing is applied.
+ */
+internal fun watchGrantFix(outputId: String, grants: List<Grant>, covers: (Set<String>) -> Boolean, applied: Set<String>): WatchGrantFix {
+    val open = grants.filter { grantKey(it) !in applied }
+    val needsReview = open.any { !covers(setOf("grant:$outputId:${grantKey(it)}")) }
+    return WatchGrantFix(if (needsReview) emptyList() else open, needsReview)
+}

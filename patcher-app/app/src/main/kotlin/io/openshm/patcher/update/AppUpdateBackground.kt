@@ -21,6 +21,7 @@ import io.openshm.patcher.data.AppUpdateResult
 import io.openshm.patcher.data.AppUpdater
 import io.openshm.patcher.data.BackgroundOutcome
 import io.openshm.patcher.data.HttpsCatalogueFetcher
+import io.openshm.patcher.data.LibreWristHttp
 import io.openshm.patcher.data.UpdateJobPort
 import io.openshm.patcher.data.syncUpdateJob
 import java.util.concurrent.TimeUnit
@@ -30,7 +31,7 @@ import kotlinx.coroutines.flow.StateFlow
 /** The checker the app uses everywhere: the release API of this build's repository. */
 internal fun newAppUpdateChecker(context: Context, settings: AppUpdatePrefs = AppUpdatePrefs(context)): AppUpdateChecker {
     val fetcher = HttpsCatalogueFetcher(
-        mapOf("User-Agent" to "LibreWrist/${BuildConfig.VERSION_NAME}", "Accept" to "application/vnd.github+json"),
+        LibreWristHttp.headers() + ("Accept" to "application/vnd.github+json"),
     )
     return AppUpdateChecker(
         BuildConfig.UPDATE_REPO,

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_tips_title">Zobrazovat tipy od Tica</string>
+    <string name="setup_tips_help">Tic, malé hodinky, vysvětluje další krok nastavení na vlastních obrazovkách LibreWrist. Objevuje se jen v této aplikaci: na jiných obrazovkách nic nečte ani na nic neťuká.</string>
+    <string name="setup_step_heading">Další krok</string>
+    <string name="setup_progress_cd">Krok %1$d z %2$d</string>
+    <string name="setup_step_blocked">Tento telefon nepovoluje funkce ladění (blokuje je pracovní profil nebo omezení), takže se k němu LibreWrist tímto způsobem nepřipojí.</string>
+    <string name="setup_step_unlock">Možnosti pro vývojáře jsou zatím skryté. Otevřete **O telefonu** a 7krát klepněte na **Číslo sestavení** (na telefonech Samsung je v části **Informace o softwaru**). Android může požádat o PIN. Pak se sem vraťte.</string>
+    <string name="setup_step_unlock_action">Otevřít O telefonu</string>
+    <string name="setup_step_turn_on">Otevřete **Možnosti pro vývojáře** › **Bezdrátové ladění** a zapněte ho. Pokud se Android zeptá na tuto síť Wi-Fi, povolte ji jen tehdy, je-li vaše.</string>
+    <string name="setup_step_pair">V části **Bezdrátové ladění** klepněte na **Spárovat zařízení pomocí párovacího kódu**.</string>
+    <string name="setup_step_code">Šestimístný kód z obrazovky párování zadejte do oznámení LibreWrist, nebo sem.</string>
+    <string name="setup_step_connected">Připojeno k tomuto telefonu.</string>
+    <string name="setup_back_to_app">Zpět do LibreWrist</string>
+    <string name="setup_step_unlock_notification">Možnosti pro vývojáře jsou zatím skryté. V části O telefonu 7krát klepněte na Číslo sestavení (na telefonech Samsung je v části Informace o softwaru) a pak se vraťte do LibreWrist.</string>
+    <string name="setup_blocked_way_out_install">Místo toho zapněte každou položku výše jejím vlastním tlačítkem.</string>
+    <string name="setup_blocked_way_out_unattended">Vraťte se zpět a vypněte režim bez dohledu, abyste tento telefon nastavili ručně.</string>
+</resources>

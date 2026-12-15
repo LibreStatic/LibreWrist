@@ -46,11 +46,9 @@
     <string name="welcome_title">Ваши приложения, ваши часы, ваши правила</string>
     <string name="welcome_promise_download">Официальные приложения вы получаете сами: здесь ничего не встроено.</string>
     <string name="welcome_promise_patch">Патчи позволяют Samsung Health Monitor работать на телефоне не от Samsung, а пропатченное приложение для часов устанавливается рядом с оригинальным.</string>
-    <string name="welcome_promise_undo">Любое изменение можно отменить, а оригинальные приложения никогда не удаляются.</string>
+    <string name="welcome_promise_undo">Почти всё можно позже отменить в этом приложении, а оригинальные приложения никогда не удаляются.</string>
     <string name="welcome_get_started">Начать</string>
     <string name="welcome_what_changes">Что изменится на моих устройствах?</string>
-    <string name="automation_guide_title">Интерактивный помощник</string>
-    <string name="automation_guide_help">Tic, маленькие часы, появляется на экранах настроек Android, куда вас отправляет LibreWrist. Он подсказывает, что нажать, и сам выполняет простые нажатия; подтверждения безопасности и всё, что удаляет данные, остаются за вами. Ему нужна служба специальных возможностей, которую он использует только на этих экранах.</string>
     <string name="automation_unattended_title">Автономный режим</string>
     <string name="automation_unattended_help">В автономном режиме LibreWrist выполняет через ADB всё, что можно автоматизировать (установку, выдачу разрешений, включение параметров), на телефоне и на часах и не идёт дальше без ADB-подключения к обоим. Между шагами он ждёт несколько секунд (по умолчанию 5, настраивается в настройках): если коснуться экрана или прокрутить его, пока заполняется полоса на кнопке, он ставится на паузу, и вы продолжаете вручную; следующие шаги снова идут сами.</string>
     <string name="settings_advance_wait">Ожидание между шагами</string>
@@ -62,7 +60,7 @@
         <item quantity="other">%d секунды</item>
     </plurals>
     <string name="automation_free_run_title">Идти без остановок</string>
-    <string name="automation_free_run_help">Он не будет останавливаться на подтверждениях операций (исправление профиля, уведомления), пока не дойдёт до конца или что-то не пойдёт не так.</string>
+    <string name="automation_free_run_help">Не останавливается на уведомлениях и подтверждениях шагов (исправление профиля, пропущенные шаги), пока не дойдёт до конца или что-то не сорвётся. Но всё равно останавливается для проверки новых изменений и перед всем, что удаляет данные.</string>
     <string name="automation_uninstall_title">Удалять при чужой подписи</string>
     <string name="automation_uninstall_help">Если приложение на телефоне или часах подписано другим ключом, LibreWrist &lt;b&gt;удалит его без вопросов, и все его данные будут потеряны&lt;/b&gt; (например, сохранённые в нём измерения). Только так можно установить изменённую копию. &lt;b&gt;Это нельзя отменить.&lt;/b&gt;</string>
     <string name="automation_free_run_warning_title">Идти без остановок?</string>
@@ -73,7 +71,6 @@
     <string name="automation_apps_notice_title">Сначала официальные приложения</string>
     <string name="automation_apps_notice_body">Автономный режим может пройти от начала до конца &lt;b&gt;только после того, как вы впервые скачаете приложения для изменения&lt;/b&gt;. LibreWrist не скачивает их сам: на шаге «Получите официальные приложения» вы скачиваете каждое или выбираете файл, который у вас уже есть. Если APK у вас ещё нет или список приложений изменился (например, с новой версией), автономный режим &lt;b&gt;останавливается на этом шаге, пока вы их не скачаете&lt;/b&gt;, а затем продолжает сам.</string>
     <string name="changes_title">Что изменится</string>
-    <string name="changes_intro">Каждое устанавливаемое приложение, для чего оно нужно и что ему разрешено. Ничего не удаляется без вашего согласия, и всё можно отменить.</string>
     <string name="changes_on_phone">На этом телефоне</string>
     <string name="changes_on_watch">На часах</string>
     <string name="changes_allowed_to">Ему разрешено</string>
@@ -301,11 +298,9 @@
     <string name="install_phone_title">Установка на этот телефон</string>
     <string name="install_phone_intro">Android просит подтвердить каждую установку. Нужные приложениям доступы проверяются потом; недостающие вы включаете в **настройках**.</string>
     <string name="leftover_removing_title">Удаление старых копий</string>
-    <string name="leftover_removing_body">Android попросит подтвердить каждое удаление. Старые копии моста конкурируют с текущей за связь с часами; старая копия Samsung Health+ дублирует текущую.</string>
     <string name="leftover_kept_title">Старые копии оставлены</string>
     <string name="leftover_kept_body">Они могут мешать связи с часами или дважды отображаться в лаунчере. Позже их можно удалить в настройках приложений Android.</string>
     <string name="leftover_remove_action">Удалить старые копии</string>
-    <string name="leftover_found_body">Прежняя настройка оставила эти приложения под другим именем пакета. Старые копии моста конкурируют с текущей за связь с часами; старая копия Samsung Health+ дублирует текущую, которая получает те же данные из вашего аккаунта Samsung. Android попросит подтвердить каждое удаление.</string>
     <string name="leftover_found_title">Старые копии прежней настройки</string>
     <string name="install_phone_note">Разрешения, показ поверх других приложений, доступ к уведомлениям, использование батареи без ограничений и ограниченные настройки включаете вы. Вернитесь потом на этот экран, и он проверит всё снова.</string>
     <string name="bridge_open_body">На некоторых телефонах мост остаётся остановленным, пока вы не откроете его один раз. Вернитесь потом на этот экран, и он проверит всё снова.</string>
@@ -411,6 +406,7 @@
     <string name="selftest_title">Проверка всего</string>
     <string name="selftest_section_phone">Телефон</string>
     <string name="selftest_section_watch">Часы</string>
+    <string name="selftest_section_attention">Требует внимания</string>
     <string name="selftest_section_link">Связь телефона и часов</string>
     <string name="selftest_section_human">Проверяете вы</string>
     <string name="selftest_rerun">Запустить снова</string>
@@ -450,6 +446,27 @@
     <string name="selftest_detail_grants_optional">Необязательно, не задано: %1$s</string>
     <string name="selftest_detail_skipped_not_installed">Пропущено, не установлено</string>
     <string name="selftest_detail_watch_skipped">Пропущено, часы не подключены</string>
+    <string name="selftest_wear_title">Телефон видит Health Monitor на часах</string>
+    <string name="selftest_detail_wear_phone_unavailable">Не удалось проверить с этого телефона. Включите отладку по Wi-Fi на этом телефоне и запустите тест снова</string>
+    <string name="selftest_detail_wear_watch_not_seen">Google Play services на этом телефоне не видит часы. Держите часы рядом, включите Bluetooth, перезагрузите часы и запустите тест снова</string>
+    <string name="selftest_detail_wear_ok">Этот телефон видит Health Monitor на часах</string>
+    <string name="selftest_detail_wear_transfer_pending">Перенос часов с другого телефона не завершён. Переустановите Health Monitor на часах (Исправить); его данные сохранятся. В крайнем случае очистите данные Google Play services в разделе «Устранение неполадок»</string>
+    <string name="selftest_detail_wear_watch_silent">Часы не публикуют возможности Health Monitor. Перезагрузите часы, подождите минуту и запустите тест снова</string>
+    <string name="selftest_detail_wear_not_received">Этот телефон пока не получает возможности Health Monitor с часов. Переустановите Health Monitor на часах (Исправить); его данные сохранятся. В крайнем случае очистите данные Google Play services в разделе «Устранение неполадок»</string>
+    <string name="selftest_reinstall_title">Переустановить Health Monitor на часах?</string>
+    <string name="selftest_reinstall_body">Health Monitor переустанавливается на часах из вашей последней сборки, чтобы часы снова опубликовали его для этого телефона. Его данные на часах сохраняются. Приложение будет выключено на несколько секунд, а текущее измерение остановится. Его настройки доступа применяются снова.</string>
+    <string name="selftest_reinstall_confirm">Переустановить</string>
+    <string name="selftest_reinstall_progress">Переустановка Health Monitor на часах…</string>
+    <string name="selftest_reinstall_waiting">Ожидание, пока этот телефон увидит приложение на часах…</string>
+    <string name="selftest_reinstall_error_build">Последняя сборка отсутствует или изменилась. Соберите заново и повторите. Ничего не изменено</string>
+    <string name="selftest_reinstall_error_not_user_app">Health Monitor установлен на часах не как обычное приложение. Ничего не изменено</string>
+    <string name="selftest_reinstall_error_signer">Копия на часах подписана не вашим ключом. Ничего не изменено</string>
+    <string name="selftest_reinstall_error_unreachable">Не удалось связаться с часами. Ничего не изменено</string>
+    <string name="selftest_reinstall_error_uninstall">Часы не удалили Health Monitor, он по-прежнему установлен</string>
+    <string name="selftest_reinstall_error_install">Health Monitor удалён с часов, и установить его снова не удалось. Установите его снова кнопкой (Исправить); его данные сохранятся</string>
+    <string name="selftest_reinstall_error_grants_review">Health Monitor переустановлен, но ему нужен доступ, который ещё не подтверждён. Откройте шаг установки кнопкой (Исправить), чтобы проверить его</string>
+    <string name="selftest_reinstall_error_grants">Health Monitor переустановлен, но часть его доступа не удалось применить снова. Откройте шаг установки кнопкой (Исправить)</string>
+    <string name="selftest_detail_wear_reinstall_not_enough">Переустановки Health Monitor на часах оказалось недостаточно. В крайнем случае очистите данные Google Play services на этом телефоне (Исправить): экран «Устранение неполадок» объясняет, что будет сброшено, и сначала спрашивает подтверждение.</string>
     <string name="selftest_detail_watch_no_answer">Часы не ответили</string>
     <string name="selftest_detail_error">Не удалось выполнить проверку</string>
     <string name="selftest_detail_stock_still_on">Всё ещё включено</string>
@@ -457,6 +474,8 @@
     <string name="selftest_detail_stock_absent">Нет на часах</string>
     <string name="selftest_detail_leftovers_none">Копий от прежней установки нет</string>
     <string name="selftest_detail_leftovers_found">Копии от прежней установки: %1$s</string>
+    <string name="selftest_detail_leftovers_foreign">Копии от прежней установки, подписанные другим ключом: %1$s. LibreWrist их не удаляет; удалите их сами, если они больше не нужны.</string>
+    <string name="selftest_detail_leftovers_found_and_foreign">Копии от прежней установки: %1$s. Подписанные другим ключом оставлены как есть: %2$s</string>
     <string name="selftest_detail_bridge_missing">Мост не отвечает. Он установлен?</string>
     <string name="selftest_detail_bridge_denied">Мост отклонил запрос состояния. Он собран с другим ключом</string>
     <string name="selftest_detail_bridge_not_running">Служба моста не запущена</string>
@@ -634,6 +653,8 @@
     <string name="troubleshoot_open">Проблемы с сопряжением?</string>
     <string name="troubleshoot_title">Проблемы с сопряжением?</string>
     <string name="troubleshoot_intro">Если Galaxy Wearable не удаётся завершить сопряжение с часами, попробуйте по порядку следующее.</string>
+    <string name="troubleshoot_title_watch">Проблемы с часами</string>
+    <string name="troubleshoot_intro_watch">Если часы не подключаются к этому телефону или телефон не видит приложения часов, попробуйте по порядку следующее.</string>
     <string name="troubleshoot_fixes_title">Быстрые решения</string>
     <string name="troubleshoot_fix_1">Включите Bluetooth на телефоне и часах и держите их рядом.</string>
     <string name="troubleshoot_fix_2">Перезапустите телефон и часы.</string>
@@ -670,11 +691,6 @@
     <string name="skip_reason_watchpair">Часы уже подключены через отладку по Wi-Fi.</string>
     <string name="skip_confirm">Понятно</string>
     <string name="skip_manual">Настроить вручную</string>
-    <string name="selfadb_guide_title">Как работает сопряжение с этим телефоном</string>
-    <string name="selfadb_guide_sub_1">Нажмите кнопку ниже</string>
-    <string name="selfadb_guide_sub_2">В разделе «Для разработчиков» включите отладку по Wi-Fi</string>
-    <string name="selfadb_guide_sub_3">Нажмите «Подключить устройство с помощью кода подключения»</string>
-    <string name="selfadb_guide_sub_4">Введите шесть цифр в уведомлении LibreWrist или здесь, на этом экране</string>
     <string name="selfadb_guide_already">Если сопряжение уже выполнялось раньше, подключение произойдёт само.</string>
     <string name="selfadb_guide_ui_pair_code">Подключить устройство с помощью кода подключения</string>
     <string name="selfadb_guide_ui_paired">Подключённые устройства</string>
@@ -703,8 +719,6 @@
     <string name="device_logs_empty">Строк журнала пока нет. Строки пропатченных приложений появятся здесь по мере записи.</string>
     <string name="device_logs_export">Экспорт .txt</string>
     <string name="device_logs_stop">Остановить запись</string>
-    <string name="device_logs_resume">Возобновить запись</string>
-    <string name="device_logs_clear">Очистить</string>
     <string name="device_logs_exported">Журналы экспортированы</string>
     <string name="device_logs_export_failed">Не удалось экспортировать журналы</string>
     <string name="device_logs_sheet_watch_title">Часы не подключены</string>
@@ -724,7 +738,6 @@
     <string name="revert_action_enable">Включить снова</string>
     <string name="revert_action_restore">Восстановить</string>
     <string name="revert_setting_label">Настройка всегда включённого экрана</string>
-    <string name="revert_setting_note">Её отключила одна из прошлых версий патчера; она будет снова включена.</string>
     <string name="revert_exemption_label">Исключение для доступа к датчикам</string>
     <string name="revert_exemption_note">Наша запись в списке исключений скрытых API на часах будет удалена; записи других приложений останутся.</string>
     <string name="revert_enable_note">Её выключила настройка; будет включена снова.</string>
@@ -746,8 +759,6 @@
     <string name="revert_result_cancelled">Отменено вами</string>
     <string name="revert_result_failed">Ошибка: %1$s</string>
     <string name="revert_result_watch">Часы недоступны</string>
-    <string name="revert_done_complete_title">Всё отменено</string>
-    <string name="revert_done_complete_body">Приложений больше нет на телефоне и часах, а настройки вернулись к прежним.</string>
     <string name="revert_done_partial_title">Некоторые изменения остались</string>
     <string name="revert_done_partial_body">Отменить удалось не всё. Устраните указанные причины и проверьте снова; данные настройки сохранены, чтобы вы могли закончить.</string>
     <string name="revert_title_watch">Восстановить часы</string>
@@ -760,7 +771,6 @@
     <string name="revert_confirm_action_watch">Восстановить</string>
     <string name="revert_start_app">Удалить</string>
     <string name="revert_done_scoped_title">Восстановлено</string>
-    <string name="revert_done_watch_body">Приложений на часах больше нет, а их настройки вернулись в прежнее состояние. Телефон остаётся как есть.</string>
     <string name="revert_done_app_body">%1$s удалено. Остальная настройка остаётся как есть.</string>
     <string name="revert_check_again">Проверить снова</string>
     <string name="revert_manual_title">Осталось сделать вручную</string>

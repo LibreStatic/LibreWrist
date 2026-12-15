@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="acquire_app_new">新規</string>
+    <string name="home_update_new_access">%1$s は次も求めます:</string>
+    <string name="home_update_new_apps">追加されるアプリ: %1$s</string>
+    <string name="home_update_access_only">一部のアプリに新しいアクセスが必要です。更新する前に下で確認してください。</string>
+</resources>
