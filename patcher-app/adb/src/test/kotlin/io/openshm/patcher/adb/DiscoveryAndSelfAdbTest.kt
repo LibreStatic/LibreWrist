@@ -98,8 +98,9 @@ class DiscoveryAndSelfAdbTest {
         env.pairing.value = listOf(AdbService("adb-x", "192.168.1.5", 40001, AdbServiceType.PAIRING))
         env.session.await { it == SelfAdbState.WaitingForCode(40001) }
 
-        env.connect.value = listOf(AdbService("adb-x", "192.168.1.5", 41111, AdbServiceType.CONNECT))
         env.session.submitCode(" 123456 ")
+        // Announced after the code: earlier, the pairing-wait dial with the stored key races the submit.
+        env.connect.value = listOf(AdbService("adb-x", "192.168.1.5", 41111, AdbServiceType.CONNECT))
         val done = env.session.await { it is SelfAdbState.Connected }
         assertTrue((done as SelfAdbState.Connected).client.isConnected)
         assertEquals(listOf(Triple("127.0.0.1", 40001, "123456")), env.pairCalls)
@@ -179,8 +180,9 @@ class DiscoveryAndSelfAdbTest {
         env.pairing.value = listOf(AdbService("p", "192.168.1.5", 40030, AdbServiceType.PAIRING))
         env.session.await { it is SelfAdbState.WaitingForCode }
         // As seen on a real phone: the old port first, the live "(2)" copy a moment later.
-        env.connect.value = listOf(AdbService("adb-x", "192.168.1.5", 41001, AdbServiceType.CONNECT))
         env.session.submitCode("123456")
+        // Announced after the code: earlier, the pairing-wait dial with the stored key races the submit.
+        env.connect.value = listOf(AdbService("adb-x", "192.168.1.5", 41001, AdbServiceType.CONNECT))
         env.session.await { it == SelfAdbState.WaitingForConnectService && env.connectCalls.isNotEmpty() }
         env.connect.value = listOf(
             AdbService("adb-x", "192.168.1.5", 41001, AdbServiceType.CONNECT),
@@ -199,11 +201,12 @@ class DiscoveryAndSelfAdbTest {
         env.session.start()
         env.pairing.value = listOf(AdbService("p", "192.168.1.5", 40031, AdbServiceType.PAIRING))
         env.session.await { it is SelfAdbState.WaitingForCode }
+        env.session.submitCode("123456")
+        // Announced after the code: earlier, the pairing-wait dial with the stored key races the submit.
         env.connect.value = listOf(
             AdbService("a", "192.168.1.5", 41003, AdbServiceType.CONNECT),
             AdbService("b", "10.0.0.2", 41004, AdbServiceType.CONNECT),
         )
-        env.session.submitCode("123456")
         val failed = env.session.await { it is SelfAdbState.Failed } as SelfAdbState.Failed
         assertTrue(failed.error is AdbException.ConnectionFailed)
         assertEquals(
