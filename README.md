@@ -573,13 +573,29 @@ the problem and tap **Export .txt**. Attach the file to the issue.
   - **Cause, second night:** the recording stopped after midnight without a trace (the app was closed, or the watch shut down). Since 0.10.14 the device log records how the app was last closed and the battery level every 15 minutes, so a log from such a night shows the cause.
   - **Workaround:** keep Health Platform developer mode on (see the setup steps) and charge the watch before sleeping.
 - :mag: **Google Play Protect blocks the installation** ([#31](https://github.com/LibreStatic/LibreWrist/issues/31))
-  - :construction: **Blocked with "This app may request access to sensitive data".** In some countries Play Protect blocks apps installed outside the store that declare an accessibility service, and LibreWrist declared one for its optional interactive guide. Confirmed. The fix in progress takes the accessibility service out of the default APK and of `openshm-patcher-noguide-….apk`: the guided setup works from LibreWrist's own screens and notifications. The interactive guide moves to a separate, opt-in `openshm-patcher-guide-….apk`, which still declares the service and may still be blocked. An affected user still needs to report that the default APK installs once it is released.
+  - :hourglass_flowing_sand: **Blocked with "This app may request access to sensitive data".** In some countries Play Protect blocks apps installed outside the store that declare an accessibility service, and LibreWrist declared one for its optional interactive guide. Confirmed. Since 0.13.8 the default APK and `openshm-patcher-noguide-….apk` declare no accessibility service: the guided setup works from LibreWrist's own screens and notifications. The interactive guide is in a separate, opt-in `openshm-patcher-guide-….apk`, which still declares the service and may still be blocked. An affected user still needs to report that the 0.13.8 default APK installs.
   - :mag: **Blocked with "Harmful app blocked".** Play Protect flags the release files since 0.10.10. Confirmed on a clean device. The flag is tied to the published files, not to anything the app does on the phone, and its cause is not known. The build without the guide does not address it, and it is not yet known whether that file gets the same flag.
   - **Workaround:** install the APK from a PC over ADB with **Verify apps over USB** turned off in Developer options; Play Protect stays on for everything else.
 - :hourglass_flowing_sand: **On Android 12 the build stops at "Apply patches" with `NoSuchMethodError: readNBytes`** ([#41](https://github.com/LibreStatic/LibreWrist/issues/41))
   - **Cause:** the patch engine called a Java method that only exists from Android 13 on, and only the Samsung Health+ build reaches it. The tests run on Android 13 and newer, so they did not catch it. Confirmed on a Xiaomi phone with MIUI 13 (Android 12).
   - **Status:** fixed in 0.11.7, and the build now also checks the engine against Android 12. An affected user still needs to report that the build works.
   - **Workaround (before 0.11.7):** leave Samsung Health+ out; the other apps still build.
+- :mag: **The watch alarm rings an hour early on Xiaomi phones with HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
+  - **Cause:** not confirmed yet. The watch rings when the Xiaomi Clock app posts its "upcoming alarm" notification, an hour before the alarm. An earlier fix for the Clock app's upcoming-alarm reminder ([#10](https://github.com/LibreStatic/LibreWrist/issues/10)) does not cover this case.
+  - **Workaround:** turn off the upcoming alarm notification in the Xiaomi Clock app's settings.
+  - **Also reported:** after a cleanup tool cleared LibreWrist's storage, LibreWrist started the setup from the beginning although the patched apps were still installed.
+- :mag: **The watch alarm rings about 15 minutes early on Xiaomi phones with HyperOS 4** ([#54](https://github.com/LibreStatic/LibreWrist/issues/54))
+  - **Cause:** not known yet. With the Xiaomi Clock upcoming alarm notification turned off, the watch still sounds its alarm about 15 minutes before the phone does. Reported on a Xiaomi 15 with a Galaxy Watch7.
+- :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
+  - **Cause:** confirmed in part. On this watch every blood pressure sample arrives marked as unusable, with values far smaller than on other watches, so Samsung's calibration rejects them. It is not known yet whether One UI 8 Watch sends the data in another format or the sensor needs other settings. A log from the diagnostic build 0.11.7-diag42 is waiting for analysis.
+  - **Workaround:** none known.
+- :construction: **Samsung Health+ asks to sign in even with offline mode selected** ([#32](https://github.com/LibreStatic/LibreWrist/issues/32))
+  - **Status:** confirmed, fix in progress. No workaround yet.
+- :mag: **The Samsung Health+ fitness page is blank with a Chinese SIM card** ([#53](https://github.com/LibreStatic/LibreWrist/issues/53))
+  - **Cause (reported):** the fitness page checks the SIM's network country and loads nothing when it reads China. Not confirmed yet.
+  - **Workaround:** remove the SIM card, then open Samsung Health+ again.
+- :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))
+  - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
 
 [↑ Back to contents](#contents)
 
