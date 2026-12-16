@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">Als je LibreWrist al eerder hebt gebruikt, hebben je apps dezelfde sleutel nodig om bij te werken. Probeer het opnieuw of importeer een back-up. Maak alleen een nieuwe sleutel als dit de eerste keer is. Apps die met een andere sleutel zijn gebouwd, kunnen niet met een nieuwe worden bijgewerkt.</string>
     <string name="privacy_key_check_import">Back-up importeren</string>
     <string name="privacy_key_check_new">Nieuwe sleutel maken</string>
-    <string name="privacy_logs_intro_body">Neemt op wat de gepatchte apps loggen op het horloge en op deze telefoon, voor een foutmelding. De logs blijven op deze telefoon en er wordt niets verstuurd. De opname stopt vanzelf na 30 minuten en de logs worden 24 uur na het stoppen verwijderd.</string>
+    <string name="privacy_logs_intro_body">Legt de logs van de aangepaste apps vast voor een bugrapport. Niets verlaat deze telefoon.</string>
     <string name="privacy_logs_include_health">Gezondheidsgegevens meenemen</string>
-    <string name="privacy_logs_include_health_hint">Voegt de gegevens over hartslag, ECG en zuurstof in het bloed toe die de eigen code van LibreWrist logt. Apps van de fabrikant kunnen gezondheidswaarden loggen die LibreWrist niet herkent.</string>
+    <string name="privacy_logs_include_health_hint">Hartslag, ECG, bloedzuurstof en ruwe pols (PPG)</string>
     <string name="privacy_logs_start">Opname starten</string>
     <string name="privacy_logs_recording_left">Opname · nog %1$s</string>
     <string name="privacy_logs_extend">+30 min</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">Dit is de tekst die wordt gedeeld. Er wordt niets verstuurd voordat je een app kiest.</string>
     <string name="privacy_settings_catalogue_check">Zoeken naar updates van de patchcatalogus</string>
     <string name="privacy_settings_catalogue_hint">Eén keer per dag vraagt het startscherm de GitHub-repository van dit project om een nieuwere ondertekende patchcatalogus. Controleren via het menu van het startscherm werkt ook als dit uit staat.</string>
+    <string name="privacy_logs_intro_limits">Stopt na 30 min · 24 uur later gewist</string>
+    <string name="privacy_health_consent_title">Gezondheidsgegevens opnemen?</string>
+    <string name="privacy_health_consent_lead">Gebruik dit alleen als erom wordt gevraagd, om een probleem te helpen oplossen.</string>
+    <string name="privacy_health_consent_added_head">Wat er wordt toegevoegd</string>
+    <string name="privacy_health_consent_added_body">Je hartslag, ECG, bloedzuurstof en het ruwe polssignaal (PPG) dat LibreWrist vastlegt.</string>
+    <string name="privacy_health_consent_stays_head">Waar het blijft</string>
+    <string name="privacy_health_consent_stays_body">Alleen op deze telefoon. Er wordt niets verstuurd. De logs worden 24 uur nadat de opname stopt gewist.</string>
+    <string name="privacy_health_consent_share_head">Als je deelt</string>
+    <string name="privacy_health_consent_share_body">Als je de logs exporteert met gezondheidsgegevens aan, bevat het bestand die. Deel het alleen met iemand die je vertrouwt.</string>
+    <string name="privacy_health_consent_limit_head">Wat het niet kan opvangen</string>
+    <string name="privacy_health_consent_limit_body">De eigen apps van Samsung kunnen gezondheidswaarden loggen die LibreWrist niet herkent. Die kunnen ook verschijnen als dit uit staat.</string>
+    <string name="privacy_health_consent_confirm">Toestaan</string>
 </resources>

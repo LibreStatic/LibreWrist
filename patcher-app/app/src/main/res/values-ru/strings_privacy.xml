@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">Если вы уже пользовались LibreWrist, вашим приложениям для обновления нужен тот же ключ. Повторите попытку или импортируйте резервную копию. Создавайте новый ключ, только если делаете это впервые. Приложения, собранные другим ключом, нельзя обновить новым ключом.</string>
     <string name="privacy_key_check_import">Импортировать резервную копию</string>
     <string name="privacy_key_check_new">Создать новый ключ</string>
-    <string name="privacy_logs_intro_body">Записывает то, что пропатченные приложения пишут в журнал на часах и на этом телефоне, для отчёта об ошибке. Журналы остаются на этом телефоне, ничего не отправляется. Запись сама останавливается через 30 минут, а журналы удаляются через 24 часа после её окончания.</string>
+    <string name="privacy_logs_intro_body">Записывает журналы изменённых приложений для отчёта об ошибке. Ничего не покидает этот телефон.</string>
     <string name="privacy_logs_include_health">Включать данные о здоровье</string>
-    <string name="privacy_logs_include_health_hint">Добавляет сведения о пульсе, ЭКГ и кислороде в крови, которые пишет в журнал собственный код LibreWrist. Приложения производителя могут писать показатели здоровья, которые LibreWrist не распознаёт.</string>
+    <string name="privacy_logs_include_health_hint">Пульс, ЭКГ, кислород в крови и сырой пульс (PPG)</string>
     <string name="privacy_logs_start">Начать запись</string>
     <string name="privacy_logs_recording_left">Запись · осталось %1$s</string>
     <string name="privacy_logs_extend">+30 мин</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">Этот текст будет отправлен. Ничего не отправляется, пока вы не выберете приложение.</string>
     <string name="privacy_settings_catalogue_check">Проверять обновления каталога патчей</string>
     <string name="privacy_settings_catalogue_hint">Раз в день главный экран запрашивает в репозитории GitHub этого проекта более новый подписанный каталог патчей. Проверка из меню главного экрана работает и при выключенном переключателе.</string>
+    <string name="privacy_logs_intro_limits">Остановится через 30 мин · удалится через 24 ч</string>
+    <string name="privacy_health_consent_title">Включить данные о здоровье?</string>
+    <string name="privacy_health_consent_lead">Используйте только если вас об этом попросили, чтобы помочь устранить проблему.</string>
+    <string name="privacy_health_consent_added_head">Что добавляется</string>
+    <string name="privacy_health_consent_added_body">Ваш пульс, ЭКГ, кислород в крови и сырой сигнал пульса (PPG), который записывает LibreWrist.</string>
+    <string name="privacy_health_consent_stays_head">Где это хранится</string>
+    <string name="privacy_health_consent_stays_body">Только на этом телефоне. Ничего никуда не отправляется. Журналы удаляются через 24 часа после окончания записи.</string>
+    <string name="privacy_health_consent_share_head">Когда вы делитесь</string>
+    <string name="privacy_health_consent_share_body">Если экспортировать журналы с данными о здоровье, файл их содержит. Делитесь им только с тем, кому доверяете.</string>
+    <string name="privacy_health_consent_limit_head">Что не отследить</string>
+    <string name="privacy_health_consent_limit_body">Собственные приложения Samsung могут записывать показатели здоровья, которые LibreWrist не распознаёт. Они могут появиться, даже если это выключено.</string>
+    <string name="privacy_health_consent_confirm">Разрешить</string>
 </resources>

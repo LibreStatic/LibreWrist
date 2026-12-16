@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">Si vous avez déjà utilisé LibreWrist, vos applis ont besoin de la même clé pour se mettre à jour. Réessayez ou importez une sauvegarde. Ne créez une nouvelle clé que s’il s’agit de votre première fois. Les applis créées avec une autre clé ne peuvent pas être mises à jour avec une nouvelle.</string>
     <string name="privacy_key_check_import">Importer une sauvegarde</string>
     <string name="privacy_key_check_new">Créer une nouvelle clé</string>
-    <string name="privacy_logs_intro_body">Enregistre ce que les applis patchées consignent sur la montre et sur ce téléphone, pour un rapport de bug. Les journaux restent sur ce téléphone et rien n’est envoyé. L’enregistrement s’arrête seul au bout de 30 minutes et les journaux sont supprimés 24 heures après la fin.</string>
+    <string name="privacy_logs_intro_body">Enregistre les journaux des applis modifiées pour un rapport de bogue. Rien ne quitte ce téléphone.</string>
     <string name="privacy_logs_include_health">Inclure les données de santé</string>
-    <string name="privacy_logs_include_health_hint">Ajoute les détails de fréquence cardiaque, d’ECG et d’oxygène sanguin que consigne le code propre à LibreWrist. Les applis du fabricant peuvent consigner des valeurs de santé que LibreWrist ne sait pas reconnaître.</string>
+    <string name="privacy_logs_include_health_hint">Fréquence cardiaque, ECG, oxygène sanguin et pouls brut (PPG)</string>
     <string name="privacy_logs_start">Démarrer l’enregistrement</string>
     <string name="privacy_logs_recording_left">Enregistrement · %1$s restantes</string>
     <string name="privacy_logs_extend">+30 min</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">Voici le texte qui sera partagé. Rien n’est envoyé avant que vous choisissiez une appli.</string>
     <string name="privacy_settings_catalogue_check">Rechercher les mises à jour du catalogue de patchs</string>
     <string name="privacy_settings_catalogue_hint">Une fois par jour, l’accueil demande au dépôt GitHub de ce projet un catalogue de patchs signé plus récent. La vérification depuis le menu de l’accueil fonctionne toujours quand ceci est désactivé.</string>
+    <string name="privacy_logs_intro_limits">S’arrête après 30 min · supprimé 24 h après</string>
+    <string name="privacy_health_consent_title">Inclure les données de santé ?</string>
+    <string name="privacy_health_consent_lead">À utiliser uniquement si on vous le demande, pour aider à résoudre un problème.</string>
+    <string name="privacy_health_consent_added_head">Ce qui est ajouté</string>
+    <string name="privacy_health_consent_added_body">Votre fréquence cardiaque, l’ECG, l’oxygène sanguin et le signal de pouls brut (PPG) que LibreWrist enregistre.</string>
+    <string name="privacy_health_consent_stays_head">Où cela reste</string>
+    <string name="privacy_health_consent_stays_body">Uniquement sur ce téléphone. Rien n’est envoyé ailleurs. Les journaux sont supprimés 24 heures après la fin de l’enregistrement.</string>
+    <string name="privacy_health_consent_share_head">Quand vous partagez</string>
+    <string name="privacy_health_consent_share_body">Si vous exportez les journaux avec les données de santé, le fichier les contient. Ne le partagez qu’avec une personne de confiance.</string>
+    <string name="privacy_health_consent_limit_head">Ce qui échappe</string>
+    <string name="privacy_health_consent_limit_body">Les applis propres à Samsung peuvent journaliser des valeurs de santé que LibreWrist ne reconnaît pas. Elles peuvent apparaître même si cette option est désactivée.</string>
+    <string name="privacy_health_consent_confirm">Autoriser</string>
 </resources>

@@ -19,17 +19,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Watch
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -48,6 +50,8 @@ import io.openshm.patcher.R
 import io.openshm.patcher.data.ADVANCE_SECONDS_MAX
 import io.openshm.patcher.data.ADVANCE_SECONDS_MIN
 import io.openshm.patcher.device.PpgDumpStatus
+import io.openshm.patcher.ui.components.ConsentDialog
+import io.openshm.patcher.ui.components.ConsentSection
 import io.openshm.patcher.ui.components.OutlinedAction
 import io.openshm.patcher.ui.components.TopActions
 import io.openshm.patcher.ui.update.UpdateNotice
@@ -294,12 +298,21 @@ fun SettingsScreen(
         }
     }
     if (state.ppgDumpConfirm) {
-        AlertDialog(
-            onDismissRequest = onPpgDumpDismiss,
-            title = { Text(stringResource(R.string.settings_ppg_dump_confirm_title)) },
-            text = { Text(stringResource(R.string.settings_ppg_dump_confirm_body)) },
-            confirmButton = { TextButton(onClick = onPpgDumpConfirm) { Text(stringResource(R.string.settings_ppg_dump_confirm)) } },
-            dismissButton = { TextButton(onClick = onPpgDumpDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        ConsentDialog(
+            title = stringResource(R.string.settings_ppg_dump_confirm_title),
+            lead = stringResource(R.string.settings_ppg_dump_confirm_lead),
+            sections = ppgDumpConsentSections(),
+            confirmText = stringResource(R.string.settings_ppg_dump_confirm),
+            onConfirm = onPpgDumpConfirm,
+            onDismiss = onPpgDumpDismiss,
         )
     }
 }
+
+@Composable
+internal fun ppgDumpConsentSections() = listOf(
+    ConsentSection(Icons.Rounded.MonitorHeart, stringResource(R.string.settings_ppg_dump_what_head), stringResource(R.string.settings_ppg_dump_what_body)),
+    ConsentSection(Icons.Rounded.HealthAndSafety, stringResource(R.string.settings_ppg_dump_why_head), stringResource(R.string.settings_ppg_dump_why_body)),
+    ConsentSection(Icons.Rounded.Visibility, stringResource(R.string.settings_ppg_dump_who_head), stringResource(R.string.settings_ppg_dump_who_body)),
+    ConsentSection(Icons.Rounded.Schedule, stringResource(R.string.settings_ppg_dump_how_head), stringResource(R.string.settings_ppg_dump_how_body)),
+)

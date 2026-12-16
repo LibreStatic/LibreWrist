@@ -37,14 +37,22 @@
     <string name="update_notification_title">Yeni sürüm mevcut</string>
     <string name="update_notification_text">%1$d numaralı yapı (v%2$s) yüklenmeye hazır</string>
     <string name="settings_developer_heading">Geliştirici seçenekleri</string>
-    <string name="settings_ppg_dump">Tansiyon sırasında ham PPG kaydet</string>
-    <string name="settings_ppg_dump_summary">Yalnızca bir tansiyon sorununu teşhis etmek içindir.</string>
+    <string name="settings_ppg_dump">Ham nabzı kaydet (PPG)</string>
+    <string name="settings_ppg_dump_summary">Tansiyon teşhisi için</string>
     <string name="settings_ppg_dump_on">Saat yeniden başlatılana kadar açık</string>
     <string name="settings_ppg_dump_connect">Bunu görmek veya değiştirmek için saati kontrol edin</string>
     <string name="settings_ppg_dump_failed">Seçenek saatte değiştirilemedi. Bağlantıyı kontrol edip tekrar deneyin.</string>
-    <string name="settings_ppg_dump_confirm_title">Ham PPG sinyali kaydedilsin mi?</string>
-    <string name="settings_ppg_dump_confirm_body">Bu, her tansiyon ölçümü sırasında saat sensöründen gelen ham nabız sinyalini (PPG) kaydeder. Bu bir sağlık verisidir: bu sinyalden kalp atış hızınız ve diğer değerler hesaplanabilir. Saati yeniden başlatana kadar saatin sistem günlüğünde kalır ve hata ayıklama araçları (adb) bunu okuyabilir. Yalnızca bir sorunu teşhis etmek için istendiyse açın.</string>
+    <string name="settings_ppg_dump_confirm_title">Ham nabız sinyali kaydedilsin mi?</string>
     <string name="settings_ppg_dump_confirm">Aç</string>
     <string name="settings_ppg_dump_check">Saati kontrol et</string>
     <string name="settings_ppg_dump_pair">Önce saati eşleştirin</string>
+    <string name="settings_ppg_dump_confirm_lead">Bunu yalnızca bir tansiyon sorununu teşhis etmek için istenirse açın.</string>
+    <string name="settings_ppg_dump_what_head">Ne kaydedilir</string>
+    <string name="settings_ppg_dump_what_body">Saat sensöründen gelen ham nabız sinyali (PPG), her tansiyon ölçümü sırasında.</string>
+    <string name="settings_ppg_dump_why_head">Neden hassastır</string>
+    <string name="settings_ppg_dump_why_body">Bu bir sağlık verisidir: nabzınız ve diğer değerler bundan hesaplanabilir.</string>
+    <string name="settings_ppg_dump_who_head">Kimler görebilir</string>
+    <string name="settings_ppg_dump_who_body">Saatin sistem günlüğünde kalır. Saate bağlı hata ayıklama araçları (adb) bunu okuyabilir.</string>
+    <string name="settings_ppg_dump_how_head">Ne kadar süre</string>
+    <string name="settings_ppg_dump_how_body">Saati yeniden başlatana veya bunu kapatana kadar. Dışa aktarılan günlükler bunu yalnızca “Sağlık verilerini dahil et” seçerseniz içerir.</string>
 </resources>

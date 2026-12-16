@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">Wenn du LibreWrist schon benutzt hast, brauchen deine Apps für Updates denselben Schlüssel. Versuche es erneut oder importiere eine Sicherung. Erstelle nur dann einen neuen Schlüssel, wenn du LibreWrist zum ersten Mal verwendest. Mit einem anderen Schlüssel erstellte Apps lassen sich mit einem neuen nicht aktualisieren.</string>
     <string name="privacy_key_check_import">Sicherung importieren</string>
     <string name="privacy_key_check_new">Neuen Schlüssel erstellen</string>
-    <string name="privacy_logs_intro_body">Zeichnet auf, was die gepatchten Apps auf der Uhr und auf diesem Telefon protokollieren, für einen Fehlerbericht. Die Protokolle bleiben auf diesem Telefon, es wird nichts gesendet. Die Aufzeichnung endet nach 30 Minuten von selbst, und die Protokolle werden 24 Stunden nach dem Ende gelöscht.</string>
+    <string name="privacy_logs_intro_body">Zeichnet die Protokolle der gepatchten Apps für einen Fehlerbericht auf. Nichts verlässt dieses Telefon.</string>
     <string name="privacy_logs_include_health">Gesundheitsdaten einbeziehen</string>
-    <string name="privacy_logs_include_health_hint">Fügt die Angaben zu Herzfrequenz, EKG und Blutsauerstoff hinzu, die der eigene Code von LibreWrist protokolliert. Apps der Hersteller können Gesundheitswerte protokollieren, die LibreWrist nicht erkennt.</string>
+    <string name="privacy_logs_include_health_hint">Herzfrequenz, EKG, Blutsauerstoff und Roh-Puls (PPG)</string>
     <string name="privacy_logs_start">Aufzeichnung starten</string>
     <string name="privacy_logs_recording_left">Aufzeichnung · noch %1$s</string>
     <string name="privacy_logs_extend">+30 Min.</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">Dieser Text wird geteilt. Es wird nichts gesendet, bevor du eine App auswählst.</string>
     <string name="privacy_settings_catalogue_check">Nach Updates des Patch-Katalogs suchen</string>
     <string name="privacy_settings_catalogue_hint">Einmal am Tag fragt der Startbildschirm das GitHub-Repository dieses Projekts nach einem neueren signierten Patch-Katalog. Die Suche über das Menü des Startbildschirms funktioniert auch, wenn dies aus ist.</string>
+    <string name="privacy_logs_intro_limits">Endet nach 30 Min. · 24 Std. später gelöscht</string>
+    <string name="privacy_health_consent_title">Gesundheitsdaten einbeziehen?</string>
+    <string name="privacy_health_consent_lead">Nutze das nur, wenn du darum gebeten wirst, um ein Problem zu beheben.</string>
+    <string name="privacy_health_consent_added_head">Was hinzukommt</string>
+    <string name="privacy_health_consent_added_body">Deine Herzfrequenz, das EKG, der Blutsauerstoff und das rohe Pulssignal (PPG), das LibreWrist aufzeichnet.</string>
+    <string name="privacy_health_consent_stays_head">Wo es bleibt</string>
+    <string name="privacy_health_consent_stays_body">Nur auf diesem Telefon. Nichts wird irgendwohin gesendet. Die Protokolle werden 24 Stunden nach Ende der Aufzeichnung gelöscht.</string>
+    <string name="privacy_health_consent_share_head">Wenn du teilst</string>
+    <string name="privacy_health_consent_share_body">Wenn du die Protokolle mit Gesundheitsdaten exportierst, enthält die Datei sie. Teile sie nur mit jemandem, dem du vertraust.</string>
+    <string name="privacy_health_consent_limit_head">Was nicht erkannt wird</string>
+    <string name="privacy_health_consent_limit_body">Samsungs eigene Apps können Gesundheitswerte protokollieren, die LibreWrist nicht erkennt. Diese können auch bei ausgeschalteter Option erscheinen.</string>
+    <string name="privacy_health_consent_confirm">Erlauben</string>
 </resources>

@@ -45,7 +45,18 @@ data class DeviceLogsUiState(
     val includeHealth: Boolean = false,
     /** The export review sheet, when open. */
     val review: ExportReviewState? = null,
+    /** The consent pop-up shown before "Include health data" turns on. */
+    val healthConfirm: Boolean = false,
 )
+
+/** What switching "Include health data" does: off applies at once, on first asks for consent. */
+internal object HealthConsent {
+    fun request(includeHealth: Boolean, enabled: Boolean): Pair<Boolean, Boolean> =
+        if (enabled) includeHealth to true else false to false
+
+    fun confirm(): Pair<Boolean, Boolean> = true to false
+    fun dismiss(includeHealth: Boolean): Pair<Boolean, Boolean> = includeHealth to false
+}
 
 sealed interface DeviceLogsEvent {
     data class SelectTab(val device: LogDevice) : DeviceLogsEvent
@@ -69,7 +80,10 @@ sealed interface DeviceLogsEvent {
 
     /** Start (with [DeviceLogsUiState.includeHealth]) when idle, Stop when recording. */
     data object ToggleCapture : DeviceLogsEvent
+    /** Off applies at once; on opens the consent pop-up first. */
     data class SetIncludeHealth(val enabled: Boolean) : DeviceLogsEvent
+    data object ConfirmIncludeHealth : DeviceLogsEvent
+    data object DismissIncludeHealth : DeviceLogsEvent
     data object Extend : DeviceLogsEvent
 
     /** "Delete logs". */
@@ -84,6 +98,7 @@ class DeviceLogsViewModel(application: Application) : AndroidViewModel(applicati
         val message: DeviceLogsMessage? = null,
         val includeHealth: Boolean = false,
         val review: ExportReviewState? = null,
+        val healthConfirm: Boolean = false,
     )
 
     private val local = MutableStateFlow(Local())
@@ -93,7 +108,7 @@ class DeviceLogsViewModel(application: Application) : AndroidViewModel(applicati
     val launches: Flow<LaunchRequest> = outgoing.receiveAsFlow()
 
     val state: StateFlow<DeviceLogsUiState> = combine(DeviceLogs.state, local) { logs, l ->
-        DeviceLogsUiState(logs, l.tab, l.helpOpen, l.message, l.includeHealth, l.review)
+        DeviceLogsUiState(logs, l.tab, l.helpOpen, l.message, l.includeHealth, l.review, l.healthConfirm)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, DeviceLogsUiState(DeviceLogs.state.value))
 
     private var previewJob: Job? = null
@@ -123,7 +138,18 @@ class DeviceLogsViewModel(application: Application) : AndroidViewModel(applicati
             }
             DeviceLogsEvent.ToggleCapture ->
                 if (DeviceLogs.state.value.capturing) DeviceLogs.stop(app) else DeviceLogs.start(app, local.value.includeHealth)
-            is DeviceLogsEvent.SetIncludeHealth -> local.update { it.copy(includeHealth = event.enabled) }
+            is DeviceLogsEvent.SetIncludeHealth -> local.update {
+                val (include, confirm) = HealthConsent.request(it.includeHealth, event.enabled)
+                it.copy(includeHealth = include, healthConfirm = confirm)
+            }
+            DeviceLogsEvent.ConfirmIncludeHealth -> local.update {
+                val (include, confirm) = HealthConsent.confirm()
+                it.copy(includeHealth = include, healthConfirm = confirm)
+            }
+            DeviceLogsEvent.DismissIncludeHealth -> local.update {
+                val (include, confirm) = HealthConsent.dismiss(it.includeHealth)
+                it.copy(includeHealth = include, healthConfirm = confirm)
+            }
             DeviceLogsEvent.Extend -> DeviceLogs.extend()
             DeviceLogsEvent.Clear -> {
                 DeviceLogs.deleteLogs(app)

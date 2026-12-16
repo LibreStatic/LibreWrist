@@ -108,6 +108,12 @@ fun DeviceLogsScreen(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp).semantics { heading() },
             )
             RecordingCard(state, onEvent)
+            if (state.healthConfirm) {
+                HealthConsentDialog(
+                    onConfirm = { onEvent(DeviceLogsEvent.ConfirmIncludeHealth) },
+                    onDismiss = { onEvent(DeviceLogsEvent.DismissIncludeHealth) },
+                )
+            }
             PrimaryTabRow(selectedTabIndex = LogDevice.entries.indexOf(state.tab), containerColor = Color.Transparent) {
                 LogDevice.entries.forEach { device ->
                     val log = if (device == LogDevice.Watch) state.logs.watch else state.logs.phone

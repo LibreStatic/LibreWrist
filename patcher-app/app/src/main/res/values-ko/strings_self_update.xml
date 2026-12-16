@@ -37,14 +37,22 @@
     <string name="update_notification_title">새 버전이 있습니다</string>
     <string name="update_notification_text">빌드 %1$d(v%2$s)을(를) 설치할 수 있습니다</string>
     <string name="settings_developer_heading">개발자 옵션</string>
-    <string name="settings_ppg_dump">혈압 측정 중 원시 PPG 기록</string>
-    <string name="settings_ppg_dump_summary">혈압 문제를 진단할 때만 사용하세요.</string>
+    <string name="settings_ppg_dump">원시 맥박 기록 (PPG)</string>
+    <string name="settings_ppg_dump_summary">혈압 진단용</string>
     <string name="settings_ppg_dump_on">워치를 다시 시작할 때까지 켜짐</string>
     <string name="settings_ppg_dump_connect">확인하거나 변경하려면 워치를 확인하세요</string>
     <string name="settings_ppg_dump_failed">워치에서 옵션을 변경하지 못했습니다. 연결을 확인하고 다시 시도하세요.</string>
-    <string name="settings_ppg_dump_confirm_title">원시 PPG 신호를 기록할까요?</string>
-    <string name="settings_ppg_dump_confirm_body">혈압을 측정할 때마다 워치 센서의 원시 맥박 신호(PPG)를 기록합니다. 이는 건강 데이터이며, 이 신호로 심박수 등의 값을 계산할 수 있습니다. 워치를 다시 시작할 때까지 디버깅 도구(adb)로 읽을 수 있는 워치의 시스템 로그에 남습니다. 문제를 진단하기 위해 요청받은 경우에만 켜세요.</string>
+    <string name="settings_ppg_dump_confirm_title">원시 맥박 신호를 기록할까요?</string>
     <string name="settings_ppg_dump_confirm">켜기</string>
     <string name="settings_ppg_dump_check">워치 확인</string>
     <string name="settings_ppg_dump_pair">먼저 워치를 페어링하세요</string>
+    <string name="settings_ppg_dump_confirm_lead">혈압 문제를 진단하기 위해 요청받은 경우에만 켜세요.</string>
+    <string name="settings_ppg_dump_what_head">기록되는 내용</string>
+    <string name="settings_ppg_dump_what_body">혈압을 측정할 때마다 워치 센서의 원시 맥박 신호(PPG)입니다.</string>
+    <string name="settings_ppg_dump_why_head">민감한 이유</string>
+    <string name="settings_ppg_dump_why_body">건강 데이터입니다. 이 신호로 심박수와 다른 값을 계산할 수 있습니다.</string>
+    <string name="settings_ppg_dump_who_head">볼 수 있는 사람</string>
+    <string name="settings_ppg_dump_who_body">워치의 시스템 로그에 남습니다. 워치에 연결된 디버깅 도구(adb)로 읽을 수 있습니다.</string>
+    <string name="settings_ppg_dump_how_head">보관 기간</string>
+    <string name="settings_ppg_dump_how_body">워치를 다시 시작하거나 이 옵션을 끌 때까지입니다. 내보낸 로그에는 “건강 데이터 포함”를 선택한 경우에만 포함됩니다.</string>
 </resources>

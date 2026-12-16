@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">إذا كنت قد استخدمت LibreWrist من قبل، فإن تطبيقاتك تحتاج إلى المفتاح نفسه لتتحدّث. حاول مرة أخرى أو استورد نسخة احتياطية. أنشئ مفتاحًا جديدًا فقط إذا كانت هذه أول مرة. لا يمكن تحديث التطبيقات المبنية بمفتاح آخر بمفتاح جديد.</string>
     <string name="privacy_key_check_import">استيراد نسخة احتياطية</string>
     <string name="privacy_key_check_new">إنشاء مفتاح جديد</string>
-    <string name="privacy_logs_intro_body">يسجّل ما تكتبه التطبيقات المعدّلة في السجلات على الساعة وعلى هذا الهاتف، من أجل تقرير خطأ. تبقى السجلات على هذا الهاتف ولا يُرسل أي شيء. يتوقف التسجيل تلقائيًا بعد 30 دقيقة، وتُحذف السجلات بعد 24 ساعة من توقفه.</string>
+    <string name="privacy_logs_intro_body">يسجّل سجلات التطبيقات المعدَّلة لتقرير عن خلل. لا شيء يغادر هذا الهاتف.</string>
     <string name="privacy_logs_include_health">تضمين البيانات الصحية</string>
-    <string name="privacy_logs_include_health_hint">يضيف تفاصيل نبض القلب وتخطيط القلب وأكسجين الدم التي يسجّلها رمز LibreWrist نفسه. قد تسجّل تطبيقات الشركة المصنّعة قيمًا صحية لا يستطيع LibreWrist التعرّف عليها.</string>
+    <string name="privacy_logs_include_health_hint">معدل النبض وتخطيط القلب وأكسجين الدم والنبض الخام (PPG)</string>
     <string name="privacy_logs_start">بدء التسجيل</string>
     <string name="privacy_logs_recording_left">جارٍ التسجيل · متبقٍ %1$s</string>
     <string name="privacy_logs_extend">+30 دقيقة</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">هذا هو النص الذي ستتم مشاركته. لا يُرسل أي شيء حتى تختار تطبيقًا.</string>
     <string name="privacy_settings_catalogue_check">التحقق من تحديثات كتالوج التصحيحات</string>
     <string name="privacy_settings_catalogue_hint">مرة واحدة يوميًا، تطلب الشاشة الرئيسية من مستودع GitHub لهذا المشروع كتالوج تصحيحات موقّعًا أحدث. يظل التحقق من قائمة الشاشة الرئيسية يعمل عند إيقاف هذا الخيار.</string>
+    <string name="privacy_logs_intro_limits">يتوقف بعد 30 دقيقة · يُحذف بعد 24 ساعة</string>
+    <string name="privacy_health_consent_title">تضمين البيانات الصحية؟</string>
+    <string name="privacy_health_consent_lead">استخدم هذا فقط إذا طُلب منك ذلك للمساعدة في إصلاح مشكلة.</string>
+    <string name="privacy_health_consent_added_head">ما الذي يُضاف</string>
+    <string name="privacy_health_consent_added_body">معدل نبضك وتخطيط القلب وأكسجين الدم وإشارة النبض الخام (PPG) التي يسجّلها LibreWrist.</string>
+    <string name="privacy_health_consent_stays_head">أين يبقى</string>
+    <string name="privacy_health_consent_stays_body">على هذا الهاتف فقط. لا يُرسل أي شيء إلى أي مكان. تُحذف السجلات بعد 24 ساعة من انتهاء التسجيل.</string>
+    <string name="privacy_health_consent_share_head">عند المشاركة</string>
+    <string name="privacy_health_consent_share_body">إذا صدّرت السجلات مع تفعيل البيانات الصحية فسيتضمنها الملف. شاركه فقط مع شخص تثق به.</string>
+    <string name="privacy_health_consent_limit_head">ما لا يستطيع التقاطه</string>
+    <string name="privacy_health_consent_limit_body">قد تسجّل تطبيقات Samsung نفسها قيمًا صحية لا يتعرف عليها LibreWrist. وقد تظهر حتى مع إيقاف هذا الخيار.</string>
+    <string name="privacy_health_consent_confirm">السماح</string>
 </resources>

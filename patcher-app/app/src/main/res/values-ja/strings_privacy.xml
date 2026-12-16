@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">以前 LibreWrist を使ったことがある場合、アプリを更新するには同じキーが必要です。もう一度試すか、バックアップをインポートしてください。新しいキーは、初めて使う場合だけ作成してください。別のキーで作成したアプリは、新しいキーでは更新できません。</string>
     <string name="privacy_key_check_import">バックアップをインポート</string>
     <string name="privacy_key_check_new">新しいキーを作成</string>
-    <string name="privacy_logs_intro_body">不具合の報告用に、パッチ適用済みアプリが時計とこのスマートフォンで出力するログを記録します。ログはこのスマートフォンに残り、何も送信されません。記録は 30 分で自動的に止まり、ログは停止から 24 時間後に削除されます。</string>
+    <string name="privacy_logs_intro_body">パッチ適用済みアプリのログを不具合報告用に記録します。このスマートフォンの外には何も出ません。</string>
     <string name="privacy_logs_include_health">健康データを含める</string>
-    <string name="privacy_logs_include_health_hint">LibreWrist 自身のコードが出力する心拍数、心電図、血中酸素の詳細を含めます。メーカーのアプリは、LibreWrist が認識できない健康データをログに出力することがあります。</string>
+    <string name="privacy_logs_include_health_hint">心拍数、ECG、血中酸素、生の脈拍（PPG）</string>
     <string name="privacy_logs_start">記録を開始</string>
     <string name="privacy_logs_recording_left">記録中 · 残り %1$s</string>
     <string name="privacy_logs_extend">+30 分</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">共有されるのはこのテキストです。アプリを選ぶまで何も送信されません。</string>
     <string name="privacy_settings_catalogue_check">パッチカタログの更新を確認</string>
     <string name="privacy_settings_catalogue_hint">1 日に 1 回、ホームがこのプロジェクトの GitHub リポジトリに新しい署名付きパッチカタログを問い合わせます。オフにしても、ホームのメニューからの確認は使えます。</string>
+    <string name="privacy_logs_intro_limits">30分で停止 · 24時間後に削除</string>
+    <string name="privacy_health_consent_title">健康データを含めますか？</string>
+    <string name="privacy_health_consent_lead">問題の解決のために求められた場合にのみ使ってください。</string>
+    <string name="privacy_health_consent_added_head">追加されるもの</string>
+    <string name="privacy_health_consent_added_body">LibreWristが記録する、あなたの心拍数、ECG、血中酸素、生の脈拍信号（PPG）。</string>
+    <string name="privacy_health_consent_stays_head">保存される場所</string>
+    <string name="privacy_health_consent_stays_body">このスマートフォンの中だけです。どこにも送信されません。ログは記録終了の24時間後に削除されます。</string>
+    <string name="privacy_health_consent_share_head">共有するとき</string>
+    <string name="privacy_health_consent_share_body">健康データをオンにしてログを書き出すと、ファイルに含まれます。信頼できる相手にだけ共有してください。</string>
+    <string name="privacy_health_consent_limit_head">検出できないもの</string>
+    <string name="privacy_health_consent_limit_body">Samsung自身のアプリは、LibreWristが認識できない健康の値を記録することがあります。これをオフにしていても表示される場合があります。</string>
+    <string name="privacy_health_consent_confirm">許可</string>
 </resources>

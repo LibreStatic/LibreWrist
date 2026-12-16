@@ -37,14 +37,22 @@
     <string name="update_notification_title">Versi baru tersedia</string>
     <string name="update_notification_text">Build %1$d (v%2$s) siap dipasang</string>
     <string name="settings_developer_heading">Opsi pengembang</string>
-    <string name="settings_ppg_dump">Catat PPG mentah saat tekanan darah</string>
-    <string name="settings_ppg_dump_summary">Hanya untuk mendiagnosis masalah tekanan darah.</string>
+    <string name="settings_ppg_dump">Catat denyut mentah (PPG)</string>
+    <string name="settings_ppg_dump_summary">Untuk mendiagnosis tekanan darah</string>
     <string name="settings_ppg_dump_on">Aktif sampai jam tangan dimulai ulang</string>
     <string name="settings_ppg_dump_connect">Periksa jam tangan untuk melihat atau mengubah ini</string>
     <string name="settings_ppg_dump_failed">Opsi tidak dapat diubah di jam tangan. Periksa koneksi lalu coba lagi.</string>
-    <string name="settings_ppg_dump_confirm_title">Catat sinyal PPG mentah?</string>
-    <string name="settings_ppg_dump_confirm_body">Ini merekam sinyal denyut mentah (PPG) dari sensor jam tangan selama setiap pengukuran tekanan darah. Ini adalah data kesehatan: dari sinyal tersebut dapat dihitung detak jantung dan nilai lainnya. Data tetap berada di log sistem jam tangan, yang dapat dibaca alat debugging (adb), sampai Anda memulai ulang jam tangan. Aktifkan hanya jika diminta untuk mendiagnosis masalah.</string>
+    <string name="settings_ppg_dump_confirm_title">Catat sinyal denyut mentah?</string>
     <string name="settings_ppg_dump_confirm">Aktifkan</string>
     <string name="settings_ppg_dump_check">Periksa jam tangan</string>
     <string name="settings_ppg_dump_pair">Pasangkan jam tangan terlebih dahulu</string>
+    <string name="settings_ppg_dump_confirm_lead">Aktifkan hanya jika diminta, untuk mendiagnosis masalah tekanan darah.</string>
+    <string name="settings_ppg_dump_what_head">Apa yang direkam</string>
+    <string name="settings_ppg_dump_what_body">Sinyal denyut mentah (PPG) dari sensor jam tangan, selama setiap pengukuran tekanan darah.</string>
+    <string name="settings_ppg_dump_why_head">Mengapa sensitif</string>
+    <string name="settings_ppg_dump_why_body">Ini data kesehatan: detak jantung dan nilai lain Anda dapat dihitung darinya.</string>
+    <string name="settings_ppg_dump_who_head">Siapa yang bisa melihat</string>
+    <string name="settings_ppg_dump_who_body">Tetap ada di log sistem jam tangan. Alat debugging (adb) yang terhubung ke jam tangan dapat membacanya.</string>
+    <string name="settings_ppg_dump_how_head">Berapa lama</string>
+    <string name="settings_ppg_dump_how_body">Sampai Anda memulai ulang jam tangan atau mematikan ini. Log yang diekspor menyertakannya hanya jika Anda memilih Sertakan data kesehatan.</string>
 </resources>

@@ -36,8 +36,8 @@ import io.openshm.patcher.ui.components.PrimaryAction
 import kotlinx.coroutines.delay
 
 /**
- * Start and stop of a recording. Idle: what is recorded and kept, the "Include health data" switch (off
- * by default) and Start. Recording: the time left, "+30 min" while the limit allows, and Stop.
+ * Start and stop of a recording. Idle: what is recorded and kept (two short lines), the "Include health data"
+ * switch (off by default; turning it on asks in a pop-up, see [HealthConsentDialog]) and Start. Recording: the time left, "+30 min" while the limit allows, and Stop.
  */
 @Composable
 internal fun RecordingCard(state: DeviceLogsUiState, onEvent: (DeviceLogsEvent) -> Unit) {
@@ -74,7 +74,10 @@ internal fun RecordingCard(state: DeviceLogsUiState, onEvent: (DeviceLogsEvent) 
                     )
                 }
             } else {
-                Text(stringResource(R.string.privacy_logs_intro_body), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.privacy_logs_intro_body), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                    Text(stringResource(R.string.privacy_logs_intro_limits), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
                 if (logs.stopReason == CaptureStopReason.TimedOut) {
                     Text(stringResource(R.string.privacy_logs_timed_out), style = MaterialTheme.typography.bodySmall)
                 }

@@ -37,14 +37,22 @@
     <string name="update_notification_title">新しいバージョンがあります</string>
     <string name="update_notification_text">ビルド %1$d(v%2$s)をインストールできます</string>
     <string name="settings_developer_heading">開発者向けオプション</string>
-    <string name="settings_ppg_dump">血圧測定中に生のPPGを記録</string>
-    <string name="settings_ppg_dump_summary">血圧の問題を診断するときだけ使います。</string>
+    <string name="settings_ppg_dump">生の脈拍を記録 (PPG)</string>
+    <string name="settings_ppg_dump_summary">血圧の診断用</string>
     <string name="settings_ppg_dump_on">ウォッチを再起動するまでオン</string>
     <string name="settings_ppg_dump_connect">確認または変更するにはウォッチを確認してください</string>
     <string name="settings_ppg_dump_failed">ウォッチ上でオプションを変更できませんでした。接続を確認してもう一度お試しください。</string>
-    <string name="settings_ppg_dump_confirm_title">生のPPG信号を記録しますか？</string>
-    <string name="settings_ppg_dump_confirm_body">血圧を測定するたびに、ウォッチのセンサーからの生の脈拍信号（PPG）を記録します。これは健康データで、この信号から心拍数などの値を計算できます。ウォッチを再起動するまで、デバッグツール（adb）で読み取れるウォッチのシステムログに残ります。問題の診断のために求められた場合にのみオンにしてください。</string>
+    <string name="settings_ppg_dump_confirm_title">生の脈拍信号を記録しますか？</string>
     <string name="settings_ppg_dump_confirm">オンにする</string>
     <string name="settings_ppg_dump_check">ウォッチを確認</string>
     <string name="settings_ppg_dump_pair">先にウォッチをペアリングしてください</string>
+    <string name="settings_ppg_dump_confirm_lead">血圧の問題を診断するために求められた場合にのみオンにしてください。</string>
+    <string name="settings_ppg_dump_what_head">記録されるもの</string>
+    <string name="settings_ppg_dump_what_body">血圧を測定するたびの、ウォッチのセンサーからの生の脈拍信号（PPG）。</string>
+    <string name="settings_ppg_dump_why_head">機微な情報である理由</string>
+    <string name="settings_ppg_dump_why_body">健康データです。この信号から心拍数などの値を計算できます。</string>
+    <string name="settings_ppg_dump_who_head">見られる人</string>
+    <string name="settings_ppg_dump_who_body">ウォッチのシステムログに残ります。ウォッチに接続されたデバッグツール（adb）で読み取れます。</string>
+    <string name="settings_ppg_dump_how_head">保存期間</string>
+    <string name="settings_ppg_dump_how_body">ウォッチを再起動するか、オフにするまで。書き出したログには、「健康データを含める」を選んだ場合にのみ含まれます。</string>
 </resources>

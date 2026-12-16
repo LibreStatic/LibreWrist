@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">Pokud jste už LibreWrist používali, vaše aplikace potřebují k aktualizaci stejný klíč. Zkuste to znovu nebo importujte zálohu. Nový klíč vytvořte, jen pokud začínáte poprvé. Aplikace sestavené jiným klíčem nelze novým klíčem aktualizovat.</string>
     <string name="privacy_key_check_import">Importovat zálohu</string>
     <string name="privacy_key_check_new">Vytvořit nový klíč</string>
-    <string name="privacy_logs_intro_body">Zaznamenává, co upravené aplikace zapisují do protokolu v hodinkách a v tomto telefonu, pro hlášení chyby. Protokoly zůstávají v tomto telefonu a nic se neodesílá. Záznam se sám zastaví po 30 minutách a protokoly se smažou 24 hodin po jeho skončení.</string>
+    <string name="privacy_logs_intro_body">Zaznamenává protokoly upravených aplikací pro hlášení chyby. Nic neopustí tento telefon.</string>
     <string name="privacy_logs_include_health">Zahrnout zdravotní údaje</string>
-    <string name="privacy_logs_include_health_hint">Přidá údaje o tepu, EKG a okysličení krve, které zapisuje vlastní kód LibreWrist. Aplikace výrobce mohou zapisovat zdravotní hodnoty, které LibreWrist nerozpozná.</string>
+    <string name="privacy_logs_include_health_hint">Tepová frekvence, EKG, kyslík v krvi a surový pulz (PPG)</string>
     <string name="privacy_logs_start">Spustit záznam</string>
     <string name="privacy_logs_recording_left">Záznam · zbývá %1$s</string>
     <string name="privacy_logs_extend">+30 min</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">Tento text bude sdílen. Nic se neodešle, dokud nevyberete aplikaci.</string>
     <string name="privacy_settings_catalogue_check">Kontrolovat aktualizace katalogu oprav</string>
     <string name="privacy_settings_catalogue_hint">Jednou denně se domovská obrazovka zeptá repozitáře GitHub tohoto projektu na novější podepsaný katalog oprav. Kontrola z nabídky domovské obrazovky funguje, i když je toto vypnuto.</string>
+    <string name="privacy_logs_intro_limits">Zastaví se po 30 min · smazáno po 24 h</string>
+    <string name="privacy_health_consent_title">Zahrnout zdravotní údaje?</string>
+    <string name="privacy_health_consent_lead">Použijte to, jen když jste o to byli požádáni, aby se pomohlo vyřešit problém.</string>
+    <string name="privacy_health_consent_added_head">Co se přidá</string>
+    <string name="privacy_health_consent_added_body">Vaše tepová frekvence, EKG, kyslík v krvi a surový pulzní signál (PPG), který LibreWrist zaznamenává.</string>
+    <string name="privacy_health_consent_stays_head">Kde zůstane</string>
+    <string name="privacy_health_consent_stays_body">Jen v tomto telefonu. Nic se nikam neodesílá. Protokoly se smažou 24 hodin po skončení nahrávání.</string>
+    <string name="privacy_health_consent_share_head">Když sdílíte</string>
+    <string name="privacy_health_consent_share_body">Pokud protokoly exportujete se zapnutými zdravotními údaji, soubor je obsahuje. Sdílejte ho jen s někým, komu věříte.</string>
+    <string name="privacy_health_consent_limit_head">Co nezachytí</string>
+    <string name="privacy_health_consent_limit_body">Vlastní aplikace Samsungu mohou zaznamenávat zdravotní hodnoty, které LibreWrist nerozpozná. Mohou se objevit i při vypnuté volbě.</string>
+    <string name="privacy_health_consent_confirm">Povolit</string>
 </resources>
