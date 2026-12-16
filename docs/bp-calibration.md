@@ -243,6 +243,27 @@ refuses the app itself. Result on 0.13.27 (2026-12-16, SM-L505U, developer mode 
 `[550220..551383]` and IR `[1026925..1029774]` with status 0, green still status -1 and about ±60. The
 optical front end works for HTS clients on that watch; only the 100 Hz green channel returns no signal.
 
+The watch-side path of that request was traced in the SM-L330 firmware (L330XXU2BZJ7, Health Platform
+1.8, the same build family as the SM-L505U): HTS maps `GREEN` to `SemPpg100HzSensorAttribute.Led.GREEN`
+on sensor 61 (`PpgTrackerCommonUtil`, the `PpgOnDemand` sensor class); `semsensorservice`
+(`PPG100HzHandler.updateLedToSensorhub`) sends the sensorhub `[1, green, red, ir]` (one flag byte per
+LED); in each event it reads the green status from byte 8 (1 = normal, anything else = error) and the
+green count from offset 23. So the status -1 is set by the sensorhub itself, the same for any HTS client;
+the request carries nothing else that could be set differently. Stock BP reads sensor 28 (BP manual),
+whose LED and AGC the hub drives on its own, and which a re-signed SHM cannot open.
+
+Since 0.13.29 the option also runs `GreenProbe` beside the BP tracker: it opens `PPG_CONTINUOUS` with
+`GREEN` (sensor 60, 25 Hz), which has its own tracker key, and logs, with tag `GreenProbe`, one line per
+100 green samples (`PPG_CONTINUOUS[GREEN] green: n= min= max= mean= st={..} mad=`, at most 30 lines per
+measurement). Real green there means only the 100 Hz path fails on that watch; noise means the service
+offers no usable green on either sensor. The lines count as health data, so they are only in a log
+exported with health data included. The probe stops with the measurement and when the apnea recording
+takes the sensor back (it also uses `PPG_CONTINUOUS`). `PPG_GREEN` is not probed: IHRN sessions use that
+key for the same app, and the service keeps one listener per app and type, so a probe could replace or
+unset a running IHRN session's listener. Only the BP tracker's points go to the wire dump
+(`PpgSink.wireDump()`), so the probe does not spend its budget. SHM still receives only the BP tracker's
+samples.
+
 The dump is off by default because the raw PPG is health data (heart rate and more can be computed
 from it). It is opt-in through the watch system property `debug.<prefix>.ppg_dump`, where `<prefix>` is
 the package prefix of the build (the source says `debug.shminterop.ppg_dump`; the build rewrites the

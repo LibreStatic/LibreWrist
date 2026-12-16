@@ -55,6 +55,8 @@ public final class PpgTracker {
         }
     });
     private volatile boolean running;
+    /** Whether this tracker's data points may go to the armed wire dump (see PpgSink#wireDump). */
+    private volatile boolean wireDump;
     /** True between a successful code 2 of this tracker and its code 3. */
     private volatile boolean registered;
     /** The tracker type whose key this tracker holds in {@link TrackerKeyGate#SHARED}; null when none. */
@@ -90,6 +92,7 @@ public final class PpgTracker {
             @Override public void onBatch(PpgBatch batch) { out.onBatch(batch); }
             @Override public void onError(HealthError error) { out.onError(error); }
             @Override public void onMalformed(String reason) { Log.w(TAG, "dropped batch: " + reason); }
+            @Override public boolean wireDump() { return wireDump; }
         });
         this.client = new HealthClient(context, new HealthClient.Listener() {
             @Override public void onConnected(HealthClient c) { arm(); }
@@ -97,6 +100,11 @@ public final class PpgTracker {
             @Override public void onServiceLost() { Log.w(TAG, "service lost; waiting for restart"); }
             @Override public void onConnectionEnded() { out.onConnectionEnded(); }
         });
+    }
+
+    /** Lets this tracker's data points reach the armed wire dump (the BP tracker only). */
+    public void setWireDump(boolean on) {
+        wireDump = on;
     }
 
     /** The tracker type in use; null before the capability check or when none is supported. */

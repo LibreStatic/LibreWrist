@@ -432,5 +432,19 @@ public final class ServiceProtocolPpgTest {
         ServiceProtocol.handlePpgEvent(ServiceProtocol.CB_DATA, nul, true, sink);
         eq(Arrays.asList("batch:1", "error:PERMISSION_ERROR", "error:SDK_POLICY_ERROR", "malformed"),
                 log, "ppg dispatch log");
+
+        // Only a listener that opts in feeds the armed wire dump; others leave its budget alone.
+        PpgWireDump.arm(1);
+        ServiceProtocol.handlePpgEvent(ServiceProtocol.CB_DATA, distinctBatch(true), true, sink);
+        check(PpgWireDump.isArmed(), "a listener without wireDump() does not take the dump budget");
+        ServiceProtocol.PpgSink dumping = new ServiceProtocol.PpgSink() {
+            @Override public void onBatch(PpgBatch b) {}
+            @Override public void onError(HealthError e) {}
+            @Override public void onMalformed(String r) {}
+            @Override public boolean wireDump() { return true; }
+        };
+        ServiceProtocol.handlePpgEvent(ServiceProtocol.CB_DATA, distinctBatch(true), true, dumping);
+        check(!PpgWireDump.isArmed(), "the opted-in listener spends the dump budget");
+        PpgWireDump.disarm();
     }
 }

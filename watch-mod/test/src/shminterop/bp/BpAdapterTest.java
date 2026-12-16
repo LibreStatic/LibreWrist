@@ -30,6 +30,7 @@ public final class BpAdapterTest {
         keepaliveFlatlineStopsOnRealData();
         statsLineFormat();
         wireDumpOnlyWhenPropertyIsOne();
+        greenProbeStats();
         reset();
         System.out.println(failures == 0 ? "ALL PASSED" : failures + " FAILED");
         System.exit(failures == 0 ? 0 : 1);
@@ -54,6 +55,24 @@ public final class BpAdapterTest {
 
         w.reset();
         eq("", w.format(), "empty window adds nothing");
+    }
+
+    static void greenProbeStats() {
+        GreenProbe.Stats st = new GreenProbe.Stats(GreenProbe.SOURCE);
+        String line = null;
+        for (int i = 0; i < GreenProbe.WINDOW; i++) {
+            String l = st.addSample(i % 2 == 0 ? 1000 : 1010, 0);
+            if (l != null) line = l;
+            if (i < GreenProbe.WINDOW - 1) check(l == null, "no line before a full window");
+        }
+        eq("PPG_CONTINUOUS[GREEN] green: n=100 min=1000 max=1010 mean=1005.0 st={0:100} mad=10.00", line,
+                "one stats line per window");
+        int emitted = 1;
+        for (int i = 0; i < GreenProbe.WINDOW * (GreenProbe.MAX_LINES + 5); i++) {
+            if (st.addSample(0, -1) != null) emitted++;
+        }
+        eq(GreenProbe.MAX_LINES, emitted, "stats lines are capped per measurement");
+
     }
 
     static void wireDumpOnlyWhenPropertyIsOne() {

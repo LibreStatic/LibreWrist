@@ -181,8 +181,9 @@ public final class BpAdapter {
         sink = listener;
         // Under RETRY_LOCK so a green-only retry of the previous measurement cannot run in between: it
         // either finishes before (and its tracker is stopped here) or sees the new measurement and skips.
+        final int gen;
         synchronized (RETRY_LOCK) {
-            measurement.incrementAndGet();
+            gen = measurement.incrementAndGet();
             stopTracker();
         }
         // The apnea recording (SpO2Adapter) drives the same optical sensor with RED/IR selected, and
@@ -200,7 +201,13 @@ public final class BpAdapter {
             startKeepalive();
             return;
         }
-        synchronized (RETRY_LOCK) { openTracker(ctx, channels); }
+        synchronized (RETRY_LOCK) {
+            openTracker(ctx, channels);
+            // Under the lock with RELEASE_FOR_SPO2, which bumps the measurement: a release that ran
+            // since this start began must not see the probe reopen PPG_CONTINUOUS after it.
+            if (DIAGNOSTIC_CHANNELS.equals(channels) && measurement.get() == gen) GreenProbe.start(ctx);
+            else GreenProbe.stop();
+        }
         startKeepalive();
     }
 
@@ -209,6 +216,7 @@ public final class BpAdapter {
         PpgTracker created = null;
         try {
             created = new PpgTracker(ctx, channels, new Conn(measurement.get(), channels));
+            created.setWireDump(true);
             tracker = created;
             created.start();
         } catch (Throwable t) {
@@ -281,6 +289,7 @@ public final class BpAdapter {
         PpgWireDump.disarm();
         stopKeepalive();
         synchronized (RETRY_LOCK) { stopTracker(); }
+        GreenProbe.stop();
         sink = null;
         reclaimSpo2();
     }
@@ -299,6 +308,8 @@ public final class BpAdapter {
             synchronized (RETRY_LOCK) {
                 measurement.incrementAndGet();
                 stopTracker();
+                // The recording runs on PPG_CONTINUOUS, which the probe also opens.
+                GreenProbe.stop();
             }
         }
     };
