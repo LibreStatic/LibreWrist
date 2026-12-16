@@ -272,6 +272,17 @@ def enum_field_for_name(tree, enum_type, const_name):
     return m.group(1)
 
 
+def _inserted_at(text, rendered, at):
+    """True when [rendered] is already inserted at [at] (or right before a non-empty `at`
+    capture), ignoring blank lines that re-assembling the smali adds between instructions."""
+    n = '\n'.join(line for line in rendered.split('\n') if line.strip())
+    if not n:
+        return False
+    before = '\n'.join(line for line in text[:at].split('\n') if line.strip())
+    after = '\n'.join(line for line in text[at:].split('\n') if line.strip())
+    return after.startswith(n) or before.endswith(n)
+
+
 def op_insert_in_method_at_match(tree, sig_regex: 'str', pattern: 'str', insert: 'text',
                                  file_regex: 'str' = None, file_all: 'strs' = None,
                                  file_any: 'strs' = None, sig_exclude: 'strs' = None,
@@ -287,8 +298,8 @@ def op_insert_in_method_at_match(tree, sig_regex: 'str', pattern: 'str', insert:
     whose constant is named NAME (read from the enum's <clinit>: const-string "NAME" ...
     sput-object X, LE;->field). `insert` may reference variables as `{{name}}` (an unknown
     name is an error). Idempotent: if the rendered text is already immediately before the
-    captured `at` position (or at it when the group is empty), nothing is changed (the site
-    is still counted)."""
+    captured `at` position (or at it when the group is empty), ignoring blank-line
+    differences from re-assembling the APK, nothing is changed (the site is still counted)."""
     if not re.search(r'\(\?P<at>', pattern):
         raise OpArgError("insertInMethodAtMatch: pattern must define the named group 'at'")
     done = []
@@ -315,8 +326,7 @@ def op_insert_in_method_at_match(tree, sig_regex: 'str', pattern: 'str', insert:
                 return names[mm.group(1)]
             rendered = re.sub(r'\{\{(\w+)\}\}', sub, insert)
             at0 = m.start('at')
-            if (text.startswith(rendered, at0)
-                    or (at0 >= len(rendered) and text[at0 - len(rendered):at0] == rendered)):
+            if _inserted_at(text, rendered, at0):
                 done.append(_rel(tree, f) + ' :: already applied')
                 continue
             at = span[0] + at0

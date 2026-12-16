@@ -447,6 +447,33 @@ class MethodOps(Tree):
         self.op('insertInMethodAtMatch', **args)  # idempotent at the same position
         self.assertEqual(self.get('smali/com/example/util/C.smali'), src)
 
+    def test_insert_at_match_tolerates_rebuilt_blank_lines(self):
+        path = 'smali/com/example/util/D.smali'
+        self.put(path,
+                 '.class public Lcom/example/util/D;\n'
+                 '.super Ljava/lang/Object;\n\n'
+                 '.method public static add()V\n'
+                 '    .locals 1\n\n'
+                 '    const-string v0, "marker"\n\n'
+                 '    invoke-static {}, Lx;->f()V\n\n'
+                 '    return-void\n'
+                 '.end method\n')
+        args = dict(
+            fileRegex='util/D', sigRegex='public static add\\(\\)V',
+            bodyAll=['invoke-static {}, Lx;->f()V'], expect=1,
+            pattern='const-string v0, "marker"\\n\\n'
+                    '(?:    const/4 v\\d+, 0x1\\n\\n)?(?P<at>)    invoke-static \\{\\}, Lx;->f\\(\\)V',
+            insert=['    const/4 v0, 0x1', ''])
+        self.op('insertInMethodAtMatch', **args)
+        src = self.get(path)
+        self.assertIn('const-string v0, "marker"\n\n    const/4 v0, 0x1\n    invoke-static', src)
+        rebuilt = src.replace('    const/4 v0, 0x1\n    invoke-static',
+                              '    const/4 v0, 0x1\n\n    invoke-static')
+        self.assertNotEqual(rebuilt, src)
+        self.put(path, rebuilt)
+        self.op('insertInMethodAtMatch', **args)
+        self.assertEqual(self.get(path), rebuilt)
+
 
 class FileOps(Tree):
     def test_replace_all_in_files_with_anchor(self):

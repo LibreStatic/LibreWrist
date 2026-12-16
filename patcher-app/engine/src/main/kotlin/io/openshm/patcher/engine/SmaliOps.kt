@@ -231,6 +231,15 @@ internal class InsertInMethodAtMatch(a: Args) : Op("insertInMethodAtMatch") {
         return m.group(1)
     }
 
+    /** Inserted text is already at [at] (or right before a non-empty `at` capture), ignoring
+     * blank-line differences from re-assembling the smali. */
+    private fun insertedAt(text: String, rendered: String, at: Int): Boolean {
+        val r = SmaliText.dropBlankLines(rendered)
+        if (r.isEmpty()) return false
+        return SmaliText.dropBlankLines(text.substring(at)).startsWith(r) ||
+            SmaliText.dropBlankLines(text.substring(0, at)).endsWith(r)
+    }
+
     /** (rendered insert, offset of the 'at' group in [text]) for the method text [text]. */
     private fun render(tree: SmaliTree, sig: String, text: String): Pair<String, Int> {
         val m = regex.matcher(text)
@@ -262,8 +271,7 @@ internal class InsertInMethodAtMatch(a: Args) : Op("insertInMethodAtMatch") {
                     ?: throw PatchFailure("insertInMethodAtMatch: method '${sig.take(60)}' vanished")
                 val text = src.substring(span[0], span[1])
                 val (rendered, at0) = render(ctx.smali, sig, text)
-                if (text.startsWith(rendered, at0) ||
-                    (at0 >= rendered.length && text.regionMatches(at0 - rendered.length, rendered, 0, rendered.length))) {
+                if (insertedAt(text, rendered, at0)) {
                     done.add("${hit.path} :: already applied")
                     continue
                 }
@@ -285,10 +293,7 @@ internal class InsertInMethodAtMatch(a: Args) : Op("insertInMethodAtMatch") {
                 val span = SmaliText.methodSpan(src, sig) ?: continue
                 val text = src.substring(span[0], span[1])
                 val (rendered, at) = try { render(ctx.smali, sig, text) } catch (e: PatchFailure) { continue }
-                val c = ctx.canon(rendered)
-                if (text.startsWith(c, at) || (at >= c.length && text.regionMatches(at - c.length, c, 0, c.length))) {
-                    done.add(site(hit.path, sig))
-                }
+                if (insertedAt(text, ctx.canon(rendered), at)) done.add(site(hit.path, sig))
             }
         }
         return appliedCount("insertInMethodAtMatch " + sel.sigRegexText.take(50), done, expect)
