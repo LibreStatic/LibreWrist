@@ -72,6 +72,11 @@ public final class BpAdapterTest {
             if (st.addSample(0, -1) != null) emitted++;
         }
         eq(GreenProbe.MAX_LINES, emitted, "stats lines are capped per source");
+        GreenProbe.ihrnStarting();
+        GreenProbe.start(null);
+        check(!GreenProbe.greenOpenForTest(), "no PPG_GREEN probe while an IHRN session runs");
+        GreenProbe.stop();
+        GreenProbe.ihrnEnded();
     }
 
     static void wireDumpOnlyWhenPropertyIsOne() {

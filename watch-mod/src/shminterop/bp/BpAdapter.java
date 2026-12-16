@@ -274,6 +274,16 @@ public final class BpAdapter {
     /** Incremented by every start(), so a retry scheduled for an earlier measurement does nothing. */
     static final AtomicInteger measurement = new AtomicInteger();
 
+    /** IhrnAdapter.register: the #42 green probe gives PPG_GREEN up before IHRN registers it. */
+    public static void ihrnStarting() {
+        GreenProbe.ihrnStarting();
+    }
+
+    /** IhrnAdapter session ended: the green probe may use PPG_GREEN again. */
+    public static void ihrnEnded() {
+        GreenProbe.ihrnEnded();
+    }
+
     /** Called from WatchOverrides.unregisterListener for sensor 28 (sl.i). */
     public static void stop(SemSensorListener listener, int sensorType) {
         if (sensorType != TYPE_BP) return;

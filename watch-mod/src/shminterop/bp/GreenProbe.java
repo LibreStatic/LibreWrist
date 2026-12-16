@@ -31,6 +31,12 @@ final class GreenProbe {
     private static final Object LOCK = new Object();
     private static PpgTracker continuous;
     private static GreenAccelTracker green;
+    /**
+     * True while an IHRN session runs: it registers the same PPG_GREEN and ACCELEROMETER keys for this
+     * app, and the service keeps one listener per app and type, so the probe must neither replace
+     * those listeners nor unset them on stop. IHRN wins: it stops the probe's PPG_GREEN when it starts.
+     */
+    private static boolean ihrnActive;
 
     private GreenProbe() {}
 
@@ -55,6 +61,10 @@ final class GreenProbe {
             } catch (Throwable t) {
                 log(contStats.name + " start failed: " + t);
                 continuous = null;
+            }
+            if (ihrnActive) {
+                log(greenStats.name + " skipped: an IHRN session uses that tracker");
+                return;
             }
             try {
                 green = new GreenAccelTracker(ctx, new GreenAccelTracker.Listener() {
@@ -83,10 +93,32 @@ final class GreenProbe {
             try { continuous.stop(); } catch (Throwable ignored) {}
             continuous = null;
         }
+        stopGreenLocked();
+    }
+
+    private static void stopGreenLocked() {
         if (green != null) {
             try { green.stop(); } catch (Throwable ignored) {}
             green = null;
         }
+    }
+
+    /** An IHRN session starts: stop the probe's PPG_GREEN before IHRN registers the same keys. */
+    static void ihrnStarting() {
+        synchronized (LOCK) {
+            ihrnActive = true;
+            if (green != null) log("PPG_GREEN stopped: an IHRN session starts");
+            stopGreenLocked();
+        }
+    }
+
+    /** The IHRN session ended; a later probe may open PPG_GREEN again. */
+    static void ihrnEnded() {
+        synchronized (LOCK) { ihrnActive = false; }
+    }
+
+    static boolean greenOpenForTest() {
+        synchronized (LOCK) { return green != null; }
     }
 
     /** Green statistics of one source, one line per {@link #WINDOW} samples. */
