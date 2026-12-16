@@ -45,7 +45,7 @@ redistributed.
 | Watch | Galaxy Watch5 Pro (SM-R920), One UI 8 Watch, firmware `R920XXS2DZG3` (security patch 2026-08-05) |
 | Health Platform on the watch | 1.7.00.05 |
 | Samsung Health Monitor | 1.5.2.009 (watch), 1.5.3.011 (phone) |
-| Samsung Health (built as Samsung Health+, optional) | 7.2.0.042 (phone; China build 7.1.4.004) |
+| Samsung Health (built as Samsung Health+, optional) | 7.2.0.045 (phone; China build 7.1.4.004) |
 | Phone | Motorola razr fold (non-Samsung) |
 
 The patcher recognizes the watch plugin of every Galaxy Watch family, and includes a fix for the
@@ -598,6 +598,10 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
   - **Cause:** not confirmed yet. The watch rings when the Xiaomi Clock app posts its "upcoming alarm" notification, an hour before the alarm. An earlier fix for the Clock app's upcoming-alarm reminder ([#10](https://github.com/LibreStatic/LibreWrist/issues/10)) does not cover this case.
   - **Workaround:** turn off the upcoming alarm notification in the Xiaomi Clock app's settings.
   - **Also reported:** after a cleanup tool cleared LibreWrist's storage, LibreWrist started the setup from the beginning although the patched apps were still installed.
+- :construction: **Samsung Health+ built from catalogue 69 says the account country must be China at sign-in** ([#62](https://github.com/LibreStatic/LibreWrist/issues/62))
+  - **Cause:** confirmed. Catalogue 69 pinned the APKMirror release of Samsung Health 7.2.0.042 as the international app, but that file is the China build (same package, signing key and version scheme). The patches still applied, so Samsung Health+ was built from the China app, which only accepts accounts registered in mainland China.
+  - **Status:** fix in progress in 0.13.23 (catalogue 70): the international input moves to 7.2.0.045, and the build now checks that the international and China inputs are the right build. Once it is out, update the catalogue, download Samsung Health 7.2.0.045 in the patcher and rebuild Samsung Health+.
+  - **Workaround:** if a Samsung Health+ built from 7.2.0.041 is still installed, keep it and do not rebuild Samsung Health+ until 0.13.23 is out.
 
 [↑ Back to contents](#contents)
 
