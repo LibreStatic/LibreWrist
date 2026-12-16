@@ -469,7 +469,7 @@ private fun InstallStep(
                 message = stringResource(R.string.phone_adb_success_message),
                 onFinished = {
                     onEvent(InstallEvent.AcknowledgeAdbOutcome)
-                    if (!state.bridgeNeedsOpen) onContinue()
+                    if (continuesAfterAdbSuccess(state)) onContinue()
                 },
             )
             is AdbOutcome.Failure -> AppErrorDialog(
