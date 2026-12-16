@@ -555,8 +555,8 @@ These come from user reports. Each one links to its GitHub issue, where progress
 :mag: under investigation · :construction: fix in progress · :hourglass_flowing_sand: fix released, waiting for user confirmation
 
 If you are affected, a device log helps most: turn on wireless debugging on the phone and the
-watch, open the patcher, tap **View device logs** at the bottom of the welcome screen, reproduce
-the problem and tap **Export .txt**. Attach the file to the issue.
+watch, open the patcher, tap **View device logs** at the bottom of the welcome screen, tap **Start
+recording**, reproduce the problem, then tap **Export .txt**. Attach the file to the issue.
 
 - :construction: **Samsung Health+ is very slow to get new data, and some of it can go missing** ([#9](https://github.com/LibreStatic/LibreWrist/issues/9))
   - **Cause:** Samsung Health+ has no direct link to the watch. The stock Samsung Health uploads the watch data to the Samsung cloud, and Samsung Health+ downloads it from there. That round trip can take more than a day, and a sync that stops halfway or clashes with data Samsung Health+ already has loses part of the data.
@@ -576,23 +576,27 @@ the problem and tap **Export .txt**. Attach the file to the issue.
   - :hourglass_flowing_sand: **Blocked with "This app may request access to sensitive data".** In some countries Play Protect blocks apps installed outside the store that declare an accessibility service, and LibreWrist declared one for its optional interactive guide. Confirmed. Since 0.13.9 the default APK and `openshm-patcher-noguide-….apk` declare no accessibility service: the guided setup works from LibreWrist's own screens and notifications. The interactive guide is in a separate, opt-in `openshm-patcher-guide-….apk`, which still declares the service and may still be blocked. An affected user still needs to report that the 0.13.9 default APK installs.
   - :hourglass_flowing_sand: **Blocked with "Harmful app blocked".** Play Protect flagged the release files from 0.10.10 on. Confirmed on a clean device. The flag was tied to the published files, not to anything the app does on the phone. The 0.13.9 default APK, which declares no accessibility service, installs and passes a forced Play Protect scan on the maintainer's phone. An affected user still needs to report that it installs on their phone.
   - **Workaround:** install the APK from a PC over ADB with **Verify apps over USB** turned off in Developer options; Play Protect stays on for everything else.
+- :hourglass_flowing_sand: **Samsung Health+ 7.2.0.041 asks for a Samsung Account even with the Local-only option** ([#32](https://github.com/LibreStatic/LibreWrist/issues/32))
+  - **Cause:** this version checks for an account in more places during first-run setup. The Local-only patch only covered the first one. Without an account, setup shows the sign-in screen again after **Start**, closes with "Server error occurred (0x2F#131072)", or keeps spinning. Reproduced on an emulator.
+  - **Status:** confirmed. Fixed in 0.13.11, which covers each of those checks and was tested from first-run setup to the dashboard with no account. Rebuild Samsung Health+ with the Local-only option on. An affected user still needs to report that setup now finishes.
+- :construction: **The setup never notices Health Platform developer mode on One UI Watch 9** ([#35](https://github.com/LibreStatic/LibreWrist/issues/35))
+  - **Cause:** Health Platform 1.8 (One UI Watch 9) shows developer mode as a window with On and Off choices. The patcher only recognises the older "[Dev mode]" label, so the setup step keeps waiting even when the mode is on.
+  - **Status:** confirmed on a Galaxy Watch Ultra 2 (also reported in [#50](https://github.com/LibreStatic/LibreWrist/issues/50)). Since 0.13.21 the device log records the Health Platform version and its settings screen when the mode is not seen, so the new layout can be supported.
+  - **Workaround:** turn developer mode on on the watch (choose **On**), then tap **Skip for now** on that step.
+- :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
+  - **Cause:** confirmed in part. On this watch every blood pressure sample arrives marked as unusable, with values far smaller than on other watches, so Samsung's calibration rejects them. It is not known yet whether One UI 8 Watch sends the data in another format or the sensor needs other settings. A log from the diagnostic build 0.11.7-diag42 is waiting for analysis.
+  - **Workaround:** none known.
+- :mag: **The Samsung Health+ fitness page is blank with a Chinese SIM card** ([#53](https://github.com/LibreStatic/LibreWrist/issues/53))
+  - **Cause (reported):** the fitness page checks the SIM's network country and loads nothing when it reads China. Not confirmed yet.
+  - **Workaround:** remove the SIM card, then open Samsung Health+ again.
+- :mag: **The watch alarm rings about 15 minutes early on Xiaomi phones with HyperOS 4** ([#54](https://github.com/LibreStatic/LibreWrist/issues/54))
+  - **Cause:** not known yet. With the Xiaomi Clock upcoming alarm notification turned off, the watch still sounds its alarm about 15 minutes before the phone does. Reported on a Xiaomi 15 with a Galaxy Watch7.
+- :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))
+  - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
 - :mag: **The watch alarm rings an hour early on Xiaomi phones with HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
   - **Cause:** not confirmed yet. The watch rings when the Xiaomi Clock app posts its "upcoming alarm" notification, an hour before the alarm. An earlier fix for the Clock app's upcoming-alarm reminder ([#10](https://github.com/LibreStatic/LibreWrist/issues/10)) does not cover this case.
   - **Workaround:** turn off the upcoming alarm notification in the Xiaomi Clock app's settings.
   - **Also reported:** after a cleanup tool cleared LibreWrist's storage, LibreWrist started the setup from the beginning although the patched apps were still installed.
-- :mag: **The watch alarm rings about 15 minutes early on Xiaomi phones with HyperOS 4** ([#54](https://github.com/LibreStatic/LibreWrist/issues/54))
-  - **Cause:** not known yet. With the Xiaomi Clock upcoming alarm notification turned off, the watch still sounds its alarm about 15 minutes before the phone does. Reported on a Xiaomi 15 with a Galaxy Watch7.
-- :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
-  - **Cause:** confirmed in part. On this watch every blood pressure sample arrives marked as unusable, with values far smaller than on other watches, so Samsung's calibration rejects them. It is not known yet whether One UI 8 Watch sends the data in another format or the sensor needs other settings. A log from the diagnostic build 0.11.7-diag42 is waiting for analysis.
-  - **Workaround:** none known.
-- :hourglass_flowing_sand: **Samsung Health+ 7.2.0.041 asks for a Samsung Account even with the Local-only option** ([#32](https://github.com/LibreStatic/LibreWrist/issues/32))
-  - **Cause:** this version checks for an account in more places during first-run setup. The Local-only patch only covered the first one. Without an account, setup shows the sign-in screen again after **Start**, closes with "Server error occurred (0x2F#131072)", or keeps spinning. Reproduced on an emulator.
-  - **Status:** confirmed. Fixed in 0.13.11, which covers each of those checks and was tested from first-run setup to the dashboard with no account. Rebuild Samsung Health+ with the Local-only option on. An affected user still needs to report that setup now finishes.
-- :mag: **The Samsung Health+ fitness page is blank with a Chinese SIM card** ([#53](https://github.com/LibreStatic/LibreWrist/issues/53))
-  - **Cause (reported):** the fitness page checks the SIM's network country and loads nothing when it reads China. Not confirmed yet.
-  - **Workaround:** remove the SIM card, then open Samsung Health+ again.
-- :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))
-  - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
 
 [↑ Back to contents](#contents)
 

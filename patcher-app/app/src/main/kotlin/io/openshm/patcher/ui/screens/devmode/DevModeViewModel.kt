@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.device.HealthPlatformDevMode
 import io.openshm.patcher.device.AdbPurpose
+import io.openshm.patcher.device.DeviceLogs
 import io.openshm.patcher.device.WatchLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -14,6 +15,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -41,8 +45,33 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
 
     private var watcher: Job? = null
 
+    // Diagnostics for Health Platform layouts the detection does not know (docs/health-tracking-protocol.md §8).
+    private var versionLogged = false
+    private var hpVersion: String? = null
+    private var lastLoggedIds: Set<String>? = null
+    private var pollDumps = 0
+    private var enableDumps = 0
+
     /** What was in front on the watch before Enable opened the Health Platform settings, until Continue. */
     private var returnTo: String? = null
+
+    init {
+        // A new Device logs recording starts with an empty PHONE section: the version and screen dumps are logged
+        // again into it instead of being held back by what an earlier recording already got.
+        viewModelScope.launch {
+            DeviceLogs.state.map { it.capturing }.distinctUntilChanged().drop(1).collect { capturing ->
+                if (capturing) resetDiagnostics()
+            }
+        }
+    }
+
+    /** Fresh deduplication and caps for the diagnostics; the cached Health Platform version is kept. */
+    private fun resetDiagnostics() {
+        versionLogged = false
+        lastLoggedIds = null
+        pollDumps = 0
+        enableDumps = 0
+    }
 
     fun onEvent(event: DevModeEvent) {
         when (event) {
@@ -71,7 +100,7 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            Log.i(TAG, "watch poll failed: ${e.javaClass.simpleName}: ${e.message}")
+                            log("watch poll failed: ${e.javaClass.simpleName}: ${e.message}")
                             _state.update { it.copy(watchReachable = false) }
                             RETRY_MS
                         }
@@ -90,16 +119,19 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
      * so navigation is not held up.
      */
     fun onContinue() {
+        // Continue ends this visit; Back from the next step reuses this view model, so a revisit gets fresh
+        // diagnostic caps. Backgrounding the app does not pass here and keeps them.
+        resetDiagnostics()
         val previous = returnTo ?: return
         returnTo = null
         viewModelScope.launch {
             try {
                 val left = watchLease.using { watchLock.withLock { probe.leaveSettings() } }
-                Log.i(TAG, if (left) "left the Health Platform settings for $previous" else "Health Platform settings still in front")
+                log(if (left) "left the Health Platform settings for $previous" else "Health Platform settings still in front")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.i(TAG, "leave settings failed: ${e.javaClass.simpleName}: ${e.message}")
+                log("leave settings failed: ${e.javaClass.simpleName}: ${e.message}")
             }
         }
     }
@@ -116,7 +148,51 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun poll(): Boolean = watchLock.withLock {
-        probe.settingsInFront() && probe.readScreen().devModeShown
+        val inFront = probe.settingsInFront()
+        logPlatformVersionOnce()
+        if (!inFront) return@withLock false
+        val shown = probe.readScreen().devModeShown
+        if (!shown) logUnseenScreenOnPoll()
+        shown
+    }
+
+    /** Logs the Health Platform version the first time the watch answers; one attempt per ViewModel. Call with [watchLock] held. */
+    private suspend fun logPlatformVersionOnce() {
+        if (versionLogged) return
+        versionLogged = true
+        try {
+            hpVersion = probe.platformVersion()
+            record("Health Platform version: ${hpVersion ?: "unknown"}")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("Health Platform version read failed: ${e.javaClass.simpleName}: ${e.message}")
+        }
+    }
+
+    /** A poll saw the settings in front without the mode: logs the screen when its views changed, at most [MAX_POLL_DUMPS] times. */
+    private fun logUnseenScreenOnPoll() {
+        if (pollDumps >= MAX_POLL_DUMPS) return
+        val lines = probe.lastScreenDescription()
+        val ids = lines.map { it.split(' ').getOrNull(3) ?: "-" }.toSet()
+        if (ids == lastLoggedIds) return
+        lastLoggedIds = ids
+        pollDumps++
+        logScreen("dev mode not seen on the Health Platform screen (hp ${hpVersion ?: "unknown"}):", lines)
+    }
+
+    /** After Enable failed: logs the screen, at most [MAX_ENABLE_DUMPS] times. Call with [watchLock] held or after it. */
+    private fun logScreenAfterEnable(why: String) {
+        if (enableDumps >= MAX_ENABLE_DUMPS) return
+        enableDumps++
+        logScreen("enable: $why, Health Platform screen (hp ${hpVersion ?: "unknown"}):", probe.lastScreenDescription())
+    }
+
+    /** One header line, then the lines in chunks that stay well under logcat's per-line limit. */
+    private fun logScreen(header: String, lines: List<String>) {
+        record(header)
+        if (lines.isEmpty()) record("  (no views read)")
+        lines.chunked(LOG_CHUNK_LINES).forEach { record(it.joinToString("\n")) }
     }
 
     private suspend fun open() {
@@ -126,7 +202,7 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.i(TAG, "open settings failed: ${e.javaClass.simpleName}: ${e.message}")
+            log("open settings failed: ${e.javaClass.simpleName}: ${e.message}")
             _state.update { it.copy(notice = DevModeNotice.Unreachable) }
         }
     }
@@ -137,15 +213,17 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
             if (watchLock.withLock { rememberFront(); probe.enable() }) {
                 onDetected()
             } else {
+                logScreenAfterEnable("dev mode not seen after the taps")
                 _state.update { it.copy(notice = DevModeNotice.NotYet) }
             }
         } catch (e: CancellationException) {
             throw e
         } catch (e: HealthPlatformDevMode.TitleNotFound) {
-            Log.i(TAG, "enable: ${e.message}")
+            log("enable: ${e.message}")
+            logScreenAfterEnable("title not found")
             _state.update { it.copy(notice = DevModeNotice.NotYet) }
         } catch (e: Exception) {
-            Log.i(TAG, "enable failed: ${e.javaClass.simpleName}: ${e.message}")
+            log("enable failed: ${e.javaClass.simpleName}: ${e.message}")
             _state.update { it.copy(notice = DevModeNotice.Unreachable) }
         } finally {
             _state.update { it.copy(checking = false) }
@@ -160,22 +238,39 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.i(TAG, "front activity read failed: ${e.javaClass.simpleName}: ${e.message}")
+            log("front activity read failed: ${e.javaClass.simpleName}: ${e.message}")
             null
         }
         if (front != null && !front.startsWith("${platform.packageName}/")) returnTo = front
     }
 
     private fun onDetected() {
-        Log.i(TAG, "developer mode seen on the watch")
+        record("developer mode seen on the watch")
         _state.update {
             if (it.detected) it else it.copy(detected = true, notice = null, celebrate = true, watchReachable = true)
         }
+    }
+
+    /** Logcat only: error details and what was in front on the watch stay out of Device logs recordings. */
+    private fun log(message: String) {
+        Log.i(TAG, message)
+    }
+
+    /**
+     * The intended diagnostics (Health Platform version, settings screen dumps, detection): logcat plus the PHONE
+     * section of a running Device logs recording (see [DeviceLogs.note]).
+     */
+    private fun record(message: String) {
+        Log.i(TAG, message)
+        DeviceLogs.note(TAG, message)
     }
 
     private companion object {
         const val TAG = "DevMode"
         const val POLL_MS = 1_500L
         const val RETRY_MS = 5_000L
+        const val MAX_POLL_DUMPS = 5
+        const val MAX_ENABLE_DUMPS = 3
+        const val LOG_CHUNK_LINES = 20
     }
 }

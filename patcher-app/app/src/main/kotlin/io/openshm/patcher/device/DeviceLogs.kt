@@ -99,6 +99,8 @@ object DeviceLogs {
     private const val DIR = "device-logs"
     private const val HEALTH_FLAG = "health.flag"
     private const val PUBLISH_INTERVAL_MS = 250L
+    /** logcat `threadtime` timestamp (`MM-DD HH:MM:SS.mmm`) for [note] lines, so they sort and parse like captured ones. */
+    private val NOTE_TIME: java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm:ss.SSS")
 
     /** Wall clock; replaced in tests. */
     internal var now: () -> Long = System::currentTimeMillis
@@ -357,6 +359,27 @@ object DeviceLogs {
     private fun update(device: LogDevice, change: (DeviceLogState) -> DeviceLogState) {
         _state.update {
             if (device == LogDevice.Watch) it.copy(watch = change(it.watch)) else it.copy(phone = change(it.phone))
+        }
+    }
+
+    /**
+     * Adds diagnostic lines of the patcher itself (one per line of [message], under [tag], in logcat `threadtime`
+     * form) to the PHONE recording while one runs; does nothing otherwise. Only the callers' own diagnostics reach
+     * the file this way (today the developer mode step's Health Platform version and screen dumps, tag DevMode),
+     * not everything the patcher logs, so recording keeps the scope the Device logs screen describes.
+     */
+    fun note(tag: String, message: String) {
+        if (!_state.value.capturing) return
+        // The same buffer the capture opens (bufferFor keeps one per device), created here when a line comes in before
+        // the capture coroutine got to it, so nothing noted right after Start is lost.
+        val buffer = bufferFor(LogDevice.Phone) ?: return
+        val stamp = NOTE_TIME.format(java.time.LocalDateTime.now())
+        val prefix = String.format(java.util.Locale.ROOT, "%s %5d %5d I %s: ", stamp, android.os.Process.myPid(), android.os.Process.myTid(), tag)
+        // Best effort: a failed write of the recording only loses these lines, never the caller's result.
+        try {
+            message.lines().forEach { buffer.append(prefix + it) }
+        } catch (e: java.io.IOException) {
+            android.util.Log.w("DeviceLogs", "note not recorded: ${e.javaClass.simpleName}")
         }
     }
 
