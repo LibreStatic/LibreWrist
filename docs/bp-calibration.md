@@ -227,8 +227,13 @@ line names the tracker type and the requested channels (e.g. `tracker armed: PPG
 When the developer option is on, the hsdk parser also logs, for the first 300 data points of each
 measurement and with tag `PpgWire`, the decoded wire values of every position (`[k] i=<int> f=<float>
 l=<long>`, or `skip:<class>` for an unknown element), including the long field the normal parse
-discards, so the real wire layout can be compared with the documented one. This is diagnostics only:
-the samples fed to SHM are unchanged.
+discards, so the real wire layout can be compared with the documented one. With the option on, the
+tracker also requests the red and IR LEDs (`tracker armed: PPG_ON_DEMAND [GREEN,RED,IR]`), so the
+`red=`/`ir=` fields show whether the service drives any LED for this app. On the Galaxy Watch8 Classic
+of #42 the green channel came back with status -1 on every sample and counts of about ±70 (the noise
+floor), against status 0 and counts of about 10^5 on the SM-L320 run of 2026-10-14; red/IR status 0 would
+point at the green channel, status -1 everywhere at a tracker that lights no LED. This is diagnostics
+only: SHM still receives the green samples alone.
 
 The dump is off by default because the raw PPG is health data (heart rate and more can be computed
 from it). It is opt-in through the watch system property `debug.<prefix>.ppg_dump`, where `<prefix>` is
