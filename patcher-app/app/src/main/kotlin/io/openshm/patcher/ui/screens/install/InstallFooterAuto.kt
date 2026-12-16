@@ -31,6 +31,14 @@ internal fun installNeedsUser(state: InstallUiState, phone: Boolean): Boolean = 
         (phone && (state.canSkipGrants || state.bridgeNeedsOpen)) || state.leftoversWaiting
 }
 
+/**
+ * Whether the phone step moves on by itself once the "all set" overlay of a successful Wireless
+ * debugging grant run ends. It stays on the step while the phone bridge still needs opening or old
+ * copies wait for the user to remove them: moving on would skip the removal card, and the self-test
+ * would send the user back to this step again and again.
+ */
+internal fun continuesAfterAdbSuccess(state: InstallUiState): Boolean = !state.bridgeNeedsOpen && !state.leftoversWaiting
+
 /** Old copies our key signed are listed and nothing is removing them: only the user can confirm the removal. */
 internal val InstallUiState.leftoversWaiting: Boolean
     get() = leftoversFound.isNotEmpty() && removingLeftovers.isEmpty()

@@ -4,6 +4,7 @@ import io.openshm.patcher.ui.components.CheckStatus
 import io.openshm.patcher.ui.screens.install.InstallItem
 import io.openshm.patcher.ui.screens.install.InstallUiState
 import io.openshm.patcher.ui.screens.install.SelfAdbPhase
+import io.openshm.patcher.ui.screens.install.continuesAfterAdbSuccess
 import io.openshm.patcher.ui.screens.install.installFooterAuto
 import io.openshm.patcher.ui.screens.install.installNeedsUser
 import org.junit.Test
@@ -32,6 +33,17 @@ class InstallFooterAutoTest {
     @Test
     fun theLeftoverConfirmationWaitsForTheUser() {
         assertTrue(installNeedsUser(InstallUiState(consentCovered = true, confirmingLeftovers = true), phone = false))
+    }
+
+    @Test
+    fun theAdbSuccessOverlayStaysOnTheStepWhileOldCopiesWait() {
+        val done = InstallUiState(items = listOf(InstallItem("bridge-phone", "Bridge", "p", CheckStatus.Passed)))
+        assertTrue(continuesAfterAdbSuccess(done))
+        // Moving on would skip the removal card and the self-test would send the user back here.
+        assertFalse(continuesAfterAdbSuccess(done.copy(leftoversFound = listOf("old.prefix.shealth"))))
+        // Once the removal runs, the card shows its progress and the step may move on afterwards.
+        assertTrue(continuesAfterAdbSuccess(done.copy(leftoversFound = listOf("old.prefix.shealth"), removingLeftovers = listOf("old.prefix.shealth"))))
+        assertFalse(continuesAfterAdbSuccess(done.copy(bridgeNeedsOpen = true)))
     }
 
     @Test
