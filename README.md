@@ -589,9 +589,9 @@ the problem and tap **Export .txt**. Attach the file to the issue.
 - :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
   - **Cause:** confirmed in part. On this watch every blood pressure sample arrives marked as unusable, with values far smaller than on other watches, so Samsung's calibration rejects them. It is not known yet whether One UI 8 Watch sends the data in another format or the sensor needs other settings. A log from the diagnostic build 0.11.7-diag42 is waiting for analysis.
   - **Workaround:** none known.
-- :construction: **Samsung Health+ 7.2.0.041 asks for a Samsung Account even with the Local-only option** ([#32](https://github.com/LibreStatic/LibreWrist/issues/32))
+- :hourglass_flowing_sand: **Samsung Health+ 7.2.0.041 asks for a Samsung Account even with the Local-only option** ([#32](https://github.com/LibreStatic/LibreWrist/issues/32))
   - **Cause:** this version checks for an account in more places during first-run setup. The Local-only patch only covered the first one. Without an account, setup shows the sign-in screen again after **Start**, closes with "Server error occurred (0x2F#131072)", or keeps spinning. Reproduced on an emulator.
-  - **Status:** the fix is in progress. It covers each of those checks and was tested from first-run setup to the dashboard with no account.
+  - **Status:** confirmed. Fixed in 0.13.10, which covers each of those checks and was tested from first-run setup to the dashboard with no account. Rebuild Samsung Health+ with the Local-only option on. An affected user still needs to report that setup now finishes.
 - :mag: **The Samsung Health+ fitness page is blank with a Chinese SIM card** ([#53](https://github.com/LibreStatic/LibreWrist/issues/53))
   - **Cause (reported):** the fitness page checks the SIM's network country and loads nothing when it reads China. Not confirmed yet.
   - **Workaround:** remove the SIM card, then open Samsung Health+ again.
