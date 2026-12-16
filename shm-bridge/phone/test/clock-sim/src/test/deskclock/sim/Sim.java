@@ -9,6 +9,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.drawable.Icon;
+import android.provider.Settings;
 import android.util.Log;
 
 import java.text.SimpleDateFormat;
@@ -32,6 +33,8 @@ final class Sim {
             RC_DISMISS = 6, RC_SNOOZE = 7;
 
     static final long SNOOZE_MS = 120_000L;
+    /** Where Xiaomi's Clock keeps the real next alarm time (its pre-alerts are earlier alarm clocks). */
+    static final String NEXT_ALARM_KEY = "next_alarm_clock_long";
 
     private Sim() {}
 
@@ -61,14 +64,17 @@ final class Sim {
         cancelAll(c);
         am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, showPi(c)),
                 receiverPi(c, RC_RING, ACTION_RING, t));
+        // Like Xiaomi's Clock, the pre-alerts are alarm clocks too, so getNextAlarmClock()
+        // reports T - lead1, then T - lead2, before the real alarm.
         if (lead1S > 0 && l1 > now) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, l1,
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(l1, showPi(c)),
                     receiverPi(c, RC_REMIND1, ACTION_REMIND, t));
         }
         if (lead2S > 0 && l2 > now) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, l2,
+            am.setAlarmClock(new AlarmManager.AlarmClockInfo(l2, showPi(c)),
                     receiverPi(c, RC_REMIND2, ACTION_REMIND, t));
         }
+        putNextAlarm(c, t);
         log("scheduled T=" + t + " lead1=" + l1 + " lead2=" + l2 + " now=" + now);
     }
 
@@ -78,6 +84,17 @@ final class Sim {
         am.cancel(receiverPi(c, RC_REMIND1, ACTION_REMIND, 0));
         am.cancel(receiverPi(c, RC_REMIND2, ACTION_REMIND, 0));
         c.getSystemService(NotificationManager.class).cancel(NOTIF_TAG, NOTIF_ID);
+        putNextAlarm(c, 0);
+    }
+
+    /** Settings.Global next_alarm_clock_long, as Xiaomi's Clock writes it (needs WRITE_SECURE_SETTINGS). */
+    static void putNextAlarm(Context c, long t) {
+        try {
+            Settings.Global.putLong(c.getContentResolver(), NEXT_ALARM_KEY, t);
+            log(NEXT_ALARM_KEY + "=" + t);
+        } catch (SecurityException e) {
+            log(NEXT_ALARM_KEY + " not written: pm grant test.deskclock.sim android.permission.WRITE_SECURE_SETTINGS");
+        }
     }
 
     private static void ensureChannel(Context c) {
@@ -127,6 +144,7 @@ final class Sim {
 
     static void dismiss(Context c) {
         c.getSystemService(NotificationManager.class).cancel(NOTIF_TAG, NOTIF_ID);
+        putNextAlarm(c, 0);
         log("dismissed at=" + System.currentTimeMillis());
     }
 
@@ -136,6 +154,7 @@ final class Sim {
         long t = System.currentTimeMillis() + SNOOZE_MS;
         am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, showPi(c)),
                 receiverPi(c, RC_RING, ACTION_RING, t));
+        putNextAlarm(c, t);
         log("snoozed at=" + System.currentTimeMillis() + " T=" + t);
     }
 }
