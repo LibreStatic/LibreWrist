@@ -85,7 +85,8 @@ public final class AlarmWindow {
     /**
      * Verdict for a Clock alarm notification posted at {@code postedAt}, checked at {@code now}
      * (later when an active notification is replayed). MATCH if a known trigger is near the post
-     * time. EARLY only if a later trigger was already known before it was posted: a trigger
+     * time. EARLY only if a trigger at most {@link #PRE_ALERT_MAX_MS} later (as far ahead as a
+     * pre-alert can be) was already known before it was posted: a trigger
      * learned at or after the post (the bridge never saw this occurrence and the Clock app had
      * already moved on to the next one) says nothing about it, so that case stays UNKNOWN and the
      * notification rings as before.
@@ -96,7 +97,8 @@ public final class AlarmWindow {
         for (Map.Entry<Long, Long> e : times.entrySet()) {
             long t = e.getKey();
             if (t - BEFORE_MS <= postedAt && postedAt <= t + AFTER_MS) return Verdict.MATCH;
-            if (t > postedAt + BEFORE_MS && e.getValue() < postedAt) future = true;
+            if (t > postedAt + BEFORE_MS && t - postedAt <= PRE_ALERT_MAX_MS
+                    && e.getValue() < postedAt) future = true;
         }
         return future ? Verdict.EARLY : Verdict.UNKNOWN;
     }

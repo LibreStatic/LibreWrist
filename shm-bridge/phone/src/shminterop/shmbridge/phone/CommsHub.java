@@ -454,15 +454,12 @@ final class CommsHub implements BridgeLink.Listener {
                 String signals = NotifCodec.alarmSignals(sbn, clockPackage());
                 if (signals != null) Log.i(TAG, "alarm/seen id=" + id + " " + signals);
                 if (NotifCodec.isRingingAlarm(sbn, clockPackage())) {
-                    if (!ringAllowed(sbn, id)) {
+                    // Only a new occurrence is checked by time: an id already ringing keeps
+                    // ringing until the Clock app drops it, as before.
+                    if (!ringing.contains(id) && !ringAllowed(sbn, id)) {
                         // A pre-alarm reminder: neither a ring nor an ordinary notification (its
-                        // Snooze/Dismiss actions belong to the alarm capability), like before.
-                        if (ringing.remove(id)) {  // same key was ringing (e.g. snoozed)
-                            sendAlarmStop(id);
-                            keys.remove(id);
-                        } else if (keys.remove(id) != null) {
-                            sendRemove(id, "cancel");
-                        }
+                        // Snooze/Dismiss actions belong to the alarm capability).
+                        if (keys.remove(id) != null) sendRemove(id, "cancel");
                         return;
                     }
                     keys.put(id, sbn.getKey());
@@ -547,7 +544,7 @@ final class CommsHub implements BridgeLink.Listener {
                 for (StatusBarNotification s : act) {
                     String id = NotifCodec.idOf(s.getKey());
                     if (NotifCodec.isRingingAlarm(s, clockPackage())) {
-                        if (!ringAllowed(s, id)) continue;  // pre-alarm reminder: not mirrored
+                        if (!ringing.contains(id) && !ringAllowed(s, id)) continue;  // reminder: not mirrored
                         keys.put(id, s.getKey());
                         ringing.add(id);
                         send(P + "alarm/ring", NotifCodec.alarmRing(s));

@@ -39,7 +39,6 @@ adb shell pm grant com.android.deskclock android.permission.POST_NOTIFICATIONS
 adb shell pm grant com.android.deskclock android.permission.WRITE_SECURE_SETTINGS   # next_alarm_clock_long
 adb shell appops set com.android.deskclock USE_FULL_SCREEN_INTENT allow   # if needed
 adb shell am start -n com.android.deskclock/test.deskclock.sim.MainActivity --el delay_s 300 --el lead1_s 240 --el lead2_s 180
-adb shell am start -n com.android.deskclock/test.deskclock.sim.MainActivity --ez cancel true   # cancel everything
 ```
 
 All extras are optional. Defaults: alarm in 300 s, reminders 240 s and 180 s before it (they scale
@@ -47,6 +46,17 @@ Xiaomi's 60 min / 15 min). As on Xiaomi, each reminder is its own `setAlarmClock
 `getNextAlarmClock()` reports the reminder time first, and the real alarm time goes into
 `Settings.Global` `next_alarm_clock_long`. The phone bridge needs notification-listener access and
 must be running.
+
+To cancel the simulated alarm and its reminders afterwards (not part of a run):
+
+```bash
+adb shell am start -n com.android.deskclock/test.deskclock.sim.MainActivity --ez cancel true
+```
+
+Built with another `CLOCK_SIM_PACKAGE`, the app is no longer treated as Xiaomi's Clock: the bridge
+ignores `next_alarm_clock_long` and mirrors the reported pre-alert times, so the "after the fix"
+`alarm/next` lines below do not apply. Replace `com.android.deskclock` with that name in the
+install, grant and start commands.
 
 ## What to compare
 

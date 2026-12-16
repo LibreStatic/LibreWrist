@@ -38,7 +38,7 @@ public final class AlarmWindowTest {
         AlarmWindow w = with(T - H, T);
         w.record(next, T + 1000);  // Clock already advanced to tomorrow
         eq(Verdict.MATCH, w.decide(T + 2000), "ring at T with tomorrow known");
-        eq(Verdict.EARLY, w.decide(T + AlarmWindow.AFTER_MS + MIN), "after window, tomorrow ahead");
+        eq(Verdict.UNKNOWN, w.decide(T + AlarmWindow.AFTER_MS + MIN), "tomorrow is too far ahead for a pre-alert");
     }
 
     static void twoAlarmsCloseTogether() {
@@ -113,6 +113,12 @@ public final class AlarmWindowTest {
         eq(Verdict.MATCH, r.decide(T + 5 * MIN, T + 5 * MIN), "reached trigger kept");
     }
 
+    static void farTriggerIsNotAPreAlert() {
+        AlarmWindow w = with(T - 3 * H, T);
+        eq(Verdict.EARLY, w.decide(T - AlarmWindow.PRE_ALERT_MAX_MS), "pre-alert at the longest lead");
+        eq(Verdict.UNKNOWN, w.decide(T - AlarmWindow.PRE_ALERT_MAX_MS - MIN), "beyond any pre-alert lead");
+    }
+
     static void unknownCases() {
         eq(Verdict.UNKNOWN, new AlarmWindow().decide(T), "empty");
         AlarmWindow stale = with(T, T - 10 * H, T - 5 * H);
@@ -169,6 +175,7 @@ public final class AlarmWindowTest {
         k.run("trigger learned after the post", AlarmWindowTest::triggerLearnedAfterThePost);
         k.run("replay judged by post time", AlarmWindowTest::replayJudgedByPostTime);
         k.run("cancelled alarm forgotten", AlarmWindowTest::cancelledAlarmForgotten);
+        k.run("far trigger is not a pre-alert", AlarmWindowTest::farTriggerIsNotAPreAlert);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
         k.run("old entries are pruned", AlarmWindowTest::pruning);

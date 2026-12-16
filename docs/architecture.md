@@ -116,7 +116,8 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   it fires; a future trigger that the next alarm no longer reports was moved or cancelled and is
   dropped); a Clock "upcoming alarm" reminder posted while the next known trigger is still
   ahead is not a ring and is not mirrored at all (its Snooze/Dismiss actions belong to the
-  alarm capability; a ringing id that turns into one gets `alarm/stop`). The check uses the notification's post time (a ring replayed after a
+  alarm capability). Only a new occurrence is checked: an id already ringing keeps ringing until
+  the Clock app removes it. A reminder is at most 65 min before its trigger. The check uses the notification's post time (a ring replayed after a
   reconnect keeps its start), and only a trigger known before the post makes it a reminder; a
   null next alarm drops the triggers still ahead. With no known trigger time the ring is
   accepted. The check runs on the phone only: the watch's view of the schedule (`alarm/next`)
