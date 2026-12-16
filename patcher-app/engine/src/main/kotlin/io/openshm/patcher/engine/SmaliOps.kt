@@ -262,7 +262,8 @@ internal class InsertInMethodAtMatch(a: Args) : Op("insertInMethodAtMatch") {
                     ?: throw PatchFailure("insertInMethodAtMatch: method '${sig.take(60)}' vanished")
                 val text = src.substring(span[0], span[1])
                 val (rendered, at0) = render(ctx.smali, sig, text)
-                if (rendered in text) {
+                if (text.startsWith(rendered, at0) ||
+                    (at0 >= rendered.length && text.regionMatches(at0 - rendered.length, rendered, 0, rendered.length))) {
                     done.add("${hit.path} :: already applied")
                     continue
                 }
@@ -283,8 +284,11 @@ internal class InsertInMethodAtMatch(a: Args) : Op("insertInMethodAtMatch") {
             for (sig in hit.sigs) {
                 val span = SmaliText.methodSpan(src, sig) ?: continue
                 val text = src.substring(span[0], span[1])
-                val rendered = try { render(ctx.smali, sig, text).first } catch (e: PatchFailure) { continue }
-                if (ctx.canon(rendered) in text) done.add(site(hit.path, sig))
+                val (rendered, at) = try { render(ctx.smali, sig, text) } catch (e: PatchFailure) { continue }
+                val c = ctx.canon(rendered)
+                if (text.startsWith(c, at) || (at >= c.length && text.regionMatches(at - c.length, c, 0, c.length))) {
+                    done.add(site(hit.path, sig))
+                }
             }
         }
         return appliedCount("insertInMethodAtMatch " + sel.sigRegexText.take(50), done, expect)

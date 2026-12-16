@@ -424,6 +424,29 @@ class MethodOps(Tree):
         with self.assertRaises(E.OpArgError):
             self.op('insertInMethodAtMatch', **dict(args, pattern='no named group'))
 
+    def test_insert_at_match_checks_the_captured_position(self):
+        self.put('smali/com/example/util/C.smali',
+                 '.class public Lcom/example/util/C;\n'
+                 '.super Ljava/lang/Object;\n\n'
+                 '.method public static add()V\n'
+                 '    .locals 1\n\n'
+                 '    const/4 v0, 0x0\n\n'
+                 '    const/4 v1, 0x1\n\n'
+                 '    const/4 v0, 0x1\n\n'
+                 '    return-void\n'
+                 '.end method\n')
+        args = dict(
+            fileRegex='util/C', sigRegex='public static add\\(\\)V',
+            bodyAll=['const/4 v0, 0x1'], expect=1,
+            pattern='(?P<at>    const/4 v0, 0x1\\n)',
+            insert=['    const/4 v0, 0x0', '', ''])
+        self.op('insertInMethodAtMatch', **args)
+        src = self.get('smali/com/example/util/C.smali')
+        self.assertIn('    const/4 v1, 0x1\n\n'
+                      '    const/4 v0, 0x0\n\n    const/4 v0, 0x1\n', src)
+        self.op('insertInMethodAtMatch', **args)  # idempotent at the same position
+        self.assertEqual(self.get('smali/com/example/util/C.smali'), src)
+
 
 class FileOps(Tree):
     def test_replace_all_in_files_with_anchor(self):

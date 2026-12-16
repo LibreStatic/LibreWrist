@@ -286,8 +286,9 @@ def op_insert_in_method_at_match(tree, sig_regex: 'str', pattern: 'str', insert:
     "<NAME>"}: the value is the static field of the enum class (the capture, e.g. `Lv8;`)
     whose constant is named NAME (read from the enum's <clinit>: const-string "NAME" ...
     sput-object X, LE;->field). `insert` may reference variables as `{{name}}` (an unknown
-    name is an error). Idempotent: if the rendered text is already in the method, nothing is
-    changed (the site is still counted)."""
+    name is an error). Idempotent: if the rendered text is already immediately before the
+    captured `at` position (or at it when the group is empty), nothing is changed (the site
+    is still counted)."""
     if not re.search(r'\(\?P<at>', pattern):
         raise OpArgError("insertInMethodAtMatch: pattern must define the named group 'at'")
     done = []
@@ -313,10 +314,12 @@ def op_insert_in_method_at_match(tree, sig_regex: 'str', pattern: 'str', insert:
                     raise RuntimeError(f'unknown template variable {{{{{mm.group(1)}}}}}')
                 return names[mm.group(1)]
             rendered = re.sub(r'\{\{(\w+)\}\}', sub, insert)
-            if rendered in text:
+            at0 = m.start('at')
+            if (text.startswith(rendered, at0)
+                    or (at0 >= len(rendered) and text[at0 - len(rendered):at0] == rendered)):
                 done.append(_rel(tree, f) + ' :: already applied')
                 continue
-            at = span[0] + m.start('at')
+            at = span[0] + at0
             src = src[:at] + rendered + src[at:]
             done.append(_rel(tree, f) + ' :: ' + sig[:60] + ' (+insert at match)')
         if src != orig:
