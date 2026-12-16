@@ -99,6 +99,8 @@ object DeviceLogs {
     private const val DIR = "device-logs"
     private const val HEALTH_FLAG = "health.flag"
     private const val PUBLISH_INTERVAL_MS = 250L
+    /** logcat `threadtime` timestamp (`MM-DD HH:MM:SS.mmm`) for [note] lines, so they sort and parse like captured ones. */
+    private val NOTE_TIME: java.time.format.DateTimeFormatter = java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm:ss.SSS")
 
     /** Wall clock; replaced in tests. */
     internal var now: () -> Long = System::currentTimeMillis
@@ -283,8 +285,8 @@ object DeviceLogs {
         val phone = LogDevice.Phone
         val includeHealth = _state.value.includeHealth
         val runnerFor = mapOf(
-            watch to newRunner(watch, WatchLogSource(WatchLink.get(app)), bufferFor(watch, app)!!, includeHealth, app.packageName),
-            phone to newRunner(phone, PhoneLogSource(app), bufferFor(phone, app)!!, includeHealth, app.packageName),
+            watch to newRunner(watch, WatchLogSource(WatchLink.get(app)), bufferFor(watch, app)!!, includeHealth),
+            phone to newRunner(phone, PhoneLogSource(app), bufferFor(phone, app)!!, includeHealth),
         )
         synchronized(lock) { runners.putAll(runnerFor) }
         try {
@@ -326,13 +328,9 @@ object DeviceLogs {
         }
     }
 
-    private fun newRunner(device: LogDevice, source: DeviceLogSource, buffer: LogBuffer, includeHealth: Boolean, ownPackage: String) = DeviceLogRunner(
+    private fun newRunner(device: LogDevice, source: DeviceLogSource, buffer: LogBuffer, includeHealth: Boolean) = DeviceLogRunner(
         source = source,
-        targets = {
-            val targets = PackageTargets.of(AppCatalogue.current, device, SetupSession.state.value.packagePrefix)
-            // The patcher's own log (its diagnostics, e.g. tag DevMode) belongs in the phone section too.
-            if (device == LogDevice.Phone) PackageTargets(targets.exact + ownPackage, targets.templates) else targets
-        },
+        targets = { PackageTargets.of(AppCatalogue.current, device, SetupSession.state.value.packagePrefix) },
         // Without health data the night journal is not read and known health lines never reach the file.
         sink = if (includeHealth) buffer else HealthLineFilter.filtering(buffer),
         readJournal = device == LogDevice.Watch && includeHealth,
@@ -362,6 +360,20 @@ object DeviceLogs {
         _state.update {
             if (device == LogDevice.Watch) it.copy(watch = change(it.watch)) else it.copy(phone = change(it.phone))
         }
+    }
+
+    /**
+     * Adds diagnostic lines of the patcher itself (one per line of [message], under [tag], in logcat `threadtime`
+     * form) to the PHONE recording while one runs; does nothing otherwise. Only the callers' own diagnostics reach
+     * the file this way (today the developer mode step's Health Platform version and screen dumps, tag DevMode),
+     * not everything the patcher logs, so recording keeps the scope the Device logs screen describes.
+     */
+    fun note(tag: String, message: String) {
+        if (!_state.value.capturing) return
+        val buffer = synchronized(lock) { buffers[LogDevice.Phone] } ?: return
+        val stamp = NOTE_TIME.format(java.time.LocalDateTime.now())
+        val prefix = String.format(java.util.Locale.ROOT, "%s %5d %5d I %s: ", stamp, android.os.Process.myPid(), android.os.Process.myTid(), tag)
+        message.lines().forEach { buffer.append(prefix + it) }
     }
 
     private fun bufferFor(device: LogDevice, context: Context? = null): LogBuffer? = synchronized(lock) {

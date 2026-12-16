@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.device.HealthPlatformDevMode
 import io.openshm.patcher.device.AdbPurpose
+import io.openshm.patcher.device.DeviceLogs
 import io.openshm.patcher.device.WatchLink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -78,7 +79,7 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            Log.i(TAG, "watch poll failed: ${e.javaClass.simpleName}: ${e.message}")
+                            log("watch poll failed: ${e.javaClass.simpleName}: ${e.message}")
                             _state.update { it.copy(watchReachable = false) }
                             RETRY_MS
                         }
@@ -107,11 +108,11 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         viewModelScope.launch {
             try {
                 val left = watchLease.using { watchLock.withLock { probe.leaveSettings() } }
-                Log.i(TAG, if (left) "left the Health Platform settings for $previous" else "Health Platform settings still in front")
+                log(if (left) "left the Health Platform settings for $previous" else "Health Platform settings still in front")
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.i(TAG, "leave settings failed: ${e.javaClass.simpleName}: ${e.message}")
+                log("leave settings failed: ${e.javaClass.simpleName}: ${e.message}")
             }
         }
     }
@@ -142,11 +143,11 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         versionLogged = true
         try {
             hpVersion = probe.platformVersion()
-            Log.i(TAG, "Health Platform version: ${hpVersion ?: "unknown"}")
+            log("Health Platform version: ${hpVersion ?: "unknown"}")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.i(TAG, "Health Platform version read failed: ${e.javaClass.simpleName}: ${e.message}")
+            log("Health Platform version read failed: ${e.javaClass.simpleName}: ${e.message}")
         }
     }
 
@@ -170,9 +171,9 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
 
     /** One header line, then the lines in chunks that stay well under logcat's per-line limit. */
     private fun logScreen(header: String, lines: List<String>) {
-        Log.i(TAG, header)
-        if (lines.isEmpty()) Log.i(TAG, "  (no views read)")
-        lines.chunked(LOG_CHUNK_LINES).forEach { Log.i(TAG, it.joinToString("\n")) }
+        log(header)
+        if (lines.isEmpty()) log("  (no views read)")
+        lines.chunked(LOG_CHUNK_LINES).forEach { log(it.joinToString("\n")) }
     }
 
     private suspend fun open() {
@@ -182,7 +183,7 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.i(TAG, "open settings failed: ${e.javaClass.simpleName}: ${e.message}")
+            log("open settings failed: ${e.javaClass.simpleName}: ${e.message}")
             _state.update { it.copy(notice = DevModeNotice.Unreachable) }
         }
     }
@@ -199,11 +200,11 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         } catch (e: CancellationException) {
             throw e
         } catch (e: HealthPlatformDevMode.TitleNotFound) {
-            Log.i(TAG, "enable: ${e.message}")
+            log("enable: ${e.message}")
             logScreenAfterEnable("title not found")
             _state.update { it.copy(notice = DevModeNotice.NotYet) }
         } catch (e: Exception) {
-            Log.i(TAG, "enable failed: ${e.javaClass.simpleName}: ${e.message}")
+            log("enable failed: ${e.javaClass.simpleName}: ${e.message}")
             _state.update { it.copy(notice = DevModeNotice.Unreachable) }
         } finally {
             _state.update { it.copy(checking = false) }
@@ -218,17 +219,23 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.i(TAG, "front activity read failed: ${e.javaClass.simpleName}: ${e.message}")
+            log("front activity read failed: ${e.javaClass.simpleName}: ${e.message}")
             null
         }
         if (front != null && !front.startsWith("${platform.packageName}/")) returnTo = front
     }
 
     private fun onDetected() {
-        Log.i(TAG, "developer mode seen on the watch")
+        log("developer mode seen on the watch")
         _state.update {
             if (it.detected) it else it.copy(detected = true, notice = null, celebrate = true, watchReachable = true)
         }
+    }
+
+    /** Logcat, plus the PHONE section of a running Device logs recording (only these DevMode lines, see [DeviceLogs.note]). */
+    private fun log(message: String) {
+        Log.i(TAG, message)
+        DeviceLogs.note(TAG, message)
     }
 
     private companion object {
