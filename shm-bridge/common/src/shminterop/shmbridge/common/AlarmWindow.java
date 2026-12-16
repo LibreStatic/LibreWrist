@@ -29,12 +29,6 @@ public final class AlarmWindow {
     /** A trigger time stays in the history until {@code now > t + KEEP_MS}. */
     public static final long KEEP_MS = 24 * 60 * 60 * 1000L;
     public static final int MAX_ENTRIES = 16;
-    /**
-     * A trigger recorded up to this long after the post time still counts as known at the post:
-     * the event that posts the notification and the one that records the trigger arrive together,
-     * and the watch compares the phone's post time with its own clock.
-     */
-    public static final long LEARN_SLACK_MS = 5000;
 
     /** Longest pre-alert lead a Clock app is known to use (Xiaomi: 1 h), plus margin. */
     public static final long PRE_ALERT_MAX_MS = 65 * 60 * 1000L;
@@ -91,9 +85,10 @@ public final class AlarmWindow {
     /**
      * Verdict for a Clock alarm notification posted at {@code postedAt}, checked at {@code now}
      * (later when an active notification is replayed). MATCH if a known trigger is near the post
-     * time. EARLY only if a later trigger was already known when it was posted: a trigger learned
-     * afterwards (the bridge started while the alarm rang, and the Clock app had moved on to the
-     * next occurrence) says nothing about it, so that case stays UNKNOWN.
+     * time. EARLY only if a later trigger was already known before it was posted: a trigger
+     * learned at or after the post (the bridge never saw this occurrence and the Clock app had
+     * already moved on to the next one) says nothing about it, so that case stays UNKNOWN and the
+     * notification rings as before.
      */
     public synchronized Verdict decide(long postedAt, long now) {
         prune(now);
@@ -101,9 +96,18 @@ public final class AlarmWindow {
         for (Map.Entry<Long, Long> e : times.entrySet()) {
             long t = e.getKey();
             if (t - BEFORE_MS <= postedAt && postedAt <= t + AFTER_MS) return Verdict.MATCH;
-            if (t > postedAt + BEFORE_MS && e.getValue() <= postedAt + LEARN_SLACK_MS) future = true;
+            if (t > postedAt + BEFORE_MS && e.getValue() <= postedAt) future = true;
         }
         return future ? Verdict.EARLY : Verdict.UNKNOWN;
+    }
+
+    /**
+     * The Clock app has no next alarm: the triggers still more than {@link #BEFORE_MS} ahead were
+     * cancelled and are dropped. Reached triggers stay, for late notifications and snoozes.
+     */
+    public synchronized void forgetFuture(long now) {
+        times.keySet().removeIf(x -> x > now + BEFORE_MS);
+        prune(now);
     }
 
     /** The nearest known trigger time after {@code now}, or 0 if none (for log messages). */

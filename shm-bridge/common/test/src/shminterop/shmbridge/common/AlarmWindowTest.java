@@ -84,10 +84,13 @@ public final class AlarmWindowTest {
         AlarmWindow w = new AlarmWindow();
         w.record(T + 24 * H, T + 5 * MIN);
         eq(Verdict.UNKNOWN, w.decide(T, T + 5 * MIN), "ring posted before the trigger was known");
-        // The same event posts the reminder and records the trigger.
+        // The successor recorded just after the ring was posted (the Clock app moved on at fire).
         AlarmWindow r = new AlarmWindow();
-        r.record(T, T - H + 200);
-        eq(Verdict.EARLY, r.decide(T - H, T - H + 300), "reminder, trigger recorded with it");
+        r.record(T + 24 * H, T + 100);
+        eq(Verdict.UNKNOWN, r.decide(T, T + 200), "successor learned right after the post");
+        AlarmWindow k = new AlarmWindow();
+        k.record(T, T - 2 * H);
+        eq(Verdict.EARLY, k.decide(T - H, T - H + 300), "reminder, trigger known before the post");
         eq(Verdict.EARLY, AlarmWindow.parse(Long.toString(T)).decide(T - H, T - H),
                 "old format counts as known");
     }
@@ -96,6 +99,17 @@ public final class AlarmWindowTest {
         AlarmWindow w = with(T - H, T);
         w.record(T + 24 * H, T + 1000);
         eq(Verdict.MATCH, w.decide(T, T + 15 * MIN), "ring replayed 15 min later");
+    }
+
+    static void cancelledAlarmForgotten() {
+        AlarmWindow w = with(T - H, T);       // alarm A at T (07:00)
+        w.forgetFuture(T - 10 * MIN);          // A cancelled at 06:50, no next alarm
+        long b = T + 20 * MIN;                 // alarm B set at 07:01 for 07:20
+        w.record(b, T + MIN);
+        eq(Verdict.EARLY, w.decide(T + 5 * MIN, T + 5 * MIN), "B's pre-alert at 07:05");
+        AlarmWindow r = with(T - H, T);
+        r.forgetFuture(T + MIN);               // reached triggers stay
+        eq(Verdict.MATCH, r.decide(T + 5 * MIN, T + 5 * MIN), "reached trigger kept");
     }
 
     static void unknownCases() {
@@ -153,6 +167,7 @@ public final class AlarmWindowTest {
         k.run("imminent trigger kept", AlarmWindowTest::imminentTriggerKept);
         k.run("trigger learned after the post", AlarmWindowTest::triggerLearnedAfterThePost);
         k.run("replay judged by post time", AlarmWindowTest::replayJudgedByPostTime);
+        k.run("cancelled alarm forgotten", AlarmWindowTest::cancelledAlarmForgotten);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
         k.run("old entries are pruned", AlarmWindowTest::pruning);

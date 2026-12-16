@@ -597,6 +597,7 @@ final class CommsHub implements BridgeLink.Listener {
                 long t = clock ? clockTriggerTime(ai, owner) : 0;
                 o.put("t", clock ? (Object) t : JSONObject.NULL);
                 if (clock) recordClockAlarm(t);
+                else if (ai == null) forgetFutureClockAlarms();  // no alarm clock at all
                 send(P + "alarm/next", o);
                 Log.i(TAG, "alarm/next t=" + (ai == null ? "null" : String.valueOf(clock ? t : ai.getTriggerTime()))
                         + (clock && t != ai.getTriggerTime() ? " (alarm clock " + ai.getTriggerTime() + " is a pre-alert)" : "")
@@ -633,6 +634,12 @@ final class CommsHub implements BridgeLink.Listener {
         return clockAlarms;
     }
 
+    private void forgetFutureClockAlarms() {
+        AlarmWindow w = clockAlarms();
+        w.forgetFuture(System.currentTimeMillis());
+        prefs(ctx).edit().putString(K_CLOCK_HIST, w.serialize()).apply();
+    }
+
     private void recordClockAlarm(long t) {
         AlarmWindow w = clockAlarms();
         w.record(t, System.currentTimeMillis());
@@ -653,6 +660,8 @@ final class CommsHub implements BridgeLink.Listener {
                     ? null : ai.getShowIntent().getCreatorPackage();
             if (owner != null && NotifCodec.isClockPackage(owner, clockPackage())) {
                 recordClockAlarm(clockTriggerTime(ai, owner));
+            } else if (ai == null) {
+                forgetFutureClockAlarms();
             }
             long now = System.currentTimeMillis();
             long posted = sbn.getPostTime() > 0 ? Math.min(sbn.getPostTime(), now) : now;
