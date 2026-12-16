@@ -44,6 +44,14 @@ EOF
 [ -n "${INPUT_FILE:-}" ] || die "cannot resolve the input of profile $PROFILE from the catalogue"
 
 OFFICIAL="$(official_apk "$INPUT_FILE")"
+# The international and the China app share package, key and version scheme: check the build flavor
+# so a China APK is never built as the international one (or the reverse).
+case "$PROFILE" in
+  shealth) FLAVOR=prod ;;
+  shealth-cn) FLAVOR=china ;;
+esac
+python3 "$SHM_ROOT/scripts/gen_sha256sums.py" --expect-flavor "$OFFICIAL" "$FLAVOR" \
+  || die "$INPUT_FILE is not the $FLAVOR build of Samsung Health"
 W="$WORK_DIR/build-shealth"
 rm -rf "$W"; mkdir -p "$W"
 

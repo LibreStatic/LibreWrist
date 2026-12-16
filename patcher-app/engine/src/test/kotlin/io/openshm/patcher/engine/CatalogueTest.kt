@@ -326,27 +326,35 @@ class CatalogueTest {
     /** Local-only mode also answers the first-run wizard's two sign-in checks with false, so
      *  neither the welcome screen nor the onResume of a wizard screen opens the Samsung Account
      *  sign-in screen (issue #32). Only the two checks are replaced, the other HomeOobeUtil methods
-     *  stay, and both verify after apply. Applying them again is not covered: the body anchors are
-     *  gone once applied, as for the state getter op. */
+     *  stay, and both verify after apply. The synchronous check is found by its shape, so it is
+     *  found in 7.2.0.041 (direct isDeviceSignInSamsungAccount call) and in 7.2.0.045 (the call
+     *  moved to a shared R8 helper), and its `()Z` twin l, which uses if-eqz, is left alone.
+     *  Applying them again is not covered: the body anchors are gone once applied, as for the
+     *  state getter op. */
     @Test fun oobeLocalWizardChecksApplyAndVerify() {
         @Suppress("UNCHECKED_CAST")
         val patterns = (Json.parse(String(catalogueBytes)) as Map<String, Any?>)["patterns"] as Map<String, Any?>
         @Suppress("UNCHECKED_CAST")
         val ops = (patterns["shealth-oobe-local"] as Map<String, Any?>)["ops"] as List<Map<String, Any?>>
         assertEquals(5, ops.size)
-        val path = "smali/t4g.smali"
-        val f = Fixture()
-        f.smali.put(path, OOBE_UTIL_SMALI)
-        val prepared = ops.subList(1, 3).map { OpRegistry.prepare(it["op"] as String, it - "op") }
-        for (op in prepared) assertEquals(1, op.apply(f.ctx).size)
-        val patched = f.smali.get(path)!!
-        assertFalse("isDeviceSignInSamsungAccount" in patched)
-        assertTrue("n(Landroid/app/Activity;Lv06;)Ljava/lang/Object;\n    .locals 0\n\n" +
-            "    sget-object p0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;\n\n    return-object p0\n.end method" in patched)
-        assertTrue("m()Z\n    .locals 1\n\n    const/4 v0, 0x0\n\n    return v0\n.end method" in patched)
-        assertTrue("b(Landroid/app/Activity;Lv06;)Ljava/lang/Object;\n    .locals 1" in patched)
-        assertTrue("l()Z\n    .locals 1\n\n    invoke-static {}, Ls990;->T()Z" in patched)
-        for (op in prepared) assertEquals(1, op.verifyApplied(f.ctx).size)
+        assertTrue(OOBE_M_041 in OOBE_UTIL_SMALI)
+        for (smali in listOf(OOBE_UTIL_SMALI, OOBE_UTIL_SMALI.replace(OOBE_M_041, OOBE_M_045))) {
+            val path = "smali/t4g.smali"
+            val f = Fixture()
+            f.smali.put(path, smali)
+            val prepared = ops.subList(1, 3).map { OpRegistry.prepare(it["op"] as String, it - "op") }
+            for (op in prepared) assertEquals(1, op.apply(f.ctx).size)
+            val patched = f.smali.get(path)!!
+            assertFalse("Lcom/samsung/android/sdk/healthdata/privileged/samsungaccount/SamsungAccountUtils;->isDeviceSignInSamsungAccount" in patched)
+            assertFalse("Ld4v;->w" in patched)
+            assertTrue("n(Landroid/app/Activity;Lv06;)Ljava/lang/Object;\n    .locals 0\n\n" +
+                "    sget-object p0, Ljava/lang/Boolean;->FALSE:Ljava/lang/Boolean;\n\n    return-object p0\n.end method" in patched)
+            assertTrue("m()Z\n    .locals 1\n\n    const/4 v0, 0x0\n\n    return v0\n.end method" in patched)
+            assertTrue("b(Landroid/app/Activity;Lv06;)Ljava/lang/Object;\n    .locals 1" in patched)
+            assertTrue("l()Z\n    .locals 1\n\n    invoke-static {}, Ls990;->T()Z" in patched)
+            assertTrue("    invoke-static {v0}, Lec5;->C(Ljava/lang/String;)Z" in patched)
+            for (op in prepared) assertEquals(1, op.verifyApplied(f.ctx).size)
+        }
     }
 
     /** Local-only mode makes every Korean old-child account check result report that the account
@@ -403,7 +411,8 @@ class CatalogueTest {
 
     private companion object {
         /** HomeOobeUtil in 7.2.0.041, cut down: the two sign-in checks (n and m) and two methods
-         *  with the same signatures (b and l) that must not be touched. */
+         *  with the same signatures (b and l) that must not be touched; l names "getContext(...)"
+         *  too, as in the APK. */
         val OOBE_UTIL_SMALI = """
             .class public final Lt4g;
             .super Ljava/lang/Object;
@@ -439,6 +448,23 @@ class CatalogueTest {
 
                 move-result v0
 
+                if-eqz v0, :cond_0
+
+                const-string v0, "getContext(...)"
+
+                invoke-static {v0}, Lec5;->C(Ljava/lang/String;)Z
+
+                move-result v0
+
+                if-eqz v0, :cond_0
+
+                const/4 v0, 0x1
+
+                return v0
+
+                :cond_0
+                const/4 v0, 0x0
+
                 return v0
             .end method
 
@@ -454,6 +480,10 @@ class CatalogueTest {
                 invoke-static {}, Lcom/samsung/android/app/shealth/app/helper/ContextHolder;->getContext()Landroid/content/Context;
 
                 move-result-object v0
+
+                const-string v1, "getContext(...)"
+
+                invoke-static {v0, v1}, Li9i;->m(Ljava/lang/Object;Ljava/lang/String;)V
 
                 invoke-static {v0}, Lcom/samsung/android/sdk/healthdata/privileged/samsungaccount/SamsungAccountUtils;->isDeviceSignInSamsungAccount(Landroid/content/Context;)Z
 
@@ -471,6 +501,27 @@ class CatalogueTest {
                 return v0
             .end method
         """.trimIndent() + "\n"
+
+        /** The body of the synchronous sign-in check m in 7.2.0.041 (as in [OOBE_UTIL_SMALI]) ... */
+        val OOBE_M_041 = """
+                invoke-static {}, Lcom/samsung/android/app/shealth/app/helper/ContextHolder;->getContext()Landroid/content/Context;
+
+                move-result-object v0
+
+                const-string v1, "getContext(...)"
+
+                invoke-static {v0, v1}, Li9i;->m(Ljava/lang/Object;Ljava/lang/String;)V
+
+                invoke-static {v0}, Lcom/samsung/android/sdk/healthdata/privileged/samsungaccount/SamsungAccountUtils;->isDeviceSignInSamsungAccount(Landroid/content/Context;)Z
+        """.trimIndent().lines().joinToString("\n") { if (it.isEmpty()) it else "    $it" }
+
+        /** ... and in 7.2.0.045, where R8 moved the context lookup and the sign-in call into a
+         *  shared helper that takes the null-check message. */
+        val OOBE_M_045 = """
+                const-string v0, "getContext(...)"
+
+                invoke-static {v0}, Ld4v;->w(Ljava/lang/String;)Z
+        """.trimIndent().lines().joinToString("\n") { if (it.isEmpty()) it else "    $it" }
 
         /** KcbOldChildResult in 7.2.0.041, cut down: both constructors and toString. */
         val KCB_RESULT_SMALI = """

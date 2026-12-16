@@ -6,13 +6,17 @@ Usage:
   scripts/gen_sha256sums.py --check  exit 1 if apks/SHA256SUMS is out of date
   scripts/gen_sha256sums.py --verify-apks
                                      also compare package/version of the APKs present in
-                                     APKS_DIR with the manifest (needs aapt2)
+                                     APKS_DIR with the manifest (needs aapt2), and the build
+                                     flavor of the Samsung Health inputs
+  scripts/gen_sha256sums.py --expect-flavor APK prod|china
+                                     exit 1 unless the Samsung Health APK is that build flavor
 """
 import json
 import os
 import re
 import subprocess
 import sys
+import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MANIFEST = os.path.join(ROOT, 'apks', 'inputs.json')
@@ -22,6 +26,15 @@ REQUIRED = ('id', 'file', 'sha256', 'package', 'versionName', 'versionCode', 'mi
             'abis', 'dpi', 'format', 'target', 'role', 'obtain')
 TARGETS = ('phone', 'watch')
 ROLES = ('patched', 'installed-stock')
+
+# Samsung Health ships the international and the China app under the same package, signing key and
+# version scheme; only the product flavor of the build tells them apart. Its dex code carries the
+# flavor in the build variant name ("prodFinalRelease" or "chinaFinalRelease"). A China build pinned
+# as the international input makes every sign-in ask for a China account (issue #62), and the
+# patterns still apply, so the inputs are checked against the flavor they must be. Kept out of
+# inputs.json because the catalogue copies its inputs with a closed key set.
+SHEALTH_FLAVORS = {'shealth-phone': 'prod', 'shealth-phone-cn': 'china'}
+_FLAVOR_RE = re.compile(rb'(prod|china)FinalRelease')
 
 
 def load(path=MANIFEST):
@@ -61,6 +74,27 @@ def render(manifest):
     return ''.join('%s  %s\n' % (e['sha256'], e['file']) for e in manifest['inputs'])
 
 
+def apk_flavors(path):
+    """The Samsung Health build flavors named in the dex code of the APK (a set, empty if none)."""
+    found = set()
+    with zipfile.ZipFile(path) as z:
+        for name in z.namelist():
+            if re.fullmatch(r'classes\d*\.dex', name):
+                found.update(m.decode() for m in _FLAVOR_RE.findall(z.read(name)))
+    return found
+
+
+def flavor_problem(path, expected):
+    """None when the APK is exactly the expected build flavor, else a description of the mismatch."""
+    found = apk_flavors(path)
+    if found == {expected}:
+        return None
+    if not found:
+        return '%s: no build flavor found, expected %s' % (os.path.basename(path), expected)
+    return '%s: build flavor is %s, expected %s' % (
+        os.path.basename(path), '+'.join(sorted(found)), expected)
+
+
 def verify_apks(manifest, apks_dir, aapt2):
     """Compare the badging of the APKs present in apks_dir with the manifest."""
     errors = []
@@ -78,10 +112,22 @@ def verify_apks(manifest, apks_dir, aapt2):
         want = (e['package'], e['versionCode'], e['versionName'])
         if got != want:
             errors.append('%s: APK is %s, manifest says %s' % (e['file'], got, want))
+        flavor = SHEALTH_FLAVORS.get(e['id'])
+        if flavor:
+            problem = flavor_problem(path, flavor)
+            if problem:
+                errors.append(problem)
     return errors
 
 
 def main(argv):
+    if argv[:1] == ['--expect-flavor']:
+        if len(argv) != 3 or argv[2] not in set(SHEALTH_FLAVORS.values()):
+            sys.exit('usage: gen_sha256sums.py --expect-flavor APK prod|china')
+        problem = flavor_problem(argv[1], argv[2])
+        if problem:
+            sys.exit(problem)
+        return
     manifest = load()
     errors = validate(manifest)
     if errors:

@@ -82,13 +82,17 @@ class ChinaSourceTest {
         assertTrue("shealth-oobe-local" !in china && "shealth-china-account-gate" !in china)
         // the China build expects a China SIM: the fitness index China-SIM override is international-only
         assertTrue("shealth-fitness-cn-sim" in global && "shealth-fitness-cn-sim" !in china)
+        // 7.2.0.045 no longer refreshes the Settings AI menu from onCreate: the provider-start
+        // workaround is China-only, right after the WebP rename as before.
+        assertTrue("shealth-ai-provider-start" !in global && china.indexOf("shealth-ai-provider-start") == 1)
         // The China build keeps its own ids for three patterns (same edits on both builds).
         val legacy = mapOf(
             "shealth-res-webp-v72" to "shealth-res-webp",
             "shealth-rename-authorities-v72" to "shealth-rename-account-xml",
             "shealth-capability-gates-v72" to "shealth-capability-gates",
         )
-        assertEquals((global - setOf("shealth-oobe-local", "shealth-china-account-gate", "shealth-fitness-cn-sim")).map { legacy[it] ?: it }, china)
+        assertEquals((global - setOf("shealth-oobe-local", "shealth-china-account-gate", "shealth-fitness-cn-sim")).map { legacy[it] ?: it },
+            china - "shealth-ai-provider-start")
         assertTrue(catalogue.patternCount(listOf("shealth-phone-cn")) < catalogue.patternCount(listOf("shealth-phone")))
     }
 
