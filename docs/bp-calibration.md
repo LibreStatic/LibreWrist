@@ -252,7 +252,7 @@ green count from offset 23. So the status -1 is set by the sensorhub itself, the
 the request carries nothing else that could be set differently. Stock BP reads sensor 28 (BP manual),
 whose LED and AGC the hub drives on its own, and which a re-signed SHM cannot open.
 
-Since 0.13.28 the option also runs `GreenProbe` beside the BP tracker: it opens `PPG_CONTINUOUS` with
+Since 0.13.29 the option also runs `GreenProbe` beside the BP tracker: it opens `PPG_CONTINUOUS` with
 `GREEN` (sensor 60, 25 Hz), which has its own tracker key, and logs, with tag `GreenProbe`, one line per
 100 green samples (`PPG_CONTINUOUS[GREEN] green: n= min= max= mean= st={..} mad=`, at most 30 lines per
 measurement). Real green there means only the 100 Hz path fails on that watch; noise means the service
