@@ -193,7 +193,6 @@ public final class BpAdapter {
         everReal.set(false);
         synchronized (DELIVERY_LOCK) { resetStats(); }
         List<String> channels = channelsFor(armWireDump());
-        greenOnlyRetried.set(false);
         Context ctx = appContext();
         log("start: sink=" + listener + " ctx=" + ctx);
         if (ctx == null) {
@@ -220,8 +219,11 @@ public final class BpAdapter {
         }
     }
 
-    /** Set once the diagnostic tracker was replaced by a green-only one in this measurement. */
-    static final AtomicBoolean greenOnlyRetried = new AtomicBoolean();
+    /**
+     * Measurement whose diagnostic tracker already claimed its green-only retry (guarded by RETRY_LOCK,
+     * like the measurement change in start(), so a late callback cannot take a newer measurement's retry).
+     */
+    static int retriedMeasurement = -1;
 
     /**
      * Whether an error on the tracker with [channels] calls for one retry with green only. The
@@ -245,10 +247,13 @@ public final class BpAdapter {
             log("SDK_POLICY_ERROR with green only: Health Platform developer mode is probably off");
             return;
         }
-        if (!running.get() || !retryWithGreenOnly(error, channels)
-                || !greenOnlyRetried.compareAndSet(false, true)) return;
+        if (!running.get() || !retryWithGreenOnly(error, channels)) return;
         final Context ctx = appContext();
         if (ctx == null) return;
+        synchronized (RETRY_LOCK) {
+            if (gen != measurement.get() || retriedMeasurement == gen) return;
+            retriedMeasurement = gen;
+        }
         log("policy refused " + channels.toString().replace(" ", "") + "; retrying with green only");
         // Not on the binder thread that delivered the error: stopping and creating a tracker makes binder calls.
         new Thread(new Runnable() {

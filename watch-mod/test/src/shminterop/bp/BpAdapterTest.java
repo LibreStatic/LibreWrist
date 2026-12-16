@@ -77,10 +77,10 @@ public final class BpAdapterTest {
             check(!BpAdapter.retryWithGreenOnly(HealthError.PERMISSION_ERROR, BpAdapter.channelsFor(true)),
                     "a permission error does not retry");
             BpAdapter.running.set(true);
-            BpAdapter.greenOnlyRetried.set(false);
+            BpAdapter.retriedMeasurement = -1;
             int stale = BpAdapter.measurement.get() - 1;
             BpAdapter.onTrackerError(HealthError.SDK_POLICY_ERROR, stale, BpAdapter.channelsFor(true));
-            check(!BpAdapter.greenOnlyRetried.get(), "an error from an earlier measurement starts no retry");
+            check(BpAdapter.retriedMeasurement == -1, "an error from an earlier measurement starts no retry");
             int before = BpAdapter.measurement.get();
             BpAdapter.RELEASE_FOR_SPO2.run();
             check(BpAdapter.measurement.get() != before, "the apnea recording's release invalidates a pending retry");
