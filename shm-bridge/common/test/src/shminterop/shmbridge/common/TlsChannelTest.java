@@ -202,10 +202,15 @@ public final class TlsChannelTest {
         byte[] hello = "{\"v\":1,\"role\":\"watch\",\"caps\":[\"notif\"]}".getBytes();
         String path = "/__bridge__/hello";
         int len = 2 + path.length() + hello.length;
-        raw.write(new byte[] {0, 0, (byte) (len >>> 8), (byte) len, 0, (byte) path.length()});
-        raw.write(path.getBytes());
-        raw.write(hello);
-        raw.flush();
+        try {
+            raw.write(new byte[] {0, 0, (byte) (len >>> 8), (byte) len, 0, (byte) path.length()});
+            raw.write(path.getBytes());
+            raw.write(hello);
+            raw.flush();
+        } catch (java.io.IOException refusedFirst) {
+            // The server may refuse the first bytes and close before the rest is written (Broken pipe): that is
+            // the refusal this test expects, checked below.
+        }
         Throwable t = fp.get(30, TimeUnit.SECONDS);
         check(t != null, "handshake refused the legacy bytes");
         check(!(t instanceof InterruptedIOException), "refused at once, not by the timeout: " + t);

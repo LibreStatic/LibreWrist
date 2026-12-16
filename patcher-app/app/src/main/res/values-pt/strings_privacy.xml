@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">Se você já usou o LibreWrist, os seus apps precisam da mesma chave para atualizar. Tente novamente ou importe um backup. Crie uma chave nova só se for a primeira vez. Apps criados com outra chave não podem ser atualizados com uma nova.</string>
     <string name="privacy_key_check_import">Importar um backup</string>
     <string name="privacy_key_check_new">Criar uma chave nova</string>
-    <string name="privacy_logs_intro_body">Grava o que os apps modificados registram no relógio e neste telefone, para um relatório de erro. Os registros ficam neste telefone e nada é enviado. A gravação para sozinha após 30 minutos e os registros são apagados 24 horas depois de terminar.</string>
+    <string name="privacy_logs_intro_body">Regista os logs das apps modificadas para um relatório de erros. Nada sai deste telemóvel.</string>
     <string name="privacy_logs_include_health">Incluir dados de saúde</string>
-    <string name="privacy_logs_include_health_hint">Adiciona os detalhes de frequência cardíaca, ECG e oxigênio no sangue que o próprio código do LibreWrist registra. Apps do fabricante podem registrar valores de saúde que o LibreWrist não reconhece.</string>
+    <string name="privacy_logs_include_health_hint">Frequência cardíaca, ECG, oxigénio no sangue e pulso bruto (PPG)</string>
     <string name="privacy_logs_start">Iniciar gravação</string>
     <string name="privacy_logs_recording_left">Gravando · faltam %1$s</string>
     <string name="privacy_logs_extend">+30 min</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">Este é o texto que será compartilhado. Nada é enviado até você escolher um app.</string>
     <string name="privacy_settings_catalogue_check">Procurar atualizações do catálogo de patches</string>
     <string name="privacy_settings_catalogue_hint">Uma vez por dia, o Início pede ao repositório GitHub deste projeto um catálogo de patches assinado mais recente. A verificação pelo menu do Início continua funcionando quando isto está desativado.</string>
+    <string name="privacy_logs_intro_limits">Para após 30 min · apagado 24 h depois</string>
+    <string name="privacy_health_consent_title">Incluir dados de saúde?</string>
+    <string name="privacy_health_consent_lead">Use isto apenas se lhe pedirem, para ajudar a resolver um problema.</string>
+    <string name="privacy_health_consent_added_head">O que é adicionado</string>
+    <string name="privacy_health_consent_added_body">A sua frequência cardíaca, o ECG, o oxigénio no sangue e o sinal bruto de pulso (PPG) que o LibreWrist regista.</string>
+    <string name="privacy_health_consent_stays_head">Onde fica</string>
+    <string name="privacy_health_consent_stays_body">Apenas neste telemóvel. Nada é enviado para lado nenhum. Os registos são apagados 24 horas depois de a gravação terminar.</string>
+    <string name="privacy_health_consent_share_head">Quando partilha</string>
+    <string name="privacy_health_consent_share_body">Se exportar os registos com os dados de saúde ativados, o ficheiro inclui-os. Partilhe-o apenas com alguém de confiança.</string>
+    <string name="privacy_health_consent_limit_head">O que não consegue detetar</string>
+    <string name="privacy_health_consent_limit_body">As apps da própria Samsung podem registar valores de saúde que o LibreWrist não reconhece. Podem aparecer mesmo com isto desativado.</string>
+    <string name="privacy_health_consent_confirm">Permitir</string>
 </resources>

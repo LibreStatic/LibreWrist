@@ -36,4 +36,23 @@
     <string name="update_channel_description">Meldet, wenn eine neuere Version von LibreWrist verfügbar ist.</string>
     <string name="update_notification_title">Neue Version verfügbar</string>
     <string name="update_notification_text">Build %1$d (v%2$s) kann installiert werden</string>
+    <string name="settings_developer_heading">Entwickleroptionen</string>
+    <string name="settings_ppg_dump">Roh-Puls (PPG) protokollieren</string>
+    <string name="settings_ppg_dump_summary">Zur Blutdruck-Diagnose</string>
+    <string name="settings_ppg_dump_on">Aktiv, bis die Uhr neu startet</string>
+    <string name="settings_ppg_dump_connect">Prüfe die Uhr, um dies zu sehen oder zu ändern</string>
+    <string name="settings_ppg_dump_failed">Die Option konnte auf der Uhr nicht geändert werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="settings_ppg_dump_confirm_title">Rohes Pulssignal aufzeichnen?</string>
+    <string name="settings_ppg_dump_confirm">Einschalten</string>
+    <string name="settings_ppg_dump_check">Uhr prüfen</string>
+    <string name="settings_ppg_dump_pair">Koppele zuerst die Uhr</string>
+    <string name="settings_ppg_dump_confirm_lead">Schalte das nur ein, wenn du darum gebeten wurdest, um ein Blutdruckproblem zu diagnostizieren.</string>
+    <string name="settings_ppg_dump_what_head">Was aufgezeichnet wird</string>
+    <string name="settings_ppg_dump_what_body">Das rohe Pulssignal (PPG) des Uhrensensors bei jeder Blutdruckmessung.</string>
+    <string name="settings_ppg_dump_why_head">Warum es sensibel ist</string>
+    <string name="settings_ppg_dump_why_body">Es sind Gesundheitsdaten: Daraus lassen sich deine Herzfrequenz und andere Werte berechnen.</string>
+    <string name="settings_ppg_dump_who_head">Wer es sehen kann</string>
+    <string name="settings_ppg_dump_who_body">Es bleibt im Systemprotokoll der Uhr. Debugging-Tools (adb), die mit der Uhr verbunden sind, können es lesen.</string>
+    <string name="settings_ppg_dump_how_head">Wie lange</string>
+    <string name="settings_ppg_dump_how_body">Bis du die Uhr neu startest oder dies ausschaltest. Exportierte Protokolle enthalten es nur, wenn du „Gesundheitsdaten einbeziehen“ wählst.</string>
 </resources>

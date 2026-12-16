@@ -36,4 +36,23 @@
     <string name="update_channel_description">Tells you when a newer version of LibreWrist is available.</string>
     <string name="update_notification_title">New version available</string>
     <string name="update_notification_text">Build %1$d (v%2$s) is ready to install</string>
+    <string name="settings_developer_heading">Developer options</string>
+    <string name="settings_ppg_dump">Log raw pulse (PPG)</string>
+    <string name="settings_ppg_dump_summary">For diagnosing blood pressure</string>
+    <string name="settings_ppg_dump_on">On until the watch restarts</string>
+    <string name="settings_ppg_dump_connect">Check the watch to see or change this</string>
+    <string name="settings_ppg_dump_failed">Could not change the option on the watch. Check the connection and try again.</string>
+    <string name="settings_ppg_dump_confirm_title">Log the raw pulse signal?</string>
+    <string name="settings_ppg_dump_confirm">Turn on</string>
+    <string name="settings_ppg_dump_check">Check the watch</string>
+    <string name="settings_ppg_dump_pair">Pair the watch first</string>
+    <string name="settings_ppg_dump_confirm_lead">Turn this on only if you were asked to, to diagnose a blood pressure problem.</string>
+    <string name="settings_ppg_dump_what_head">What is recorded</string>
+    <string name="settings_ppg_dump_what_body">The raw pulse signal (PPG) from the watch sensor, during every blood pressure measurement.</string>
+    <string name="settings_ppg_dump_why_head">Why it is sensitive</string>
+    <string name="settings_ppg_dump_why_body">It is health data: your heart rate and other values can be worked out from it.</string>
+    <string name="settings_ppg_dump_who_head">Who can see it</string>
+    <string name="settings_ppg_dump_who_body">It stays in the watch’s system log. Debugging tools (adb) connected to the watch can read it.</string>
+    <string name="settings_ppg_dump_how_head">How long</string>
+    <string name="settings_ppg_dump_how_body">Until you restart the watch or turn this off. Exported logs include it only if you choose Include health data.</string>
 </resources>

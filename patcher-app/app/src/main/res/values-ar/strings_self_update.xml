@@ -36,4 +36,23 @@
     <string name="update_channel_description">يخبرك عند توفر إصدار أحدث من LibreWrist.</string>
     <string name="update_notification_title">إصدار جديد متاح</string>
     <string name="update_notification_text">الإصدار %1$d (v%2$s) جاهز للتثبيت</string>
+    <string name="settings_developer_heading">خيارات المطوّر</string>
+    <string name="settings_ppg_dump">تسجيل النبض الخام (PPG)</string>
+    <string name="settings_ppg_dump_summary">لتشخيص ضغط الدم</string>
+    <string name="settings_ppg_dump_on">مفعّل حتى تتم إعادة تشغيل الساعة</string>
+    <string name="settings_ppg_dump_connect">افحص الساعة لعرض هذا أو تغييره</string>
+    <string name="settings_ppg_dump_failed">تعذّر تغيير الخيار على الساعة. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="settings_ppg_dump_confirm_title">تسجيل إشارة النبض الخام؟</string>
+    <string name="settings_ppg_dump_confirm">تفعيل</string>
+    <string name="settings_ppg_dump_check">فحص الساعة</string>
+    <string name="settings_ppg_dump_pair">اقرن الساعة أولًا</string>
+    <string name="settings_ppg_dump_confirm_lead">فعّل هذا فقط إذا طُلب منك ذلك لتشخيص مشكلة في ضغط الدم.</string>
+    <string name="settings_ppg_dump_what_head">ما الذي يُسجَّل</string>
+    <string name="settings_ppg_dump_what_body">إشارة النبض الخام (PPG) من مستشعر الساعة أثناء كل قياس لضغط الدم.</string>
+    <string name="settings_ppg_dump_why_head">لماذا هي حساسة</string>
+    <string name="settings_ppg_dump_why_body">إنها بيانات صحية: يمكن حساب معدل نبضك وقيم أخرى منها.</string>
+    <string name="settings_ppg_dump_who_head">من يستطيع رؤيتها</string>
+    <string name="settings_ppg_dump_who_body">تبقى في سجل نظام الساعة. تستطيع أدوات التصحيح (adb) المتصلة بالساعة قراءتها.</string>
+    <string name="settings_ppg_dump_how_head">إلى متى</string>
+    <string name="settings_ppg_dump_how_body">حتى تعيد تشغيل الساعة أو توقف هذا الخيار. لا تتضمنها السجلات المصدّرة إلا إذا اخترت «تضمين البيانات الصحية».</string>
 </resources>

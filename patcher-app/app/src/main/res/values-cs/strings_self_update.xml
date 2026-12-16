@@ -36,4 +36,23 @@
     <string name="update_channel_description">Upozorní vás, když je dostupná novější verze LibreWrist.</string>
     <string name="update_notification_title">Je dostupná nová verze</string>
     <string name="update_notification_text">Sestavení %1$d (v%2$s) je připraveno k instalaci</string>
+    <string name="settings_developer_heading">Možnosti pro vývojáře</string>
+    <string name="settings_ppg_dump">Zaznamenávat surový pulz (PPG)</string>
+    <string name="settings_ppg_dump_summary">Pro diagnostiku krevního tlaku</string>
+    <string name="settings_ppg_dump_on">Zapnuto do restartu hodinek</string>
+    <string name="settings_ppg_dump_connect">Zkontrolujte hodinky, abyste to viděli nebo změnili</string>
+    <string name="settings_ppg_dump_failed">Možnost se na hodinkách nepodařilo změnit. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="settings_ppg_dump_confirm_title">Zaznamenávat surový pulzní signál?</string>
+    <string name="settings_ppg_dump_confirm">Zapnout</string>
+    <string name="settings_ppg_dump_check">Zkontrolovat hodinky</string>
+    <string name="settings_ppg_dump_pair">Nejdřív spárujte hodinky</string>
+    <string name="settings_ppg_dump_confirm_lead">Zapněte to, jen když jste o to byli požádáni kvůli diagnostice problému s krevním tlakem.</string>
+    <string name="settings_ppg_dump_what_head">Co se zaznamenává</string>
+    <string name="settings_ppg_dump_what_body">Surový pulzní signál (PPG) ze snímače hodinek při každém měření krevního tlaku.</string>
+    <string name="settings_ppg_dump_why_head">Proč je citlivý</string>
+    <string name="settings_ppg_dump_why_body">Jsou to zdravotní údaje: lze z nich vypočítat vaši tepovou frekvenci a další hodnoty.</string>
+    <string name="settings_ppg_dump_who_head">Kdo ho může vidět</string>
+    <string name="settings_ppg_dump_who_body">Zůstává v systémovém záznamu hodinek. Ladicí nástroje (adb) připojené k hodinkám ho mohou číst.</string>
+    <string name="settings_ppg_dump_how_head">Jak dlouho</string>
+    <string name="settings_ppg_dump_how_body">Dokud hodinky nerestartujete nebo to nevypnete. Exportované protokoly ho obsahují, jen když zvolíte Zahrnout zdravotní údaje.</string>
 </resources>

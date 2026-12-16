@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">LibreWrist’i daha önce kullandıysanız, uygulamalarınızın güncellenmesi için aynı anahtar gerekir. Tekrar deneyin veya bir yedeği içe aktarın. Yeni anahtarı yalnızca ilk kez kullanıyorsanız oluşturun. Başka bir anahtarla oluşturulan uygulamalar yeni bir anahtarla güncellenemez.</string>
     <string name="privacy_key_check_import">Yedeği içe aktar</string>
     <string name="privacy_key_check_new">Yeni anahtar oluştur</string>
-    <string name="privacy_logs_intro_body">Hata raporu için, yamalı uygulamaların saatte ve bu telefonda günlüğe yazdıklarını kaydeder. Günlükler bu telefonda kalır ve hiçbir şey gönderilmez. Kayıt 30 dakika sonra kendiliğinden durur ve günlükler durduktan 24 saat sonra silinir.</string>
+    <string name="privacy_logs_intro_body">Yamalı uygulamaların günlüklerini hata raporu için kaydeder. Hiçbir şey bu telefondan çıkmaz.</string>
     <string name="privacy_logs_include_health">Sağlık verilerini dahil et</string>
-    <string name="privacy_logs_include_health_hint">LibreWrist’in kendi kodunun günlüğe yazdığı nabız, EKG ve kan oksijeni ayrıntılarını ekler. Üretici uygulamaları, LibreWrist’in tanıyamadığı sağlık değerlerini günlüğe yazabilir.</string>
+    <string name="privacy_logs_include_health_hint">Nabız, EKG, kan oksijeni ve ham nabız (PPG)</string>
     <string name="privacy_logs_start">Kaydı başlat</string>
     <string name="privacy_logs_recording_left">Kaydediliyor · %1$s kaldı</string>
     <string name="privacy_logs_extend">+30 dk</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">Paylaşılacak metin budur. Bir uygulama seçene kadar hiçbir şey gönderilmez.</string>
     <string name="privacy_settings_catalogue_check">Yama kataloğu güncellemelerini denetle</string>
     <string name="privacy_settings_catalogue_hint">Ana ekran günde bir kez bu projenin GitHub deposundan daha yeni, imzalı bir yama kataloğu ister. Bu kapalıyken de Ana ekran menüsünden denetleme çalışır.</string>
+    <string name="privacy_logs_intro_limits">30 dk sonra durur · 24 saat sonra silinir</string>
+    <string name="privacy_health_consent_title">Sağlık verileri dahil edilsin mi?</string>
+    <string name="privacy_health_consent_lead">Bunu yalnızca bir sorunun çözülmesine yardımcı olmak için istenirse kullanın.</string>
+    <string name="privacy_health_consent_added_head">Ne eklenir</string>
+    <string name="privacy_health_consent_added_body">Nabzınız, EKG’niz, kan oksijeniniz ve LibreWrist’in kaydettiği ham nabız sinyali (PPG).</string>
+    <string name="privacy_health_consent_stays_head">Nerede kalır</string>
+    <string name="privacy_health_consent_stays_body">Yalnızca bu telefonda. Hiçbir yere gönderilmez. Günlükler, kayıt bittikten 24 saat sonra silinir.</string>
+    <string name="privacy_health_consent_share_head">Paylaştığınızda</string>
+    <string name="privacy_health_consent_share_body">Günlükleri sağlık verileri açıkken dışa aktarırsanız dosya bunları içerir. Yalnızca güvendiğiniz biriyle paylaşın.</string>
+    <string name="privacy_health_consent_limit_head">Neyi yakalayamaz</string>
+    <string name="privacy_health_consent_limit_body">Samsung’un kendi uygulamaları, LibreWrist’in tanımadığı sağlık değerlerini günlüğe yazabilir. Bunlar bu seçenek kapalıyken de görünebilir.</string>
+    <string name="privacy_health_consent_confirm">İzin ver</string>
 </resources>

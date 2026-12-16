@@ -661,6 +661,8 @@ fun PatcherNavHost(
             columnComposable(Route.Settings.path) {
                 val vm: SettingsViewModel = viewModel()
                 val state by vm.state.collectAsStateWithLifecycle()
+                // The PPG dump option lives on the watch and is lost when it restarts: read it again on every resume.
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshPpgDump() }
                 // The update dialog and its checks live in the activity-scoped view model.
                 val appUpdate: AppUpdateViewModel = viewModel(LocalActivity.current as ComponentActivity)
                 val checking by appUpdate.checking.collectAsStateWithLifecycle()
@@ -676,6 +678,10 @@ fun PatcherNavHost(
                     onDevices = { navController.navigate(Route.Devices.path) },
                     onBack = back,
                     onCatalogueAutoCheck = vm::setCatalogueAutoCheck,
+                    onPpgDump = vm::requestPpgDump,
+                    onPpgDumpConfirm = vm::confirmPpgDump,
+                    onPpgDumpDismiss = vm::dismissPpgDump,
+                    onPpgDumpCheck = vm::checkPpgDump,
                 )
             }
             columnComposable(Route.Devices.path) {

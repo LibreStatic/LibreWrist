@@ -147,6 +147,12 @@ fun DeviceLogsPhoneDriver() = PreviewHost(ColorMode.Fallback) { DeviceLogsSample
 @Composable
 fun DeviceLogsIdleDriver() = PreviewHost(ColorMode.Fallback) { DeviceLogsSample(PreviewData.deviceLogsIdle()) }
 
+/** Device logs with the "Include health data" consent pop-up open. */
+@Composable
+fun DeviceLogsHealthConsentDriver() = PreviewHost(ColorMode.Fallback) {
+    DeviceLogsSample(PreviewData.deviceLogsIdle().copy(healthConfirm = true))
+}
+
 /** The export review sheet with personal details hidden. */
 @Composable
 fun DeviceLogsExportReviewDriver() = PreviewHost(ColorMode.Fallback) { DeviceLogsSample(PreviewData.deviceLogsReview()) }
@@ -552,6 +558,24 @@ fun SettingsDriver() = PreviewHost(ColorMode.Fallback) {
 }
 
 @Composable
+fun SettingsPpgDumpDriver() = PreviewHost(ColorMode.Fallback) {
+    io.openshm.patcher.ui.screens.settings.SettingsScreen(
+        io.openshm.patcher.ui.screens.settings.SettingsUiState(versionName = "0.1.0", versionCode = 7, ppgDump = io.openshm.patcher.device.PpgDumpStatus.Off),
+        notice = null, onNoticeShown = {}, onAutoCheck = {}, onAdvanceSeconds = {}, onCheckNow = {}, onSigningKey = {}, onBack = {},
+    )
+}
+
+@Composable
+fun SettingsPpgDumpConsentDriver() = PreviewHost(ColorMode.Fallback) {
+    io.openshm.patcher.ui.screens.settings.SettingsScreen(
+        io.openshm.patcher.ui.screens.settings.SettingsUiState(
+            versionName = "0.1.0", versionCode = 7, ppgDump = io.openshm.patcher.device.PpgDumpStatus.Off, ppgDumpConfirm = true,
+        ),
+        notice = null, onNoticeShown = {}, onAutoCheck = {}, onAdvanceSeconds = {}, onCheckNow = {}, onSigningKey = {}, onBack = {},
+    )
+}
+
+@Composable
 fun SettingsNoRepoDriver() = PreviewHost(ColorMode.Fallback) {
     io.openshm.patcher.ui.screens.settings.SettingsScreen(
         io.openshm.patcher.ui.screens.settings.SettingsUiState(updatesAvailable = false, versionName = "0.1.0", versionCode = 6),
@@ -592,4 +616,42 @@ fun PhoneAdbCodeDriver() = PreviewHost(ColorMode.Fallback) { PhoneAdbSample(Phon
 @Composable
 fun PhoneAdbFailedDriver() = PreviewHost(ColorMode.Fallback) {
     PhoneAdbSample(PhoneAdbUiState(phase = SelfAdbPhase.Failed, error = "Connection refused"))
+}
+
+/** A dialog window is not captured by the driver, so the consent pop-ups are drawn inline in a card for the visual check. */
+@Composable
+private fun ConsentCardSample(title: String, lead: String, sections: List<io.openshm.patcher.ui.components.ConsentSection>, confirm: String) =
+    androidx.compose.material3.Surface(
+        Modifier.padding(24.dp),
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
+        color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
+    ) {
+        androidx.compose.foundation.layout.Column(Modifier.padding(24.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(16.dp)) {
+            androidx.compose.material3.Text(title, style = androidx.compose.material3.MaterialTheme.typography.headlineSmall)
+            io.openshm.patcher.ui.components.ConsentBody(lead, sections)
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.End) {
+                androidx.compose.material3.TextButton({}) { androidx.compose.material3.Text(androidx.compose.ui.res.stringResource(io.openshm.patcher.R.string.action_cancel)) }
+                androidx.compose.material3.TextButton({}) { androidx.compose.material3.Text(confirm) }
+            }
+        }
+    }
+
+@Composable
+fun HealthConsentBodyDriver() = PreviewHost(ColorMode.Fallback) {
+    ConsentCardSample(
+        androidx.compose.ui.res.stringResource(io.openshm.patcher.R.string.privacy_health_consent_title),
+        androidx.compose.ui.res.stringResource(io.openshm.patcher.R.string.privacy_health_consent_lead),
+        io.openshm.patcher.ui.screens.devicelogs.healthConsentSections(),
+        androidx.compose.ui.res.stringResource(io.openshm.patcher.R.string.privacy_health_consent_confirm),
+    )
+}
+
+@Composable
+fun PpgDumpConsentBodyDriver() = PreviewHost(ColorMode.Fallback) {
+    ConsentCardSample(
+        androidx.compose.ui.res.stringResource(io.openshm.patcher.R.string.settings_ppg_dump_confirm_title),
+        androidx.compose.ui.res.stringResource(io.openshm.patcher.R.string.settings_ppg_dump_confirm_lead),
+        io.openshm.patcher.ui.screens.settings.ppgDumpConsentSections(),
+        androidx.compose.ui.res.stringResource(io.openshm.patcher.R.string.settings_ppg_dump_confirm),
+    )
 }

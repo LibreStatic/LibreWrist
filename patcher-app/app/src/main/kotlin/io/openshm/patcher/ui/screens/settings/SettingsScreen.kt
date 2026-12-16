@@ -19,8 +19,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Devices
+import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -44,12 +49,15 @@ import androidx.compose.ui.unit.dp
 import io.openshm.patcher.R
 import io.openshm.patcher.data.ADVANCE_SECONDS_MAX
 import io.openshm.patcher.data.ADVANCE_SECONDS_MIN
+import io.openshm.patcher.device.PpgDumpStatus
+import io.openshm.patcher.ui.components.ConsentDialog
+import io.openshm.patcher.ui.components.ConsentSection
 import io.openshm.patcher.ui.components.OutlinedAction
 import io.openshm.patcher.ui.components.TopActions
 import io.openshm.patcher.ui.update.UpdateNotice
 import kotlin.math.roundToInt
 
-/** App settings: the unattended-mode wait between steps, the update check, the signing key and the installed version. */
+/** App settings: the unattended-mode wait between steps, the update check, the signing key, the developer options and the installed version. */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -63,6 +71,10 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onCatalogueAutoCheck: (Boolean) -> Unit = {},
     onDevices: () -> Unit = {},
+    onPpgDump: (Boolean) -> Unit = {},
+    onPpgDumpConfirm: () -> Unit = {},
+    onPpgDumpDismiss: () -> Unit = {},
+    onPpgDumpCheck: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -212,6 +224,69 @@ fun SettingsScreen(
                         )
                     }
                 }
+                val ppgOn = state.ppgDump == PpgDumpStatus.On
+                val ppgEnabled = (state.ppgDump == PpgDumpStatus.On || state.ppgDump == PpgDumpStatus.Off) && !state.ppgDumpBusy
+                Text(
+                    stringResource(R.string.settings_developer_heading),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .toggleable(ppgOn, enabled = ppgEnabled, role = Role.Switch, onValueChange = onPpgDump)
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.settings_ppg_dump),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (ppgEnabled || ppgOn) colors.onSurface else colors.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(if (ppgOn) R.string.settings_ppg_dump_on else R.string.settings_ppg_dump_summary),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    Switch(ppgOn, onCheckedChange = null, enabled = ppgEnabled)
+                }
+                if (state.ppgDump == PpgDumpStatus.NotPaired) {
+                    Text(
+                        stringResource(R.string.settings_ppg_dump_pair),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                } else {
+                    if (state.ppgDump == PpgDumpStatus.Unknown || state.ppgDump == PpgDumpStatus.Unavailable) {
+                        Text(
+                            stringResource(R.string.settings_ppg_dump_connect),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
+                    }
+                    // Always offered with a paired watch: a watch restart clears the option without any event
+                    // on this screen, so a shown On or Off can be stale.
+                    OutlinedAction(
+                        stringResource(R.string.settings_ppg_dump_check),
+                        onPpgDumpCheck,
+                        Icons.Rounded.Watch,
+                        enabled = !state.ppgDumpBusy,
+                    )
+                }
+                if (state.ppgDumpFailed) {
+                    Text(
+                        stringResource(R.string.settings_ppg_dump_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.error,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
                 Text(
                     stringResource(R.string.settings_version_label),
                     style = MaterialTheme.typography.titleSmall,
@@ -226,4 +301,22 @@ fun SettingsScreen(
             }
         }
     }
+    if (state.ppgDumpConfirm) {
+        ConsentDialog(
+            title = stringResource(R.string.settings_ppg_dump_confirm_title),
+            lead = stringResource(R.string.settings_ppg_dump_confirm_lead),
+            sections = ppgDumpConsentSections(),
+            confirmText = stringResource(R.string.settings_ppg_dump_confirm),
+            onConfirm = onPpgDumpConfirm,
+            onDismiss = onPpgDumpDismiss,
+        )
+    }
 }
+
+@Composable
+internal fun ppgDumpConsentSections() = listOf(
+    ConsentSection(Icons.Rounded.MonitorHeart, stringResource(R.string.settings_ppg_dump_what_head), stringResource(R.string.settings_ppg_dump_what_body)),
+    ConsentSection(Icons.Rounded.HealthAndSafety, stringResource(R.string.settings_ppg_dump_why_head), stringResource(R.string.settings_ppg_dump_why_body)),
+    ConsentSection(Icons.Rounded.Visibility, stringResource(R.string.settings_ppg_dump_who_head), stringResource(R.string.settings_ppg_dump_who_body)),
+    ConsentSection(Icons.Rounded.Schedule, stringResource(R.string.settings_ppg_dump_how_head), stringResource(R.string.settings_ppg_dump_how_body)),
+)

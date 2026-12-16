@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">If you used LibreWrist before, your apps need the same key to update. Try again, or import a backup. Create a new key only if this is your first time. Apps built with another key cannot be updated with a new one.</string>
     <string name="privacy_key_check_import">Import a backup</string>
     <string name="privacy_key_check_new">Create a new key</string>
-    <string name="privacy_logs_intro_body">Records what the patched apps log on the watch and on this phone, for a bug report. The logs stay on this phone and nothing is sent. Recording stops by itself after 30 minutes, and the logs are deleted 24 hours after it stops.</string>
+    <string name="privacy_logs_intro_body">Records the patched apps’ logs for a bug report. Nothing leaves this phone.</string>
     <string name="privacy_logs_include_health">Include health data</string>
-    <string name="privacy_logs_include_health_hint">Adds the heart rate, ECG and blood oxygen details that LibreWrist’s own code logs. Vendor apps may log health values that LibreWrist cannot recognise.</string>
+    <string name="privacy_logs_include_health_hint">Heart rate, ECG, blood oxygen and raw pulse (PPG)</string>
     <string name="privacy_logs_start">Start recording</string>
     <string name="privacy_logs_recording_left">Recording · %1$s left</string>
     <string name="privacy_logs_extend">+30 min</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">This is the text that will be shared. Nothing is sent until you pick an app.</string>
     <string name="privacy_settings_catalogue_check">Check for patch catalogue updates</string>
     <string name="privacy_settings_catalogue_hint">Once a day, Home asks this project’s GitHub repository for a newer signed patch catalogue. The check from the Home menu still works when this is off.</string>
+    <string name="privacy_logs_intro_limits">Stops after 30 min · deleted 24 h later</string>
+    <string name="privacy_health_consent_title">Include health data?</string>
+    <string name="privacy_health_consent_lead">Use this only if you are asked to, to help fix a problem.</string>
+    <string name="privacy_health_consent_added_head">What is added</string>
+    <string name="privacy_health_consent_added_body">Your heart rate, ECG, blood oxygen and the raw pulse signal (PPG) that LibreWrist records.</string>
+    <string name="privacy_health_consent_stays_head">Where it stays</string>
+    <string name="privacy_health_consent_stays_body">Only on this phone. Nothing is sent anywhere. The logs are deleted 24 hours after the recording ends.</string>
+    <string name="privacy_health_consent_share_head">When you share</string>
+    <string name="privacy_health_consent_share_body">If you export the logs with health data on, the file includes it. Share it only with someone you trust.</string>
+    <string name="privacy_health_consent_limit_head">What it cannot catch</string>
+    <string name="privacy_health_consent_limit_body">Samsung’s own apps may log health values LibreWrist does not recognise. Those can appear even with this off.</string>
+    <string name="privacy_health_consent_confirm">Allow</string>
 </resources>

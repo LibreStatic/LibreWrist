@@ -217,6 +217,29 @@ The BP consumer reads **only** `getGreenRaw()`; every other Bundle key is never 
 for the `adc abnormal=n/N` log line and feeds anyway — mirroring the stock path, which delivers frames
 regardless of the `accuracy` flag. [V both sessions]
 
+#### 1.4.1 Diagnostic log fields (issue #42)
+
+Every 100 batches `BpAdapter` logs `stats: n= min= max= mean= adc abnormal=x/y (last real N ms ago)`
+and, appended to it, `gstat={status:count,...}` (distinct green status values in the window, at most 6,
+the rest counted as `other`), `red=[min..max] st={..}`, `ir=[min..max] st={..}` and `mad=` (mean absolute
+sample-to-sample difference of green: small for noise, larger for a pulsatile signal). The `tracker armed`
+line names the tracker type and the requested channels (e.g. `tracker armed: PPG_ON_DEMAND [GREEN]`).
+When the developer option is on, the hsdk parser also logs, for the first 300 data points of each
+measurement and with tag `PpgWire`, the decoded wire values of every position (`[k] i=<int> f=<float>
+l=<long>`, or `skip:<class>` for an unknown element), including the long field the normal parse
+discards, so the real wire layout can be compared with the documented one. This is diagnostics only:
+the samples fed to SHM are unchanged.
+
+The dump is off by default because the raw PPG is health data (heart rate and more can be computed
+from it). It is opt-in through the watch system property `debug.<prefix>.ppg_dump`, where `<prefix>` is
+the package prefix of the build (the source says `debug.shminterop.ppg_dump`; the build rewrites the
+placeholder like every other `shminterop` string). It is read once at the start of each measurement and
+only when it equals `1`: switch it on in the patcher under **Settings → Developer options → Log raw pulse
+(PPG)** (after a confirmation; the switch uses the prefix of the current setup and reads the real value
+from the watch), or run `adb shell setprop debug.<prefix>.ppg_dump 1` on the watch. A `debug.*` property is lost when the watch restarts, so the
+option turns itself off then. The `PpgWire` lines count as health data in the device logs export: they
+are dropped unless **Include health data** is chosen.
+
 ### 1.5 The residual: physical hub AFE gain — cross-reference a hard blocker
 
 Software exposes only raw counts on both channels; the **analog front-end (AFE) gain / optical-to-code

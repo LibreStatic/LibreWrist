@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">अगर आपने पहले LibreWrist इस्तेमाल किया है, तो आपके ऐप्स को अपडेट होने के लिए वही कुंजी चाहिए। फिर से कोशिश करें या कोई बैकअप इंपोर्ट करें। नई कुंजी तभी बनाएं जब आप पहली बार इस्तेमाल कर रहे हों। किसी दूसरी कुंजी से बने ऐप्स नई कुंजी से अपडेट नहीं हो सकते।</string>
     <string name="privacy_key_check_import">बैकअप इंपोर्ट करें</string>
     <string name="privacy_key_check_new">नई कुंजी बनाएं</string>
-    <string name="privacy_logs_intro_body">बग रिपोर्ट के लिए, पैच किए गए ऐप्स घड़ी और इस फ़ोन पर जो लॉग लिखते हैं उसे रिकॉर्ड करता है। लॉग इसी फ़ोन पर रहते हैं और कुछ भी भेजा नहीं जाता। रिकॉर्डिंग 30 मिनट बाद अपने आप रुक जाती है, और रुकने के 24 घंटे बाद लॉग हटा दिए जाते हैं।</string>
+    <string name="privacy_logs_intro_body">बग रिपोर्ट के लिए पैच किए गए ऐप्स के लॉग रिकॉर्ड करता है। कुछ भी इस फ़ोन से बाहर नहीं जाता।</string>
     <string name="privacy_logs_include_health">स्वास्थ्य डेटा शामिल करें</string>
-    <string name="privacy_logs_include_health_hint">LibreWrist का अपना कोड जो हृदय गति, ECG और रक्त ऑक्सीजन का विवरण लॉग करता है, उसे जोड़ता है। निर्माता के ऐप्स ऐसे स्वास्थ्य मान लॉग कर सकते हैं जिन्हें LibreWrist पहचान नहीं सकता।</string>
+    <string name="privacy_logs_include_health_hint">हृदय गति, ECG, रक्त ऑक्सीजन और कच्ची नाड़ी (PPG)</string>
     <string name="privacy_logs_start">रिकॉर्डिंग शुरू करें</string>
     <string name="privacy_logs_recording_left">रिकॉर्डिंग · %1$s बाकी</string>
     <string name="privacy_logs_extend">+30 मिनट</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">यही टेक्स्ट शेयर किया जाएगा। जब तक आप कोई ऐप नहीं चुनते, कुछ भी नहीं भेजा जाता।</string>
     <string name="privacy_settings_catalogue_check">पैच कैटलॉग के अपडेट जांचें</string>
     <string name="privacy_settings_catalogue_hint">दिन में एक बार, होम इस प्रोजेक्ट की GitHub रिपॉज़िटरी से नया साइन किया हुआ पैच कैटलॉग मांगता है। इसके बंद होने पर भी होम मेनू से जांच काम करती है।</string>
+    <string name="privacy_logs_intro_limits">30 मिनट बाद रुकता है · 24 घंटे बाद मिट जाता है</string>
+    <string name="privacy_health_consent_title">स्वास्थ्य डेटा शामिल करें?</string>
+    <string name="privacy_health_consent_lead">इसे तभी इस्तेमाल करें जब किसी समस्या को ठीक करने में मदद के लिए कहा जाए।</string>
+    <string name="privacy_health_consent_added_head">क्या जुड़ता है</string>
+    <string name="privacy_health_consent_added_body">आपकी हृदय गति, ECG, रक्त ऑक्सीजन और LibreWrist द्वारा रिकॉर्ड किया गया कच्चा नाड़ी सिग्नल (PPG)।</string>
+    <string name="privacy_health_consent_stays_head">यह कहाँ रहता है</string>
+    <string name="privacy_health_consent_stays_body">सिर्फ़ इस फ़ोन पर। कुछ भी कहीं नहीं भेजा जाता। रिकॉर्डिंग खत्म होने के 24 घंटे बाद लॉग मिट जाते हैं।</string>
+    <string name="privacy_health_consent_share_head">जब आप साझा करते हैं</string>
+    <string name="privacy_health_consent_share_body">अगर आप स्वास्थ्य डेटा चालू करके लॉग एक्सपोर्ट करते हैं, तो फ़ाइल में वह शामिल होता है। इसे सिर्फ़ किसी भरोसेमंद व्यक्ति से साझा करें।</string>
+    <string name="privacy_health_consent_limit_head">यह क्या नहीं पकड़ सकता</string>
+    <string name="privacy_health_consent_limit_body">Samsung के अपने ऐप्स ऐसे स्वास्थ्य मान लॉग कर सकते हैं जिन्हें LibreWrist नहीं पहचानता। यह बंद होने पर भी वे दिख सकते हैं।</string>
+    <string name="privacy_health_consent_confirm">अनुमति दें</string>
 </resources>

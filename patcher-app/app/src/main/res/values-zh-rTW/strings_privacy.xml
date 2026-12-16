@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">如果你以前用過 LibreWrist，你的應用程式需要同一把金鑰才能更新。請再試一次，或匯入備份。只有第一次使用時才建立新金鑰。以其他金鑰建置的應用程式無法用新金鑰更新。</string>
     <string name="privacy_key_check_import">匯入備份</string>
     <string name="privacy_key_check_new">建立新金鑰</string>
-    <string name="privacy_logs_intro_body">記錄已修補的應用程式在手錶和這支手機上寫入的記錄，用於提交錯誤回報。記錄會留在這支手機上，不會傳送任何內容。記錄會在 30 分鐘後自動停止，並在停止 24 小時後刪除。</string>
+    <string name="privacy_logs_intro_body">記錄已修補應用程式的記錄檔，用於錯誤回報。任何內容都不會離開這支手機。</string>
     <string name="privacy_logs_include_health">包含健康資料</string>
-    <string name="privacy_logs_include_health_hint">加入 LibreWrist 本身程式碼記錄的心率、心電圖和血氧詳細資料。製造商的應用程式可能會記錄 LibreWrist 無法辨識的健康數值。</string>
+    <string name="privacy_logs_include_health_hint">心率、心電圖、血氧和原始脈搏 (PPG)</string>
     <string name="privacy_logs_start">開始記錄</string>
     <string name="privacy_logs_recording_left">記錄中 · 剩餘 %1$s</string>
     <string name="privacy_logs_extend">+30 分鐘</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">這就是將要分享的文字。在你選擇應用程式之前不會傳送任何內容。</string>
     <string name="privacy_settings_catalogue_check">檢查修補程式目錄更新</string>
     <string name="privacy_settings_catalogue_hint">主畫面每天一次向本專案的 GitHub 存放區要求較新的已簽署修補程式目錄。關閉此選項後，仍可從主畫面選單手動檢查。</string>
+    <string name="privacy_logs_intro_limits">30 分鐘後停止 · 24 小時後刪除</string>
+    <string name="privacy_health_consent_title">包含健康資料？</string>
+    <string name="privacy_health_consent_lead">僅在被要求時使用，以協助解決問題。</string>
+    <string name="privacy_health_consent_added_head">會新增什麼</string>
+    <string name="privacy_health_consent_added_body">你的心率、心電圖、血氧，以及 LibreWrist 記錄的原始脈搏訊號 (PPG)。</string>
+    <string name="privacy_health_consent_stays_head">儲存在哪裡</string>
+    <string name="privacy_health_consent_stays_body">只在這支手機上。不會傳送到任何地方。記錄檔在錄製結束 24 小時後刪除。</string>
+    <string name="privacy_health_consent_share_head">分享時</string>
+    <string name="privacy_health_consent_share_body">如果在開啟健康資料的情況下匯出記錄檔，檔案會包含這些資料。只分享給你信任的人。</string>
+    <string name="privacy_health_consent_limit_head">無法辨識的內容</string>
+    <string name="privacy_health_consent_limit_body">三星自己的應用程式可能會記錄 LibreWrist 無法辨識的健康數值。即使關閉此選項，這些數值也可能出現。</string>
+    <string name="privacy_health_consent_confirm">允許</string>
 </resources>

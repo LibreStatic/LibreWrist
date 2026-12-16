@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">Jika Anda pernah memakai LibreWrist, aplikasi Anda memerlukan kunci yang sama agar dapat diperbarui. Coba lagi, atau impor cadangan. Buat kunci baru hanya jika ini pertama kali. Aplikasi yang dibuat dengan kunci lain tidak dapat diperbarui dengan kunci baru.</string>
     <string name="privacy_key_check_import">Impor cadangan</string>
     <string name="privacy_key_check_new">Buat kunci baru</string>
-    <string name="privacy_logs_intro_body">Merekam apa yang dicatat aplikasi yang di-patch di jam dan di ponsel ini, untuk laporan bug. Log tetap di ponsel ini dan tidak ada yang dikirim. Perekaman berhenti sendiri setelah 30 menit, dan log dihapus 24 jam setelah perekaman berhenti.</string>
+    <string name="privacy_logs_intro_body">Merekam log aplikasi yang dipatch untuk laporan bug. Tidak ada yang keluar dari ponsel ini.</string>
     <string name="privacy_logs_include_health">Sertakan data kesehatan</string>
-    <string name="privacy_logs_include_health_hint">Menambahkan detail detak jantung, EKG, dan oksigen darah yang dicatat oleh kode LibreWrist sendiri. Aplikasi produsen dapat mencatat nilai kesehatan yang tidak dikenali LibreWrist.</string>
+    <string name="privacy_logs_include_health_hint">Detak jantung, EKG, oksigen darah, dan denyut mentah (PPG)</string>
     <string name="privacy_logs_start">Mulai merekam</string>
     <string name="privacy_logs_recording_left">Merekam · sisa %1$s</string>
     <string name="privacy_logs_extend">+30 mnt</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">Inilah teks yang akan dibagikan. Tidak ada yang dikirim sampai Anda memilih aplikasi.</string>
     <string name="privacy_settings_catalogue_check">Periksa pembaruan katalog patch</string>
     <string name="privacy_settings_catalogue_hint">Sekali sehari, Beranda meminta katalog patch bertanda tangan yang lebih baru dari repositori GitHub proyek ini. Pemeriksaan dari menu Beranda tetap berfungsi saat opsi ini nonaktif.</string>
+    <string name="privacy_logs_intro_limits">Berhenti setelah 30 mnt · dihapus 24 jam kemudian</string>
+    <string name="privacy_health_consent_title">Sertakan data kesehatan?</string>
+    <string name="privacy_health_consent_lead">Gunakan hanya jika diminta, untuk membantu memperbaiki masalah.</string>
+    <string name="privacy_health_consent_added_head">Apa yang ditambahkan</string>
+    <string name="privacy_health_consent_added_body">Detak jantung, EKG, oksigen darah, dan sinyal denyut mentah (PPG) Anda yang direkam LibreWrist.</string>
+    <string name="privacy_health_consent_stays_head">Di mana disimpan</string>
+    <string name="privacy_health_consent_stays_body">Hanya di ponsel ini. Tidak dikirim ke mana pun. Log dihapus 24 jam setelah rekaman berakhir.</string>
+    <string name="privacy_health_consent_share_head">Saat Anda membagikan</string>
+    <string name="privacy_health_consent_share_body">Jika Anda mengekspor log dengan data kesehatan aktif, file tersebut menyertakannya. Bagikan hanya kepada orang yang Anda percaya.</string>
+    <string name="privacy_health_consent_limit_head">Yang tidak bisa ditangkap</string>
+    <string name="privacy_health_consent_limit_body">Aplikasi Samsung sendiri mungkin mencatat nilai kesehatan yang tidak dikenali LibreWrist. Itu bisa muncul meski opsi ini mati.</string>
+    <string name="privacy_health_consent_confirm">Izinkan</string>
 </resources>

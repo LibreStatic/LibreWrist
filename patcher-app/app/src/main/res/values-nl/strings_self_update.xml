@@ -36,4 +36,23 @@
     <string name="update_channel_description">Laat je weten wanneer er een nieuwere versie van LibreWrist beschikbaar is.</string>
     <string name="update_notification_title">Nieuwe versie beschikbaar</string>
     <string name="update_notification_text">Build %1$d (v%2$s) staat klaar om te installeren</string>
+    <string name="settings_developer_heading">Ontwikkelaarsopties</string>
+    <string name="settings_ppg_dump">Ruwe pols (PPG) loggen</string>
+    <string name="settings_ppg_dump_summary">Voor het diagnosticeren van bloeddruk</string>
+    <string name="settings_ppg_dump_on">Aan tot het horloge opnieuw opstart</string>
+    <string name="settings_ppg_dump_connect">Controleer het horloge om dit te zien of te wijzigen</string>
+    <string name="settings_ppg_dump_failed">De optie kon niet op het horloge worden gewijzigd. Controleer de verbinding en probeer het opnieuw.</string>
+    <string name="settings_ppg_dump_confirm_title">Het ruwe polssignaal loggen?</string>
+    <string name="settings_ppg_dump_confirm">Inschakelen</string>
+    <string name="settings_ppg_dump_check">Horloge controleren</string>
+    <string name="settings_ppg_dump_pair">Koppel eerst het horloge</string>
+    <string name="settings_ppg_dump_confirm_lead">Zet dit alleen aan als erom is gevraagd, om een bloeddrukprobleem te diagnosticeren.</string>
+    <string name="settings_ppg_dump_what_head">Wat er wordt vastgelegd</string>
+    <string name="settings_ppg_dump_what_body">Het ruwe polssignaal (PPG) van de horlogesensor, bij elke bloeddrukmeting.</string>
+    <string name="settings_ppg_dump_why_head">Waarom het gevoelig is</string>
+    <string name="settings_ppg_dump_why_body">Het zijn gezondheidsgegevens: je hartslag en andere waarden kunnen eruit worden afgeleid.</string>
+    <string name="settings_ppg_dump_who_head">Wie het kan zien</string>
+    <string name="settings_ppg_dump_who_body">Het blijft in het systeemlogboek van het horloge. Foutopsporingstools (adb) die met het horloge zijn verbonden, kunnen het lezen.</string>
+    <string name="settings_ppg_dump_how_head">Hoe lang</string>
+    <string name="settings_ppg_dump_how_body">Tot je het horloge opnieuw opstart of dit uitzet. Geëxporteerde logs bevatten het alleen als je Gezondheidsgegevens meenemen kiest.</string>
 </resources>

@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">Jeśli już używałeś LibreWrist, Twoje aplikacje potrzebują tego samego klucza do aktualizacji. Spróbuj ponownie lub zaimportuj kopię zapasową. Utwórz nowy klucz tylko wtedy, gdy robisz to pierwszy raz. Aplikacji zbudowanych innym kluczem nie można zaktualizować nowym kluczem.</string>
     <string name="privacy_key_check_import">Importuj kopię zapasową</string>
     <string name="privacy_key_check_new">Utwórz nowy klucz</string>
-    <string name="privacy_logs_intro_body">Nagrywa to, co poprawione aplikacje zapisują w dziennikach na zegarku i na tym telefonie, do zgłoszenia błędu. Dzienniki zostają na tym telefonie i nic nie jest wysyłane. Nagrywanie zatrzymuje się samo po 30 minutach, a dzienniki są usuwane 24 godziny po jego zakończeniu.</string>
+    <string name="privacy_logs_intro_body">Zapisuje logi zmodyfikowanych aplikacji na potrzeby zgłoszenia błędu. Nic nie opuszcza tego telefonu.</string>
     <string name="privacy_logs_include_health">Uwzględnij dane o zdrowiu</string>
-    <string name="privacy_logs_include_health_hint">Dodaje szczegóły tętna, EKG i natlenienia krwi, które zapisuje własny kod LibreWrist. Aplikacje producenta mogą zapisywać wartości zdrowotne, których LibreWrist nie rozpozna.</string>
+    <string name="privacy_logs_include_health_hint">Tętno, EKG, tlen we krwi i surowy puls (PPG)</string>
     <string name="privacy_logs_start">Rozpocznij nagrywanie</string>
     <string name="privacy_logs_recording_left">Nagrywanie · zostało %1$s</string>
     <string name="privacy_logs_extend">+30 min</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">To jest tekst, który zostanie udostępniony. Nic nie zostanie wysłane, dopóki nie wybierzesz aplikacji.</string>
     <string name="privacy_settings_catalogue_check">Sprawdzaj aktualizacje katalogu poprawek</string>
     <string name="privacy_settings_catalogue_hint">Raz dziennie ekran główny pyta repozytorium GitHub tego projektu o nowszy podpisany katalog poprawek. Sprawdzanie z menu ekranu głównego działa także wtedy, gdy to jest wyłączone.</string>
+    <string name="privacy_logs_intro_limits">Zatrzymuje się po 30 min · usuwane po 24 godz.</string>
+    <string name="privacy_health_consent_title">Dołączyć dane zdrowotne?</string>
+    <string name="privacy_health_consent_lead">Używaj tego tylko na prośbę, aby pomóc rozwiązać problem.</string>
+    <string name="privacy_health_consent_added_head">Co zostanie dodane</string>
+    <string name="privacy_health_consent_added_body">Twoje tętno, EKG, poziom tlenu we krwi i surowy sygnał pulsu (PPG) rejestrowany przez LibreWrist.</string>
+    <string name="privacy_health_consent_stays_head">Gdzie to zostaje</string>
+    <string name="privacy_health_consent_stays_body">Tylko na tym telefonie. Nic nie jest nigdzie wysyłane. Logi są usuwane 24 godziny po zakończeniu nagrywania.</string>
+    <string name="privacy_health_consent_share_head">Kiedy udostępniasz</string>
+    <string name="privacy_health_consent_share_body">Jeśli wyeksportujesz logi z włączonymi danymi zdrowotnymi, plik je zawiera. Udostępniaj go tylko osobie, której ufasz.</string>
+    <string name="privacy_health_consent_limit_head">Czego nie wykryje</string>
+    <string name="privacy_health_consent_limit_body">Aplikacje samego Samsunga mogą zapisywać wartości zdrowotne, których LibreWrist nie rozpoznaje. Mogą się pojawić nawet przy wyłączonej opcji.</string>
+    <string name="privacy_health_consent_confirm">Zezwól</string>
 </resources>

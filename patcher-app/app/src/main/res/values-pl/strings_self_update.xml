@@ -36,4 +36,23 @@
     <string name="update_channel_description">Informuje, gdy dostępna jest nowsza wersja LibreWrist.</string>
     <string name="update_notification_title">Dostępna nowa wersja</string>
     <string name="update_notification_text">Kompilacja %1$d (v%2$s) jest gotowa do zainstalowania</string>
+    <string name="settings_developer_heading">Opcje programisty</string>
+    <string name="settings_ppg_dump">Rejestruj surowy puls (PPG)</string>
+    <string name="settings_ppg_dump_summary">Do diagnozy ciśnienia krwi</string>
+    <string name="settings_ppg_dump_on">Włączone do restartu zegarka</string>
+    <string name="settings_ppg_dump_connect">Sprawdź zegarek, aby to zobaczyć lub zmienić</string>
+    <string name="settings_ppg_dump_failed">Nie udało się zmienić opcji na zegarku. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="settings_ppg_dump_confirm_title">Rejestrować surowy sygnał pulsu?</string>
+    <string name="settings_ppg_dump_confirm">Włącz</string>
+    <string name="settings_ppg_dump_check">Sprawdź zegarek</string>
+    <string name="settings_ppg_dump_pair">Najpierw sparuj zegarek</string>
+    <string name="settings_ppg_dump_confirm_lead">Włącz to tylko na prośbę, aby zdiagnozować problem z ciśnieniem krwi.</string>
+    <string name="settings_ppg_dump_what_head">Co jest rejestrowane</string>
+    <string name="settings_ppg_dump_what_body">Surowy sygnał pulsu (PPG) z czujnika zegarka podczas każdego pomiaru ciśnienia krwi.</string>
+    <string name="settings_ppg_dump_why_head">Dlaczego jest wrażliwy</string>
+    <string name="settings_ppg_dump_why_body">To dane zdrowotne: można z nich obliczyć twoje tętno i inne wartości.</string>
+    <string name="settings_ppg_dump_who_head">Kto może to zobaczyć</string>
+    <string name="settings_ppg_dump_who_body">Zostaje w dzienniku systemowym zegarka. Narzędzia do debugowania (adb) połączone z zegarkiem mogą go odczytać.</string>
+    <string name="settings_ppg_dump_how_head">Jak długo</string>
+    <string name="settings_ppg_dump_how_body">Do restartu zegarka lub wyłączenia tej opcji. Wyeksportowane logi zawierają go tylko po wybraniu opcji Uwzględnij dane o zdrowiu.</string>
 </resources>

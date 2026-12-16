@@ -52,6 +52,9 @@ class HealthLineFilterTest {
             line("SpO2Adapter", "stats: valid 812/900 s, median R 0.612 (swap=false), stored 812 s"),
             line("SpO2Adapter", "orientation: median R 1.420 over 60 s, swapping red/IR (swap=true)"),
             line("BpAdapter", "stats: n=1500 min=120 max=4012 mean=2011.5 adc abnormal=0/1500"),
+            // The opt-in raw PPG wire dump (PpgWireDump) is a health signal: every line of its tag.
+            line("PpgWire", "wire #0 ts=1700000000123 m=3 [0] i=182734 f=0.0 l=182734"),
+            line("PpgWire", "first dumped batch: n=25"),
             // IhrnAdapter logs under the shared watch-mod tag.
             line("ShmInterop", "single: ts=1700000000123 green=182734 wrist=true motion=false agc=12"),
             line("ShmInterop", "window: n=500 green min/med/max=170000/182000/190000 |a| median=4100 counts rate=25.0 Hz"),

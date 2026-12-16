@@ -36,4 +36,23 @@
     <string name="update_channel_description">Повідомляє, коли доступна новіша версія LibreWrist.</string>
     <string name="update_notification_title">Доступна нова версія</string>
     <string name="update_notification_text">Збірка %1$d (v%2$s) готова до встановлення</string>
+    <string name="settings_developer_heading">Параметри розробника</string>
+    <string name="settings_ppg_dump">Записувати сирий пульс (PPG)</string>
+    <string name="settings_ppg_dump_summary">Для діагностики тиску</string>
+    <string name="settings_ppg_dump_on">Увімкнено до перезапуску годинника</string>
+    <string name="settings_ppg_dump_connect">Перевірте годинник, щоб побачити або змінити це</string>
+    <string name="settings_ppg_dump_failed">Не вдалося змінити параметр на годиннику. Перевірте з\'єднання та повторіть спробу.</string>
+    <string name="settings_ppg_dump_confirm_title">Записувати сирий сигнал пульсу?</string>
+    <string name="settings_ppg_dump_confirm">Увімкнути</string>
+    <string name="settings_ppg_dump_check">Перевірити годинник</string>
+    <string name="settings_ppg_dump_pair">Спочатку з\'єднайте годинник</string>
+    <string name="settings_ppg_dump_confirm_lead">Вмикайте це, лише якщо вас попросили, для діагностики проблеми з тиском.</string>
+    <string name="settings_ppg_dump_what_head">Що записується</string>
+    <string name="settings_ppg_dump_what_body">Сирий сигнал пульсу (PPG) з датчика годинника під час кожного вимірювання тиску.</string>
+    <string name="settings_ppg_dump_why_head">Чому це чутливо</string>
+    <string name="settings_ppg_dump_why_body">Це дані про здоров’я: за ними можна обчислити ваш пульс та інші показники.</string>
+    <string name="settings_ppg_dump_who_head">Хто може це бачити</string>
+    <string name="settings_ppg_dump_who_body">Вони залишаються в системному журналі годинника. Інструменти налагодження (adb), підключені до годинника, можуть їх прочитати.</string>
+    <string name="settings_ppg_dump_how_head">Як довго</string>
+    <string name="settings_ppg_dump_how_body">Доки ви не перезапустите годинник або не вимкнете це. Експортовані журнали містять їх, лише якщо вибрати «Включати дані про здоров’я».</string>
 </resources>

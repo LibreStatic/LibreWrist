@@ -36,4 +36,23 @@
     <string name="update_channel_description">Te avisa cuando hay una versión más reciente de LibreWrist.</string>
     <string name="update_notification_title">Nueva versión disponible</string>
     <string name="update_notification_text">La compilación %1$d (v%2$s) está lista para instalar</string>
+    <string name="settings_developer_heading">Opciones para desarrolladores</string>
+    <string name="settings_ppg_dump">Registrar pulso crudo (PPG)</string>
+    <string name="settings_ppg_dump_summary">Para diagnosticar la presión arterial</string>
+    <string name="settings_ppg_dump_on">Activado hasta que el reloj se reinicie</string>
+    <string name="settings_ppg_dump_connect">Comprueba el reloj para ver o cambiar esto</string>
+    <string name="settings_ppg_dump_failed">No se pudo cambiar la opción en el reloj. Revisa la conexión e inténtalo de nuevo.</string>
+    <string name="settings_ppg_dump_confirm_title">¿Registrar la señal cruda de pulso?</string>
+    <string name="settings_ppg_dump_confirm">Activar</string>
+    <string name="settings_ppg_dump_check">Comprobar el reloj</string>
+    <string name="settings_ppg_dump_pair">Primero empareja el reloj</string>
+    <string name="settings_ppg_dump_confirm_lead">Actívalo solo si te lo pidieron, para diagnosticar un problema de presión arterial.</string>
+    <string name="settings_ppg_dump_what_head">Qué se registra</string>
+    <string name="settings_ppg_dump_what_body">La señal cruda de pulso (PPG) del sensor del reloj, durante cada medición de presión arterial.</string>
+    <string name="settings_ppg_dump_why_head">Por qué es sensible</string>
+    <string name="settings_ppg_dump_why_body">Es un dato de salud: a partir de ella se pueden calcular tu frecuencia cardíaca y otros valores.</string>
+    <string name="settings_ppg_dump_who_head">Quién puede verla</string>
+    <string name="settings_ppg_dump_who_body">Queda en el registro del sistema del reloj. Las herramientas de depuración (adb) conectadas al reloj pueden leerla.</string>
+    <string name="settings_ppg_dump_how_head">Cuánto dura</string>
+    <string name="settings_ppg_dump_how_body">Hasta que reinicies el reloj o lo desactives. Los registros exportados la incluyen solo si eliges Incluir datos de salud.</string>
 </resources>

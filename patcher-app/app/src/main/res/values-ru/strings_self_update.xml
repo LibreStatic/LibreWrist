@@ -36,4 +36,23 @@
     <string name="update_channel_description">Сообщает, когда доступна более новая версия LibreWrist.</string>
     <string name="update_notification_title">Доступна новая версия</string>
     <string name="update_notification_text">Сборка %1$d (v%2$s) готова к установке</string>
+    <string name="settings_developer_heading">Параметры разработчика</string>
+    <string name="settings_ppg_dump">Записывать сырой пульс (PPG)</string>
+    <string name="settings_ppg_dump_summary">Для диагностики давления</string>
+    <string name="settings_ppg_dump_on">Включено до перезапуска часов</string>
+    <string name="settings_ppg_dump_connect">Проверьте часы, чтобы увидеть или изменить это</string>
+    <string name="settings_ppg_dump_failed">Не удалось изменить параметр на часах. Проверьте соединение и повторите попытку.</string>
+    <string name="settings_ppg_dump_confirm_title">Записывать сырой сигнал пульса?</string>
+    <string name="settings_ppg_dump_confirm">Включить</string>
+    <string name="settings_ppg_dump_check">Проверить часы</string>
+    <string name="settings_ppg_dump_pair">Сначала сопрягите часы</string>
+    <string name="settings_ppg_dump_confirm_lead">Включайте это, только если вас попросили, для диагностики проблемы с давлением.</string>
+    <string name="settings_ppg_dump_what_head">Что записывается</string>
+    <string name="settings_ppg_dump_what_body">Сырой сигнал пульса (PPG) с датчика часов при каждом измерении давления.</string>
+    <string name="settings_ppg_dump_why_head">Почему это чувствительно</string>
+    <string name="settings_ppg_dump_why_body">Это данные о здоровье: по ним можно вычислить ваш пульс и другие показатели.</string>
+    <string name="settings_ppg_dump_who_head">Кто может это увидеть</string>
+    <string name="settings_ppg_dump_who_body">Они остаются в системном журнале часов. Инструменты отладки (adb), подключённые к часам, могут их прочитать.</string>
+    <string name="settings_ppg_dump_how_head">Как долго</string>
+    <string name="settings_ppg_dump_how_body">Пока вы не перезапустите часы или не выключите это. Экспортированные журналы включают их, только если выбрать «Включать данные о здоровье».</string>
 </resources>

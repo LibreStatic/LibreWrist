@@ -26,9 +26,9 @@
     <string name="privacy_key_check_body">Якщо ви вже користувалися LibreWrist, вашим застосункам для оновлення потрібен той самий ключ. Спробуйте ще раз або імпортуйте резервну копію. Створюйте новий ключ, лише якщо робите це вперше. Застосунки, зібрані іншим ключем, не можна оновити новим ключем.</string>
     <string name="privacy_key_check_import">Імпортувати резервну копію</string>
     <string name="privacy_key_check_new">Створити новий ключ</string>
-    <string name="privacy_logs_intro_body">Записує те, що пропатчені застосунки пишуть у журнал на годиннику й на цьому телефоні, для звіту про помилку. Журнали залишаються на цьому телефоні, нічого не надсилається. Запис сам зупиняється через 30 хвилин, а журнали видаляються через 24 години після його завершення.</string>
+    <string name="privacy_logs_intro_body">Записує журнали змінених застосунків для звіту про помилку. Нічого не залишає цей телефон.</string>
     <string name="privacy_logs_include_health">Включати дані про здоров’я</string>
-    <string name="privacy_logs_include_health_hint">Додає дані про пульс, ЕКГ і кисень у крові, які пише в журнал власний код LibreWrist. Застосунки виробника можуть писати показники здоров’я, які LibreWrist не розпізнає.</string>
+    <string name="privacy_logs_include_health_hint">Пульс, ЕКГ, кисень у крові та сирий пульс (PPG)</string>
     <string name="privacy_logs_start">Почати запис</string>
     <string name="privacy_logs_recording_left">Запис · залишилося %1$s</string>
     <string name="privacy_logs_extend">+30 хв</string>
@@ -45,4 +45,16 @@
     <string name="privacy_report_hint">Цей текст буде надіслано. Нічого не надсилається, доки ви не виберете застосунок.</string>
     <string name="privacy_settings_catalogue_check">Перевіряти оновлення каталогу патчів</string>
     <string name="privacy_settings_catalogue_hint">Раз на день головний екран запитує в репозиторії GitHub цього проєкту новіший підписаний каталог патчів. Перевірка з меню головного екрана працює й тоді, коли це вимкнено.</string>
+    <string name="privacy_logs_intro_limits">Зупиниться через 30 хв · видалиться через 24 год</string>
+    <string name="privacy_health_consent_title">Додати дані про здоров’я?</string>
+    <string name="privacy_health_consent_lead">Використовуйте, лише якщо вас про це попросили, щоб допомогти усунути проблему.</string>
+    <string name="privacy_health_consent_added_head">Що додається</string>
+    <string name="privacy_health_consent_added_body">Ваш пульс, ЕКГ, кисень у крові та сирий сигнал пульсу (PPG), який записує LibreWrist.</string>
+    <string name="privacy_health_consent_stays_head">Де це зберігається</string>
+    <string name="privacy_health_consent_stays_body">Лише на цьому телефоні. Нічого нікуди не надсилається. Журнали видаляються через 24 години після завершення запису.</string>
+    <string name="privacy_health_consent_share_head">Коли ви ділитеся</string>
+    <string name="privacy_health_consent_share_body">Якщо експортувати журнали з даними про здоров’я, файл їх містить. Діліться ним лише з тим, кому довіряєте.</string>
+    <string name="privacy_health_consent_limit_head">Чого не виявити</string>
+    <string name="privacy_health_consent_limit_body">Власні застосунки Samsung можуть записувати показники здоров’я, яких LibreWrist не розпізнає. Вони можуть з’явитися, навіть коли це вимкнено.</string>
+    <string name="privacy_health_consent_confirm">Дозволити</string>
 </resources>

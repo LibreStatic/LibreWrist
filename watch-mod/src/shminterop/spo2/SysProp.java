@@ -35,6 +35,11 @@ public final class SysProp {
 
     private SysProp() {}
 
+    /** Replaces the property source; for tests outside this package. */
+    public static void setSourceForTest(Source s) {
+        source = s;
+    }
+
     public static String get(String key) {
         try {
             String v = source.get(key);

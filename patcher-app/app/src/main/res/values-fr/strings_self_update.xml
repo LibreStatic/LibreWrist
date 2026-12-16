@@ -36,4 +36,23 @@
     <string name="update_channel_description">Vous prévient quand une version plus récente d\'LibreWrist est disponible.</string>
     <string name="update_notification_title">Nouvelle version disponible</string>
     <string name="update_notification_text">Le build %1$d (v%2$s) est prêt à être installé</string>
+    <string name="settings_developer_heading">Options pour les développeurs</string>
+    <string name="settings_ppg_dump">Journaliser le pouls brut (PPG)</string>
+    <string name="settings_ppg_dump_summary">Pour diagnostiquer la tension</string>
+    <string name="settings_ppg_dump_on">Activé jusqu\'au redémarrage de la montre</string>
+    <string name="settings_ppg_dump_connect">Vérifiez la montre pour voir ou modifier ceci</string>
+    <string name="settings_ppg_dump_failed">Impossible de modifier l\'option sur la montre. Vérifiez la connexion et réessayez.</string>
+    <string name="settings_ppg_dump_confirm_title">Enregistrer le signal de pouls brut ?</string>
+    <string name="settings_ppg_dump_confirm">Activer</string>
+    <string name="settings_ppg_dump_check">Vérifier la montre</string>
+    <string name="settings_ppg_dump_pair">Associez d\'abord la montre</string>
+    <string name="settings_ppg_dump_confirm_lead">N’activez ceci que si on vous l’a demandé, pour diagnostiquer un problème de tension artérielle.</string>
+    <string name="settings_ppg_dump_what_head">Ce qui est enregistré</string>
+    <string name="settings_ppg_dump_what_body">Le signal de pouls brut (PPG) du capteur de la montre, pendant chaque mesure de tension artérielle.</string>
+    <string name="settings_ppg_dump_why_head">Pourquoi c’est sensible</string>
+    <string name="settings_ppg_dump_why_body">C’est une donnée de santé : votre fréquence cardiaque et d’autres valeurs peuvent en être déduites.</string>
+    <string name="settings_ppg_dump_who_head">Qui peut le voir</string>
+    <string name="settings_ppg_dump_who_body">Il reste dans le journal système de la montre. Les outils de débogage (adb) connectés à la montre peuvent le lire.</string>
+    <string name="settings_ppg_dump_how_head">Combien de temps</string>
+    <string name="settings_ppg_dump_how_body">Jusqu’au redémarrage de la montre ou à la désactivation. Les journaux exportés l’incluent seulement si vous choisissez « Inclure les données de santé ».</string>
 </resources>
