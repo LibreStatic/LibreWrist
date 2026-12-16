@@ -26,6 +26,7 @@ javac --release 11 -nowarn -encoding UTF-8 -classpath "$PLATFORM_JAR" -d "$B/cla
 "$BT/d8" --release --lib "$PLATFORM_JAR" --min-api "$MINSDK" --output "$B/dex" "$B/classes.jar"
 "$BT/aapt2" link -o "$B/base.apk" -I "$PLATFORM_JAR" \
   --manifest "$HERE/AndroidManifest.xml" \
+  --rename-manifest-package "${CLOCK_SIM_PACKAGE:-com.android.deskclock}" \
   --min-sdk-version "$MINSDK" --target-sdk-version "$TARGETSDK"
 python3 - "$B/base.apk" "$B/dex/classes.dex" <<'PYEOF'
 import sys, zipfile

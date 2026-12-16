@@ -1,6 +1,8 @@
 # clock-sim
 
-Test-only Android app (`test.deskclock.sim`) that imitates the pre-alarm reminders of the Xiaomi
+Test-only Android app (installed as `com.android.deskclock`, the package of Xiaomi's Clock, so the
+bridge applies its Xiaomi handling; Java code in `test.deskclock.sim`; `CLOCK_SIM_PACKAGE` at build time
+picks another name) that imitates the pre-alarm reminders of the Xiaomi
 HyperOS 4 Clock app, to reproduce GitHub issues #54 and #57 on an emulator with the phone bridge
 installed. It is never shipped, staged or prefixed.
 
@@ -28,13 +30,16 @@ throwaway debug key generated next to it.
 
 ## Install, grant, run
 
+Use an emulator or a test device without a `com.android.deskclock` app: AOSP images that ship the
+AOSP Clock under that name refuse the install (different signature).
+
 ```bash
 adb install -r ~/.cache/shm-interop/clock-sim/clock-sim.apk
-adb shell pm grant test.deskclock.sim android.permission.POST_NOTIFICATIONS
-adb shell pm grant test.deskclock.sim android.permission.WRITE_SECURE_SETTINGS   # next_alarm_clock_long
-adb shell appops set test.deskclock.sim USE_FULL_SCREEN_INTENT allow   # if needed
-adb shell am start -n test.deskclock.sim/.MainActivity --el delay_s 300 --el lead1_s 240 --el lead2_s 180
-adb shell am start -n test.deskclock.sim/.MainActivity --ez cancel true   # cancel everything
+adb shell pm grant com.android.deskclock android.permission.POST_NOTIFICATIONS
+adb shell pm grant com.android.deskclock android.permission.WRITE_SECURE_SETTINGS   # next_alarm_clock_long
+adb shell appops set com.android.deskclock USE_FULL_SCREEN_INTENT allow   # if needed
+adb shell am start -n com.android.deskclock/test.deskclock.sim.MainActivity --el delay_s 300 --el lead1_s 240 --el lead2_s 180
+adb shell am start -n com.android.deskclock/test.deskclock.sim.MainActivity --ez cancel true   # cancel everything
 ```
 
 All extras are optional. Defaults: alarm in 300 s, reminders 240 s and 180 s before it (they scale

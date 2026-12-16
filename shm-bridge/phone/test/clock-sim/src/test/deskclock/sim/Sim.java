@@ -93,7 +93,8 @@ final class Sim {
             Settings.Global.putLong(c.getContentResolver(), NEXT_ALARM_KEY, t);
             log(NEXT_ALARM_KEY + "=" + t);
         } catch (SecurityException e) {
-            log(NEXT_ALARM_KEY + " not written: pm grant test.deskclock.sim android.permission.WRITE_SECURE_SETTINGS");
+            log(NEXT_ALARM_KEY + " not written: pm grant " + c.getPackageName()
+                    + " android.permission.WRITE_SECURE_SETTINGS");
         }
     }
 

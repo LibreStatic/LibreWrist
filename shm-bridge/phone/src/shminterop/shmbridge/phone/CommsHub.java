@@ -95,6 +95,8 @@ final class CommsHub implements BridgeLink.Listener {
     private static final String K_CLOCK_HIST = "clockAlarmHist";
     /** Settings.Global key where Xiaomi's Clock keeps the real next alarm time (epoch ms, 0 = none). */
     private static final String NEXT_ALARM_LONG = "next_alarm_clock_long";
+    /** Package of Xiaomi's Clock app (the AOSP name; AOSP's Clock does not write the setting). */
+    private static final String XIAOMI_CLOCK = "com.android.deskclock";
     /** Trigger times of the Clock app's alarms (guards against pre-alarm reminders). Hub thread only. */
     private AlarmWindow clockAlarms;
     /** Session authorization: own caps, the watch's hello, effective caps. */
@@ -592,7 +594,7 @@ final class CommsHub implements BridgeLink.Listener {
                         ? null : ai.getShowIntent().getCreatorPackage();
                 boolean clock = owner != null && NotifCodec.isClockPackage(owner, clockPackage());
                 JSONObject o = new JSONObject();
-                long t = clock ? clockTriggerTime(ai) : 0;
+                long t = clock ? clockTriggerTime(ai, owner) : 0;
                 o.put("t", clock ? (Object) t : JSONObject.NULL);
                 if (clock) recordClockAlarm(t);
                 send(P + "alarm/next", o);
@@ -612,8 +614,10 @@ final class CommsHub implements BridgeLink.Listener {
      * lies shortly after the reported trigger (see AlarmWindow#realTrigger), the reported trigger
      * otherwise, and always on Clock apps without the setting.
      */
-    private long clockTriggerTime(AlarmManager.AlarmClockInfo ai) {
+    private long clockTriggerTime(AlarmManager.AlarmClockInfo ai, String owner) {
         long reported = ai.getTriggerTime();
+        // Only Xiaomi's Clock writes the setting; another Clock app's alarm keeps its own time.
+        if (!XIAOMI_CLOCK.equals(owner)) return reported;
         long vendor = 0;
         try {
             vendor = android.provider.Settings.Global.getLong(ctx.getContentResolver(), NEXT_ALARM_LONG, 0);
@@ -648,7 +652,7 @@ final class CommsHub implements BridgeLink.Listener {
             String owner = ai == null || ai.getShowIntent() == null
                     ? null : ai.getShowIntent().getCreatorPackage();
             if (owner != null && NotifCodec.isClockPackage(owner, clockPackage())) {
-                recordClockAlarm(clockTriggerTime(ai));
+                recordClockAlarm(clockTriggerTime(ai, owner));
             }
             long now = System.currentTimeMillis();
             long posted = sbn.getPostTime() > 0 ? Math.min(sbn.getPostTime(), now) : now;

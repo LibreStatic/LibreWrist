@@ -6,7 +6,7 @@ import android.os.Bundle;
 import android.widget.TextView;
 
 /**
- * adb shell am start -n test.deskclock.sim/.MainActivity --el delay_s 300 --el lead1_s 240
+ * adb shell am start -n com.android.deskclock/test.deskclock.sim.MainActivity --el delay_s 300 --el lead1_s 240
  * --el lead2_s 180 (all optional); --ez cancel true cancels everything.
  */
 public final class MainActivity extends Activity {
