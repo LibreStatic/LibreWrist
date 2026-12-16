@@ -586,22 +586,19 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
 - :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
   - **Cause:** confirmed in part. On this watch every blood pressure sample arrives marked as unusable, with values far smaller than on other watches, so Samsung's calibration rejects them. It is not known yet whether One UI 8 Watch sends the data in another format or the sensor needs other settings. A log from the diagnostic build 0.11.7-diag42 is waiting for analysis.
   - **Workaround:** none known.
-- :hourglass_flowing_sand: **The Samsung Health+ fitness page is blank with a Chinese SIM card** ([#53](https://github.com/LibreStatic/LibreWrist/issues/53))
-  - **Cause:** the fitness index checked the SIM/network country and took a China-only branch that never loaded the content, so a mainland China SIM made the fitness tasks disappear and the page go blank a few minutes after insertion.
-  - **Fixed in:** 0.13.22. Rebuild Samsung Health+ with the patcher; an affected user still needs to report that the fitness page and its tasks stay visible with the SIM inserted.
-  - **Workaround:** remove the SIM card, then open Samsung Health+ again.
-- :mag: **The watch alarm rings about 15 minutes early on Xiaomi phones with HyperOS 4** ([#54](https://github.com/LibreStatic/LibreWrist/issues/54))
-  - **Cause:** not known yet. With the Xiaomi Clock upcoming alarm notification turned off, the watch still sounds its alarm about 15 minutes before the phone does. Reported on a Xiaomi 15 with a Galaxy Watch7.
+- :construction: **The watch alarm rings about 15 minutes early on Xiaomi phones with HyperOS 4** ([#54](https://github.com/LibreStatic/LibreWrist/issues/54))
+  - **Cause:** confirmed. Xiaomi's Clock app sets two pre-alerts as system alarm clocks, 1 hour and 15 minutes before the alarm. The second one is set even with the upcoming alarm notification turned off. The phone bridge sent the pre-alert time to the watch as the next alarm, and the watch's backup alarm rang then. The "upcoming alarm" notification could also ring the watch.
+  - **Status:** fix in progress in 0.13.24 (phone bridge 1.13, watch bridge 1.19). The phone reads the real alarm time that Xiaomi's Clock stores (`next_alarm_clock_long`) and only treats a Clock notification as the ring near that time. Once it is out, update LibreWrist and reinstall the bridges.
 - :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))
   - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
-- :mag: **The watch alarm rings an hour early on Xiaomi phones with HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
-  - **Cause:** not confirmed yet. The watch rings when the Xiaomi Clock app posts its "upcoming alarm" notification, an hour before the alarm. An earlier fix for the Clock app's upcoming-alarm reminder ([#10](https://github.com/LibreStatic/LibreWrist/issues/10)) does not cover this case.
-  - **Workaround:** turn off the upcoming alarm notification in the Xiaomi Clock app's settings.
+- :construction: **The watch alarm rings an hour early on Xiaomi phones with HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
+  - **Cause:** confirmed. Same as [#54](https://github.com/LibreStatic/LibreWrist/issues/54): the 1-hour pre-alert of Xiaomi's Clock app is a system alarm clock, so the phone bridge sent its time to the watch, and the watch's backup alarm rang an hour early. The reporter's device log shows it.
+  - **Status:** fix in progress in 0.13.24 (phone bridge 1.13, watch bridge 1.19). Once it is out, update LibreWrist and reinstall the bridges.
+  - **Workaround:** none for the 1-hour ring: turning off the upcoming alarm notification moves it to 15 minutes early ([#54](https://github.com/LibreStatic/LibreWrist/issues/54)).
   - **Also reported:** after a cleanup tool cleared LibreWrist's storage, LibreWrist started the setup from the beginning although the patched apps were still installed.
-- :construction: **Samsung Health+ built from catalogue 69 says the account country must be China at sign-in** ([#62](https://github.com/LibreStatic/LibreWrist/issues/62))
+- :hourglass_flowing_sand: **Samsung Health+ built from catalogue 69 says the account country must be China at sign-in** ([#62](https://github.com/LibreStatic/LibreWrist/issues/62))
   - **Cause:** confirmed. Catalogue 69 pinned the APKMirror release of Samsung Health 7.2.0.042 as the international app, but that file is the China build (same package, signing key and version scheme). The patches still applied, so Samsung Health+ was built from the China app, which only accepts accounts registered in mainland China.
-  - **Status:** fix in progress in 0.13.23 (catalogue 70): the international input moves to 7.2.0.045, and the build now checks that the international and China inputs are the right build. Once it is out, update the catalogue, download Samsung Health 7.2.0.045 in the patcher and rebuild Samsung Health+.
-  - **Workaround:** if a Samsung Health+ built from 7.2.0.041 is still installed, keep it and do not rebuild Samsung Health+ until 0.13.23 is out.
+  - **Fixed in:** 0.13.23 (catalogue 70): the international input moves to 7.2.0.045, and the build now checks that the international and China inputs are the right build. Update the catalogue, download Samsung Health 7.2.0.045 in the patcher and rebuild Samsung Health+. An affected user still needs to report that sign-in works.
 
 [↑ Back to contents](#contents)
 
