@@ -261,13 +261,17 @@ fun SettingsScreen(
                         color = colors.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
-                } else if (state.ppgDump == PpgDumpStatus.Unknown || state.ppgDump == PpgDumpStatus.Unavailable) {
-                    Text(
-                        stringResource(R.string.settings_ppg_dump_connect),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
+                } else {
+                    if (state.ppgDump == PpgDumpStatus.Unknown || state.ppgDump == PpgDumpStatus.Unavailable) {
+                        Text(
+                            stringResource(R.string.settings_ppg_dump_connect),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp),
+                        )
+                    }
+                    // Always offered with a paired watch: a watch restart clears the option without any event
+                    // on this screen, so a shown On or Off can be stale.
                     OutlinedAction(
                         stringResource(R.string.settings_ppg_dump_check),
                         onPpgDumpCheck,
