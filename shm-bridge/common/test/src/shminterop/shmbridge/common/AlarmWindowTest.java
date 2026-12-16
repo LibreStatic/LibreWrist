@@ -64,6 +64,21 @@ public final class AlarmWindowTest {
         eq(T, AlarmWindow.realTrigger(T, T + 3 * H), "vendor value too far ahead");
     }
 
+    static void movedAlarmIsDropped() {
+        long old = T - H;  // 07:00 moved to T = 08:00 before it fired
+        AlarmWindow w = with(T - 2 * H, old);
+        w.record(T, T - 90 * MIN);
+        eq(1, w.size(), "superseded future trigger dropped");
+        eq(Verdict.EARLY, w.decide(old), "1 h pre-alert of the moved alarm");
+        eq(Verdict.MATCH, w.decide(T), "moved alarm rings");
+    }
+
+    static void imminentTriggerKept() {
+        AlarmWindow w = with(T - H, T);
+        w.record(T + 24 * H, T - MIN);  // the Clock app moved on a minute before firing
+        eq(Verdict.MATCH, w.decide(T), "ring at T still matches");
+    }
+
     static void unknownCases() {
         eq(Verdict.UNKNOWN, new AlarmWindow().decide(T), "empty");
         AlarmWindow stale = with(T, T - 10 * H, T - 5 * H);
@@ -83,7 +98,7 @@ public final class AlarmWindowTest {
     }
 
     static void roundTripAndGarbage() {
-        AlarmWindow w = with(T, T + H, T + 2 * H);
+        AlarmWindow w = with(T, T - 2 * H, T + H);
         AlarmWindow r = AlarmWindow.parse(w.serialize());
         eq(w.serialize(), r.serialize(), "round trip");
         AlarmWindow g = AlarmWindow.parse("abc,,-5,0, " + (T + H) + ",1.5," + (T + H) + ",zz");
@@ -100,7 +115,7 @@ public final class AlarmWindowTest {
         w.record(-1, T - H);
         eq(1, w.size(), "dedupe and non-positive ignored");
         AlarmWindow c = new AlarmWindow();
-        for (int i = 0; i < 40; i++) c.record(T + i * MIN, T);
+        for (int i = 0; i < 40; i++) c.record(T + i * MIN, T + i * MIN);  // each one reached
         eq(AlarmWindow.MAX_ENTRIES, c.size(), "cap");
         check(!c.serialize().contains(Long.toString(T) + ","), "oldest dropped");
         check(c.serialize().contains(Long.toString(T + 39 * MIN)), "newest kept");
@@ -113,6 +128,8 @@ public final class AlarmWindowTest {
         k.run("ring matches after next alarm advanced", AlarmWindowTest::ringAfterNextAdvanced);
         k.run("reminder of a second alarm right after the first", AlarmWindowTest::twoAlarmsCloseTogether);
         k.run("snoozed ring", AlarmWindowTest::snoozeIsRecorded);
+        k.run("moved alarm drops the old trigger", AlarmWindowTest::movedAlarmIsDropped);
+        k.run("imminent trigger kept", AlarmWindowTest::imminentTriggerKept);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
         k.run("old entries are pruned", AlarmWindowTest::pruning);

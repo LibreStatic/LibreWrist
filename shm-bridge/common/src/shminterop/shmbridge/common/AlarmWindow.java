@@ -54,8 +54,15 @@ public final class AlarmWindow {
 
     private final List<Long> times = new ArrayList<>();
 
-    /** Adds a trigger time (ignored if {@code t <= 0} or already known) and prunes. */
+    /**
+     * Records {@code t} as the Clock app's current next alarm (ignored if {@code t <= 0}) and
+     * prunes. Callers pass a snapshot of the next alarm, so any other trigger still more than
+     * {@link #BEFORE_MS} ahead was moved or cancelled: it is dropped, or the reminder of the new
+     * alarm could match it. Triggers already reached (or about to be) stay, for late or
+     * re-posted notifications and snoozes.
+     */
     public synchronized void record(long t, long now) {
+        if (t > 0) times.removeIf(x -> x != t && x > now + BEFORE_MS);
         if (t > 0 && !times.contains(t)) {
             times.add(t);
             while (times.size() > MAX_ENTRIES) {
