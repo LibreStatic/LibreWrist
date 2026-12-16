@@ -80,6 +80,12 @@ public final class ServiceProtocol {
         void onError(HealthError error);
         /** The batch did not match the documented layout and was dropped. */
         void onMalformed(String reason);
+        /**
+         * Whether this listener's data points may go to the armed {@link PpgWireDump}. Only the BP
+         * tracker's do: the dump budget belongs to its measurement, and other PPG trackers of the
+         * app (the apnea recording, the #42 green probe) share this parser.
+         */
+        default boolean wireDump() { return false; }
     }
 
     /** Receives the decoded ACCELEROMETER listener callbacks (same transaction codes). */
@@ -220,7 +226,7 @@ public final class ServiceProtocol {
             case CB_DATA:
                 PpgBatch batch;
                 try {
-                    batch = parsePpgBatch(data, hasLengthField);
+                    batch = parsePpgBatch(data, hasLengthField, sink.wireDump());
                 } catch (WireFormatException e) {
                     sink.onMalformed(e.getMessage());
                     return;
@@ -352,6 +358,11 @@ public final class ServiceProtocol {
      * @throws WireFormatException when the layout cannot be followed
      */
     public static PpgBatch parsePpgBatch(WireReader r, boolean hasLengthField) {
+        return parsePpgBatch(r, hasLengthField, true);
+    }
+
+    /** As {@link #parsePpgBatch(WireReader, boolean)}; {@code dumpAllowed} false keeps the points out of the wire dump. */
+    public static PpgBatch parsePpgBatch(WireReader r, boolean hasLengthField, boolean dumpAllowed) {
         int n = r.readInt();
         if (n <= 0) return null;
         if (n > MAX_POINTS) throw new WireFormatException("too many data points: " + n);
@@ -369,7 +380,7 @@ public final class ServiceProtocol {
             int[] ints = new int[m];
             float[] floats = new float[m];
             // Diagnostics only: the long field and skipped classes are kept while the dump is armed.
-            boolean dump = PpgWireDump.take();
+            boolean dump = dumpAllowed && PpgWireDump.take();
             long[] longs = dump ? new long[m] : null;
             String[] skipped = dump ? new String[m] : null;
             if (dump) PpgWireDump.batchStart(n);

@@ -46,6 +46,13 @@ public class PpgTracker {
         instances.add(this);
     }
 
+    /** Test hook: whether the last instance was allowed into the wire dump. */
+    public static volatile boolean lastWireDump;
+
+    public void setWireDump(boolean on) {
+        lastWireDump = on;
+    }
+
     public String trackerType() {
         return armedType;
     }

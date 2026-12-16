@@ -210,6 +210,7 @@ public final class BpAdapter {
         PpgTracker created = null;
         try {
             created = new PpgTracker(ctx, channels, new Conn(measurement.get(), channels));
+            created.setWireDump(true);
             tracker = created;
             created.start();
         } catch (Throwable t) {
