@@ -55,6 +55,15 @@ public final class AlarmWindowTest {
         eq(Verdict.MATCH, w.decide(snooze), "snoozed ring");
     }
 
+    static void realTriggerFromVendorValue() {
+        eq(T, AlarmWindow.realTrigger(T - H, T), "1 h pre-alert reported");
+        eq(T, AlarmWindow.realTrigger(T - 15 * MIN, T), "15 min pre-alert reported");
+        eq(T, AlarmWindow.realTrigger(T, T), "real alarm reported");
+        eq(T, AlarmWindow.realTrigger(T, 0), "no vendor value");
+        eq(T, AlarmWindow.realTrigger(T, T - H), "stale vendor value before the trigger");
+        eq(T, AlarmWindow.realTrigger(T, T + 3 * H), "vendor value too far ahead");
+    }
+
     static void unknownCases() {
         eq(Verdict.UNKNOWN, new AlarmWindow().decide(T), "empty");
         AlarmWindow stale = with(T, T - 10 * H, T - 5 * H);
@@ -104,6 +113,7 @@ public final class AlarmWindowTest {
         k.run("ring matches after next alarm advanced", AlarmWindowTest::ringAfterNextAdvanced);
         k.run("reminder of a second alarm right after the first", AlarmWindowTest::twoAlarmsCloseTogether);
         k.run("snoozed ring", AlarmWindowTest::snoozeIsRecorded);
+        k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
         k.run("old entries are pruned", AlarmWindowTest::pruning);
         k.run("serialize/parse round trip and garbage", AlarmWindowTest::roundTripAndGarbage);

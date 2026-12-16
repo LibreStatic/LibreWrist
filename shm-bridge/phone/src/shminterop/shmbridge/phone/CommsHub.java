@@ -93,6 +93,8 @@ final class CommsHub implements BridgeLink.Listener {
     private volatile String callState = "idle";
     private String clockPkg;
     private static final String K_CLOCK_HIST = "clockAlarmHist";
+    /** Settings.Global key where Xiaomi's Clock keeps the real next alarm time (epoch ms, 0 = none). */
+    private static final String NEXT_ALARM_LONG = "next_alarm_clock_long";
     /** Trigger times of the Clock app's alarms (guards against pre-alarm reminders). Hub thread only. */
     private AlarmWindow clockAlarms;
     /** Session authorization: own caps, the watch's hello, effective caps. */
@@ -590,15 +592,36 @@ final class CommsHub implements BridgeLink.Listener {
                         ? null : ai.getShowIntent().getCreatorPackage();
                 boolean clock = owner != null && NotifCodec.isClockPackage(owner, clockPackage());
                 JSONObject o = new JSONObject();
-                o.put("t", clock ? (Object) ai.getTriggerTime() : JSONObject.NULL);
-                if (clock) recordClockAlarm(ai.getTriggerTime());
+                long t = clock ? clockTriggerTime(ai) : 0;
+                o.put("t", clock ? (Object) t : JSONObject.NULL);
+                if (clock) recordClockAlarm(t);
                 send(P + "alarm/next", o);
-                Log.i(TAG, "alarm/next t=" + (ai == null ? "null" : String.valueOf(ai.getTriggerTime()))
+                Log.i(TAG, "alarm/next t=" + (ai == null ? "null" : String.valueOf(clock ? t : ai.getTriggerTime()))
+                        + (clock && t != ai.getTriggerTime() ? " (alarm clock " + ai.getTriggerTime() + " is a pre-alert)" : "")
                         + " owner=" + owner + (ai != null && !clock ? " (not the Clock app, not mirrored)" : ""));
             } catch (Exception e) {
                 Log.w(TAG, "alarm/next: " + e.getClass().getSimpleName());
             }
         });
+    }
+
+    /**
+     * The real time of the Clock app's next alarm. Xiaomi's Clock registers its pre-alerts
+     * (1 h and 15 min ahead) with setAlarmClock too, so getNextAlarmClock() reports the pre-alert;
+     * it keeps the real time in Settings.Global next_alarm_clock_long. That value is used when it
+     * lies shortly after the reported trigger (see AlarmWindow#realTrigger), the reported trigger
+     * otherwise, and always on Clock apps without the setting.
+     */
+    private long clockTriggerTime(AlarmManager.AlarmClockInfo ai) {
+        long reported = ai.getTriggerTime();
+        long vendor = 0;
+        try {
+            vendor = android.provider.Settings.Global.getLong(ctx.getContentResolver(), NEXT_ALARM_LONG, 0);
+        } catch (Exception e) {  // absent, unreadable (SecurityException) or not a number
+            if (e instanceof SecurityException) Log.w(TAG, "alarm/next: " + NEXT_ALARM_LONG + " not readable");
+            vendor = 0;
+        }
+        return AlarmWindow.realTrigger(reported, vendor);
     }
 
     private AlarmWindow clockAlarms() {
@@ -625,7 +648,7 @@ final class CommsHub implements BridgeLink.Listener {
             String owner = ai == null || ai.getShowIntent() == null
                     ? null : ai.getShowIntent().getCreatorPackage();
             if (owner != null && NotifCodec.isClockPackage(owner, clockPackage())) {
-                recordClockAlarm(ai.getTriggerTime());
+                recordClockAlarm(clockTriggerTime(ai));
             }
             long now = System.currentTimeMillis();
             AlarmWindow w = clockAlarms();

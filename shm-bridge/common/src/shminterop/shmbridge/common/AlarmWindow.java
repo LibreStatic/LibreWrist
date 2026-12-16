@@ -29,6 +29,20 @@ public final class AlarmWindow {
     public static final long KEEP_MS = 24 * 60 * 60 * 1000L;
     public static final int MAX_ENTRIES = 16;
 
+    /** Longest pre-alert lead a Clock app is known to use (Xiaomi: 1 h), plus margin. */
+    public static final long PRE_ALERT_MAX_MS = 65 * 60 * 1000L;
+
+    /**
+     * The real alarm time from the reported alarm clock and a vendor's own "next alarm" value
+     * ({@code 0} when absent). A vendor value from just after the reported trigger up to
+     * {@link #PRE_ALERT_MAX_MS} later means the reported trigger is a pre-alert; anything else
+     * (absent, earlier, or much later and so stale or unrelated) keeps the reported trigger.
+     */
+    public static long realTrigger(long reported, long vendor) {
+        if (vendor > reported && vendor - reported <= PRE_ALERT_MAX_MS) return vendor;
+        return reported;
+    }
+
     public enum Verdict {
         /** Inside the window of a known alarm: a real ring. */
         MATCH,

@@ -115,7 +115,11 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   a trigger time too; history of 24 h, kept because the Clock app advances its next alarm when
   it fires); a Clock "upcoming alarm" reminder posted while the next known trigger is still
   ahead is not a ring. The watch checks the same window on `alarm/ring`. With no known trigger
-  time the ring is accepted.
+  time the ring is accepted. Xiaomi's Clock also registers its pre-alerts (1 h and 15 min ahead)
+  with `setAlarmClock`, so `getNextAlarmClock()` reports the pre-alert; the phone then takes the
+  real time from `Settings.Global` `next_alarm_clock_long` when that value is at most 65 min
+  after the reported trigger, so `alarm/next` (and the watch's local fallback) carry the alarm
+  itself.
 - Watch → phone: `alarm/snooze`, `alarm/dismiss` (the phone tries the Clock app notification
   action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM`, and finally `cancelNotification`).
 - UI priority on the watch: Alarm fork → `AlarmRinger` (our own fallback).
