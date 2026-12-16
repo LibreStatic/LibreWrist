@@ -24,6 +24,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -59,8 +61,11 @@ internal fun RecordingCard(state: DeviceLogsUiState, onEvent: (DeviceLogsEvent) 
                     }
                 }
                 val left = deadline?.let { CaptureWindow.remaining(it, now) / 1000 } ?: 0L
+                // The theme's error colour is a pale pink in dark mode, too faint on the light container; use the
+                // error red that contrasts with the container instead.
+                val recordRed = if (colors.tertiaryContainer.luminance() > 0.5f) Color(0xFFB3261E) else Color(0xFFF2B8B5)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Rounded.FiberManualRecord, contentDescription = null, tint = colors.error)
+                    Icon(Icons.Rounded.FiberManualRecord, contentDescription = null, tint = recordRed)
                     Text(
                         stringResource(R.string.privacy_logs_recording_left, DateUtils.formatElapsedTime(left)),
                         style = MaterialTheme.typography.titleSmall,
@@ -71,6 +76,8 @@ internal fun RecordingCard(state: DeviceLogsUiState, onEvent: (DeviceLogsEvent) 
                     OutlinedAction(
                         stringResource(R.string.privacy_logs_extend), { onEvent(DeviceLogsEvent.Extend) }, Icons.Rounded.MoreTime,
                         enabled = logs.canExtend,
+                        // The card's on-colour: the default primary label is light on light here.
+                        tint = colors.onTertiaryContainer,
                     )
                 }
             } else {

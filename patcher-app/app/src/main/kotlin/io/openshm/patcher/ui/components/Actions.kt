@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -208,8 +209,19 @@ fun OutlinedAction(
         enabled = enabled,
         modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = if (tint == Color.Unspecified) ButtonDefaults.outlinedButtonColors() else ButtonDefaults.outlinedButtonColors(contentColor = tint),
-        border = BorderStroke(1.dp, if (tint == Color.Unspecified) MaterialTheme.colorScheme.outline else tint),
+        // Disabled colours follow the surrounding content colour, so a disabled action stays legible on tinted cards too.
+        colors = ButtonDefaults.outlinedButtonColors(
+            contentColor = if (tint == Color.Unspecified) MaterialTheme.colorScheme.primary else tint,
+            disabledContentColor = LocalContentColor.current.copy(alpha = 0.38f),
+        ),
+        border = BorderStroke(
+            1.dp,
+            when {
+                !enabled -> LocalContentColor.current.copy(alpha = 0.12f)
+                tint == Color.Unspecified -> MaterialTheme.colorScheme.outline
+                else -> tint
+            },
+        ),
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
         androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
