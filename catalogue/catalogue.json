@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "serial": 70,
+  "serial": 71,
   "minAppVersion": 73,
   "inputs": [
     {
@@ -2463,12 +2463,10 @@
             "\"Global APK, China SACC, NO Smart Switch\"",
             "SmartSwitchUtil;->isRestoreAvailable(Landroid/content/Context;)Z"
           ],
-          "pattern": "invoke-static \\{(?P<c>[vp]\\d+)\\}, L\\w+;->\\w+\\(Landroid/content/Context;\\)Z\\n\\n\\s*move-result (?P<r>[vp]\\d+)\\n(?P<at>)\\n\\s*if-eqz (?P=r), :\\w+\\n\\n\\s*invoke-static \\{(?P=c)\\}, Lcom/samsung/android/sdk/healthdata/privileged/smartswitch/SmartSwitchUtil;->isRestoreAvailable\\(Landroid/content/Context;\\)Z\\n(?:.*\\n){1,8}?\\s*const-string [vp]\\d+, \"Global APK, China SACC, NO Smart Switch\"",
+          "pattern": "invoke-static \\{(?P<c>[vp]\\d+)\\}, L\\w+;->\\w+\\(Landroid/content/Context;\\)Z\\n\\n\\s*move-result (?P<r>[vp]\\d+)\\n(?P<at>)(?:\\n\\s*const/4 (?P=r), 0x0\\n(?:\\n\\s*:\\w+\\n)?)?\\n\\s*if-eqz (?P=r), :\\w+\\n\\n\\s*invoke-static \\{(?P=c)\\}, Lcom/samsung/android/sdk/healthdata/privileged/smartswitch/SmartSwitchUtil;->isRestoreAvailable\\(Landroid/content/Context;\\)Z\\n(?:.*\\n){1,8}?\\s*const-string [vp]\\d+, \"Global APK, China SACC, NO Smart Switch\"",
           "insert": [
             "",
             "    const/4 {{r}}, 0x0",
-            "",
-            "    :interop_china_account_gate",
             ""
           ],
           "expect": 2

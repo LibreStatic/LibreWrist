@@ -474,6 +474,81 @@ class MethodOps(Tree):
         self.op('insertInMethodAtMatch', **args)
         self.assertEqual(self.get(path), rebuilt)
 
+    def test_insert_at_match_ignores_a_longer_line_after_the_position(self):
+        path = 'smali/com/example/util/F.smali'
+        self.put(path,
+                 '.class public Lcom/example/util/F;\n'
+                 '.super Ljava/lang/Object;\n\n'
+                 '.method public static add()V\n'
+                 '    .locals 2\n\n'
+                 '    const-string v0, "marker"\n\n'
+                 '    const/4 v0, 0x0\n\n'
+                 '    const/4 v1, 0x10\n\n'
+                 '    return-void\n'
+                 '.end method\n')
+        args = dict(
+            fileRegex='util/F', sigRegex='public static add\\(\\)V',
+            bodyAll=['"marker"'], expect=1,
+            pattern='const-string v0, "marker"\\n\\n(?P<at>)',
+            insert=['    const/4 v0, 0x0', '', '    const/4 v1, 0x1', '', ''])
+        # the existing lines start with the rendered ones but `0x10` is another instruction
+        self.op('insertInMethodAtMatch', **args)
+        src = self.get(path)
+        self.assertIn('"marker"\n\n    const/4 v0, 0x0\n\n    const/4 v1, 0x1\n\n'
+                      '    const/4 v0, 0x0\n\n    const/4 v1, 0x10\n', src)
+        self.op('insertInMethodAtMatch', **args)  # idempotent
+        self.assertEqual(self.get(path), src)
+
+    def test_insert_at_match_ignores_a_longer_line_before_the_position(self):
+        path = 'smali/com/example/util/G.smali'
+        self.put(path,
+                 '.class public Lcom/example/util/G;\n'
+                 '.super Ljava/lang/Object;\n\n'
+                 '.method public static add()V\n'
+                 '    .locals 1\n\n'
+                 '    # was:    const/4 v0, 0x0\n\n'
+                 '    const/4 v0, 0x1\n\n'
+                 '    return-void\n'
+                 '.end method\n')
+        args = dict(
+            fileRegex='util/G', sigRegex='public static add\\(\\)V',
+            bodyAll=['const/4 v0, 0x1'], expect=1,
+            pattern='(?P<at>    const/4 v0, 0x1\\n)',
+            insert=['    const/4 v0, 0x0', '', ''])
+        # the comment line ends with the rendered line but is not that line
+        self.op('insertInMethodAtMatch', **args)
+        src = self.get(path)
+        self.assertIn('    # was:    const/4 v0, 0x0\n\n'
+                      '    const/4 v0, 0x0\n\n    const/4 v0, 0x1\n', src)
+        self.op('insertInMethodAtMatch', **args)  # idempotent
+        self.assertEqual(self.get(path), src)
+
+    def test_inserted_at_compares_whole_non_blank_lines(self):
+        text = ('.method public static add()V\n    .locals 1\n\n'
+                '    const/4 v0, 0x0\n\n    const/4 v1, 0x1\n\n    return-void\n.end method')
+        at = text.index('    return-void')
+        start = text.index('    const/4 v0')
+        # positional check, before and after `at`, with blank lines and internal blank lines
+        self.assertTrue(E._inserted_at(text, '\n    const/4 v1, 0x1\n\n', at))
+        self.assertTrue(E._inserted_at(text, '    const/4 v0, 0x0\n\n\n    const/4 v1, 0x1\n',
+                                       at))
+        self.assertTrue(E._inserted_at(text, '    const/4 v0, 0x0\n    const/4 v1, 0x1\n',
+                                       start))
+        self.assertTrue(E._inserted_at(text, '    return-void\n.end method', at))
+        self.assertTrue(E._inserted_at(text, '.method public static add()V\n', 0))
+        # not adjacent to `at`
+        self.assertFalse(E._inserted_at(text, '    const/4 v0, 0x0\n', at))
+        # partial lines on either side
+        self.assertFalse(E._inserted_at(text, '    const/4 v1, 0x\n', at))
+        self.assertFalse(E._inserted_at(text, 'const/4 v1, 0x1\n', at))
+        self.assertFalse(E._inserted_at(text, '    return\n', at))
+        self.assertFalse(E._inserted_at(text, '    const/4 v0, 0x0\n    const/4 v1,\n', start))
+        # more rendered lines than the text has on that side
+        self.assertFalse(E._inserted_at(text, '.locals 1\n.method public static add()V\n', 0))
+        # empty or blank-only rendered text is never "already applied"
+        self.assertFalse(E._inserted_at(text, '', at))
+        self.assertFalse(E._inserted_at(text, '\n  \n', at))
+
 
 class FileOps(Tree):
     def test_replace_all_in_files_with_anchor(self):

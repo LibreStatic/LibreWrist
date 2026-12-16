@@ -232,12 +232,16 @@ internal class InsertInMethodAtMatch(a: Args) : Op("insertInMethodAtMatch") {
     }
 
     /** Inserted text is already at [at] (or right before a non-empty `at` capture), ignoring
-     * blank-line differences from re-assembling the smali. */
+     * blank-line differences from re-assembling the smali. Whole non-blank lines are compared,
+     * so an existing line that only starts or ends with a rendered line (e.g. `const/4 v1, 0x10`
+     * for `const/4 v1, 0x1`) does not count. */
     private fun insertedAt(text: String, rendered: String, at: Int): Boolean {
-        val r = SmaliText.dropBlankLines(rendered)
+        fun nonBlankLines(s: String) = s.split('\n').filter { it.isNotBlank() }
+        val r = nonBlankLines(rendered)
         if (r.isEmpty()) return false
-        return SmaliText.dropBlankLines(text.substring(at)).startsWith(r) ||
-            SmaliText.dropBlankLines(text.substring(0, at)).endsWith(r)
+        val after = nonBlankLines(text.substring(at))
+        val before = nonBlankLines(text.substring(0, at))
+        return after.take(r.size) == r || before.takeLast(r.size) == r
     }
 
     /** (rendered insert, offset of the 'at' group in [text]) for the method text [text]. */

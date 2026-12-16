@@ -394,6 +394,59 @@ class MethodOpsTest {
         assertEquals(rebuilt, f.smali.get(path))
         assertEquals(1, f.verify("insertInMethodAtMatch", args).size)
     }
+
+    @Test fun insertAtMatchIgnoresALongerLineAfterThePosition() {
+        val f = fixture()
+        val path = "smali/com/example/util/F.smali"
+        f.smali.put(path,
+            ".class public Lcom/example/util/F;\n" +
+            ".super Ljava/lang/Object;\n\n" +
+            ".method public static add()V\n" +
+            "    .locals 2\n\n" +
+            "    const-string v0, \"marker\"\n\n" +
+            "    const/4 v0, 0x0\n\n" +
+            "    const/4 v1, 0x10\n\n" +
+            "    return-void\n" +
+            ".end method\n")
+        val args = """{"fileRegex": "util/F", "sigRegex": "public static add\\(\\)V",
+            "bodyAll": ["\"marker\""], "expect": 1,
+            "pattern": "const-string v0, \"marker\"\\n\\n(?P<at>)",
+            "insert": ["    const/4 v0, 0x0", "", "    const/4 v1, 0x1", "", ""]}"""
+        assertTrue("does not carry this patch" in fails<PatchFailure> { f.verify("insertInMethodAtMatch", args) }.message!!)
+        // the existing lines start with the rendered ones but `0x10` is another instruction
+        f.apply("insertInMethodAtMatch", args)
+        val src = f.smali.get(path)!!
+        assertTrue("\"marker\"\n\n    const/4 v0, 0x0\n\n    const/4 v1, 0x1\n\n    const/4 v0, 0x0\n\n    const/4 v1, 0x10\n" in src)
+        f.apply("insertInMethodAtMatch", args)
+        assertEquals(src, f.smali.get(path))
+        assertEquals(1, f.verify("insertInMethodAtMatch", args).size)
+    }
+
+    @Test fun insertAtMatchIgnoresALongerLineBeforeThePosition() {
+        val f = fixture()
+        val path = "smali/com/example/util/G.smali"
+        f.smali.put(path,
+            ".class public Lcom/example/util/G;\n" +
+            ".super Ljava/lang/Object;\n\n" +
+            ".method public static add()V\n" +
+            "    .locals 1\n\n" +
+            "    # was:    const/4 v0, 0x0\n\n" +
+            "    const/4 v0, 0x1\n\n" +
+            "    return-void\n" +
+            ".end method\n")
+        val args = """{"fileRegex": "util/G", "sigRegex": "public static add\\(\\)V",
+            "bodyAll": ["const/4 v0, 0x1"], "expect": 1,
+            "pattern": "(?P<at>    const/4 v0, 0x1\\n)",
+            "insert": ["    const/4 v0, 0x0", "", ""]}"""
+        assertTrue("does not carry this patch" in fails<PatchFailure> { f.verify("insertInMethodAtMatch", args) }.message!!)
+        // the comment line ends with the rendered line but is not that line
+        f.apply("insertInMethodAtMatch", args)
+        val src = f.smali.get(path)!!
+        assertTrue("    # was:    const/4 v0, 0x0\n\n    const/4 v0, 0x0\n\n    const/4 v0, 0x1\n" in src)
+        f.apply("insertInMethodAtMatch", args)
+        assertEquals(src, f.smali.get(path))
+        assertEquals(1, f.verify("insertInMethodAtMatch", args).size)
+    }
 }
 
 class FileOpsTest {

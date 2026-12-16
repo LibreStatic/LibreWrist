@@ -272,15 +272,21 @@ def enum_field_for_name(tree, enum_type, const_name):
     return m.group(1)
 
 
+def _non_blank_lines(s):
+    return [line for line in s.split('\n') if line.strip()]
+
+
 def _inserted_at(text, rendered, at):
     """True when [rendered] is already inserted at [at] (or right before a non-empty `at`
-    capture), ignoring blank lines that re-assembling the smali adds between instructions."""
-    n = '\n'.join(line for line in rendered.split('\n') if line.strip())
-    if not n:
+    capture), ignoring blank lines that re-assembling the smali adds between instructions.
+    Whole non-blank lines are compared, so an existing line that only starts or ends with a
+    rendered line (e.g. `const/4 v1, 0x10` for `const/4 v1, 0x1`) does not count."""
+    r = _non_blank_lines(rendered)
+    if not r:
         return False
-    before = '\n'.join(line for line in text[:at].split('\n') if line.strip())
-    after = '\n'.join(line for line in text[at:].split('\n') if line.strip())
-    return after.startswith(n) or before.endswith(n)
+    after = _non_blank_lines(text[at:])
+    before = _non_blank_lines(text[:at])
+    return after[:len(r)] == r or before[-len(r):] == r
 
 
 def op_insert_in_method_at_match(tree, sig_regex: 'str', pattern: 'str', insert: 'text',
