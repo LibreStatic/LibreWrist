@@ -27,6 +27,13 @@ if (guide && noGuide) {
 val remoteReleaseAcceptance = providers.gradleProperty("openshm.remoteReleaseAcceptance").orNull
     ?.let { it.toBooleanStrictOrNull() ?: throw GradleException("openshm.remoteReleaseAcceptance must be true or false") }
     ?: (System.getenv("PATCHER_REMOTE_ACCEPTANCE") == "1")
+// GitHub repository ("owner/name") whose releases carry newer production patcher builds (UPDATE_REPO,
+// or -PupdateRepo). Empty disables the in-app self-update; local build types clear it below because
+// production releases cannot update their separate package.
+val updateRepo = (providers.gradleProperty("updateRepo").orNull ?: System.getenv("UPDATE_REPO") ?: "").trim()
+require(updateRepo.isEmpty() || Regex("""^(?!\.+/)[\w.-]+/(?!\.+$)[\w.-]+$""").matches(updateRepo)) {
+    "UPDATE_REPO must look like owner/name"
+}
 
 android {
     // Lists the translated locales for the per-app language setting (Android 13+).
@@ -57,13 +64,6 @@ android {
             "CATALOGUE_URL must be an https:// URL without quotes, backslashes or spaces"
         }
         buildConfigField("String", "CATALOGUE_URL", "\"$catalogueUrl\"")
-        // GitHub repository ("owner/name") whose releases carry newer patcher builds (UPDATE_REPO, or
-        // -PupdateRepo). Empty disables the in-app self-update.
-        val updateRepo = (providers.gradleProperty("updateRepo").orNull ?: System.getenv("UPDATE_REPO") ?: "").trim()
-        require(updateRepo.isEmpty() || Regex("""^(?!\.+/)[\w.-]+/(?!\.+$)[\w.-]+$""").matches(updateRepo)) {
-            "UPDATE_REPO must look like owner/name"
-        }
-        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
         // Prefix of the release asset the self-update downloads (`<prefix>-<ver>-r<N>.apk`), so each build
         // updates itself from its own file.
         val assetPrefix = when {
@@ -117,14 +117,18 @@ android {
     buildTypes {
         getByName("debug") {
             applicationIdSuffix = ".debug"
+            // Local builds are not published and production releases cannot update their package.
+            buildConfigField("String", "UPDATE_REPO", "\"\"")
             patcherSigning?.let { signingConfig = it }
         }
         getByName("release") {
             if (remoteReleaseAcceptance) {
                 applicationIdSuffix = ".remoteacceptance"
                 versionNameSuffix = "-acceptance"
+                buildConfigField("String", "UPDATE_REPO", "\"\"")
                 signingConfig = signingConfigs.getByName("debug")
             } else {
+                buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
                 patcherSigning?.let { signingConfig = it }
             }
         }

@@ -54,7 +54,7 @@ Status: **phone patches implemented and the build verified statically; watch sur
   existing signature-conflict reinstall flow (the user confirms). Strings in all 18 locales.
 - **Build script**: `scripts/build_shealth.sh` — skips every `offByDefault` pattern of the profile
   unless the env var named after its id is `1` (`SHEALTH_OOBE_LOCAL=1`).
-- **Output**: `dist/shealth-7.2.0.042-shealth.apk` — stock package, OpenSHM signature.
+- **Output**: `dist/shealth-7.2.0.042-shealth.apk` — renamed package `${PKG_PREFIX}.shealth`, OpenSHM signature.
 - **Analysis data** (never in the repo): `$WORK_DIR/shealth-survey/` — phone APK, `res/`,
   per-dex jadx trees `java-perdex/classes{,2..8}/sources`, lossless apktool smali `smali/`,
   driver `run_jadx_perdex.sh`; `$WORK_DIR/shealth-watch-survey/` — watch APK 7.00.0.131,

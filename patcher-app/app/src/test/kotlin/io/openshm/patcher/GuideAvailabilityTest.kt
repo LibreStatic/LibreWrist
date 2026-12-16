@@ -97,6 +97,8 @@ class GuideAvailabilityTest {
         }
         assertEquals(expected, BuildConfig.UPDATE_ASSET_PREFIX)
         assertEquals(base == "io.openshm.patcher.guide", BuildConfig.GUIDE_AVAILABLE)
+        // Local packages cannot be updated from the production release channel.
+        if (base != BuildConfig.APPLICATION_ID) assertEquals("", BuildConfig.UPDATE_REPO)
     }
 
     /** A host that claims the service is on: only a build with the guide may hand a request to it. */
