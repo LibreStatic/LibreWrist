@@ -1,12 +1,16 @@
-"""Consistency tests for apks/inputs.json and apks/SHA256SUMS (no APKs needed)."""
+"""Consistency tests for apks/inputs.json and apks/SHA256SUMS (no APKs needed; the synthetic APKs of the
+flavor tests go under $WORK_DIR/test-tmp)."""
 import copy
 import os
+import shutil
 import sys
 import tempfile
 import unittest
 import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'lib'))
+import config  # noqa: E402
 import gen_sha256sums as g  # noqa: E402
 
 
@@ -42,10 +46,15 @@ class InputsManifestTest(unittest.TestCase):
 class FlavorTest(unittest.TestCase):
     """The Samsung Health build flavor check, on synthetic APKs."""
 
+    def setUp(self):
+        base = os.path.join(config.CFG['WORK_DIR'], 'test-tmp')
+        os.makedirs(base, exist_ok=True)
+        self.dir = tempfile.mkdtemp(prefix='flavor-', dir=base)
+        self.addCleanup(shutil.rmtree, self.dir, True)
+
     def _apk(self, dexes):
-        fd, path = tempfile.mkstemp(suffix='.apk')
+        fd, path = tempfile.mkstemp(suffix='.apk', dir=self.dir)
         os.close(fd)
-        self.addCleanup(os.remove, path)
         with zipfile.ZipFile(path, 'w') as z:
             z.writestr('AndroidManifest.xml', b'chinaFinalRelease')  # ignored: not dex
             for name, data in dexes.items():
