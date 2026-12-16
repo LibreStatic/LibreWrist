@@ -96,7 +96,7 @@ public final class AlarmWindow {
         for (Map.Entry<Long, Long> e : times.entrySet()) {
             long t = e.getKey();
             if (t - BEFORE_MS <= postedAt && postedAt <= t + AFTER_MS) return Verdict.MATCH;
-            if (t > postedAt + BEFORE_MS && e.getValue() <= postedAt) future = true;
+            if (t > postedAt + BEFORE_MS && e.getValue() < postedAt) future = true;
         }
         return future ? Verdict.EARLY : Verdict.UNKNOWN;
     }

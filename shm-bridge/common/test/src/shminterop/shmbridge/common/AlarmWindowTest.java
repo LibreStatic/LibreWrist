@@ -18,8 +18,9 @@ public final class AlarmWindowTest {
     }
 
     static void reminderIsEarly() {
-        eq(Verdict.EARLY, with(T - H, T).decide(T - H), "1 h before");
-        eq(Verdict.EARLY, with(T - 15 * MIN, T).decide(T - 15 * MIN), "15 min before");
+        eq(Verdict.EARLY, with(T - 2 * H, T).decide(T - H), "1 h before");
+        eq(Verdict.EARLY, with(T - 2 * H, T).decide(T - 15 * MIN), "15 min before");
+        eq(Verdict.UNKNOWN, with(T - H, T).decide(T - H), "trigger first recorded at the post time");
         eq(T, with(T - H, T).nearestFuture(T - H), "nearest future");
     }
 

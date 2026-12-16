@@ -62,5 +62,5 @@ adb logcat -v epoch -s ClockSim SHMBridgeComms
   watch's local fallback alarm would ring then.
 - After the fix (phone bridge 1.13): `alarm/next t=T (alarm clock ... is a pre-alert)`; each
   reminder logs `alarm/seen` and `alarm/early ... pre-alarm
-  reminder, not mirrored as a ring`; `alarm/ring` appears only for the notification posted at T
+  reminder, not mirrored` (no ring, no ordinary notification); `alarm/ring` appears only for the notification posted at T
   (and after a snooze). Keep both leads above 2 min: closer than that counts as the ring.

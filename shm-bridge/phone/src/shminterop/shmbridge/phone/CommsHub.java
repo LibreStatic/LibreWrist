@@ -90,6 +90,8 @@ final class CommsHub implements BridgeLink.Listener {
     private final Map<String, String> keys = new ConcurrentHashMap<>();
     /** ids of ringing alarms (notification of the Clock app). */
     private final Set<String> ringing = ConcurrentHashMap.newKeySet();
+    /** Clock notifications found to be pre-alarm reminders: id -> post time of that occurrence. */
+    private final Map<String, Long> earlyPosts = new ConcurrentHashMap<>();
     private volatile String callState = "idle";
     private String clockPkg;
     private static final String K_CLOCK_HIST = "clockAlarmHist";
@@ -451,7 +453,18 @@ final class CommsHub implements BridgeLink.Listener {
                 String id = NotifCodec.idOf(sbn.getKey());
                 String signals = NotifCodec.alarmSignals(sbn, clockPackage());
                 if (signals != null) Log.i(TAG, "alarm/seen id=" + id + " " + signals);
-                if (NotifCodec.isRingingAlarm(sbn, clockPackage()) && ringAllowed(sbn, id)) {
+                if (NotifCodec.isRingingAlarm(sbn, clockPackage())) {
+                    if (!ringAllowed(sbn, id)) {
+                        // A pre-alarm reminder: neither a ring nor an ordinary notification (its
+                        // Snooze/Dismiss actions belong to the alarm capability), like before.
+                        if (ringing.remove(id)) {  // same key was ringing (e.g. snoozed)
+                            sendAlarmStop(id);
+                            keys.remove(id);
+                        } else if (keys.remove(id) != null) {
+                            sendRemove(id, "cancel");
+                        }
+                        return;
+                    }
                     keys.put(id, sbn.getKey());
                     if (ringing.add(id)) {
                         send(P + "alarm/ring", NotifCodec.alarmRing(sbn));
@@ -479,6 +492,7 @@ final class CommsHub implements BridgeLink.Listener {
     void onNotifRemoved(StatusBarNotification sbn, int reason) {
         handler.post(() -> {
             String id = NotifCodec.idOf(sbn.getKey());
+            earlyPosts.remove(id);
             if (ringing.remove(id)) {
                 sendAlarmStop(id);
                 keys.remove(id);
@@ -532,7 +546,8 @@ final class CommsHub implements BridgeLink.Listener {
                 java.util.Arrays.sort(act, (a, b) -> Long.compare(b.getPostTime(), a.getPostTime()));
                 for (StatusBarNotification s : act) {
                     String id = NotifCodec.idOf(s.getKey());
-                    if (NotifCodec.isRingingAlarm(s, clockPackage()) && ringAllowed(s, id)) {
+                    if (NotifCodec.isRingingAlarm(s, clockPackage())) {
+                        if (!ringAllowed(s, id)) continue;  // pre-alarm reminder: not mirrored
                         keys.put(id, s.getKey());
                         ringing.add(id);
                         send(P + "alarm/ring", NotifCodec.alarmRing(s));
@@ -650,9 +665,12 @@ final class CommsHub implements BridgeLink.Listener {
      * Whether a notification that looks like a ringing Clock alarm is the ring, by time. Records
      * the live next alarm clock if the Clock app owns it, then checks {@link AlarmWindow}. Only an
      * affirmative "a known Clock alarm is still ahead and none is near" (pre-alarm reminder)
-     * refuses; no knowledge keeps the old behaviour (ring).
+     * refuses; no knowledge keeps the old behaviour (ring). A notification occurrence (id and
+     * post time) once found to be a reminder stays one, even if the alarm is cancelled meanwhile.
      */
     private boolean ringAllowed(StatusBarNotification sbn, String id) {
+        Long early = earlyPosts.get(id);
+        if (early != null && early == sbn.getPostTime()) return false;
         try {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             AlarmManager.AlarmClockInfo ai = am == null ? null : am.getNextAlarmClock();
@@ -669,9 +687,11 @@ final class CommsHub implements BridgeLink.Listener {
             if (w.decide(posted, now) == AlarmWindow.Verdict.EARLY) {
                 long t = w.nearestFuture(posted);
                 Log.i(TAG, "alarm/early id=" + id + " next=" + t + " (" + ((t - posted) / 1000)
-                        + " s after the post): pre-alarm reminder, not mirrored as a ring");
+                        + " s after the post): pre-alarm reminder, not mirrored");
+                earlyPosts.put(id, sbn.getPostTime());
                 return false;
             }
+            earlyPosts.remove(id);
         } catch (Exception e) {
             Log.w(TAG, "alarm/window: " + e.getClass().getSimpleName());
         }
