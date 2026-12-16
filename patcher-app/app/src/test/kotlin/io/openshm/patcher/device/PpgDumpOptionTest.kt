@@ -81,4 +81,17 @@ class PpgDumpOptionTest {
         assertEquals(PpgDumpStatus.Unavailable, throwing.read(connect = true))
         assertEquals(PpgDumpStatus.Unknown, throwing.read())
     }
+
+    @Test fun usesThePropertyOfTheInstalledPrefix() = runBlocking {
+        val commands = mutableListOf<String>()
+        val option = PpgDumpOption({ true }, { "io.openshm.u3fa91c" }) { command, _ ->
+            commands += command
+            ShellResult(0, if (command.startsWith("getprop")) "1\n" else "", "")
+        }
+        assertEquals(PpgDumpStatus.On, option.set(true))
+        assertEquals(
+            listOf("setprop debug.io.openshm.u3fa91c.ppg_dump 1", "getprop debug.io.openshm.u3fa91c.ppg_dump"),
+            commands,
+        )
+    }
 }

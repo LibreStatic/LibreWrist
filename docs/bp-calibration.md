@@ -231,11 +231,12 @@ discards, so the real wire layout can be compared with the documented one. This 
 the samples fed to SHM are unchanged.
 
 The dump is off by default because the raw PPG is health data (heart rate and more can be computed
-from it). It is opt-in through the watch system property `debug.shminterop.ppg_dump`, read once at the
-start of each measurement and only when it equals `1`: switch it on in the patcher under **Settings →
-Developer options → Log raw PPG during blood pressure** (after a confirmation; the switch reads the
-real value from the watch and needs the watch connected), or run `adb shell setprop
-debug.shminterop.ppg_dump 1` on the watch. A `debug.*` property is lost when the watch restarts, so the
+from it). It is opt-in through the watch system property `debug.<prefix>.ppg_dump`, where `<prefix>` is
+the package prefix of the build (the source says `debug.shminterop.ppg_dump`; the build rewrites the
+placeholder like every other `shminterop` string). It is read once at the start of each measurement and
+only when it equals `1`: switch it on in the patcher under **Settings → Developer options → Log raw pulse
+(PPG)** (after a confirmation; the switch uses the prefix of the current setup and reads the real value
+from the watch), or run `adb shell setprop debug.<prefix>.ppg_dump 1` on the watch. A `debug.*` property is lost when the watch restarts, so the
 option turns itself off then. The `PpgWire` lines count as health data in the device logs export: they
 are dropped unless **Include health data** is chosen.
 
