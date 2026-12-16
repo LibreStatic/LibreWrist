@@ -588,12 +588,12 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
   - **Workaround:** none known.
 - :construction: **The watch alarm rings about 15 minutes early on Xiaomi phones with HyperOS 4** ([#54](https://github.com/LibreStatic/LibreWrist/issues/54))
   - **Cause:** confirmed. Xiaomi's Clock app sets two pre-alerts as system alarm clocks, 1 hour and 15 minutes before the alarm. The second one is set even with the upcoming alarm notification turned off. The phone bridge sent the pre-alert time to the watch as the next alarm, and the watch's backup alarm rang then. The "upcoming alarm" notification could also ring the watch.
-  - **Status:** fix in progress in 0.13.24 (phone bridge 1.13, watch bridge 1.19). The phone reads the real alarm time that Xiaomi's Clock stores (`next_alarm_clock_long`) and only treats a Clock notification as the ring near that time. Once it is out, update LibreWrist and reinstall the bridges.
+  - **Status:** fix in progress in 0.13.24 (phone bridge 1.13). The phone reads the real alarm time that Xiaomi's Clock stores (`next_alarm_clock_long`) and only treats a Clock notification as the ring near that time. Once it is out, update LibreWrist, rebuild the phone bridge in the patcher and install it.
 - :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))
   - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
 - :construction: **The watch alarm rings an hour early on Xiaomi phones with HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
   - **Cause:** confirmed. Same as [#54](https://github.com/LibreStatic/LibreWrist/issues/54): the 1-hour pre-alert of Xiaomi's Clock app is a system alarm clock, so the phone bridge sent its time to the watch, and the watch's backup alarm rang an hour early. The reporter's device log shows it.
-  - **Status:** fix in progress in 0.13.24 (phone bridge 1.13, watch bridge 1.19). Once it is out, update LibreWrist and reinstall the bridges.
+  - **Status:** fix in progress in 0.13.24 (phone bridge 1.13). Once it is out, update LibreWrist, rebuild the phone bridge in the patcher and install it.
   - **Workaround:** none for the 1-hour ring: turning off the upcoming alarm notification moves it to 15 minutes early ([#54](https://github.com/LibreStatic/LibreWrist/issues/54)).
   - **Also reported:** after a cleanup tool cleared LibreWrist's storage, LibreWrist started the setup from the beginning although the patched apps were still installed.
 - :hourglass_flowing_sand: **Samsung Health+ built from catalogue 69 says the account country must be China at sign-in** ([#62](https://github.com/LibreStatic/LibreWrist/issues/62))
