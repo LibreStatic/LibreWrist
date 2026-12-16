@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "serial": 68,
+  "serial": 69,
   "minAppVersion": 73,
   "inputs": [
     {
@@ -237,6 +237,7 @@
           "shealth-samsung-account-absent",
           "shealth-knox-absent",
           "shealth-capability-gates-v72",
+          "shealth-fitness-cn-sim",
           "shealth-shm-providers",
           "shealth-launcher-badge",
           "shealth-oobe-local",
@@ -2877,7 +2878,7 @@
         "shealth-phone"
       ],
       "title": "Package rename (code)",
-      "description": "Smali: the exact package name, provider authorities (bare and content:// URIs), the OOBE broadcast permission, the account type com.samsung.health.auth, the app-settings URI package:<pkg> (permission prompts) and the :remote process name -> the new names",
+      "description": "Smali: the exact package name, provider authorities (bare and content:// URIs), the OOBE broadcast permission, the account type com.samsung.health.auth, the app-settings URI package:<pkg> (permission prompts), the <pkg>| service-ID prefix and <pkg>|%s program-ID format literal, and the :remote process name -> the new names",
       "optional": false,
       "ops": [
         {
@@ -3052,6 +3053,18 @@
           "old": "com.sec.android.app.shealth:remote",
           "new": "${PKG_PREFIX}.shealth:remote",
           "expect": "atLeastOne"
+        },
+        {
+          "op": "replaceConstStringExact",
+          "old": "com.sec.android.app.shealth|",
+          "new": "${PKG_PREFIX}.shealth|",
+          "expect": "atLeastOne"
+        },
+        {
+          "op": "replaceConstStringExact",
+          "old": "com.sec.android.app.shealth|%s",
+          "new": "${PKG_PREFIX}.shealth|%s",
+          "expect": 1
         }
       ]
     },
@@ -3367,6 +3380,33 @@
             "    return-object p0"
           ],
           "expect": 1
+        }
+      ]
+    },
+    "shealth-fitness-cn-sim": {
+      "families": [
+        "shealth-phone"
+      ],
+      "title": "Fitness index with a Chinese SIM",
+      "description": "7.2.x builds: the three fitness index (PFI) checks that compare the SIM/network country helper (Common_mcc, then the SIM country, \"us\" when empty) with \"cn\" (ProgramPFIActivity.onCreate, ProgramPFIActivity.T1 and the fitness index fragment's build callback) are forced false, so an international build with a mainland China SIM (MCC 460) still loads the fitness index content instead of taking the China branch that never starts the load (issue #53). The country helper itself and every other caller are unchanged",
+      "optional": true,
+      "ops": [
+        {
+          "op": "insertInMethodAtMatch",
+          "sigRegex": ".+",
+          "bodyAll": [
+            "Lcom/samsung/android/app/shealth/app/helper/ContextHolder;->getContext()Landroid/content/Context;",
+            "\"us\"",
+            "\"cn\"",
+            "Ljava/lang/String;->equalsIgnoreCase(Ljava/lang/String;)Z"
+          ],
+          "pattern": "const-string(?:/jumbo)? (?P<c>\\w+), \"us\"\\n\\n    :\\w+\\n    const-string(?:/jumbo)? (?P<k>\\w+), \"cn\"\\n\\n    invoke-virtual \\{(?P=c), (?P=k)\\}, Ljava/lang/String;->equalsIgnoreCase\\(Ljava/lang/String;\\)Z\\n\\n    move-result (?P<r>\\w+)\\n(?P<at>)",
+          "insert": [
+            "",
+            "    const/4 {{r}}, 0x0",
+            ""
+          ],
+          "expect": 3
         }
       ]
     },
@@ -4400,7 +4440,7 @@
       "pattern.shealth-res-webp-v72.description": "Fixes four images stored with the wrong file extension so the app can be rebuilt (no visible change).",
       "pattern.shealth-ai-provider-start.description": "Fixes a crash of Samsung Health+ when it starts (no visible change).",
       "pattern.shealth-rename-manifest.description": "Gives the app its own package name and label (Samsung Health+) so it installs next to the original.",
-      "pattern.shealth-rename-code.description": "Updates the app's internal references to the new package name.",
+      "pattern.shealth-rename-code.description": "Updates the app's internal references to the new package name, including IDs that start with the package name.",
       "pattern.shealth-rename-account-xml.description": "Gives the app its own account and sync registration so cloud sync works next to the original.",
       "pattern.shealth-rename-authorities-v72.description": "Gives the app its own account and sync registration so cloud sync works next to the original.",
       "pattern.shealth-samsung-account-absent.description": "Signs in through the browser page on Samsung phones too, like on other phones, because the Samsung Account app does not accept this copy.",
@@ -4448,7 +4488,8 @@
       "grant.why.heart_rate": "Read your heart rate for measurements.",
       "grant.why.oxygen": "Read your blood oxygen level for measurements.",
       "grant.why.activity": "Tell whether you are moving or still, which the background checks need.",
-      "grant.why.additional_health": "Read the extra health data from Samsung's sensor manager that some measurements use."
+      "grant.why.additional_health": "Read the extra health data from Samsung's sensor manager that some measurements use.",
+      "pattern.shealth-fitness-cn-sim.description": "Keeps the fitness index content loading when a SIM card from mainland China is inserted. Without it, the app treats the phone as a China device and the fitness page goes blank. Other features keep using the SIM country."
     },
     "ar": {
       "app.health-monitor.summary": "يُنشئ نسخًا مُصحَّحة من Samsung Health Monitor للهاتف وللساعة (تخطيط القلب وضغط الدم وبقية مستشعرات الساعة). أوقف التبديل لاستثنائها.",
@@ -4532,7 +4573,7 @@
       "pattern.shealth-res-webp-v72.description": "يصلح أربع صور محفوظة بامتداد ملف خاطئ حتى يمكن إعادة بناء التطبيق (بلا تغيير مرئي).",
       "pattern.shealth-ai-provider-start.description": "يصلح تعطّل Samsung Health+ عند بدء تشغيله (بلا تغيير مرئي).",
       "pattern.shealth-rename-manifest.description": "يمنح التطبيق اسم حزمة وتسمية خاصين به (Samsung Health+) ليُثبَّت بجوار الأصلي.",
-      "pattern.shealth-rename-code.description": "يحدّث المراجع الداخلية للتطبيق إلى اسم الحزمة الجديد.",
+      "pattern.shealth-rename-code.description": "يحدّث المراجع الداخلية للتطبيق إلى اسم الحزمة الجديد، بما في ذلك المعرّفات التي تبدأ باسم الحزمة.",
       "pattern.shealth-rename-account-xml.description": "يمنح التطبيق تسجيل حساب ومزامنة خاصًا به لتعمل المزامنة السحابية بجوار الأصلي.",
       "pattern.shealth-rename-authorities-v72.description": "يمنح التطبيق تسجيل حساب ومزامنة خاصًا به لتعمل المزامنة السحابية بجوار الأصلي.",
       "pattern.shealth-samsung-account-absent.description": "يسجّل الدخول عبر صفحة المتصفح على هواتف Samsung أيضًا، مثل الهواتف الأخرى، لأن تطبيق Samsung Account لا يقبل هذه النسخة.",
@@ -4580,7 +4621,8 @@
       "grant.why.heart_rate": "قراءة معدل نبض قلبك للقياسات.",
       "grant.why.oxygen": "قراءة مستوى الأكسجين في دمك للقياسات.",
       "grant.why.activity": "معرفة ما إذا كنت تتحرك أم ساكنًا، وهو ما تحتاجه الفحوصات في الخلفية.",
-      "grant.why.additional_health": "قراءة بيانات الصحة الإضافية من مدير المستشعرات في Samsung التي تستخدمها بعض القياسات."
+      "grant.why.additional_health": "قراءة بيانات الصحة الإضافية من مدير المستشعرات في Samsung التي تستخدمها بعض القياسات.",
+      "pattern.shealth-fitness-cn-sim.description": "يُبقي محتوى مؤشر اللياقة قيد التحميل عند إدخال شريحة SIM من البر الرئيسي للصين. بدونه يعامل التطبيق الهاتف كجهاز صيني وتصبح صفحة اللياقة فارغة. تواصل الميزات الأخرى استخدام بلد شريحة SIM."
     },
     "de": {
       "app.health-monitor.summary": "Erstellt gepatchte Samsung-Health-Monitor-Apps für Smartphone und Uhr (EKG, Blutdruck und weitere Uhrensensoren). Ausschalten, um sie wegzulassen.",
@@ -4664,7 +4706,7 @@
       "pattern.shealth-res-webp-v72.description": "Korrigiert vier Bilder mit falscher Dateiendung, damit die App neu gebaut werden kann (keine sichtbare Änderung).",
       "pattern.shealth-ai-provider-start.description": "Behebt einen Absturz von Samsung Health+ beim Start (keine sichtbare Änderung).",
       "pattern.shealth-rename-manifest.description": "Gibt der App einen eigenen Paketnamen und eine eigene Bezeichnung (Samsung Health+), damit sie neben dem Original installiert wird.",
-      "pattern.shealth-rename-code.description": "Aktualisiert die internen Verweise der App auf den neuen Paketnamen.",
+      "pattern.shealth-rename-code.description": "Aktualisiert die internen Verweise der App auf den neuen Paketnamen, einschließlich IDs, die mit dem Paketnamen beginnen.",
       "pattern.shealth-rename-account-xml.description": "Gibt der App eine eigene Konto- und Synchronisierungsregistrierung, damit die Cloud-Synchronisierung neben dem Original funktioniert.",
       "pattern.shealth-rename-authorities-v72.description": "Gibt der App eine eigene Konto- und Synchronisierungsregistrierung, damit die Cloud-Synchronisierung neben dem Original funktioniert.",
       "pattern.shealth-samsung-account-absent.description": "Meldet auch auf Samsung-Smartphones über die Browserseite an, wie auf anderen Smartphones, weil die Samsung-Account-App diese Kopie nicht akzeptiert.",
@@ -4712,7 +4754,8 @@
       "grant.why.heart_rate": "Deine Herzfrequenz für Messungen lesen.",
       "grant.why.oxygen": "Deinen Blutsauerstoff für Messungen lesen.",
       "grant.why.activity": "Erkennen, ob du dich bewegst oder ruhig bist, was die Prüfungen im Hintergrund brauchen.",
-      "grant.why.additional_health": "Die zusätzlichen Gesundheitsdaten aus Samsungs Sensormanager lesen, die manche Messungen nutzen."
+      "grant.why.additional_health": "Die zusätzlichen Gesundheitsdaten aus Samsungs Sensormanager lesen, die manche Messungen nutzen.",
+      "pattern.shealth-fitness-cn-sim.description": "Lädt die Inhalte des Fitnessindex weiterhin, wenn eine SIM-Karte aus Festlandchina eingelegt ist. Ohne diese Option behandelt die App das Telefon als chinesisches Gerät und die Fitnessseite bleibt leer. Andere Funktionen nutzen weiterhin das Land der SIM-Karte."
     },
     "es": {
       "app.health-monitor.summary": "Crea copias parcheadas de Samsung Health Monitor para el teléfono y el reloj (ECG, presión arterial y otros sensores del reloj). Desactívalo para omitirlas.",
@@ -4796,7 +4839,7 @@
       "pattern.shealth-res-webp-v72.description": "Corrige cuatro imágenes guardadas con la extensión equivocada para poder reconstruir la app (sin cambios visibles).",
       "pattern.shealth-ai-provider-start.description": "Corrige un cierre inesperado de Samsung Health+ al iniciarse (sin cambios visibles).",
       "pattern.shealth-rename-manifest.description": "Le da a la app su propio nombre de paquete y etiqueta (Samsung Health+) para que se instale junto a la original.",
-      "pattern.shealth-rename-code.description": "Actualiza las referencias internas de la app al nuevo nombre de paquete.",
+      "pattern.shealth-rename-code.description": "Actualiza las referencias internas de la app al nuevo nombre de paquete, incluidas las IDs que empiezan con el nombre del paquete.",
       "pattern.shealth-rename-account-xml.description": "Le da a la app su propio registro de cuenta y sincronización para que la sincronización con la nube funcione junto a la original.",
       "pattern.shealth-rename-authorities-v72.description": "Le da a la app su propio registro de cuenta y sincronización para que la sincronización con la nube funcione junto a la original.",
       "pattern.shealth-samsung-account-absent.description": "Inicia sesión mediante la página del navegador también en teléfonos Samsung, como en otros teléfonos, porque la app Samsung Account no acepta esta copia.",
@@ -4844,7 +4887,8 @@
       "grant.why.heart_rate": "Leer tu frecuencia cardíaca para las mediciones.",
       "grant.why.oxygen": "Leer tu nivel de oxígeno en sangre para las mediciones.",
       "grant.why.activity": "Saber si te estás moviendo o estás quieto, algo que necesitan las comprobaciones en segundo plano.",
-      "grant.why.additional_health": "Leer los datos de salud adicionales del gestor de sensores de Samsung que usan algunas mediciones."
+      "grant.why.additional_health": "Leer los datos de salud adicionales del gestor de sensores de Samsung que usan algunas mediciones.",
+      "pattern.shealth-fitness-cn-sim.description": "Mantiene la carga del contenido del índice de forma física cuando hay una SIM de China continental. Sin esto, la app trata el teléfono como un dispositivo chino y la página de forma física queda en blanco. Las demás funciones siguen usando el país de la SIM."
     },
     "fr": {
       "app.health-monitor.summary": "Crée des copies modifiées de Samsung Health Monitor pour le téléphone et la montre (ECG, tension artérielle et autres capteurs de la montre). Désactivez pour les ignorer.",
@@ -4928,7 +4972,7 @@
       "pattern.shealth-res-webp-v72.description": "Corrige quatre images enregistrées avec la mauvaise extension pour pouvoir reconstruire l'app (aucun changement visible).",
       "pattern.shealth-ai-provider-start.description": "Corrige un plantage de Samsung Health+ au démarrage (aucun changement visible).",
       "pattern.shealth-rename-manifest.description": "Donne à l'app son propre nom de paquet et son propre libellé (Samsung Health+) pour qu'elle s'installe à côté de l'original.",
-      "pattern.shealth-rename-code.description": "Met à jour les références internes de l'app vers le nouveau nom de paquet.",
+      "pattern.shealth-rename-code.description": "Met à jour les références internes de l'app vers le nouveau nom de paquet, y compris les identifiants qui commencent par le nom du paquet.",
       "pattern.shealth-rename-account-xml.description": "Donne à l'app son propre enregistrement de compte et de synchronisation pour que la synchronisation cloud fonctionne à côté de l'original.",
       "pattern.shealth-rename-authorities-v72.description": "Donne à l'app son propre enregistrement de compte et de synchronisation pour que la synchronisation cloud fonctionne à côté de l'original.",
       "pattern.shealth-samsung-account-absent.description": "Se connecte aussi par la page du navigateur sur les téléphones Samsung, comme sur les autres téléphones, car l'app Samsung Account n'accepte pas cette copie.",
@@ -4976,7 +5020,8 @@
       "grant.why.heart_rate": "Lire votre fréquence cardiaque pour les mesures.",
       "grant.why.oxygen": "Lire votre taux d'oxygène dans le sang pour les mesures.",
       "grant.why.activity": "Savoir si vous bougez ou restez immobile, ce dont les contrôles en arrière-plan ont besoin.",
-      "grant.why.additional_health": "Lire les données de santé supplémentaires du gestionnaire de capteurs de Samsung utilisées par certaines mesures."
+      "grant.why.additional_health": "Lire les données de santé supplémentaires du gestionnaire de capteurs de Samsung utilisées par certaines mesures.",
+      "pattern.shealth-fitness-cn-sim.description": "Garde le chargement du contenu de l'indice de forme lorsqu'une carte SIM de Chine continentale est insérée. Sans cela, l'app traite le téléphone comme un appareil chinois et la page Forme reste vide. Les autres fonctions continuent d'utiliser le pays de la SIM."
     },
     "hi": {
       "app.health-monitor.summary": "फ़ोन और घड़ी के लिए Samsung Health Monitor की पैच की गई कॉपियाँ बनाता है (ECG, रक्तचाप और घड़ी के अन्य सेंसर)। इन्हें छोड़ने के लिए बंद करें।",
@@ -5060,7 +5105,7 @@
       "pattern.shealth-res-webp-v72.description": "गलत फ़ाइल एक्सटेंशन वाली चार इमेज ठीक करता है ताकि ऐप दोबारा बनाया जा सके (कोई दिखने वाला बदलाव नहीं)।",
       "pattern.shealth-ai-provider-start.description": "शुरू होते समय Samsung Health+ के क्रैश होने की समस्या ठीक करता है (कोई दिखने वाला बदलाव नहीं)।",
       "pattern.shealth-rename-manifest.description": "ऐप को अपना पैकेज नाम और लेबल (Samsung Health+) देता है ताकि वह मूल ऐप के बगल में इंस्टॉल हो सके।",
-      "pattern.shealth-rename-code.description": "ऐप के आंतरिक संदर्भों को नए पैकेज नाम पर अपडेट करता है।",
+      "pattern.shealth-rename-code.description": "पैकेज नाम से शुरू होने वाली आईडी सहित ऐप के आंतरिक संदर्भों को नए पैकेज नाम पर अपडेट करता है।",
       "pattern.shealth-rename-account-xml.description": "ऐप को अपना खाता और सिंक पंजीकरण देता है ताकि क्लाउड सिंक मूल ऐप के बगल में काम करे।",
       "pattern.shealth-rename-authorities-v72.description": "ऐप को अपना खाता और सिंक पंजीकरण देता है ताकि क्लाउड सिंक मूल ऐप के बगल में काम करे।",
       "pattern.shealth-samsung-account-absent.description": "Samsung फ़ोन पर भी अन्य फ़ोन की तरह ब्राउज़र पेज से साइन इन करता है, क्योंकि Samsung Account ऐप इस प्रति को स्वीकार नहीं करता।",
@@ -5108,7 +5153,8 @@
       "grant.why.heart_rate": "माप के लिए आपकी हृदय गति पढ़ें।",
       "grant.why.oxygen": "माप के लिए आपके रक्त में ऑक्सीजन का स्तर पढ़ें।",
       "grant.why.activity": "पता करें कि आप चल रहे हैं या स्थिर हैं, जो बैकग्राउंड जाँच के लिए ज़रूरी है।",
-      "grant.why.additional_health": "Samsung के सेंसर मैनेजर से वह अतिरिक्त स्वास्थ्य डेटा पढ़ें जिसका कुछ माप उपयोग करते हैं।"
+      "grant.why.additional_health": "Samsung के सेंसर मैनेजर से वह अतिरिक्त स्वास्थ्य डेटा पढ़ें जिसका कुछ माप उपयोग करते हैं।",
+      "pattern.shealth-fitness-cn-sim.description": "मुख्यभूमि चीन का SIM कार्ड लगा होने पर भी फ़िटनेस इंडेक्स की सामग्री लोड होती रहती है। इसके बिना ऐप फ़ोन को चीन का डिवाइस मानता है और फ़िटनेस पेज खाली हो जाता है। बाकी सुविधाएँ SIM का देश ही इस्तेमाल करती रहती हैं।"
     },
     "id": {
       "app.health-monitor.summary": "Membuat salinan Samsung Health Monitor yang dipatch untuk ponsel dan jam (EKG, tekanan darah, dan sensor jam lainnya). Matikan untuk melewatkannya.",
@@ -5192,7 +5238,7 @@
       "pattern.shealth-res-webp-v72.description": "Memperbaiki empat gambar yang tersimpan dengan ekstensi file yang salah agar aplikasi dapat dibangun ulang (tidak ada perubahan yang terlihat).",
       "pattern.shealth-ai-provider-start.description": "Memperbaiki Samsung Health+ yang mogok saat dimulai (tidak ada perubahan yang terlihat).",
       "pattern.shealth-rename-manifest.description": "Memberi aplikasi nama paket dan label sendiri (Samsung Health+) agar terpasang berdampingan dengan aslinya.",
-      "pattern.shealth-rename-code.description": "Memperbarui referensi internal aplikasi ke nama paket baru.",
+      "pattern.shealth-rename-code.description": "Memperbarui referensi internal aplikasi ke nama paket baru, termasuk ID yang diawali dengan nama paket.",
       "pattern.shealth-rename-account-xml.description": "Memberi aplikasi registrasi akun dan sinkronisasi sendiri agar sinkronisasi cloud berfungsi berdampingan dengan aslinya.",
       "pattern.shealth-rename-authorities-v72.description": "Memberi aplikasi registrasi akun dan sinkronisasi sendiri agar sinkronisasi cloud berfungsi berdampingan dengan aslinya.",
       "pattern.shealth-samsung-account-absent.description": "Login lewat halaman browser juga di ponsel Samsung, seperti di ponsel lain, karena aplikasi Samsung Account tidak menerima salinan ini.",
@@ -5240,7 +5286,8 @@
       "grant.why.heart_rate": "Membaca detak jantung Anda untuk pengukuran.",
       "grant.why.oxygen": "Membaca kadar oksigen darah Anda untuk pengukuran.",
       "grant.why.activity": "Mengetahui apakah Anda sedang bergerak atau diam, yang dibutuhkan pemeriksaan di latar belakang.",
-      "grant.why.additional_health": "Membaca data kesehatan tambahan dari pengelola sensor Samsung yang dipakai beberapa pengukuran."
+      "grant.why.additional_health": "Membaca data kesehatan tambahan dari pengelola sensor Samsung yang dipakai beberapa pengukuran.",
+      "pattern.shealth-fitness-cn-sim.description": "Konten indeks kebugaran tetap dimuat saat kartu SIM dari Tiongkok daratan terpasang. Tanpa ini, aplikasi menganggap ponsel sebagai perangkat Tiongkok dan halaman kebugaran menjadi kosong. Fitur lain tetap memakai negara SIM."
     },
     "it": {
       "app.health-monitor.summary": "Crea copie modificate di Samsung Health Monitor per telefono e orologio (ECG, pressione sanguigna e altri sensori dell'orologio). Disattiva per ometterle.",
@@ -5324,7 +5371,7 @@
       "pattern.shealth-res-webp-v72.description": "Corregge quattro immagini salvate con l'estensione sbagliata per poter ricostruire l'app (nessuna modifica visibile).",
       "pattern.shealth-ai-provider-start.description": "Corregge un arresto anomalo di Samsung Health+ all'avvio (nessuna modifica visibile).",
       "pattern.shealth-rename-manifest.description": "Dà all'app un proprio nome di pacchetto e un'etichetta (Samsung Health+) per installarla accanto all'originale.",
-      "pattern.shealth-rename-code.description": "Aggiorna i riferimenti interni dell'app al nuovo nome di pacchetto.",
+      "pattern.shealth-rename-code.description": "Aggiorna i riferimenti interni dell'app al nuovo nome di pacchetto, inclusi gli ID che iniziano con il nome del pacchetto.",
       "pattern.shealth-rename-account-xml.description": "Dà all'app una propria registrazione di account e sincronizzazione, così la sincronizzazione cloud funziona accanto all'originale.",
       "pattern.shealth-rename-authorities-v72.description": "Dà all'app una propria registrazione di account e sincronizzazione, così la sincronizzazione cloud funziona accanto all'originale.",
       "pattern.shealth-samsung-account-absent.description": "Accede tramite la pagina del browser anche sui telefoni Samsung, come sugli altri telefoni, perché l'app Samsung Account non accetta questa copia.",
@@ -5372,7 +5419,8 @@
       "grant.why.heart_rate": "Leggere la frequenza cardiaca per le misurazioni.",
       "grant.why.oxygen": "Leggere il livello di ossigeno nel sangue per le misurazioni.",
       "grant.why.activity": "Capire se ti stai muovendo o sei fermo, cosa che serve ai controlli in background.",
-      "grant.why.additional_health": "Leggere i dati di salute aggiuntivi del gestore dei sensori di Samsung usati da alcune misurazioni."
+      "grant.why.additional_health": "Leggere i dati di salute aggiuntivi del gestore dei sensori di Samsung usati da alcune misurazioni.",
+      "pattern.shealth-fitness-cn-sim.description": "Mantiene il caricamento dei contenuti dell'indice di forma fisica quando è inserita una SIM della Cina continentale. Senza, l'app tratta il telefono come un dispositivo cinese e la pagina Fitness resta vuota. Le altre funzioni continuano a usare il paese della SIM."
     },
     "ja": {
       "app.health-monitor.summary": "スマートフォンとウォッチ向けのパッチ適用済み Samsung Health Monitor を作成します（心電図、血圧、その他のウォッチのセンサー）。含めない場合はオフにしてください。",
@@ -5456,7 +5504,7 @@
       "pattern.shealth-res-webp-v72.description": "誤ったファイル拡張子で保存されている4つの画像を修正し、アプリを再ビルドできるようにします（見た目の変化はありません）。",
       "pattern.shealth-ai-provider-start.description": "Samsung Health+ が起動時にクラッシュする問題を修正します（見た目の変化はありません）。",
       "pattern.shealth-rename-manifest.description": "アプリに独自のパッケージ名とラベル（Samsung Health+）を与え、元のアプリの隣にインストールできるようにします。",
-      "pattern.shealth-rename-code.description": "アプリの内部参照を新しいパッケージ名に更新します。",
+      "pattern.shealth-rename-code.description": "パッケージ名で始まる ID も含め、アプリの内部参照を新しいパッケージ名に更新します。",
       "pattern.shealth-rename-account-xml.description": "アプリに独自のアカウントと同期の登録を与え、元のアプリの隣でもクラウド同期が動作するようにします。",
       "pattern.shealth-rename-authorities-v72.description": "アプリに独自のアカウントと同期の登録を与え、元のアプリの隣でもクラウド同期が動作するようにします。",
       "pattern.shealth-samsung-account-absent.description": "Samsung のスマートフォンでも、他のスマートフォンと同じようにブラウザのページでサインインします。Samsung Account アプリはこのコピーを受け付けないためです。",
@@ -5504,7 +5552,8 @@
       "grant.why.heart_rate": "測定のために心拍数を読み取ります。",
       "grant.why.oxygen": "測定のために血中酸素レベルを読み取ります。",
       "grant.why.activity": "バックグラウンドのチェックに必要な、動いているか静止しているかを判別します。",
-      "grant.why.additional_health": "一部の測定で使う、Samsungのセンサーマネージャーの追加の健康データを読み取ります。"
+      "grant.why.additional_health": "一部の測定で使う、Samsungのセンサーマネージャーの追加の健康データを読み取ります。",
+      "pattern.shealth-fitness-cn-sim.description": "中国本土の SIM カードを挿していても、体力指数のコンテンツを読み込めるようにします。これがないと、アプリはスマートフォンを中国の端末として扱い、フィットネスのページが空白になります。ほかの機能は引き続き SIM の国を使います。"
     },
     "ko": {
       "app.health-monitor.summary": "휴대전화와 워치용 패치된 Samsung Health Monitor를 빌드합니다(ECG, 혈압 및 기타 워치 센서). 제외하려면 끄세요.",
@@ -5588,7 +5637,7 @@
       "pattern.shealth-res-webp-v72.description": "잘못된 파일 확장자로 저장된 이미지 4개를 고쳐 앱을 다시 빌드할 수 있게 합니다(눈에 보이는 변화 없음).",
       "pattern.shealth-ai-provider-start.description": "Samsung Health+가 시작할 때 비정상 종료되는 문제를 고칩니다(눈에 보이는 변화 없음).",
       "pattern.shealth-rename-manifest.description": "앱에 고유한 패키지 이름과 레이블(Samsung Health+)을 부여하여 원본 옆에 설치되도록 합니다.",
-      "pattern.shealth-rename-code.description": "앱의 내부 참조를 새 패키지 이름으로 업데이트합니다.",
+      "pattern.shealth-rename-code.description": "패키지 이름으로 시작하는 ID를 포함해 앱의 내부 참조를 새 패키지 이름으로 업데이트합니다.",
       "pattern.shealth-rename-account-xml.description": "앱에 고유한 계정 및 동기화 등록을 부여하여 원본 옆에서도 클라우드 동기화가 작동하도록 합니다.",
       "pattern.shealth-rename-authorities-v72.description": "앱에 고유한 계정 및 동기화 등록을 부여하여 원본 옆에서도 클라우드 동기화가 작동하도록 합니다.",
       "pattern.shealth-samsung-account-absent.description": "Samsung 휴대폰에서도 다른 휴대폰처럼 브라우저 페이지로 로그인합니다. Samsung Account 앱이 이 사본을 받아들이지 않기 때문입니다.",
@@ -5636,7 +5685,8 @@
       "grant.why.heart_rate": "측정을 위해 심박수를 읽습니다.",
       "grant.why.oxygen": "측정을 위해 혈중 산소 수치를 읽습니다.",
       "grant.why.activity": "백그라운드 검사에 필요한, 움직이고 있는지 가만히 있는지를 파악합니다.",
-      "grant.why.additional_health": "일부 측정에서 사용하는 Samsung 센서 관리자의 추가 건강 데이터를 읽습니다."
+      "grant.why.additional_health": "일부 측정에서 사용하는 Samsung 센서 관리자의 추가 건강 데이터를 읽습니다.",
+      "pattern.shealth-fitness-cn-sim.description": "중국 본토 SIM 카드를 넣어도 체력 지수 콘텐츠가 계속 로드되도록 합니다. 이 옵션이 없으면 앱이 휴대전화를 중국 기기로 취급해 피트니스 페이지가 비게 됩니다. 다른 기능은 계속 SIM 국가를 사용합니다."
     },
     "nl": {
       "app.health-monitor.summary": "Bouwt gepatchte Samsung Health Monitor-apps voor de telefoon en het horloge (ECG, bloeddruk en andere sensoren van het horloge). Zet uit om ze over te slaan.",
@@ -5720,7 +5770,7 @@
       "pattern.shealth-res-webp-v72.description": "Herstelt vier afbeeldingen met de verkeerde bestandsextensie zodat de app opnieuw kan worden gebouwd (geen zichtbare wijziging).",
       "pattern.shealth-ai-provider-start.description": "Verhelpt een crash van Samsung Health+ bij het opstarten (geen zichtbare wijziging).",
       "pattern.shealth-rename-manifest.description": "Geeft de app een eigen pakketnaam en label (Samsung Health+) zodat ze naast het origineel wordt geïnstalleerd.",
-      "pattern.shealth-rename-code.description": "Werkt de interne verwijzingen van de app bij naar de nieuwe pakketnaam.",
+      "pattern.shealth-rename-code.description": "Werkt de interne verwijzingen van de app bij naar de nieuwe pakketnaam, inclusief ID's die met de pakketnaam beginnen.",
       "pattern.shealth-rename-account-xml.description": "Geeft de app een eigen account- en synchronisatieregistratie zodat cloudsynchronisatie naast het origineel werkt.",
       "pattern.shealth-rename-authorities-v72.description": "Geeft de app een eigen account- en synchronisatieregistratie zodat cloudsynchronisatie naast het origineel werkt.",
       "pattern.shealth-samsung-account-absent.description": "Meldt zich ook op Samsung-telefoons aan via de browserpagina, zoals op andere telefoons, omdat de Samsung Account-app deze kopie niet accepteert.",
@@ -5768,7 +5818,8 @@
       "grant.why.heart_rate": "Je hartslag uitlezen voor metingen.",
       "grant.why.oxygen": "Je bloedzuurstofgehalte uitlezen voor metingen.",
       "grant.why.activity": "Weten of je beweegt of stilzit, wat de controles op de achtergrond nodig hebben.",
-      "grant.why.additional_health": "De extra gezondheidsgegevens uit Samsungs sensorbeheer lezen die sommige metingen gebruiken."
+      "grant.why.additional_health": "De extra gezondheidsgegevens uit Samsungs sensorbeheer lezen die sommige metingen gebruiken.",
+      "pattern.shealth-fitness-cn-sim.description": "Houdt de inhoud van de fitnessindex aan het laden wanneer er een simkaart uit het Chinese vasteland in zit. Zonder dit behandelt de app de telefoon als een Chinees toestel en blijft de fitnesspagina leeg. Andere functies blijven het land van de simkaart gebruiken."
     },
     "pl": {
       "app.health-monitor.summary": "Tworzy zmodyfikowane aplikacje Samsung Health Monitor na telefon i zegarek (EKG, ciśnienie krwi i inne czujniki zegarka). Wyłącz, aby je pominąć.",
@@ -5852,7 +5903,7 @@
       "pattern.shealth-res-webp-v72.description": "Naprawia cztery obrazy zapisane z błędnym rozszerzeniem, aby można było przebudować aplikację (bez widocznych zmian).",
       "pattern.shealth-ai-provider-start.description": "Naprawia awarię Samsung Health+ podczas uruchamiania (bez widocznych zmian).",
       "pattern.shealth-rename-manifest.description": "Nadaje aplikacji własną nazwę pakietu i etykietę (Samsung Health+), aby instalowała się obok oryginału.",
-      "pattern.shealth-rename-code.description": "Aktualizuje wewnętrzne odwołania aplikacji do nowej nazwy pakietu.",
+      "pattern.shealth-rename-code.description": "Aktualizuje wewnętrzne odwołania aplikacji do nowej nazwy pakietu, w tym identyfikatory zaczynające się od nazwy pakietu.",
       "pattern.shealth-rename-account-xml.description": "Nadaje aplikacji własną rejestrację konta i synchronizacji, aby synchronizacja z chmurą działała obok oryginału.",
       "pattern.shealth-rename-authorities-v72.description": "Nadaje aplikacji własną rejestrację konta i synchronizacji, aby synchronizacja z chmurą działała obok oryginału.",
       "pattern.shealth-samsung-account-absent.description": "Loguje przez stronę w przeglądarce także na telefonach Samsung, tak jak na innych telefonach, ponieważ aplikacja Samsung Account nie akceptuje tej kopii.",
@@ -5900,7 +5951,8 @@
       "grant.why.heart_rate": "Odczytywać tętno na potrzeby pomiarów.",
       "grant.why.oxygen": "Odczytywać poziom tlenu we krwi na potrzeby pomiarów.",
       "grant.why.activity": "Rozpoznawać, czy się ruszasz, czy jesteś w spoczynku, czego potrzebują kontrole w tle.",
-      "grant.why.additional_health": "Odczytywać dodatkowe dane zdrowotne z menedżera czujników Samsunga, z których korzystają niektóre pomiary."
+      "grant.why.additional_health": "Odczytywać dodatkowe dane zdrowotne z menedżera czujników Samsunga, z których korzystają niektóre pomiary.",
+      "pattern.shealth-fitness-cn-sim.description": "Utrzymuje wczytywanie treści wskaźnika sprawności, gdy włożona jest karta SIM z Chin kontynentalnych. Bez tego aplikacja traktuje telefon jak urządzenie chińskie, a strona Fitness jest pusta. Inne funkcje nadal korzystają z kraju karty SIM."
     },
     "pt": {
       "app.health-monitor.summary": "Cria cópias modificadas do Samsung Health Monitor para o celular e o relógio (ECG, pressão arterial e outros sensores do relógio). Desative para omiti-las.",
@@ -5984,7 +6036,7 @@
       "pattern.shealth-res-webp-v72.description": "Corrige quatro imagens salvas com a extensão errada para que o app possa ser reconstruído (sem mudança visível).",
       "pattern.shealth-ai-provider-start.description": "Corrige uma falha do Samsung Health+ ao iniciar (sem mudança visível).",
       "pattern.shealth-rename-manifest.description": "Dá ao app seu próprio nome de pacote e rótulo (Samsung Health+) para que seja instalado ao lado do original.",
-      "pattern.shealth-rename-code.description": "Atualiza as referências internas do app para o novo nome de pacote.",
+      "pattern.shealth-rename-code.description": "Atualiza as referências internas do app para o novo nome de pacote, incluindo as IDs que começam com o nome do pacote.",
       "pattern.shealth-rename-account-xml.description": "Dá ao app seu próprio registro de conta e de sincronização para que a sincronização na nuvem funcione ao lado do original.",
       "pattern.shealth-rename-authorities-v72.description": "Dá ao app seu próprio registro de conta e de sincronização para que a sincronização na nuvem funcione ao lado do original.",
       "pattern.shealth-samsung-account-absent.description": "Entra pela página do navegador também em telefones Samsung, como em outros telefones, porque o app Samsung Account não aceita esta cópia.",
@@ -6032,7 +6084,8 @@
       "grant.why.heart_rate": "Ler sua frequência cardíaca para as medições.",
       "grant.why.oxygen": "Ler seu nível de oxigênio no sangue para as medições.",
       "grant.why.activity": "Saber se você está se movendo ou parado, algo de que as verificações em segundo plano precisam.",
-      "grant.why.additional_health": "Ler os dados de saúde adicionais do gerenciador de sensores da Samsung que algumas medições usam."
+      "grant.why.additional_health": "Ler os dados de saúde adicionais do gerenciador de sensores da Samsung que algumas medições usam.",
+      "pattern.shealth-fitness-cn-sim.description": "Mantém o carregamento do conteúdo do índice de condicionamento físico quando há um chip da China continental. Sem isso, o app trata o telefone como um aparelho chinês e a página de condicionamento fica em branco. Os outros recursos continuam usando o país do chip."
     },
     "ru": {
       "app.health-monitor.summary": "Собирает пропатченные приложения Samsung Health Monitor для телефона и часов (ЭКГ, давление и другие датчики часов). Выключите, чтобы пропустить их.",
@@ -6116,7 +6169,7 @@
       "pattern.shealth-res-webp-v72.description": "Исправляет четыре изображения с неверным расширением файла, чтобы приложение можно было пересобрать (видимых изменений нет).",
       "pattern.shealth-ai-provider-start.description": "Исправляет сбой Samsung Health+ при запуске (видимых изменений нет).",
       "pattern.shealth-rename-manifest.description": "Даёт приложению собственное имя пакета и название (Samsung Health+), чтобы оно устанавливалось рядом с оригиналом.",
-      "pattern.shealth-rename-code.description": "Обновляет внутренние ссылки приложения на новое имя пакета.",
+      "pattern.shealth-rename-code.description": "Обновляет внутренние ссылки приложения на новое имя пакета, включая идентификаторы, начинающиеся с имени пакета.",
       "pattern.shealth-rename-account-xml.description": "Даёт приложению собственную регистрацию учётной записи и синхронизации, чтобы облачная синхронизация работала рядом с оригиналом.",
       "pattern.shealth-rename-authorities-v72.description": "Даёт приложению собственную регистрацию учётной записи и синхронизации, чтобы облачная синхронизация работала рядом с оригиналом.",
       "pattern.shealth-samsung-account-absent.description": "Выполняет вход через страницу в браузере и на телефонах Samsung, как на других телефонах, потому что приложение Samsung Account не принимает эту копию.",
@@ -6164,7 +6217,8 @@
       "grant.why.heart_rate": "Считывать пульс для измерений.",
       "grant.why.oxygen": "Считывать уровень кислорода в крови для измерений.",
       "grant.why.activity": "Определять, двигаетесь вы или находитесь в покое: это нужно фоновым проверкам.",
-      "grant.why.additional_health": "Считывать дополнительные данные о здоровье из диспетчера датчиков Samsung, которые используют некоторые измерения."
+      "grant.why.additional_health": "Считывать дополнительные данные о здоровье из диспетчера датчиков Samsung, которые используют некоторые измерения.",
+      "pattern.shealth-fitness-cn-sim.description": "Сохраняет загрузку содержимого индекса физической формы, когда вставлена SIM-карта из материкового Китая. Без этого приложение считает телефон китайским устройством, и страница фитнеса остаётся пустой. Остальные функции по-прежнему используют страну SIM-карты."
     },
     "tr": {
       "app.health-monitor.summary": "Telefon ve saat için yamalı Samsung Health Monitor uygulamaları oluşturur (EKG, tansiyon ve saatin diğer sensörleri). Atlamak için kapatın.",
@@ -6248,7 +6302,7 @@
       "pattern.shealth-res-webp-v72.description": "Yanlış dosya uzantısıyla saklanan dört görseli düzeltir, böylece uygulama yeniden derlenebilir (görünür bir değişiklik yok).",
       "pattern.shealth-ai-provider-start.description": "Samsung Health+ uygulamasının açılırken çökmesini düzeltir (görünür bir değişiklik yok).",
       "pattern.shealth-rename-manifest.description": "Uygulamaya, orijinalinin yanına kurulabilmesi için kendi paket adını ve etiketini (Samsung Health+) verir.",
-      "pattern.shealth-rename-code.description": "Uygulamanın dahili referanslarını yeni paket adına günceller.",
+      "pattern.shealth-rename-code.description": "Uygulamanın dahili referanslarını, paket adıyla başlayan kimlikler dahil olmak üzere yeni paket adına günceller.",
       "pattern.shealth-rename-account-xml.description": "Bulut senkronizasyonunun orijinalin yanında çalışması için uygulamaya kendi hesap ve senkronizasyon kaydını verir.",
       "pattern.shealth-rename-authorities-v72.description": "Bulut senkronizasyonunun orijinalin yanında çalışması için uygulamaya kendi hesap ve senkronizasyon kaydını verir.",
       "pattern.shealth-samsung-account-absent.description": "Samsung Account uygulaması bu kopyayı kabul etmediği için, Samsung telefonlarda da diğer telefonlardaki gibi tarayıcı sayfası üzerinden oturum açar.",
@@ -6296,7 +6350,8 @@
       "grant.why.heart_rate": "Ölçümler için kalp atış hızınızı okumak.",
       "grant.why.oxygen": "Ölçümler için kandaki oksijen seviyenizi okumak.",
       "grant.why.activity": "Hareket edip etmediğinizi anlamak; arka plan kontrolleri buna ihtiyaç duyar.",
-      "grant.why.additional_health": "Bazı ölçümlerin kullandığı, Samsung sensör yöneticisindeki ek sağlık verilerini okumak."
+      "grant.why.additional_health": "Bazı ölçümlerin kullandığı, Samsung sensör yöneticisindeki ek sağlık verilerini okumak.",
+      "pattern.shealth-fitness-cn-sim.description": "Çin anakarasından bir SIM kart takılıyken kondisyon endeksi içeriğinin yüklenmesini sürdürür. Bu olmadan uygulama telefonu Çin cihazı sayar ve fitness sayfası boş kalır. Diğer özellikler SIM ülkesini kullanmaya devam eder."
     },
     "uk": {
       "app.health-monitor.summary": "Збирає пропатчені застосунки Samsung Health Monitor для телефона й годинника (ЕКГ, тиск та інші датчики годинника). Вимкніть, щоб пропустити їх.",
@@ -6380,7 +6435,7 @@
       "pattern.shealth-res-webp-v72.description": "Виправляє чотири зображення з помилковим розширенням файлу, щоб застосунок можна було перебудувати (видимих змін немає).",
       "pattern.shealth-ai-provider-start.description": "Виправляє збій Samsung Health+ під час запуску (видимих змін немає).",
       "pattern.shealth-rename-manifest.description": "Надає застосунку власну назву пакета й мітку (Samsung Health+), щоб він встановлювався поруч з оригіналом.",
-      "pattern.shealth-rename-code.description": "Оновлює внутрішні посилання застосунку на нову назву пакета.",
+      "pattern.shealth-rename-code.description": "Оновлює внутрішні посилання застосунку на нову назву пакета, включно з ідентифікаторами, що починаються з назви пакета.",
       "pattern.shealth-rename-account-xml.description": "Надає застосунку власну реєстрацію облікового запису й синхронізації, щоб хмарна синхронізація працювала поруч з оригіналом.",
       "pattern.shealth-rename-authorities-v72.description": "Надає застосунку власну реєстрацію облікового запису й синхронізації, щоб хмарна синхронізація працювала поруч з оригіналом.",
       "pattern.shealth-samsung-account-absent.description": "Виконує вхід через сторінку в браузері й на телефонах Samsung, як на інших телефонах, бо застосунок Samsung Account не приймає цю копію.",
@@ -6428,7 +6483,8 @@
       "grant.why.heart_rate": "Зчитувати пульс для вимірювань.",
       "grant.why.oxygen": "Зчитувати рівень кисню в крові для вимірювань.",
       "grant.why.activity": "Визначати, рухаєтеся ви чи перебуваєте в спокої: це потрібно фоновим перевіркам.",
-      "grant.why.additional_health": "Зчитувати додаткові дані про здоров'я з диспетчера датчиків Samsung, які використовують деякі вимірювання."
+      "grant.why.additional_health": "Зчитувати додаткові дані про здоров'я з диспетчера датчиків Samsung, які використовують деякі вимірювання.",
+      "pattern.shealth-fitness-cn-sim.description": "Зберігає завантаження вмісту індексу фізичної форми, коли вставлено SIM-картку з материкового Китаю. Без цього застосунок вважає телефон китайським пристроєм, і сторінка фітнесу залишається порожньою. Інші функції й надалі використовують країну SIM-картки."
     },
     "zh-CN": {
       "app.health-monitor.summary": "为手机和手表构建打补丁的 Samsung Health Monitor 应用（心电图、血压及手表的其他传感器）。关闭即可不包含它们。",
@@ -6512,7 +6568,7 @@
       "pattern.shealth-res-webp-v72.description": "修复四张文件扩展名错误的图片，使应用可以重新构建（无可见变化）。",
       "pattern.shealth-ai-provider-start.description": "修复 Samsung Health+ 启动时崩溃的问题（无可见变化）。",
       "pattern.shealth-rename-manifest.description": "为应用提供独立的包名和标签（Samsung Health+），使其可安装在原应用旁边。",
-      "pattern.shealth-rename-code.description": "将应用的内部引用更新为新的包名。",
+      "pattern.shealth-rename-code.description": "将应用的内部引用更新为新的包名，包括以包名开头的 ID。",
       "pattern.shealth-rename-account-xml.description": "为应用提供独立的账号和同步注册，使云同步能在原应用旁边正常工作。",
       "pattern.shealth-rename-authorities-v72.description": "为应用提供独立的账号和同步注册，使云同步能在原应用旁边正常工作。",
       "pattern.shealth-samsung-account-absent.description": "在 Samsung 手机上也像其他手机一样通过浏览器页面登录，因为 Samsung Account 应用不接受此副本。",
@@ -6560,7 +6616,8 @@
       "grant.why.heart_rate": "读取你的心率以进行测量。",
       "grant.why.oxygen": "读取你的血氧水平以进行测量。",
       "grant.why.activity": "判断你是在活动还是静止，后台检查需要这一信息。",
-      "grant.why.additional_health": "读取部分测量所用的三星传感器管理器中的额外健康数据。"
+      "grant.why.additional_health": "读取部分测量所用的三星传感器管理器中的额外健康数据。",
+      "pattern.shealth-fitness-cn-sim.description": "插入中国大陆 SIM 卡时，体能指数内容仍会正常加载。否则应用会把手机当作中国设备，健身页面会变成空白。其他功能仍按 SIM 卡所属国家运行。"
     },
     "zh-TW": {
       "app.health-monitor.summary": "為手機和手錶建置修補過的 Samsung Health Monitor 應用程式（心電圖、血壓及手錶的其他感測器）。關閉即可不包含它們。",
@@ -6644,7 +6701,7 @@
       "pattern.shealth-res-webp-v72.description": "修正四張副檔名錯誤的圖片，讓應用程式可以重新建置（無可見變化）。",
       "pattern.shealth-ai-provider-start.description": "修正 Samsung Health+ 啟動時當機的問題（無可見變化）。",
       "pattern.shealth-rename-manifest.description": "為應用程式提供獨立的套件名稱和標籤（Samsung Health+），使其可安裝在原應用程式旁邊。",
-      "pattern.shealth-rename-code.description": "將應用程式的內部參照更新為新的套件名稱。",
+      "pattern.shealth-rename-code.description": "將應用程式的內部參照更新為新的套件名稱，包括以套件名稱開頭的 ID。",
       "pattern.shealth-rename-account-xml.description": "為應用程式提供獨立的帳戶和同步註冊，使雲端同步能在原應用程式旁邊正常運作。",
       "pattern.shealth-rename-authorities-v72.description": "為應用程式提供獨立的帳戶和同步註冊，使雲端同步能在原應用程式旁邊正常運作。",
       "pattern.shealth-samsung-account-absent.description": "在 Samsung 手機上也像其他手機一樣透過瀏覽器頁面登入，因為 Samsung Account 應用程式不接受此副本。",
@@ -6692,7 +6749,8 @@
       "grant.why.heart_rate": "讀取你的心率以進行測量。",
       "grant.why.oxygen": "讀取你的血氧濃度以進行測量。",
       "grant.why.activity": "判斷你是在活動還是靜止，背景檢查需要這項資訊。",
-      "grant.why.additional_health": "讀取部分測量所使用的三星感應器管理員中的額外健康資料。"
+      "grant.why.additional_health": "讀取部分測量所使用的三星感應器管理員中的額外健康資料。",
+      "pattern.shealth-fitness-cn-sim.description": "插入中國大陸 SIM 卡時，體能指數內容仍會正常載入。否則應用程式會把手機當作中國裝置，健身頁面會變成空白。其他功能仍依 SIM 卡所屬國家運作。"
     }
   }
 }

@@ -80,13 +80,15 @@ class ChinaSourceTest {
         val china = catalogue.patches("shealth-phone-cn").map { it.id }
         assertTrue("shealth-oobe-local" in global && "shealth-china-account-gate" in global)
         assertTrue("shealth-oobe-local" !in china && "shealth-china-account-gate" !in china)
+        // the China build expects a China SIM: the fitness index China-SIM override is international-only
+        assertTrue("shealth-fitness-cn-sim" in global && "shealth-fitness-cn-sim" !in china)
         // The China build keeps its own ids for three patterns (same edits on both builds).
         val legacy = mapOf(
             "shealth-res-webp-v72" to "shealth-res-webp",
             "shealth-rename-authorities-v72" to "shealth-rename-account-xml",
             "shealth-capability-gates-v72" to "shealth-capability-gates",
         )
-        assertEquals((global - setOf("shealth-oobe-local", "shealth-china-account-gate")).map { legacy[it] ?: it }, china)
+        assertEquals((global - setOf("shealth-oobe-local", "shealth-china-account-gate", "shealth-fitness-cn-sim")).map { legacy[it] ?: it }, china)
         assertTrue(catalogue.patternCount(listOf("shealth-phone-cn")) < catalogue.patternCount(listOf("shealth-phone")))
     }
 
