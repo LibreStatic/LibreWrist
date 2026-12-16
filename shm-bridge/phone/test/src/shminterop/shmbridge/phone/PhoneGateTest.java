@@ -35,6 +35,7 @@ public final class PhoneGateTest {
             eq(null, PhoneGate.check(op, "", false, false, true), op + ": ringing allowed");
         }
         eq(null, PhoneGate.check("call/pulled", "", false, false, false), "call/pulled only shows a notice");
+        eq(null, PhoneGate.check("dnd/state", "", false, false, false), "dnd/state needs no id or ringing state");
     }
 
     static void unknownOpsRefused() {

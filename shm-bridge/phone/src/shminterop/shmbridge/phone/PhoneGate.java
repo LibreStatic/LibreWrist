@@ -67,6 +67,8 @@ final class PhoneGate {
                 return callRinging ? null : "no ringing call";
             case "call/pulled":
                 return null;
+            case "dnd/state":
+                return null;
             default:
                 return "unknown operation";
         }

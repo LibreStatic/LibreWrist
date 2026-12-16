@@ -124,6 +124,15 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   `call/reject`. With HFP connected between both devices the system handles audio and UI; our own
   screen is the fallback without HFP.
 
+### DND / bedtime
+- Both directions: `dnd/state` `{"on":<bool>}` — the phone's and the watch's interruption filter
+  (`ALL` off, anything else on). Sent on a change and resent by both sides when a hello is
+  accepted; the change broadcast caused by an applied state is not echoed back. Applied as
+  `INTERRUPTION_FILTER_PRIORITY` (on) / `INTERRUPTION_FILTER_ALL` (off); needs no extra grant
+  (an enabled notification listener is notification policy access). A missing `dnd` in either
+  hellos lets the policy drop the message instead. Wear OS bedtime mode is the same filter, so
+  it follows; its always-on / tilt-to-wake switches have no public API and are not mirrored.
+
 ### Privacy
 Notification bodies, names and numbers are never logged: only id, package, path and lengths.
 

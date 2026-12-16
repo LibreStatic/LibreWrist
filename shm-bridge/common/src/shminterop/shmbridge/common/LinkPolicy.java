@@ -34,8 +34,10 @@ public final class LinkPolicy {
     public static final String NOTIF = "notif";
     public static final String ALARM = "alarm";
     public static final String CALL = "call";
+    /** Do-not-disturb (interruption filter) mirrored both ways: the watch's bedtime mode is DND. */
+    public static final String DND = "dnd";
     /** Canonical order of the capability names. */
-    static final String[] ALL_CAPS = {NOTIF, ALARM, CALL};
+    static final String[] ALL_CAPS = {NOTIF, ALARM, CALL, DND};
 
     public static final String ROLE_PHONE = "phone";
     public static final String ROLE_WATCH = "watch";
@@ -63,6 +65,8 @@ public final class LinkPolicy {
         }
         for (String s : new String[] {"alarm/snooze", "alarm/dismiss"}) WATCH_TO_PHONE.put(s, ALARM);
         for (String s : new String[] {"call/answer", "call/reject", "call/pulled"}) WATCH_TO_PHONE.put(s, CALL);
+        PHONE_TO_WATCH.put("dnd/state", DND);
+        WATCH_TO_PHONE.put("dnd/state", DND);
     }
 
     private final String self;

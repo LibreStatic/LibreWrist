@@ -74,6 +74,7 @@ public final class BridgeHub {
     private BridgeHub(Context ctx) {
         this.ctx = ctx;
         try { BridgeNotifier.ensureFixedChannels(ctx); } catch (Throwable t) { Log.w(TAG, "channels: " + t); }
+        try { DndSync.watch(ctx, this); } catch (Throwable t) { Log.w(TAG, "dnd: " + t); }
         policy.setOwnCaps(ownCaps());
     }
 
@@ -145,6 +146,7 @@ public final class BridgeHub {
         caps.add(LinkPolicy.NOTIF);
         if (AlarmMirror.syncEnabled(ctx)) caps.add(LinkPolicy.ALARM);
         caps.add(LinkPolicy.CALL);
+        caps.add(LinkPolicy.DND);
         return caps;
     }
 
@@ -226,6 +228,9 @@ public final class BridgeHub {
             case "call/state":
                 CallMirror.onState(ctx, j.optString("s", ""), str(j, "name"));
                 break;
+            case "dnd/state":
+                if (j.has("on")) DndSync.apply(ctx, j.optBoolean("on", false));
+                break;
             default:
                 Log.i(TAG, "unhandled path: " + path);
         }
@@ -238,6 +243,7 @@ public final class BridgeHub {
         Log.i(TAG, "peer hello: role=" + peerRole + " v=" + j.optInt("v", 0)
                 + " caps=" + j.optJSONArray("caps"));
         CallMirror.flushPulled(this);
+        DndSync.send(ctx, this, true);
         // The channel state (notif/sync, alarm/next) is resent by the phone on receiving
         // our hello. We answer its hello unless it is an echo of ours.
         if (System.currentTimeMillis() - lastHelloSentAt > HELLO_ECHO_WINDOW_MS) {

@@ -29,7 +29,7 @@ BRIDGE_ONLY=phone ./shm-bridge/scripts/build-bridge.sh   # only one of them (wat
 ```
 
 It signs with the local keystore (`KEYSTORE` in `config.env`, generated if missing).
-`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 19 / 1.18, phone 13 / 1.12).
+`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 20 / 1.19, phone 14 / 1.13).
 Both builds also compile the shared sources in `common/src` (`shminterop.shmbridge.common`: link
 policy, association store, identity keys, TLS).
 Optional `PATCHER_CERT_SHA256`: see "Status provider" below.
@@ -164,14 +164,17 @@ watch's `RfcommLink` connects by itself and its `FrameMux` delivers the `/__brid
 phone ignores frames outside the channel. SHM does not use this channel: it goes through the native
 GMS Data Layer. A link counts as up after the first frame received from the watch.
 
-Mirrored capabilities (`caps`), default `alarm`: with the watch paired through Galaxy
+Mirrored capabilities (`caps`), default `alarm,dnd`: with the watch paired through Galaxy
 Wearable, notifications and calls arrive natively and mirroring them would duplicate.
-Configuration (prefs `comms`, applied immediately):
+`dnd` mirrors the do-not-disturb (interruption filter) state both ways — on the watch that is
+also what its bedtime mode switches — and is independent of the others; drop it from `caps`
+(e.g. `caps alarm`) when Galaxy Wearable already syncs DND from a Samsung phone. Configuration
+(prefs `comms`, applied immediately):
 
 ```bash
 P=shminterop.shmbridge.phone; r() { adb -s <phone-serial> "$@"; }
 r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.DEBUG_SEND \
-  --es path config --es caps alarm            # or notif,alarm,call
+  --es path config --es caps alarm            # or notif,alarm,call,dnd
 r logcat -s SHMBridgeComms                    # only ids, packages, paths and lengths
 # status / inject a frame as if it came from the watch / send one to the watch
 r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.DEBUG_SEND --es path status

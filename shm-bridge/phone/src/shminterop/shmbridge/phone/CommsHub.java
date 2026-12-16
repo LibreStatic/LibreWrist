@@ -3,6 +3,7 @@ package shminterop.shmbridge.phone;
 import android.app.ActivityOptions;
 import android.app.AlarmManager;
 import android.app.Notification;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.RemoteInput;
 import android.content.Context;
@@ -58,7 +59,9 @@ final class CommsHub implements BridgeLink.Listener {
     static final String P = BridgeLink.PREFIX;
     static final long HELLO_MIN_MS = 3000;
     static final String PREFS = "comms";
-    static final String DEFAULT_CAPS = "alarm";
+    static final String DEFAULT_CAPS = "alarm,dnd";
+    /** {@code caps_v} prefs value from this version on: the stored caps are the whole truth. */
+    static final int CAPS_V = 2;
 
     private static volatile CommsHub instance;
     /** Live link facts for {@link StatusProvider} (exists without a hub). */
@@ -102,7 +105,14 @@ final class CommsHub implements BridgeLink.Listener {
         SharedPreferences sp = prefs(app);
         NotifCodec.initSalt(app);
         this.link = new BridgeLink(this, BridgeLink.rfcomm(app));
-        policy.setOwnCaps(parseCaps(sp.getString("caps", DEFAULT_CAPS)));
+        String csv = sp.getString("caps", DEFAULT_CAPS);
+        // Install that stored the old default "alarm" (before dnd existed) takes dnd on once;
+        // after that the stored value is what the user configured, so caps alarm stays alarm.
+        if (sp.getInt("caps_v", 1) < CAPS_V) {
+            if ("alarm".equals(csv)) csv = DEFAULT_CAPS;
+            sp.edit().putString("caps", csv).putInt("caps_v", CAPS_V).apply();
+        }
+        policy.setOwnCaps(parseCaps(csv));
         Log.i(TAG, "config: " + link.describe() + ", caps " + policy.ownCaps());
     }
 
@@ -119,7 +129,7 @@ final class CommsHub implements BridgeLink.Listener {
     void configure(String capsCsv) {
         SharedPreferences.Editor e = prefs(ctx).edit();
         if (capsCsv != null) {
-            e.putString("caps", capsCsv);
+            e.putString("caps", capsCsv).putInt("caps_v", CAPS_V);
             policy.setOwnCaps(parseCaps(capsCsv));
         }
         e.apply();
@@ -260,6 +270,7 @@ final class CommsHub implements BridgeLink.Listener {
         lastStateSent = System.currentTimeMillis();
         sendNotifSync();
         sendAlarmNext();
+        sendDndState(true);
         sendCallState(callState);
     }
 
@@ -310,6 +321,9 @@ final class CommsHub implements BridgeLink.Listener {
             case P + "call/answer": callControl(true); break;
             case P + "call/reject": callControl(false); break;
             case P + "call/pulled": CallNotice.show(ctx); break;
+            case P + "dnd/state":
+                if (o.has("on")) applyDnd(o.optBoolean("on", false));
+                break;
             default: Log.i(TAG, "rx " + path + ": no handler");
         }
     }
@@ -589,6 +603,65 @@ final class CommsHub implements BridgeLink.Listener {
                 Log.w(TAG, "alarm/next: " + e.getClass().getSimpleName());
             }
         });
+    }
+
+    // ---------------------------------------------------------------- dnd (bedtime)
+
+    /** Last DND state sent to or applied from the watch; a change broadcast matching it is our
+     *  own echo and is not sent back. Touched only on the hub thread. */
+    private Boolean lastDnd;
+
+    /**
+     * dnd/state: the phone's do-not-disturb. Any interruption filter other than ALL is "on";
+     * the watch's bedtime mode sets the same filter. Sent on a change and (force) after every
+     * hello; needs no extra permission (the bridge's notification listener grants policy access).
+     */
+    void sendDndState(final boolean force) {
+        handler.post(() -> {
+            Boolean on = dndOn();
+            if (on == null) return;
+            if (!force && on.equals(lastDnd)) return;
+            lastDnd = on;
+            try {
+                JSONObject o = new JSONObject();
+                o.put("on", on.booleanValue());
+                send(P + "dnd/state", o);
+                Log.i(TAG, "dnd/state on=" + on);
+            } catch (Exception e) {
+                Log.w(TAG, "dnd/state: " + e.getClass().getSimpleName());
+            }
+        });
+    }
+
+    /** dnd/state from the watch: set the phone's interruption filter (PRIORITY on, ALL off). */
+    private void applyDnd(boolean on) {
+        NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+        if (nm == null) return;
+        int f = on ? NotificationManager.INTERRUPTION_FILTER_PRIORITY
+                : NotificationManager.INTERRUPTION_FILTER_ALL;
+        try {
+            if (nm.getCurrentInterruptionFilter() == f) {
+                lastDnd = on;
+                return;
+            }
+            lastDnd = on;  // the change broadcast that follows must not echo the state back
+            nm.setInterruptionFilter(f);
+            Log.i(TAG, "dnd: applied on=" + on);
+        } catch (Exception e) {
+            Log.w(TAG, "dnd: apply failed (" + e.getClass().getSimpleName() + ")");
+        }
+    }
+
+    /** The phone's DND (null when unreadable). Reading needs no permission. */
+    private Boolean dndOn() {
+        try {
+            NotificationManager nm = ctx.getSystemService(NotificationManager.class);
+            if (nm == null) return null;
+            return nm.getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_ALL;
+        } catch (Exception e) {
+            Log.w(TAG, "dnd: unreadable (" + e.getClass().getSimpleName() + ")");
+            return null;
+        }
     }
 
     private void sendAlarmStop(String id) {

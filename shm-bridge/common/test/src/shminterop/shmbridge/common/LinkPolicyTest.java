@@ -12,7 +12,7 @@ import shminterop.shmbridge.common.LinkPolicy.Verdict;
 /** Host tests of {@link LinkPolicy} and {@link Hello}. */
 public final class LinkPolicyTest {
 
-    static final List<String> ALL = Arrays.asList("notif", "alarm", "call");
+    static final List<String> ALL = Arrays.asList("notif", "alarm", "call", "dnd");
 
     static Hello hello(int v, String role, String... caps) {
         return Hello.of(v, role, 42, 0, Arrays.asList(caps));
@@ -63,6 +63,8 @@ public final class LinkPolicyTest {
             eq(Verdict.DROP_CAP, p.outgoing(s), "phone out " + s + " with cap off");
         }
         for (String s : new String[] {"alarm/next", "alarm/ring", "alarm/stop"}) eq(Verdict.ALLOW, p.outgoing(s), "phone out " + s);
+        eq(Verdict.DROP_CAP, p.incoming("dnd/state"), "phone in dnd/state with cap off");
+        eq(Verdict.DROP_CAP, p.outgoing("dnd/state"), "phone out dnd/state with cap off");
         // Wrong direction / unknown paths.
         for (String s : new String[] {"notif/post", "alarm/ring", "call/state", "x/y", "", "hello/x"}) {
             eq(Verdict.DROP_UNKNOWN, p.incoming(s), "phone in unknown " + s);
@@ -82,6 +84,20 @@ public final class LinkPolicyTest {
         for (String s : new String[] {"notif/reply", "call/answer", "call/pulled"}) eq(Verdict.ALLOW, w.outgoing(s), "watch out " + s);
         eq(Verdict.DROP_UNKNOWN, w.incoming("notif/reply"), "watch in phone-bound path");
         eq(Verdict.DROP_UNKNOWN, w.outgoing("notif/post"), "watch out phone-only path");
+        eq(Verdict.DROP_CAP, w.incoming("dnd/state"), "watch in dnd/state with cap off");
+        eq(Verdict.DROP_CAP, w.outgoing("dnd/state"), "watch out dnd/state with cap off");
+    }
+
+    static void dndBothWays() {
+        // Both bridges offer dnd: the state goes each way; one side missing the cap turns it off.
+        LinkPolicy phone = ready(LinkPolicy.ROLE_PHONE, ALL, "notif", "alarm", "call", "dnd");
+        LinkPolicy watch = ready(LinkPolicy.ROLE_WATCH, ALL, "alarm", "dnd");
+        eq(Verdict.ALLOW, phone.outgoing("dnd/state"), "phone out dnd/state");
+        eq(Verdict.ALLOW, phone.incoming("dnd/state"), "phone in dnd/state");
+        eq(Verdict.ALLOW, watch.outgoing("dnd/state"), "watch out dnd/state");
+        eq(Verdict.ALLOW, watch.incoming("dnd/state"), "watch in dnd/state");
+        LinkPolicy watchOldPhone = ready(LinkPolicy.ROLE_WATCH, ALL, "alarm");
+        eq(Verdict.DROP_CAP, watchOldPhone.outgoing("dnd/state"), "older phone without dnd: watch does not send");
     }
 
     static void disabledCapsBothDirections() {
@@ -116,6 +132,7 @@ public final class LinkPolicyTest {
 
     static void capsParsing() {
         eq("notif,alarm,call", LinkPolicy.csv(LinkPolicy.parseCsv(" call ,alarm,notif,x")), "canonical order");
+        eq("notif,alarm,call,dnd", LinkPolicy.csv(LinkPolicy.parseCsv("dnd,call,alarm,notif")), "dnd is a known cap, last");
         eq("", LinkPolicy.csv(LinkPolicy.parseCsv("")), "empty");
         eq("", LinkPolicy.csv(LinkPolicy.parseCsv(null)), "null");
         eq(null, LinkPolicy.sub("/other/x"), "outside the channel");
@@ -128,6 +145,7 @@ public final class LinkPolicyTest {
         k.run("effective caps = own ∩ peer", LinkPolicyTest::effectiveIsIntersection);
         k.run("phone incoming/outgoing matrix", LinkPolicyTest::phoneMatrix);
         k.run("watch incoming/outgoing matrix", LinkPolicyTest::watchMatrix);
+        k.run("dnd/state allowed both ways only with the cap", LinkPolicyTest::dndBothWays);
         k.run("disabled caps enforced in both directions", LinkPolicyTest::disabledCapsBothDirections);
         k.run("hello role/version validation", LinkPolicyTest::helloValidation);
         k.run("caps parsing", LinkPolicyTest::capsParsing);

@@ -34,6 +34,7 @@ public class CommsService extends Service {
     static volatile boolean running;
 
     private BroadcastReceiver alarmRx;
+    private BroadcastReceiver dndRx;
     private TelephonyCallback callCb;
 
     @Override
@@ -44,6 +45,7 @@ public class CommsService extends Service {
         CommsHub hub = CommsHub.get(this);
         hub.start();
         registerAlarmWatcher(hub);
+        registerDndWatcher(hub);
         registerCallWatcher(hub);
         Log.i(CommsHub.TAG, "CommsService up (" + hub.status() + ")");
     }
@@ -84,6 +86,18 @@ public class CommsService extends Service {
         else registerReceiver(alarmRx, f);
     }
 
+    /** DndWatcher: every change of the phone's DND (interruption filter) → dnd/state. */
+    private void registerDndWatcher(final CommsHub hub) {
+        dndRx = new BroadcastReceiver() {
+            @Override public void onReceive(Context c, Intent i) {
+                hub.sendDndState(false);
+            }
+        };
+        IntentFilter f = new IntentFilter(NotificationManager.ACTION_INTERRUPTION_FILTER_CHANGED);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(dndRx, f, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(dndRx, f);
+    }
+
     /** CallWatcher: call state → call/state (requires READ_PHONE_STATE). */
     private void registerCallWatcher(final CommsHub hub) {
         if (Build.VERSION.SDK_INT < 31) return;
@@ -115,6 +129,7 @@ public class CommsService extends Service {
         // the hub and the link stay alive as long as the process lives (the listener uses them);
         // here only the service's own observers are released
         try { if (alarmRx != null) unregisterReceiver(alarmRx); } catch (Exception ignored) {}
+        try { if (dndRx != null) unregisterReceiver(dndRx); } catch (Exception ignored) {}
         try {
             if (callCb != null && Build.VERSION.SDK_INT >= 31) {
                 getSystemService(TelephonyManager.class).unregisterTelephonyCallback(callCb);
