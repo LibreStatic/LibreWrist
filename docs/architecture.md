@@ -111,7 +111,7 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   `t + 5 s` that rings even if the link is down; `t` is null unless the next alarm clock belongs
   to the Clock app, since other apps' `setAlarmClock()` never post a ring), `alarm/ring`,
   `alarm/stop`. Time window: the phone only sends `alarm/ring` when the Clock notification is
-  posted within 2 min before to 10 min after a known Clock trigger time (a snooze is recorded as
+  posted within 2 min before to 10 min after a known trigger time of the same Clock app (one history per owner package; a snooze is recorded as
   a trigger time too; history of 24 h, kept because the Clock app advances its next alarm when
   it fires; a future trigger that the next alarm no longer reports was moved or cancelled and is
   dropped); a Clock "upcoming alarm" reminder posted while the next known trigger is still

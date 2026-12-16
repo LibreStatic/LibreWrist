@@ -94,13 +94,19 @@ final class CommsHub implements BridgeLink.Listener {
     private final Map<String, Long> earlyPosts = new ConcurrentHashMap<>();
     private volatile String callState = "idle";
     private String clockPkg;
-    private static final String K_CLOCK_HIST = "clockAlarmHist";
+    /** Prefs: trigger history per Clock package ({@code clockAlarmHist:<pkg>}) and the packages. */
+    private static final String K_CLOCK_HIST = "clockAlarmHist:";
+    private static final String K_CLOCK_OWNERS = "clockAlarmOwners";
     /** Settings.Global key where Xiaomi's Clock keeps the real next alarm time (epoch ms, 0 = none). */
     private static final String NEXT_ALARM_LONG = "next_alarm_clock_long";
     /** Package of Xiaomi's Clock app (the AOSP name; AOSP's Clock does not write the setting). */
     private static final String XIAOMI_CLOCK = "com.android.deskclock";
-    /** Trigger times of the Clock app's alarms (guards against pre-alarm reminders). Hub thread only. */
-    private AlarmWindow clockAlarms;
+    /**
+     * Trigger times of each Clock app's alarms (guards against pre-alarm reminders), by owner
+     * package: one app's next-alarm snapshot says nothing about another app's alarms, and only
+     * the owner's own triggers can make its notification a reminder. Hub thread only.
+     */
+    private final Map<String, AlarmWindow> clockAlarms = new java.util.HashMap<>();
     /** Session authorization: own caps, the watch's hello, effective caps. */
     final LinkPolicy policy = new LinkPolicy(LinkPolicy.ROLE_PHONE);
 
@@ -608,7 +614,7 @@ final class CommsHub implements BridgeLink.Listener {
                 JSONObject o = new JSONObject();
                 long t = clock ? clockTriggerTime(ai, owner) : 0;
                 o.put("t", clock ? (Object) t : JSONObject.NULL);
-                if (clock) recordClockAlarm(t);
+                if (clock) recordClockAlarm(owner, t);
                 else if (ai == null) forgetFutureClockAlarms();  // no alarm clock at all
                 send(P + "alarm/next", o);
                 Log.i(TAG, "alarm/next t=" + (ai == null ? "null" : String.valueOf(clock ? t : ai.getTriggerTime()))
@@ -641,21 +647,37 @@ final class CommsHub implements BridgeLink.Listener {
         return AlarmWindow.realTrigger(reported, vendor);
     }
 
-    private AlarmWindow clockAlarms() {
-        if (clockAlarms == null) clockAlarms = AlarmWindow.parse(prefs(ctx).getString(K_CLOCK_HIST, null));
-        return clockAlarms;
+    private AlarmWindow clockAlarms(String pkg) {
+        AlarmWindow w = clockAlarms.get(pkg);
+        if (w == null) {
+            w = AlarmWindow.parse(prefs(ctx).getString(K_CLOCK_HIST + pkg, null));
+            clockAlarms.put(pkg, w);
+        }
+        return w;
     }
 
+    private void saveClockAlarms(String pkg, AlarmWindow w) {
+        Set<String> owners = new java.util.HashSet<>(
+                prefs(ctx).getStringSet(K_CLOCK_OWNERS, java.util.Collections.emptySet()));
+        owners.add(pkg);
+        prefs(ctx).edit().putString(K_CLOCK_HIST + pkg, w.serialize())
+                .putStringSet(K_CLOCK_OWNERS, owners).apply();
+    }
+
+    /** No next alarm clock at all: every Clock app's alarms still ahead were cancelled. */
     private void forgetFutureClockAlarms() {
-        AlarmWindow w = clockAlarms();
-        w.forgetFuture(System.currentTimeMillis());
-        prefs(ctx).edit().putString(K_CLOCK_HIST, w.serialize()).apply();
+        long now = System.currentTimeMillis();
+        for (String pkg : prefs(ctx).getStringSet(K_CLOCK_OWNERS, java.util.Collections.emptySet())) {
+            AlarmWindow w = clockAlarms(pkg);
+            w.forgetFuture(now);
+            saveClockAlarms(pkg, w);
+        }
     }
 
-    private void recordClockAlarm(long t) {
-        AlarmWindow w = clockAlarms();
+    private void recordClockAlarm(String owner, long t) {
+        AlarmWindow w = clockAlarms(owner);
         w.record(t, System.currentTimeMillis());
-        prefs(ctx).edit().putString(K_CLOCK_HIST, w.serialize()).apply();
+        saveClockAlarms(owner, w);
     }
 
     /**
@@ -674,13 +696,13 @@ final class CommsHub implements BridgeLink.Listener {
             String owner = ai == null || ai.getShowIntent() == null
                     ? null : ai.getShowIntent().getCreatorPackage();
             if (owner != null && NotifCodec.isClockPackage(owner, clockPackage())) {
-                recordClockAlarm(clockTriggerTime(ai, owner));
+                recordClockAlarm(owner, clockTriggerTime(ai, owner));
             } else if (ai == null) {
                 forgetFutureClockAlarms();
             }
             long now = System.currentTimeMillis();
             long posted = sbn.getPostTime() > 0 ? Math.min(sbn.getPostTime(), now) : now;
-            AlarmWindow w = clockAlarms();
+            AlarmWindow w = clockAlarms(sbn.getPackageName());
             if (w.decide(posted, now) == AlarmWindow.Verdict.EARLY) {
                 long t = w.nearestFuture(posted);
                 Log.i(TAG, "alarm/early id=" + id + " next=" + t + " (" + ((t - posted) / 1000)

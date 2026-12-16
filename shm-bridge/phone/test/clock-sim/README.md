@@ -53,9 +53,11 @@ To cancel the simulated alarm and its reminders afterwards (not part of a run):
 adb shell am start -n com.android.deskclock/test.deskclock.sim.MainActivity --ez cancel true
 ```
 
-Built with another `CLOCK_SIM_PACKAGE`, the app is no longer treated as Xiaomi's Clock: the bridge
-ignores `next_alarm_clock_long` and mirrors the reported pre-alert times, so the "after the fix"
-`alarm/next` lines below do not apply. Replace `com.android.deskclock` with that name in the
+Built with another `CLOCK_SIM_PACKAGE`, the app is no longer treated as Xiaomi's Clock, so the bridge
+ignores `next_alarm_clock_long` and the "after the fix" `alarm/next` lines below do not apply. If
+the name still counts as a Clock app for the bridge (`NotifCodec.isClockPackage`: it contains
+`deskclock` or `.clockpackage`, or ends in `.clock`), `alarm/next` carries the reported pre-alert
+times; otherwise it carries `t=null` and the reminders are not Clock alarms at all. Replace `com.android.deskclock` with that name in the
 install, grant and start commands.
 
 ## What to compare
