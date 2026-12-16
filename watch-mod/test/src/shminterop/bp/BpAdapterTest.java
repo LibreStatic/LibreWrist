@@ -60,12 +60,15 @@ public final class BpAdapterTest {
             for (String v : new String[] {"", "0", "true", "2"}) {
                 setProp(v);
                 PpgWireDump.disarm();
-                BpAdapter.armWireDump();
+                check(!BpAdapter.armWireDump(), "armWireDump reports off for property '" + v + "'");
                 check(!PpgWireDump.isArmed(), "dump not armed for property '" + v + "'");
             }
             setProp("1");
-            BpAdapter.armWireDump();
+            check(BpAdapter.armWireDump(), "armWireDump reports on for property '1'");
             check(PpgWireDump.isArmed(), "dump armed for property '1'");
+            eq("[GREEN]", BpAdapter.channelsFor(false).toString(), "normal BP tracker requests green only");
+            eq("[GREEN, RED, IR]", BpAdapter.channelsFor(true).toString(),
+                    "diagnostic BP tracker also requests red and IR");
             setProp("0");
             BpAdapter.armWireDump();
             check(!PpgWireDump.isArmed(), "a later start with the property off disarms the dump");
