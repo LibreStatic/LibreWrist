@@ -19,12 +19,12 @@ import org.junit.Test
 
 class QqGuideTest {
     private val input = InputApp(
-        "shealth-phone", "Samsung Health", "7.00.6.012", Device.Phone, "0".repeat(64), "com.sec.android.app.shealth",
+        "shealth-phone", "Samsung Health", "7.1.4.004", Device.Phone, "0".repeat(64), "com.sec.android.app.shealth",
         "samsung-electronics-co-ltd/samsung-health", emptyList(), onYyb = true,
     )
     private val appPage = "https://a.app.qq.com/o/simple.jsp?pkgname=com.sec.android.app.shealth"
     private val cdn = "http://imtt.dd.qq.com/sjy.00022/sjy.00004/16891/apk/54477E5BA1DABFE2905A3BB3D54C06CD.apk" +
-        "?fsname=com.sec.android.app.shealth_7.00.6.012.apk"
+        "?fsname=com.sec.android.app.shealth_7.1.4.004.apk"
     private val cdnHttps = cdn.replaceFirst("http://", "https://")
     private val partial = "http://microdown.myapp.com/ug/20260922_138e411f6e3e894f928e4c89a6cb9cac_offset_32296960.apk"
 
@@ -97,7 +97,7 @@ class QqGuideTest {
     }
 
     @Test fun fsNameIsParsedForDisplayOnly() {
-        assertEquals(QqFileName("com.sec.android.app.shealth", "7.00.6.012"), QqGuide.parseFsName(cdn))
+        assertEquals(QqFileName("com.sec.android.app.shealth", "7.1.4.004"), QqGuide.parseFsName(cdn))
         assertEquals(QqFileName("com.my_app", "1.0"), QqGuide.parseFsName("https://imtt.dd.qq.com/x.apk?fsname=com.my_app_1.0.apk"))
         assertNull(QqGuide.parseFsName("https://imtt.dd.qq.com/x.apk"))
         assertNull(QqGuide.parseFsName("https://imtt.dd.qq.com/x.apk?fsname=weird.apk"))

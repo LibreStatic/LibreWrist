@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "serial": 67,
+  "serial": 68,
   "minAppVersion": 73,
   "inputs": [
     {
@@ -70,14 +70,14 @@
     },
     {
       "id": "shealth-phone",
-      "file": "shealth-7.2.0.041.apk",
-      "sha256": "673dcb89e74182ce615dcbcd733b0e3a3396d812b946d9f03d1fea3b5b68c4bc",
+      "file": "shealth-7.2.0.042.apk",
+      "sha256": "5eaf240b0f3bdd42cf1444dd79931a4cb9a596be9fd9096088f2d82f4e4a2f3d",
       "label": "Samsung Health",
       "package": "com.sec.android.app.shealth",
-      "versionName": "7.2.0.041",
-      "versionCode": 7020041,
+      "versionName": "7.2.0.042",
+      "versionCode": 7020042,
       "minSdk": 29,
-      "targetSdk": 36,
+      "targetSdk": 37,
       "abis": [
         "arm64-v8a",
         "armeabi-v7a"
@@ -89,17 +89,17 @@
       "obtain": {
         "note": "APKMirror release (same zip entries as the Galaxy Store install; only the signing block differs)",
         "apkmirror": "samsung-electronics-co-ltd/s-health",
-        "apkmirrorRelease": "samsung-health-7-2-0-041-release"
+        "apkmirrorRelease": "samsung-health-7-2-0-042-release"
       }
     },
     {
       "id": "shealth-phone-cn",
-      "file": "shealth-7.00.6.012-cn.apk",
-      "sha256": "b40e9bc5e927db43dadbe5d5c41d2c99d7f7787c44c6d5bb664bceb5686e77ca",
+      "file": "shealth-7.1.4.004-cn.apk",
+      "sha256": "81158c222d4ca76e31204a361d1cbe455092082c8a3910b23921d0226b4d1a58",
       "label": "Samsung Health (China)",
       "package": "com.sec.android.app.shealth",
-      "versionName": "7.00.6.012",
-      "versionCode": 7006012,
+      "versionName": "7.1.4.004",
+      "versionCode": 7014004,
       "minSdk": 29,
       "targetSdk": 36,
       "abis": [
@@ -246,7 +246,7 @@
       "inject": {}
     },
     "shealth-cn": {
-      "description": "Samsung Health+ built from the Samsung Health build for mainland China (7.00.6.012 from 应用宝), for Samsung accounts registered in China: same package and patches as the international build, but it talks to Samsung's China servers. The account sign-in is already optional on this build, so the Local-only and China account patterns are not part of it.",
+      "description": "Samsung Health+ built from the Samsung Health build for mainland China (7.1.4.004 from 应用宝), for Samsung accounts registered in China: same package and patches as the international build, but it talks to Samsung's China servers. The account sign-in is already optional on this build, so the Local-only and China account patterns are not part of it.",
       "families": {
         "shealth-phone": [
           "shealth-res-webp",
@@ -2299,7 +2299,6 @@
         {
           "op": "setMethodBody",
           "fileRegex": "/HomeSettingsAboutActivity\\.smali$",
-          "sigRegex": "public final L1\\(\\)Z",
           "body": [
             "    .locals 2",
             "",
@@ -2313,7 +2312,12 @@
             "",
             "    return v0"
           ],
-          "expect": 1
+          "expect": 1,
+          "sigRegex": "public final \\w+\\(\\)Z",
+          "bodyAll": [
+            "Lcom/samsung/android/sdk/health/sdkpolicy/SdkDevPolicyControl;->isDeveloperModeOn(Landroid/content/Context;)Z",
+            "Lcom/samsung/android/app/shealth/config/FeatureManager;->isEnabled()Z"
+          ]
         }
       ]
     },
@@ -2472,24 +2476,9 @@
         "shealth-phone"
       ],
       "title": "Resource formats",
-      "description": "Four drawables store WebP/JPEG bytes under a .png name (aapt2 refuses them): renamed to the extension of their real content; the resources keep name and id",
+      "description": "One drawable (phr_expanded_chart_image) stores JPEG bytes under a .png name (aapt2 refuses it): renamed to the extension of its real content; the resource keeps name and id. 7.2.x builds: the three WebP-as-.png drawables of 7.00.x are gone or already stored as .webp",
       "optional": false,
       "ops": [
-        {
-          "op": "renameFile",
-          "path": "res/drawable-xxhdpi/element_index_shape.png",
-          "name": "element_index_shape.webp"
-        },
-        {
-          "op": "renameFile",
-          "path": "res/drawable-xxhdpi/coaching_jetlag_index.png",
-          "name": "coaching_jetlag_index.webp"
-        },
-        {
-          "op": "renameFile",
-          "path": "res/drawable/heart_health_sleep_illustration.png",
-          "name": "heart_health_sleep_illustration.webp"
-        },
         {
           "op": "renameFile",
           "path": "res/drawable/phr_expanded_chart_image.png",
@@ -3071,7 +3060,7 @@
         "shealth-phone"
       ],
       "title": "Package rename (account and sync XML)",
-      "description": "Account authenticator and sync adapter XML: account type and datastore authority -> the new names (two packages cannot register the same authenticator type)",
+      "description": "Account authenticator and sync adapter XML (account type and datastore authority -> the new names; two packages cannot register the same authenticator type), plus the 7.2.x Help file provider outside the package namespace (com.samsung.android.app.shealth.home.help.fileprovider): its manifest authority and the FileProvider.getUriForFile literal -> the new namespace",
       "optional": false,
       "ops": [
         {
@@ -3085,6 +3074,25 @@
           "old": "com.sec.android.app.shealth.datastore",
           "new": "${PKG_PREFIX}.shealth.datastore",
           "expect": 2
+        },
+        {
+          "op": "manifestSetAttr",
+          "select": {
+            "path": "application/provider",
+            "attr": {
+              "android:authorities": "com.samsung.android.app.shealth.home.help.fileprovider"
+            }
+          },
+          "attrs": {
+            "android:authorities": "${PKG_PREFIX}.shealth.app.home.help.fileprovider"
+          },
+          "expect": 1
+        },
+        {
+          "op": "replaceConstStringExact",
+          "old": "com.samsung.android.app.shealth.home.help.fileprovider",
+          "new": "${PKG_PREFIX}.shealth.app.home.help.fileprovider",
+          "expect": 1
         }
       ]
     },
@@ -3277,31 +3285,32 @@
         "shealth-phone"
       ],
       "title": "Watch capability gates",
-      "description": "Every inlined check of the watch-advertised service list (service_capability_list contains tracker.vitals / tracker.training_load / program.fitness_index) -> true, and the per-sleep Vitals device check (the Vitals availability helper, SHEALTH#Vitals#AvailabilityHelper) -> true: Vitals, Training load and the fitness index compute on the phone from the synced history without a Galaxy Watch8/Ultra model whitelist",
+      "description": "7.2.x builds: the watch-advertised service list check is one shared helper (the static method that reads service_capability_list and logs \"getServiceList: size=\", used for tracker.vitals / tracker.training_load / program.fitness_index) -> true, and the per-sleep Vitals device check (the Vitals availability helper, SHEALTH#VitalsAvailabilityHelper) -> true: Vitals, Training load and the fitness index compute on the phone from the synced history without a Galaxy Watch8/Ultra model whitelist",
       "optional": true,
       "ops": [
         {
-          "op": "insertInMethodAtMatch",
-          "sigRegex": ".+",
+          "op": "setMethodBody",
+          "sigRegex": "public static \\w+\\(Ljava/lang/String;\\)Z",
           "bodyAll": [
             "\"service_capability_list\"",
             "\"getServiceList: size=\"",
             "Landroid/content/SharedPreferences;->getStringSet(",
             "Ljava/util/List;->contains(Ljava/lang/Object;)Z"
           ],
-          "pattern": "\"getServiceList: size=\"(?:\\n.*){1,40}?\\n\\s*invoke-interface \\{v\\d+, v\\d+\\}, Ljava/util/List;->contains\\(Ljava/lang/Object;\\)Z\\n(?:\\s*\\n)*\\s*move-result (?P<r>v\\d+)\\n(?P<at>)",
-          "insert": [
+          "body": [
+            "    .locals 0",
             "",
-            "    const/4 {{r}}, 0x1",
-            ""
+            "    const/4 p0, 0x1",
+            "",
+            "    return p0"
           ],
-          "expect": 3
+          "expect": 1
         },
         {
           "op": "setMethodBody",
           "sigRegex": "public \\w+\\(Lcom/samsung/android/app/shealth/sleep/data/SleepItem;L\\w+;\\)Ljava/lang/Object;",
           "bodyAll": [
-            "\"SHEALTH#Vitals#AvailabilityHelper\"",
+            "\"SHEALTH#VitalsAvailabilityHelper\"",
             "\"tracker.vitals\"",
             "getSleepTrackDeviceList("
           ],

@@ -28,7 +28,7 @@ import io.openshm.patcher.ui.theme.PatcherTheme
 /**
  * Debug-only: starts each guided Settings hand-off through the real launcher, so Tic can be tried on
  * an emulator without walking the setup up to the screen that needs it.
- * `adb shell am start -n io.openshm.patcher/.preview.GuideLabActivity --es request wireless` starts one directly;
+ * `adb shell am start -n io.openshm.patcher.guide.debug/io.openshm.patcher.preview.GuideLabActivity --es request wireless` starts one directly;
  * `pairing` runs the real Wireless debugging pairing of the setup step, so the code Tic reads is used.
  */
 class GuideLabActivity : ComponentActivity() {

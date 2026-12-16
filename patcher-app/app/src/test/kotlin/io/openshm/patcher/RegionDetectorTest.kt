@@ -12,7 +12,7 @@ import org.junit.Test
 
 class RegionDetectorTest {
     private val none = RegionSignals(null, null, null, null, null)
-    private val versions = setOf("7.00.6.012")
+    private val versions = setOf("7.1.4.004")
 
     @Test fun noSignalsIsNotChina() = assertFalse(detectChina(none, versions))
 
@@ -48,9 +48,9 @@ class RegionDetectorTest {
     }
 
     @Test fun stockChinaBuildIsChina() {
-        assertTrue(detectChina(none.copy(stockShealthVersion = "7.00.6.012"), versions))
+        assertTrue(detectChina(none.copy(stockShealthVersion = "7.1.4.004"), versions))
         assertFalse(detectChina(none.copy(stockShealthVersion = "6.99.0.001"), versions))
-        assertFalse(detectChina(none.copy(stockShealthVersion = "7.00.6.012"), emptySet()))
+        assertFalse(detectChina(none.copy(stockShealthVersion = "7.1.4.004"), emptySet()))
     }
 
     private fun input(id: String, pkg: String, version: String, onYyb: Boolean) =
@@ -58,11 +58,11 @@ class RegionDetectorTest {
 
     @Test fun chinaVersionsAreTheShealthInputsOnYyb() {
         val inputs = listOf(
-            input("a", "com.sec.android.app.shealth", "7.00.6.012", onYyb = false),
-            input("b", "com.sec.android.app.shealth", "7.00.6.012.cn", onYyb = true),
+            input("a", "com.sec.android.app.shealth", "7.1.4.004", onYyb = false),
+            input("b", "com.sec.android.app.shealth", "7.1.4.004.cn", onYyb = true),
             input("c", "com.other.app", "1.0", onYyb = true),
         )
-        assertEquals(setOf("7.00.6.012.cn"), chinaShealthVersions(inputs))
+        assertEquals(setOf("7.1.4.004.cn"), chinaShealthVersions(inputs))
         assertEquals(emptySet<String>(), chinaShealthVersions(inputs.take(1)))
         assertEquals(emptySet<String>(), chinaShealthVersions(emptyList()))
     }

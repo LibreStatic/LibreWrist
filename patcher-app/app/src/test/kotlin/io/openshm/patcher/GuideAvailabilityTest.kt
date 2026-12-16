@@ -87,14 +87,18 @@ class GuideAvailabilityTest {
 
     @Test
     fun theUpdateAssetPrefixMatchesTheBuild() {
-        val expected = when (BuildConfig.APPLICATION_ID) {
+        // Local builds add `.debug` or `.remoteacceptance` after the package of the shipped build.
+        val base = BuildConfig.APPLICATION_ID.removeSuffix(".debug").removeSuffix(".remoteacceptance")
+        val expected = when (base) {
             "io.openshm.patcher" -> "openshm-patcher"
             "io.openshm.patcher.noguide" -> "openshm-patcher-noguide"
             "io.openshm.patcher.guide" -> "openshm-patcher-guide"
             else -> error("unexpected application id ${BuildConfig.APPLICATION_ID}")
         }
         assertEquals(expected, BuildConfig.UPDATE_ASSET_PREFIX)
-        assertEquals(BuildConfig.APPLICATION_ID == "io.openshm.patcher.guide", BuildConfig.GUIDE_AVAILABLE)
+        assertEquals(base == "io.openshm.patcher.guide", BuildConfig.GUIDE_AVAILABLE)
+        // Local packages cannot be updated from the production release channel.
+        if (base != BuildConfig.APPLICATION_ID) assertEquals("", BuildConfig.UPDATE_REPO)
     }
 
     /** A host that claims the service is on: only a build with the guide may hand a request to it. */

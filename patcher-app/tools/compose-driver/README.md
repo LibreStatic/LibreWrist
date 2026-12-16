@@ -75,7 +75,7 @@ driver, so they show real system bars. The debug-only `WalkthroughActivity` rend
 full screen with fake data:
 
 ```bash
-adb shell am start -W -S -n io.openshm.patcher/.preview.WalkthroughActivity --es screen WelcomeDriver
+adb shell am start -W -S -n io.openshm.patcher.debug/io.openshm.patcher.preview.WalkthroughActivity --es screen WelcomeDriver
 adb exec-out screencap -p > welcome.png
 ```
 

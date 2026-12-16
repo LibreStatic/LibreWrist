@@ -30,7 +30,7 @@ import io.openshm.patcher.ui.screens.install.SelfAdbPhase
 /**
  * Debug-only: renders one Compose Driver sample full screen on a device or emulator, so the README
  * walkthrough can be captured with real system bars. The data is fake (see [PreviewData]).
- *   adb shell am start -n io.openshm.patcher/.preview.WalkthroughActivity --es screen WelcomeDriver
+ *   adb shell am start -n io.openshm.patcher.debug/io.openshm.patcher.preview.WalkthroughActivity --es screen WelcomeDriver
  * `--es screen SelfAdbLive` instead runs the real Wireless debugging pairing with this phone (the
  * notification, Settings and the code entry are real) over the fake install list, and grants nothing.
  * `--ez auto true` runs the unattended countdown on the screen's advance button (its action is a no-op),

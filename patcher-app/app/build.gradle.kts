@@ -20,6 +20,20 @@ if (guide && noGuide) {
         "-Pguide (PATCHER_GUIDE=1) and -PnoGuide (PATCHER_NO_GUIDE=1) build different packages; pass at most one of them",
     )
 }
+// Local builds that install beside the production app and never replace its data.
+// - debug: always `.debug` (e.g. io.openshm.patcher.debug).
+// - -Popenshm.remoteReleaseAcceptance=true (or PATCHER_REMOTE_ACCEPTANCE=1): the release build gets
+//   `.remoteacceptance`, a `-acceptance` version name and the debug signing key.
+val remoteReleaseAcceptance = providers.gradleProperty("openshm.remoteReleaseAcceptance").orNull
+    ?.let { it.toBooleanStrictOrNull() ?: throw GradleException("openshm.remoteReleaseAcceptance must be true or false") }
+    ?: (System.getenv("PATCHER_REMOTE_ACCEPTANCE") == "1")
+// GitHub repository ("owner/name") whose releases carry newer production patcher builds (UPDATE_REPO,
+// or -PupdateRepo). Empty disables the in-app self-update; local build types clear it below because
+// production releases cannot update their separate package.
+val updateRepo = (providers.gradleProperty("updateRepo").orNull ?: System.getenv("UPDATE_REPO") ?: "").trim()
+require(updateRepo.isEmpty() || Regex("""^(?!\.+/)[\w.-]+/(?!\.+$)[\w.-]+$""").matches(updateRepo)) {
+    "UPDATE_REPO must look like owner/name"
+}
 
 android {
     // Lists the translated locales for the per-app language setting (Android 13+).
@@ -42,7 +56,7 @@ android {
         val catalogueMinApp = Regex("\"minAppVersion\":\\s*(\\d+)")
             .find(rootProject.file("../catalogue/catalogue.json").readText())?.groupValues?.get(1)?.toInt() ?: 1
         versionCode = System.getenv("PATCHER_VERSION_CODE")?.toIntOrNull() ?: catalogueMinApp
-        versionName = "0.13.11"
+        versionName = "0.13.12"
         // Base URL of the raw `catalogue/` directory of the public repository (config.env CATALOGUE_URL,
         // or -PcatalogueUrl). Empty disables catalogue updates. Only https is accepted.
         val catalogueUrl = (providers.gradleProperty("catalogueUrl").orNull ?: System.getenv("CATALOGUE_URL") ?: "").trim()
@@ -50,13 +64,6 @@ android {
             "CATALOGUE_URL must be an https:// URL without quotes, backslashes or spaces"
         }
         buildConfigField("String", "CATALOGUE_URL", "\"$catalogueUrl\"")
-        // GitHub repository ("owner/name") whose releases carry newer patcher builds (UPDATE_REPO, or
-        // -PupdateRepo). Empty disables the in-app self-update.
-        val updateRepo = (providers.gradleProperty("updateRepo").orNull ?: System.getenv("UPDATE_REPO") ?: "").trim()
-        require(updateRepo.isEmpty() || Regex("""^(?!\.+/)[\w.-]+/(?!\.+$)[\w.-]+$""").matches(updateRepo)) {
-            "UPDATE_REPO must look like owner/name"
-        }
-        buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
         // Prefix of the release asset the self-update downloads (`<prefix>-<ver>-r<N>.apk`), so each build
         // updates itself from its own file.
         val assetPrefix = when {
@@ -108,8 +115,23 @@ android {
         null
     }
     buildTypes {
-        getByName("debug") { patcherSigning?.let { signingConfig = it } }
-        getByName("release") { patcherSigning?.let { signingConfig = it } }
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
+            // Local builds are not published and production releases cannot update their package.
+            buildConfigField("String", "UPDATE_REPO", "\"\"")
+            patcherSigning?.let { signingConfig = it }
+        }
+        getByName("release") {
+            if (remoteReleaseAcceptance) {
+                applicationIdSuffix = ".remoteacceptance"
+                versionNameSuffix = "-acceptance"
+                buildConfigField("String", "UPDATE_REPO", "\"\"")
+                signingConfig = signingConfigs.getByName("debug")
+            } else {
+                buildConfigField("String", "UPDATE_REPO", "\"$updateRepo\"")
+                patcherSigning?.let { signingConfig = it }
+            }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
