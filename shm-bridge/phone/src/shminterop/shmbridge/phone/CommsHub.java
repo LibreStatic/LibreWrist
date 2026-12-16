@@ -651,11 +651,12 @@ final class CommsHub implements BridgeLink.Listener {
                 recordClockAlarm(clockTriggerTime(ai));
             }
             long now = System.currentTimeMillis();
+            long posted = sbn.getPostTime() > 0 ? Math.min(sbn.getPostTime(), now) : now;
             AlarmWindow w = clockAlarms();
-            if (w.decide(now) == AlarmWindow.Verdict.EARLY) {
-                long t = w.nearestFuture(now);
-                Log.i(TAG, "alarm/early id=" + id + " next=" + t + " (in " + ((t - now) / 1000)
-                        + " s): pre-alarm reminder, not mirrored as a ring");
+            if (w.decide(posted, now) == AlarmWindow.Verdict.EARLY) {
+                long t = w.nearestFuture(posted);
+                Log.i(TAG, "alarm/early id=" + id + " next=" + t + " (" + ((t - posted) / 1000)
+                        + " s after the post): pre-alarm reminder, not mirrored as a ring");
                 return false;
             }
         } catch (Exception e) {

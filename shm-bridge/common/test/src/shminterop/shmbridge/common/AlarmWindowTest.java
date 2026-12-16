@@ -79,6 +79,25 @@ public final class AlarmWindowTest {
         eq(Verdict.MATCH, w.decide(T), "ring at T still matches");
     }
 
+    static void triggerLearnedAfterThePost() {
+        // The bridge starts at T + 5 min while the alarm rings; the Clock app already moved on.
+        AlarmWindow w = new AlarmWindow();
+        w.record(T + 24 * H, T + 5 * MIN);
+        eq(Verdict.UNKNOWN, w.decide(T, T + 5 * MIN), "ring posted before the trigger was known");
+        // The same event posts the reminder and records the trigger.
+        AlarmWindow r = new AlarmWindow();
+        r.record(T, T - H + 200);
+        eq(Verdict.EARLY, r.decide(T - H, T - H + 300), "reminder, trigger recorded with it");
+        eq(Verdict.EARLY, AlarmWindow.parse(Long.toString(T)).decide(T - H, T - H),
+                "old format counts as known");
+    }
+
+    static void replayJudgedByPostTime() {
+        AlarmWindow w = with(T - H, T);
+        w.record(T + 24 * H, T + 1000);
+        eq(Verdict.MATCH, w.decide(T, T + 15 * MIN), "ring replayed 15 min later");
+    }
+
     static void unknownCases() {
         eq(Verdict.UNKNOWN, new AlarmWindow().decide(T), "empty");
         AlarmWindow stale = with(T, T - 10 * H, T - 5 * H);
@@ -102,7 +121,9 @@ public final class AlarmWindowTest {
         AlarmWindow r = AlarmWindow.parse(w.serialize());
         eq(w.serialize(), r.serialize(), "round trip");
         AlarmWindow g = AlarmWindow.parse("abc,,-5,0, " + (T + H) + ",1.5," + (T + H) + ",zz");
-        eq(Long.toString(T + H), g.serialize(), "garbage skipped, deduped");
+        eq((T + H) + ":0", g.serialize(), "garbage skipped, deduped, old format recorded at 0");
+        AlarmWindow n = AlarmWindow.parse((T + H) + ":" + T + "," + T + ":1:2," + (T + 2 * H) + ":-1");
+        eq((T + H) + ":" + T, n.serialize(), "new format kept, malformed pairs skipped");
         eq(0, AlarmWindow.parse(null).size(), "null");
         eq("", new AlarmWindow().serialize(), "empty serialize");
     }
@@ -117,7 +138,7 @@ public final class AlarmWindowTest {
         AlarmWindow c = new AlarmWindow();
         for (int i = 0; i < 40; i++) c.record(T + i * MIN, T + i * MIN);  // each one reached
         eq(AlarmWindow.MAX_ENTRIES, c.size(), "cap");
-        check(!c.serialize().contains(Long.toString(T) + ","), "oldest dropped");
+        check(!c.serialize().contains(Long.toString(T) + ":"), "oldest dropped");
         check(c.serialize().contains(Long.toString(T + 39 * MIN)), "newest kept");
     }
 
@@ -130,6 +151,8 @@ public final class AlarmWindowTest {
         k.run("snoozed ring", AlarmWindowTest::snoozeIsRecorded);
         k.run("moved alarm drops the old trigger", AlarmWindowTest::movedAlarmIsDropped);
         k.run("imminent trigger kept", AlarmWindowTest::imminentTriggerKept);
+        k.run("trigger learned after the post", AlarmWindowTest::triggerLearnedAfterThePost);
+        k.run("replay judged by post time", AlarmWindowTest::replayJudgedByPostTime);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
         k.run("old entries are pruned", AlarmWindowTest::pruning);

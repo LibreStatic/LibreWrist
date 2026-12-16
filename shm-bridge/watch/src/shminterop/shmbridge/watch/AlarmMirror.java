@@ -165,17 +165,23 @@ public final class AlarmMirror {
         }
     }
 
-    /** {@code alarm/ring} from the phone. */
-    static void onPhoneRing(Context c, String id, String label, boolean canSnooze) {
+    /**
+     * {@code alarm/ring} from the phone. {@code postedAt} is the phone's post time of the Clock
+     * notification ({@code ts}, 0 if absent): a ring replayed after a reconnect is judged by when
+     * it started, not by when it arrived.
+     */
+    static void onPhoneRing(Context c, String id, String label, boolean canSnooze, long postedAt) {
         if (!syncEnabled(c)) {
             Log.i(BridgeHub.TAG, "alarm/ring ignored: alarm sync is off");
             return;
         }
         long now = System.currentTimeMillis();
+        long posted = postedAt > 0 ? Math.min(postedAt, now) : now;
         AlarmWindow w = AlarmWindow.parse(prefs(c).getString(K_HIST, null));
-        if (w.decide(now) == AlarmWindow.Verdict.EARLY) {
-            Log.i(BridgeHub.TAG, "alarm/ring ignored: next alarm t=" + w.nearestFuture(now) + " is "
-                    + ((w.nearestFuture(now) - now) / 1000) + " s away (pre-alarm reminder)");
+        if (w.decide(posted, now) == AlarmWindow.Verdict.EARLY) {
+            long next = w.nearestFuture(posted);
+            Log.i(BridgeHub.TAG, "alarm/ring ignored: next alarm t=" + next + " was "
+                    + ((next - posted) / 1000) + " s after the post (pre-alarm reminder)");
             return;
         }
         long ts = prefs(c).getLong(K_T, now);

@@ -1,15 +1,16 @@
 package shminterop.shmbridge.common;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Short history of the Clock app's alarm trigger times, used to tell the ringing alarm from an
  * "upcoming alarm" reminder (some Clock apps post one 1 h and 15 min before, same category and
  * flags as the ring).
  *
- * <p>A ring is only believed when {@code now} falls inside {@code [t - BEFORE_MS, t + AFTER_MS]}
- * of a known trigger {@code t}. The history (not just the current next alarm) matters: when the
+ * <p>A ring is only believed when the notification's post time falls inside
+ * {@code [t - BEFORE_MS, t + AFTER_MS]} of a known trigger {@code t}, and only called a reminder
+ * when a later trigger was already known when it was posted. The history (not just the current next alarm) matters: when the
  * real alarm fires the Clock app usually advances its next alarm to the following occurrence,
  * possibly before the ringing notification is posted. Pure Java, no Android: compiled into both
  * bridges and into the host tests.</p>
@@ -28,6 +29,12 @@ public final class AlarmWindow {
     /** A trigger time stays in the history until {@code now > t + KEEP_MS}. */
     public static final long KEEP_MS = 24 * 60 * 60 * 1000L;
     public static final int MAX_ENTRIES = 16;
+    /**
+     * A trigger recorded up to this long after the post time still counts as known at the post:
+     * the event that posts the notification and the one that records the trigger arrive together,
+     * and the watch compares the phone's post time with its own clock.
+     */
+    public static final long LEARN_SLACK_MS = 5000;
 
     /** Longest pre-alert lead a Clock app is known to use (Xiaomi: 1 h), plus margin. */
     public static final long PRE_ALERT_MAX_MS = 65 * 60 * 1000L;
@@ -52,7 +59,8 @@ public final class AlarmWindow {
         UNKNOWN
     }
 
-    private final List<Long> times = new ArrayList<>();
+    /** Trigger time -> when it was first recorded (0 = unknown, from the old format). */
+    private final Map<Long, Long> times = new LinkedHashMap<>();
 
     /**
      * Records {@code t} as the Clock app's current next alarm (ignored if {@code t <= 0}) and
@@ -62,25 +70,38 @@ public final class AlarmWindow {
      * re-posted notifications and snoozes.
      */
     public synchronized void record(long t, long now) {
-        if (t > 0) times.removeIf(x -> x != t && x > now + BEFORE_MS);
-        if (t > 0 && !times.contains(t)) {
-            times.add(t);
+        if (t > 0) times.keySet().removeIf(x -> x != t && x > now + BEFORE_MS);
+        if (t > 0 && !times.containsKey(t)) {
+            times.put(t, now);
             while (times.size() > MAX_ENTRIES) {
                 // drop the oldest (smallest) trigger time
-                long min = times.get(0);
-                for (long x : times) if (x < min) min = x;
-                times.remove(Long.valueOf(min));
+                long min = Long.MAX_VALUE;
+                for (long x : times.keySet()) if (x < min) min = x;
+                times.remove(min);
             }
         }
         prune(now);
     }
 
+    /** {@link #decide(long, long)} for a notification posted just now. */
     public synchronized Verdict decide(long now) {
+        return decide(now, now);
+    }
+
+    /**
+     * Verdict for a Clock alarm notification posted at {@code postedAt}, checked at {@code now}
+     * (later when an active notification is replayed). MATCH if a known trigger is near the post
+     * time. EARLY only if a later trigger was already known when it was posted: a trigger learned
+     * afterwards (the bridge started while the alarm rang, and the Clock app had moved on to the
+     * next occurrence) says nothing about it, so that case stays UNKNOWN.
+     */
+    public synchronized Verdict decide(long postedAt, long now) {
         prune(now);
         boolean future = false;
-        for (long t : times) {
-            if (t - BEFORE_MS <= now && now <= t + AFTER_MS) return Verdict.MATCH;
-            if (t > now + BEFORE_MS) future = true;
+        for (Map.Entry<Long, Long> e : times.entrySet()) {
+            long t = e.getKey();
+            if (t - BEFORE_MS <= postedAt && postedAt <= t + AFTER_MS) return Verdict.MATCH;
+            if (t > postedAt + BEFORE_MS && e.getValue() <= postedAt + LEARN_SLACK_MS) future = true;
         }
         return future ? Verdict.EARLY : Verdict.UNKNOWN;
     }
@@ -88,7 +109,7 @@ public final class AlarmWindow {
     /** The nearest known trigger time after {@code now}, or 0 if none (for log messages). */
     public synchronized long nearestFuture(long now) {
         long best = 0;
-        for (long t : times) if (t > now && (best == 0 || t < best)) best = t;
+        for (long t : times.keySet()) if (t > now && (best == 0 || t < best)) best = t;
         return best;
     }
 
@@ -100,24 +121,32 @@ public final class AlarmWindow {
         return times.size();
     }
 
-    /** Comma-separated trigger times, for SharedPreferences. */
+    /** Comma-separated {@code trigger:recordedAt} pairs, for SharedPreferences. */
     public synchronized String serialize() {
         StringBuilder sb = new StringBuilder();
-        for (long t : times) {
+        for (Map.Entry<Long, Long> e : times.entrySet()) {
             if (sb.length() > 0) sb.append(',');
-            sb.append(t);
+            sb.append(e.getKey()).append(':').append(e.getValue());
         }
         return sb.toString();
     }
 
-    /** Inverse of {@link #serialize}; null, empty or garbage entries are skipped. */
+    /**
+     * Inverse of {@link #serialize}; null, empty or garbage entries are skipped. A bare trigger
+     * (the first format, without {@code :recordedAt}) counts as recorded at 0.
+     */
     public static AlarmWindow parse(String s) {
         AlarmWindow w = new AlarmWindow();
         if (s == null) return w;
         for (String part : s.split(",")) {
             try {
-                long t = Long.parseLong(part.trim());
-                if (t > 0 && !w.times.contains(t) && w.times.size() < MAX_ENTRIES) w.times.add(t);
+                String[] tl = part.trim().split(":", -1);
+                if (tl.length > 2) continue;
+                long t = Long.parseLong(tl[0]);
+                long learned = tl.length == 2 ? Long.parseLong(tl[1]) : 0;
+                if (t > 0 && learned >= 0 && !w.times.containsKey(t) && w.times.size() < MAX_ENTRIES) {
+                    w.times.put(t, learned);
+                }
             } catch (NumberFormatException ignored) {
                 // skip garbage
             }
@@ -126,6 +155,6 @@ public final class AlarmWindow {
     }
 
     private void prune(long now) {
-        times.removeIf(t -> now > t + KEEP_MS);
+        times.keySet().removeIf(t -> now > t + KEEP_MS);
     }
 }
