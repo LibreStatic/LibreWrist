@@ -372,7 +372,7 @@
     <string name="devmode_skip">Passer pour l\'instant</string>
     <string name="devmode_watch_unreachable">Montre injoignable, nouvel essai</string>
     <string name="devmode_look_title">Regardez votre montre</string>
-    <string name="devmode_look_message">Les paramètres de Health Platform sont ouverts sur la montre. Touchez le titre encore et encore jusqu\'à ce que [Dev mode] apparaisse, ou qu\'une fenêtre Mode développeur s\'ouvre : choisissez alors Activé. Cet écran le détecte tout seul sur la plupart des montres.</string>
+    <string name="devmode_look_message">Les paramètres de Health Platform sont ouverts sur la montre. Touchez le titre encore et encore jusqu\'à ce que [Dev mode] apparaisse, ou qu\'une fenêtre Mode développeur s\'ouvre : choisissez alors Activé. Cet écran le détecte tout seul sur la plupart des montres. Si la montre affiche le Mode développeur sur Activé mais que cet écran ne le détecte pas, touchez Passer pour l\'instant.</string>
     <string name="devmode_not_yet_title">Impossible de l\'activer automatiquement</string>
     <string name="devmode_not_yet_message">[Dev mode] n\'est pas apparu dans les paramètres de Health Platform sur la montre. Déverrouillez la montre et réessayez, ou touchez vous-même le titre 10 fois de suite. Si la montre affiche le Mode développeur sur Activé mais que cet écran ne le détecte pas, touchez Passer pour l\'instant.</string>
     <string name="devmode_unreachable_title">Montre injoignable</string>

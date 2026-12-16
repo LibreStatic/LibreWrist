@@ -486,7 +486,7 @@
     <string name="devmode_skip">Zatím přeskočit</string>
     <string name="devmode_watch_unreachable">Hodinky nejsou dostupné, zkouším znovu</string>
     <string name="devmode_look_title">Podívejte se na hodinky</string>
-    <string name="devmode_look_message">V hodinkách je otevřené nastavení Health Platform. Klepejte opakovaně na název, dokud se nezobrazí [Dev mode] nebo se neotevře okno Režim vývojáře: pak vyberte Zapnuto. Na většině hodinek si toho tato obrazovka všimne sama.</string>
+    <string name="devmode_look_message">V hodinkách je otevřené nastavení Health Platform. Klepejte opakovaně na název, dokud se nezobrazí [Dev mode] nebo se neotevře okno Režim vývojáře: pak vyberte Zapnuto. Na většině hodinek si toho tato obrazovka všimne sama. Pokud hodinky ukazují Režim vývojáře jako zapnutý, ale tato obrazovka to nezjistí, klepněte na Zatím přeskočit.</string>
     <string name="devmode_not_yet_title">Samo se to zapnout nepodařilo</string>
     <string name="devmode_not_yet_message">[Dev mode] se v nastavení Health Platform v hodinkách nezobrazil. Odemkněte hodinky a zkuste to znovu, nebo na název sami 10krát po sobě klepněte. Pokud hodinky ukazují Režim vývojáře jako zapnutý, ale tato obrazovka to nezjistí, klepněte na Zatím přeskočit.</string>
     <string name="devmode_unreachable_title">Hodinky nejsou dostupné</string>

@@ -97,6 +97,11 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
      * so navigation is not held up.
      */
     fun onContinue() {
+        // Continue ends this visit; Back from the next step reuses this view model, so a revisit gets fresh
+        // diagnostic caps. Backgrounding the app does not pass here and keeps them.
+        lastLoggedIds = null
+        pollDumps = 0
+        enableDumps = 0
         val previous = returnTo ?: return
         returnTo = null
         viewModelScope.launch {

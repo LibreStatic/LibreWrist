@@ -365,7 +365,7 @@
     <string name="devmode_skip">Vorerst überspringen</string>
     <string name="devmode_watch_unreachable">Uhr nicht erreichbar, neuer Versuch</string>
     <string name="devmode_look_title">Schau auf deine Uhr</string>
-    <string name="devmode_look_message">Die Health-Platform-Einstellungen sind auf der Uhr geöffnet. Tippe immer wieder auf den Titel, bis [Dev mode] erscheint oder sich ein Fenster „Entwicklermodus“ öffnet: Wähle dann „Ein“. Dieser Bildschirm erkennt es auf den meisten Uhren von selbst.</string>
+    <string name="devmode_look_message">Die Health-Platform-Einstellungen sind auf der Uhr geöffnet. Tippe immer wieder auf den Titel, bis [Dev mode] erscheint oder sich ein Fenster „Entwicklermodus“ öffnet: Wähle dann „Ein“. Dieser Bildschirm erkennt es auf den meisten Uhren von selbst. Zeigt die Uhr den Entwicklermodus als „Ein“, aber dieser Bildschirm erkennt es nicht, tippe auf „Vorerst überspringen“.</string>
     <string name="devmode_not_yet_title">Automatisches Aktivieren fehlgeschlagen</string>
     <string name="devmode_not_yet_message">[Dev mode] ist in den Health-Platform-Einstellungen auf der Uhr nicht erschienen. Entsperre die Uhr und versuche es erneut oder tippe selbst 10-mal hintereinander auf den Titel. Zeigt die Uhr den Entwicklermodus als „Ein“, aber dieser Bildschirm erkennt es nicht, tippe auf „Vorerst überspringen“.</string>
     <string name="devmode_unreachable_title">Uhr nicht erreichbar</string>

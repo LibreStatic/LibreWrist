@@ -358,7 +358,7 @@
     <string name="devmode_skip">暂时跳过</string>
     <string name="devmode_watch_unreachable">无法连接手表，正在重试</string>
     <string name="devmode_look_title">请看手表</string>
-    <string name="devmode_look_message">手表上已打开 Health Platform 设置。反复点按标题，直到出现 [Dev mode]，或打开“开发者模式”窗口：然后选择“开启”。在大多数手表上，此界面会自动检测到。</string>
+    <string name="devmode_look_message">手表上已打开 Health Platform 设置。反复点按标题，直到出现 [Dev mode]，或打开“开发者模式”窗口：然后选择“开启”。在大多数手表上，此界面会自动检测到。如果手表显示开发者模式已开启，但此界面没有检测到，请点按“暂时跳过”。</string>
     <string name="devmode_not_yet_title">无法自动开启</string>
     <string name="devmode_not_yet_message">手表上的 Health Platform 设置中没有出现 [Dev mode]。请解锁手表后重试，或自己连续点按标题 10 次。如果手表显示开发者模式已开启，但此界面没有检测到，请点按“暂时跳过”。</string>
     <string name="devmode_unreachable_title">无法连接手表</string>
