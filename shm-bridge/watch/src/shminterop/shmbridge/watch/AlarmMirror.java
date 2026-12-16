@@ -168,9 +168,12 @@ public final class AlarmMirror {
     /**
      * {@code alarm/ring} from the phone. {@code postedAt} is the phone's post time of the Clock
      * notification ({@code ts}, 0 if absent): a ring replayed after a reconnect is judged by when
-     * it started, not by when it arrived.
+     * it started, not by when it arrived. {@code checked}: the phone bridge already checked the
+     * time (1.13+); the watch's history can be stale after a disconnect (an alarm set meanwhile
+     * is not in it), so it only checks rings from older phone bridges.
      */
-    static void onPhoneRing(Context c, String id, String label, boolean canSnooze, long postedAt) {
+    static void onPhoneRing(Context c, String id, String label, boolean canSnooze, long postedAt,
+                            boolean checked) {
         if (!syncEnabled(c)) {
             Log.i(BridgeHub.TAG, "alarm/ring ignored: alarm sync is off");
             return;
@@ -178,7 +181,7 @@ public final class AlarmMirror {
         long now = System.currentTimeMillis();
         long posted = postedAt > 0 ? Math.min(postedAt, now) : now;
         AlarmWindow w = AlarmWindow.parse(prefs(c).getString(K_HIST, null));
-        if (w.decide(posted, now) == AlarmWindow.Verdict.EARLY) {
+        if (!checked && w.decide(posted, now) == AlarmWindow.Verdict.EARLY) {
             long next = w.nearestFuture(posted);
             Log.i(BridgeHub.TAG, "alarm/ring ignored: next alarm t=" + next + " was "
                     + ((next - posted) / 1000) + " s after the post (pre-alarm reminder)");

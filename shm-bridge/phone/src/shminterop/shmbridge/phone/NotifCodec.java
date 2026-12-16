@@ -308,6 +308,9 @@ final class NotifCodec {
         String label = str(ex.getCharSequence(Notification.EXTRA_TITLE), 128);
         if (label != null && !label.isEmpty()) o.put("label", label);
         o.put("canSnooze", actionIndex(n, SNOOZE) >= 0);
+        // Only sent after CommsHub#ringAllowed: the phone, which sees every Clock alarm change,
+        // already checked the time, so the watch does not repeat the check with its own history.
+        o.put("checked", true);
         return o;
     }
 }

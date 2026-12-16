@@ -133,8 +133,8 @@ comments of `FrameMux`, `BridgeHub` and `NotifCodec` and in
   after it) or a bad `pathLen` means desynchronization and closes the session.
 - `BridgeNotifier` (tag `br:<id>`, channels `br_<pkg>` DEFAULT and `br_<pkg>_hi` HIGH for
   the msg/call/alarm categories), `AlarmMirror` + `AlarmRinger` + `RingActivity` (one managed
-  `setAlarmClock` at `t + 5 s`, suppressed if `alarm/ring` arrived from the phone; `alarm/ring` is ignored while a known alarm
-  is still more than 2 min ahead, i.e. for pre-alarm reminders),
+  `setAlarmClock` at `t + 5 s`, suppressed if `alarm/ring` arrived from the phone; an unchecked `alarm/ring` (phone bridge
+  before 1.13) is ignored while a known alarm is still more than 2 min ahead, i.e. for pre-alarm reminders),
   `CallMirror` (`CATEGORY_CALL` notification with Answer/Reject).
 - Log: tag `SHMBridgeComms`, only path/id/package/lengths.
 - Host-side tests (mux, link policy, association store, TLS channel): `watch/test/run-tests.sh`.

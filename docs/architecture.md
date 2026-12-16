@@ -117,7 +117,8 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   dropped); a Clock "upcoming alarm" reminder posted while the next known trigger is still
   ahead is not a ring. Both checks use the notification's post time (a ring replayed after a
   reconnect keeps its start), and only a trigger already known at that time makes it a reminder.
-  The watch checks the same window on `alarm/ring`. With no known trigger
+  The watch checks the same window on an `alarm/ring` from a phone bridge older than 1.13 (newer
+  ones mark the ring `checked`, and the watch's history can miss an alarm set while it was away). With no known trigger
   time the ring is accepted. Xiaomi's Clock also registers its pre-alerts (1 h and 15 min ahead)
   with `setAlarmClock`, so `getNextAlarmClock()` reports the pre-alert; the phone then takes the
   real time from `Settings.Global` `next_alarm_clock_long` when that value is at most 65 min
