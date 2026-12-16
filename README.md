@@ -584,7 +584,7 @@ the problem and tap **Export .txt**. Attach the file to the issue.
   - **Workaround:** none known.
 - :construction: **The setup never notices Health Platform developer mode on One UI Watch 9** ([#50](https://github.com/LibreStatic/LibreWrist/issues/50))
   - **Cause:** Health Platform 1.8 (One UI Watch 9) shows developer mode as a window with On and Off choices. The patcher only recognises the older "[Dev mode]" label, so the setup step keeps waiting even when the mode is on.
-  - **Status:** confirmed on a Galaxy Watch Ultra 2. Since 0.13.18 the device log records the Health Platform version and its settings screen when the mode is not seen, so the new layout can be supported.
+  - **Status:** confirmed on a Galaxy Watch Ultra 2. Since 0.13.20 the device log records the Health Platform version and its settings screen when the mode is not seen, so the new layout can be supported.
   - **Workaround:** turn developer mode on on the watch (choose **On**), then tap **Skip for now** on that step.
 - :mag: **The Samsung Health+ fitness page is blank with a Chinese SIM card** ([#53](https://github.com/LibreStatic/LibreWrist/issues/53))
   - **Cause (reported):** the fitness page checks the SIM's network country and loads nothing when it reads China. Not confirmed yet.
