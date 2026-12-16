@@ -181,8 +181,9 @@ public final class BpAdapter {
         sink = listener;
         // Under RETRY_LOCK so a green-only retry of the previous measurement cannot run in between: it
         // either finishes before (and its tracker is stopped here) or sees the new measurement and skips.
+        final int gen;
         synchronized (RETRY_LOCK) {
-            measurement.incrementAndGet();
+            gen = measurement.incrementAndGet();
             stopTracker();
         }
         // The apnea recording (SpO2Adapter) drives the same optical sensor with RED/IR selected, and
@@ -200,8 +201,13 @@ public final class BpAdapter {
             startKeepalive();
             return;
         }
-        synchronized (RETRY_LOCK) { openTracker(ctx, channels); }
-        if (DIAGNOSTIC_CHANNELS.equals(channels)) GreenProbe.start(ctx); else GreenProbe.stop();
+        synchronized (RETRY_LOCK) {
+            openTracker(ctx, channels);
+            // Under the lock with RELEASE_FOR_SPO2, which bumps the measurement: a release that ran
+            // since this start began must not see the probe reopen PPG_CONTINUOUS after it.
+            if (DIAGNOSTIC_CHANNELS.equals(channels) && measurement.get() == gen) GreenProbe.start(ctx);
+            else GreenProbe.stop();
+        }
         startKeepalive();
     }
 
@@ -275,16 +281,6 @@ public final class BpAdapter {
     /** Incremented by every start(), so a retry scheduled for an earlier measurement does nothing. */
     static final AtomicInteger measurement = new AtomicInteger();
 
-    /** IhrnAdapter.register: the #42 green probe gives PPG_GREEN up before IHRN registers it. */
-    public static void ihrnStarting() {
-        GreenProbe.ihrnStarting();
-    }
-
-    /** IhrnAdapter session ended: the green probe may use PPG_GREEN again. */
-    public static void ihrnEnded() {
-        GreenProbe.ihrnEnded();
-    }
-
     /** Called from WatchOverrides.unregisterListener for sensor 28 (sl.i). */
     public static void stop(SemSensorListener listener, int sensorType) {
         if (sensorType != TYPE_BP) return;
@@ -312,9 +308,9 @@ public final class BpAdapter {
             synchronized (RETRY_LOCK) {
                 measurement.incrementAndGet();
                 stopTracker();
+                // The recording runs on PPG_CONTINUOUS, which the probe also opens.
+                GreenProbe.stop();
             }
-            // The recording runs on PPG_CONTINUOUS, which the probe also opens.
-            GreenProbe.stop();
         }
     };
 

@@ -253,10 +253,15 @@ the request carries nothing else that could be set differently. Stock BP reads s
 whose LED and AGC the hub drives on its own, and which a re-signed SHM cannot open.
 
 Since 0.13.28 the option also runs `GreenProbe` beside the BP tracker: it opens `PPG_CONTINUOUS` with
-`GREEN` (sensor 60, 25 Hz) and `PPG_GREEN` (the IHRN tracker) and logs, with tag `GreenProbe`, one
-line per 100 green samples of each (`<source> green: n= min= max= mean= st={..} mad=`, at most 30 lines
-per source and measurement). Real green on either one means only the 100 Hz path fails on that watch;
-noise on both means the service offers no usable green there. SHM still receives only the BP tracker's
+`GREEN` (sensor 60, 25 Hz), which has its own tracker key, and logs, with tag `GreenProbe`, one line per
+100 green samples (`PPG_CONTINUOUS[GREEN] green: n= min= max= mean= st={..} mad=`, at most 30 lines per
+measurement). Real green there means only the 100 Hz path fails on that watch; noise means the service
+offers no usable green on either sensor. The lines count as health data, so they are only in a log
+exported with health data included. The probe stops with the measurement and when the apnea recording
+takes the sensor back (it also uses `PPG_CONTINUOUS`). `PPG_GREEN` is not probed: IHRN sessions use that
+key for the same app, and the service keeps one listener per app and type, so a probe could replace or
+unset a running IHRN session's listener. Only the BP tracker's points go to the wire dump
+(`PpgSink.wireDump()`), so the probe does not spend its budget. SHM still receives only the BP tracker's
 samples.
 
 The dump is off by default because the raw PPG is health data (heart rate and more can be computed

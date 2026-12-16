@@ -56,7 +56,6 @@ class HealthLineFilterTest {
             line("PpgWire", "wire #0 ts=1700000000123 m=3 [0] i=182734 f=0.0 l=182734"),
             line("PpgWire", "first dumped batch: n=25"),
             // The #42 green probe's statistics are health data too.
-            line("GreenProbe", "PPG_GREEN green: n=100 min=1000 max=1010 mean=1005.0 st={0:100} mad=10.00"),
             line("GreenProbe", "PPG_CONTINUOUS[GREEN] green: n=100 min=-5 max=5 mean=0.0 st={-1:100} mad=3.00"),
             // IhrnAdapter logs under the shared watch-mod tag.
             line("ShmInterop", "single: ts=1700000000123 green=182734 wrist=true motion=false agc=12"),
@@ -73,7 +72,7 @@ class HealthLineFilterTest {
             line("SpO2Adapter", "start: PPG tracker yielded to y"),
             line("ShmInterop", "first event 812 ms after register (count 1)"),
             line("ShmInterop", "trackers armed (PPG_GREEN, ACCELEROMETER) in 40 ms"),
-            line("GreenProbe", "PPG_GREEN armed"),
+            line("GreenProbe", "PPG_CONTINUOUS[GREEN] armed"),
             line("GreenProbe", "PPG_CONTINUOUS[GREEN] onError SDK_POLICY_ERROR"),
             line("BpAdapter", "tracker armed"),
             line("ActivityManager", "Start proc 1234:$PREFIX.shealthmonitors"),

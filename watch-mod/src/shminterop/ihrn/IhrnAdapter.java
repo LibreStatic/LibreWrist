@@ -109,8 +109,6 @@ public final class IhrnAdapter {
                 current = s;
             }
             if (old != null) old.close();
-            // The BP green probe (#42 diagnostics) may hold the same PPG_GREEN/ACCELEROMETER keys.
-            try { shminterop.bp.BpAdapter.ihrnStarting(); } catch (Throwable ignored) {}
             s.start(ctx);
         } catch (Throwable t) {
             log("register failed: " + t);
@@ -164,7 +162,6 @@ public final class IhrnAdapter {
             }
             log("unregister: listener=" + listener);
             s.close();
-            try { shminterop.bp.BpAdapter.ihrnEnded(); } catch (Throwable ignored) {}
         } catch (Throwable t) {
             log("unregister failed: " + t);
         }
