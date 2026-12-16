@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import shminterop.shmbridge.common.AlarmWindow;
 import shminterop.shmbridge.common.Hello;
 import shminterop.shmbridge.common.LinkPolicy;
 import shminterop.shmbridge.common.LinkStatus;
@@ -89,8 +90,23 @@ final class CommsHub implements BridgeLink.Listener {
     private final Map<String, String> keys = new ConcurrentHashMap<>();
     /** ids of ringing alarms (notification of the Clock app). */
     private final Set<String> ringing = ConcurrentHashMap.newKeySet();
+    /** Clock notifications found to be pre-alarm reminders: id -> post time of that occurrence. */
+    private final Map<String, Long> earlyPosts = new ConcurrentHashMap<>();
     private volatile String callState = "idle";
     private String clockPkg;
+    /** Prefs: trigger history per Clock package ({@code clockAlarmHist:<pkg>}) and the packages. */
+    private static final String K_CLOCK_HIST = "clockAlarmHist:";
+    private static final String K_CLOCK_OWNERS = "clockAlarmOwners";
+    /** Settings.Global key where Xiaomi's Clock keeps the real next alarm time (epoch ms, 0 = none). */
+    private static final String NEXT_ALARM_LONG = "next_alarm_clock_long";
+    /** Package of Xiaomi's Clock app (the AOSP name; AOSP's Clock does not write the setting). */
+    private static final String XIAOMI_CLOCK = "com.android.deskclock";
+    /**
+     * Trigger times of each Clock app's alarms (guards against pre-alarm reminders), by owner
+     * package: one app's next-alarm snapshot says nothing about another app's alarms, and only
+     * the owner's own triggers can make its notification a reminder. Hub thread only.
+     */
+    private final Map<String, AlarmWindow> clockAlarms = new java.util.HashMap<>();
     /** Session authorization: own caps, the watch's hello, effective caps. */
     final LinkPolicy policy = new LinkPolicy(LinkPolicy.ROLE_PHONE);
 
@@ -444,6 +460,14 @@ final class CommsHub implements BridgeLink.Listener {
                 String signals = NotifCodec.alarmSignals(sbn, clockPackage());
                 if (signals != null) Log.i(TAG, "alarm/seen id=" + id + " " + signals);
                 if (NotifCodec.isRingingAlarm(sbn, clockPackage())) {
+                    // Only a new occurrence is checked by time: an id already ringing keeps
+                    // ringing until the Clock app drops it, as before.
+                    if (!ringing.contains(id) && !ringAllowed(sbn, id)) {
+                        // A pre-alarm reminder: neither a ring nor an ordinary notification (its
+                        // Snooze/Dismiss actions belong to the alarm capability).
+                        if (keys.remove(id) != null) sendRemove(id, "cancel");
+                        return;
+                    }
                     keys.put(id, sbn.getKey());
                     if (ringing.add(id)) {
                         send(P + "alarm/ring", NotifCodec.alarmRing(sbn));
@@ -471,6 +495,7 @@ final class CommsHub implements BridgeLink.Listener {
     void onNotifRemoved(StatusBarNotification sbn, int reason) {
         handler.post(() -> {
             String id = NotifCodec.idOf(sbn.getKey());
+            earlyPosts.remove(id);
             if (ringing.remove(id)) {
                 sendAlarmStop(id);
                 keys.remove(id);
@@ -525,6 +550,7 @@ final class CommsHub implements BridgeLink.Listener {
                 for (StatusBarNotification s : act) {
                     String id = NotifCodec.idOf(s.getKey());
                     if (NotifCodec.isRingingAlarm(s, clockPackage())) {
+                        if (!ringing.contains(id) && !ringAllowed(s, id)) continue;  // reminder: not mirrored
                         keys.put(id, s.getKey());
                         ringing.add(id);
                         send(P + "alarm/ring", NotifCodec.alarmRing(s));
@@ -571,6 +597,11 @@ final class CommsHub implements BridgeLink.Listener {
      * watch ring on its own at unrelated times. Only the Clock app's alarm is mirrored: when another
      * app owns the next alarm clock, t=null (the Clock alarm still rings on the watch through its
      * notification while the link is up).
+     *
+     * <p>Every Clock trigger time seen here (and in {@link #ringAllowed}) goes into a short
+     * {@link AlarmWindow} history: a Clock-app alarm notification only counts as the ring when
+     * it is posted near a known trigger time. The "upcoming alarm" reminders some Clock apps post
+     * 1 h and 15 min ahead look like the ring otherwise.</p>
      */
     void sendAlarmNext() {
         handler.post(() -> {
@@ -581,14 +612,109 @@ final class CommsHub implements BridgeLink.Listener {
                         ? null : ai.getShowIntent().getCreatorPackage();
                 boolean clock = owner != null && NotifCodec.isClockPackage(owner, clockPackage());
                 JSONObject o = new JSONObject();
-                o.put("t", clock ? (Object) ai.getTriggerTime() : JSONObject.NULL);
+                long t = clock ? clockTriggerTime(ai, owner) : 0;
+                o.put("t", clock ? (Object) t : JSONObject.NULL);
+                if (clock) recordClockAlarm(owner, t);
+                else if (ai == null) forgetFutureClockAlarms();  // no alarm clock at all
                 send(P + "alarm/next", o);
-                Log.i(TAG, "alarm/next t=" + (ai == null ? "null" : String.valueOf(ai.getTriggerTime()))
+                Log.i(TAG, "alarm/next t=" + (ai == null ? "null" : String.valueOf(clock ? t : ai.getTriggerTime()))
+                        + (clock && t != ai.getTriggerTime() ? " (alarm clock " + ai.getTriggerTime() + " is a pre-alert)" : "")
                         + " owner=" + owner + (ai != null && !clock ? " (not the Clock app, not mirrored)" : ""));
             } catch (Exception e) {
                 Log.w(TAG, "alarm/next: " + e.getClass().getSimpleName());
             }
         });
+    }
+
+    /**
+     * The real time of the Clock app's next alarm. Xiaomi's Clock registers its pre-alerts
+     * (1 h and 15 min ahead) with setAlarmClock too, so getNextAlarmClock() reports the pre-alert;
+     * it keeps the real time in Settings.Global next_alarm_clock_long. That value is used when it
+     * lies shortly after the reported trigger (see AlarmWindow#realTrigger), the reported trigger
+     * otherwise, and always on Clock apps without the setting.
+     */
+    private long clockTriggerTime(AlarmManager.AlarmClockInfo ai, String owner) {
+        long reported = ai.getTriggerTime();
+        // Only Xiaomi's Clock writes the setting; another Clock app's alarm keeps its own time.
+        if (!XIAOMI_CLOCK.equals(owner)) return reported;
+        long vendor = 0;
+        try {
+            vendor = android.provider.Settings.Global.getLong(ctx.getContentResolver(), NEXT_ALARM_LONG, 0);
+        } catch (Exception e) {  // absent, unreadable (SecurityException) or not a number
+            if (e instanceof SecurityException) Log.w(TAG, "alarm/next: " + NEXT_ALARM_LONG + " not readable");
+            vendor = 0;
+        }
+        return AlarmWindow.realTrigger(reported, vendor);
+    }
+
+    private AlarmWindow clockAlarms(String pkg) {
+        AlarmWindow w = clockAlarms.get(pkg);
+        if (w == null) {
+            w = AlarmWindow.parse(prefs(ctx).getString(K_CLOCK_HIST + pkg, null));
+            clockAlarms.put(pkg, w);
+        }
+        return w;
+    }
+
+    private void saveClockAlarms(String pkg, AlarmWindow w) {
+        Set<String> owners = new java.util.HashSet<>(
+                prefs(ctx).getStringSet(K_CLOCK_OWNERS, java.util.Collections.emptySet()));
+        owners.add(pkg);
+        prefs(ctx).edit().putString(K_CLOCK_HIST + pkg, w.serialize())
+                .putStringSet(K_CLOCK_OWNERS, owners).apply();
+    }
+
+    /** No next alarm clock at all: every Clock app's alarms still ahead were cancelled. */
+    private void forgetFutureClockAlarms() {
+        long now = System.currentTimeMillis();
+        for (String pkg : prefs(ctx).getStringSet(K_CLOCK_OWNERS, java.util.Collections.emptySet())) {
+            AlarmWindow w = clockAlarms(pkg);
+            w.forgetFuture(now);
+            saveClockAlarms(pkg, w);
+        }
+    }
+
+    private void recordClockAlarm(String owner, long t) {
+        AlarmWindow w = clockAlarms(owner);
+        w.record(t, System.currentTimeMillis());
+        saveClockAlarms(owner, w);
+    }
+
+    /**
+     * Whether a notification that looks like a ringing Clock alarm is the ring, by time. Records
+     * the live next alarm clock if the Clock app owns it, then checks {@link AlarmWindow}. Only an
+     * affirmative "a known Clock alarm is still ahead and none is near" (pre-alarm reminder)
+     * refuses; no knowledge keeps the old behaviour (ring). A notification occurrence (id and
+     * post time) once found to be a reminder stays one, even if the alarm is cancelled meanwhile.
+     */
+    private boolean ringAllowed(StatusBarNotification sbn, String id) {
+        Long early = earlyPosts.get(id);
+        if (early != null && early == sbn.getPostTime()) return false;
+        try {
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            AlarmManager.AlarmClockInfo ai = am == null ? null : am.getNextAlarmClock();
+            String owner = ai == null || ai.getShowIntent() == null
+                    ? null : ai.getShowIntent().getCreatorPackage();
+            if (owner != null && NotifCodec.isClockPackage(owner, clockPackage())) {
+                recordClockAlarm(owner, clockTriggerTime(ai, owner));
+            } else if (ai == null) {
+                forgetFutureClockAlarms();
+            }
+            long now = System.currentTimeMillis();
+            long posted = sbn.getPostTime() > 0 ? Math.min(sbn.getPostTime(), now) : now;
+            AlarmWindow w = clockAlarms(sbn.getPackageName());
+            if (w.decide(posted, now) == AlarmWindow.Verdict.EARLY) {
+                long t = w.nearestFuture(posted);
+                Log.i(TAG, "alarm/early id=" + id + " next=" + t + " (" + ((t - posted) / 1000)
+                        + " s after the post): pre-alarm reminder, not mirrored");
+                earlyPosts.put(id, sbn.getPostTime());
+                return false;
+            }
+            earlyPosts.remove(id);
+        } catch (Exception e) {
+            Log.w(TAG, "alarm/window: " + e.getClass().getSimpleName());
+        }
+        return true;
     }
 
     private void sendAlarmStop(String id) {

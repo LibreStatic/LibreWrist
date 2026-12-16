@@ -82,6 +82,7 @@ public class CommsService extends Service {
         IntentFilter f = new IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(alarmRx, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(alarmRx, f);
+        hub.sendAlarmNext();  // records the current next alarm, set while the service was down
     }
 
     /** CallWatcher: call state → call/state (requires READ_PHONE_STATE). */

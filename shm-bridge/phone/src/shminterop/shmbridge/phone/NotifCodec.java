@@ -105,6 +105,8 @@ final class NotifCodec {
      * Ringing alarm of the Clock app: category alarm with a full-screen intent or the insistent
      * flag, or ongoing with a snooze action. Ongoing alone is not enough: the "upcoming alarm"
      * reminder (and the "snoozed" entry) of some Clock apps is ongoing, category alarm too.
+     * Looks at the notification only: {@code CommsHub#ringAllowed} then checks the time against the
+     * Clock app's known trigger times, because those reminders can carry the same signals.
      */
     static boolean isRingingAlarm(StatusBarNotification sbn, String clockPkg) {
         Notification n = clockAlarm(sbn, clockPkg);

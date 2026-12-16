@@ -1,0 +1,78 @@
+# clock-sim
+
+Test-only Android app (installed as `com.android.deskclock`, the package of Xiaomi's Clock, so the
+bridge applies its Xiaomi handling; Java code in `test.deskclock.sim`; `CLOCK_SIM_PACKAGE` at build time
+picks another name) that imitates the pre-alarm reminders of the Xiaomi
+HyperOS 4 Clock app, to reproduce GitHub issues #54 and #57 on an emulator with the phone bridge
+installed. It is never shipped, staged or prefixed.
+
+The package contains `deskclock`, so `NotifCodec.isClockPackage` treats it as the Clock app. It:
+
+1. calls `AlarmManager.setAlarmClock()` for T with a show intent of its own activity (so
+   `getNextAlarmClock()` reports this package as owner);
+2. posts an "Upcoming alarm" reminder at T - lead1 and again at T - lead2. It is the worst case: the
+   same notification id/tag as the ringing one, category alarm, ongoing, a full-screen intent, and
+   Snooze and Dismiss actions, so it carries every marker `NotifCodec.isRingingAlarm` accepts;
+3. at T posts the ringing notification (same id/tag, plus `FLAG_INSISTENT`, high-importance
+   channel). Dismiss cancels it; Snooze cancels it and rings again 120 s later.
+
+Everything is logged with tag `ClockSim` and the epoch ms.
+
+## Build
+
+```bash
+shm-bridge/phone/test/clock-sim/build.sh
+```
+
+Uses the SDK from `config.env` (like `shm-bridge/scripts/build-bridge.sh`). Output:
+`$WORK_DIR/clock-sim/clock-sim.apk` (default `~/.cache/shm-interop/clock-sim/`), signed with a
+throwaway debug key generated next to it.
+
+## Install, grant, run
+
+Use an emulator or a test device without a `com.android.deskclock` app: AOSP images that ship the
+AOSP Clock under that name refuse the install (different signature).
+
+```bash
+adb install -r ~/.cache/shm-interop/clock-sim/clock-sim.apk
+adb shell pm grant com.android.deskclock android.permission.POST_NOTIFICATIONS
+adb shell pm grant com.android.deskclock android.permission.WRITE_SECURE_SETTINGS   # next_alarm_clock_long
+adb shell appops set com.android.deskclock USE_FULL_SCREEN_INTENT allow   # if needed
+adb shell am start -n com.android.deskclock/test.deskclock.sim.MainActivity --el delay_s 300 --el lead1_s 240 --el lead2_s 180
+```
+
+All extras are optional. Defaults: alarm in 300 s, reminders 240 s and 180 s before it (they scale
+Xiaomi's 60 min / 15 min). As on Xiaomi, each reminder is its own `setAlarmClock`, so
+`getNextAlarmClock()` reports the reminder time first, and the real alarm time goes into
+`Settings.Global` `next_alarm_clock_long`. The phone bridge needs notification-listener access and
+must be running.
+
+To cancel the simulated alarm and its reminders afterwards (not part of a run):
+
+```bash
+adb shell am start -n com.android.deskclock/test.deskclock.sim.MainActivity --ez cancel true
+```
+
+Built with another `CLOCK_SIM_PACKAGE`, the app is no longer treated as Xiaomi's Clock, so the bridge
+ignores `next_alarm_clock_long` and the "after the fix" `alarm/next` lines below do not apply. If
+the name still counts as a Clock app for the bridge (`NotifCodec.isClockPackage`: it contains
+`deskclock` or `.clockpackage`, or ends in `.clock`), `alarm/next` carries the reported pre-alert
+times; otherwise it carries `t=null` and the reminders are not Clock alarms at all. Replace `com.android.deskclock` with that name in the
+install, grant and start commands.
+
+## What to compare
+
+```bash
+adb logcat -v epoch -s ClockSim SHMBridgeComms
+```
+
+- `ClockSim: scheduled T=... lead1=... lead2=...`, `reminder posted at=... T=...`,
+  `ringing posted at=... T=...` are the ground truth.
+- Before the fix (phone bridge 1.12): the first reminder logs `alarm/seen` and `alarm/ring`, long
+  before T (the early ring of #54/#57); the notification at T sends nothing new, since that id is
+  already ringing. `alarm/next` carries the reminder times (T - lead1, then T - lead2), so the
+  watch's local fallback alarm would ring then.
+- After the fix (phone bridge 1.13): `alarm/next t=T (alarm clock ... is a pre-alert)`; each
+  reminder logs `alarm/seen` and `alarm/early ... pre-alarm
+  reminder, not mirrored` (no ring, no ordinary notification); `alarm/ring` appears only for the notification posted at T
+  (and after a snooze). Keep both leads above 2 min: closer than that counts as the ring.
