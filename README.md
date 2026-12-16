@@ -586,8 +586,9 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
 - :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
   - **Cause:** confirmed in part. On this watch every blood pressure sample arrives marked as unusable, with values far smaller than on other watches, so Samsung's calibration rejects them. It is not known yet whether One UI 8 Watch sends the data in another format or the sensor needs other settings. A log from the diagnostic build 0.11.7-diag42 is waiting for analysis.
   - **Workaround:** none known.
-- :mag: **The Samsung Health+ fitness page is blank with a Chinese SIM card** ([#53](https://github.com/LibreStatic/LibreWrist/issues/53))
-  - **Cause (reported):** the fitness page checks the SIM's network country and loads nothing when it reads China. Not confirmed yet.
+- :hourglass_flowing_sand: **The Samsung Health+ fitness page is blank with a Chinese SIM card** ([#53](https://github.com/LibreStatic/LibreWrist/issues/53))
+  - **Cause:** the fitness index checked the SIM/network country and took a China-only branch that never loaded the content, so a mainland China SIM made the fitness tasks disappear and the page go blank a few minutes after insertion.
+  - **Fixed in:** 0.13.22. Rebuild Samsung Health+ with the patcher; an affected user still needs to report that the fitness page and its tasks stay visible with the SIM inserted.
   - **Workaround:** remove the SIM card, then open Samsung Health+ again.
 - :mag: **The watch alarm rings about 15 minutes early on Xiaomi phones with HyperOS 4** ([#54](https://github.com/LibreStatic/LibreWrist/issues/54))
   - **Cause:** not known yet. With the Xiaomi Clock upcoming alarm notification turned off, the watch still sounds its alarm about 15 minutes before the phone does. Reported on a Xiaomi 15 with a Galaxy Watch7.

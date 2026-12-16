@@ -282,6 +282,7 @@ class Interpreter(Tree):
             'watch-apnea-country', 'watch-apnea-reeval-not-supported',
             'alarm-force-sound-vibrate', 'alarm-hide-launcher', 'alarm-relabel',
             'shealth-oobe-local', 'shealth-china-account-gate', 'shealth-capability-gates', 'shealth-capability-gates-v72',
+            'shealth-fitness-cn-sim',
             'shealth-launcher-badge', 'shm-launcher-badge', 'shm-samsung-health-link-off'})
         self.assertEqual({i for i, p in pats.items() if p.get('offByDefault')},
                          {'shealth-oobe-local', 'shealth-china-account-gate'})
@@ -422,6 +423,56 @@ class MethodOps(Tree):
             self.op('insertInMethodAtMatch', **dict(args, pattern='(?P<at>nomatch)'))
         with self.assertRaises(E.OpArgError):
             self.op('insertInMethodAtMatch', **dict(args, pattern='no named group'))
+
+    def test_insert_at_match_checks_the_captured_position(self):
+        self.put('smali/com/example/util/C.smali',
+                 '.class public Lcom/example/util/C;\n'
+                 '.super Ljava/lang/Object;\n\n'
+                 '.method public static add()V\n'
+                 '    .locals 1\n\n'
+                 '    const/4 v0, 0x0\n\n'
+                 '    const/4 v1, 0x1\n\n'
+                 '    const/4 v0, 0x1\n\n'
+                 '    return-void\n'
+                 '.end method\n')
+        args = dict(
+            fileRegex='util/C', sigRegex='public static add\\(\\)V',
+            bodyAll=['const/4 v0, 0x1'], expect=1,
+            pattern='(?P<at>    const/4 v0, 0x1\\n)',
+            insert=['    const/4 v0, 0x0', '', ''])
+        self.op('insertInMethodAtMatch', **args)
+        src = self.get('smali/com/example/util/C.smali')
+        self.assertIn('    const/4 v1, 0x1\n\n'
+                      '    const/4 v0, 0x0\n\n    const/4 v0, 0x1\n', src)
+        self.op('insertInMethodAtMatch', **args)  # idempotent at the same position
+        self.assertEqual(self.get('smali/com/example/util/C.smali'), src)
+
+    def test_insert_at_match_tolerates_rebuilt_blank_lines(self):
+        path = 'smali/com/example/util/D.smali'
+        self.put(path,
+                 '.class public Lcom/example/util/D;\n'
+                 '.super Ljava/lang/Object;\n\n'
+                 '.method public static add()V\n'
+                 '    .locals 1\n\n'
+                 '    const-string v0, "marker"\n\n'
+                 '    invoke-static {}, Lx;->f()V\n\n'
+                 '    return-void\n'
+                 '.end method\n')
+        args = dict(
+            fileRegex='util/D', sigRegex='public static add\\(\\)V',
+            bodyAll=['invoke-static {}, Lx;->f()V'], expect=1,
+            pattern='const-string v0, "marker"\\n\\n'
+                    '(?:    const/4 v\\d+, 0x1\\n\\n)?(?P<at>)    invoke-static \\{\\}, Lx;->f\\(\\)V',
+            insert=['    const/4 v0, 0x1', ''])
+        self.op('insertInMethodAtMatch', **args)
+        src = self.get(path)
+        self.assertIn('const-string v0, "marker"\n\n    const/4 v0, 0x1\n    invoke-static', src)
+        rebuilt = src.replace('    const/4 v0, 0x1\n    invoke-static',
+                              '    const/4 v0, 0x1\n\n    invoke-static')
+        self.assertNotEqual(rebuilt, src)
+        self.put(path, rebuilt)
+        self.op('insertInMethodAtMatch', **args)
+        self.assertEqual(self.get(path), rebuilt)
 
 
 class FileOps(Tree):

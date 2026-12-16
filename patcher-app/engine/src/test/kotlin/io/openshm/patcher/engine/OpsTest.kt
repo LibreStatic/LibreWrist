@@ -342,6 +342,58 @@ class MethodOpsTest {
         assertTrue("not found" in fails<PatchFailure> { f.apply("insertInMethodAtMatch", args(pattern = "(?P<at>nomatch)")) }.message!!)
         fails<OpArgError> { op("insertInMethodAtMatch", args(pattern = "no named group")) }
     }
+
+    @Test fun insertAtMatchChecksTheCapturedPosition() {
+        val f = fixture()
+        f.smali.put("smali/com/example/util/C.smali",
+            ".class public Lcom/example/util/C;\n" +
+            ".super Ljava/lang/Object;\n\n" +
+            ".method public static add()V\n" +
+            "    .locals 1\n\n" +
+            "    const/4 v0, 0x0\n\n" +
+            "    const/4 v1, 0x1\n\n" +
+            "    const/4 v0, 0x1\n\n" +
+            "    return-void\n" +
+            ".end method\n")
+        val args = """{"fileRegex": "util/C", "sigRegex": "public static add\\(\\)V",
+            "bodyAll": ["const/4 v0, 0x1"], "expect": 1,
+            "pattern": "(?P<at>    const/4 v0, 0x1\\n)",
+            "insert": ["    const/4 v0, 0x0", "", ""]}"""
+        f.apply("insertInMethodAtMatch", args)
+        val src = f.smali.get("smali/com/example/util/C.smali")!!
+        assertTrue("    const/4 v1, 0x1\n\n    const/4 v0, 0x0\n\n    const/4 v0, 0x1\n" in src)
+        f.apply("insertInMethodAtMatch", args)
+        assertEquals(src, f.smali.get("smali/com/example/util/C.smali"))
+        assertEquals(1, f.verify("insertInMethodAtMatch", args).size)
+    }
+
+    @Test fun insertAtMatchToleratesRebuiltBlankLines() {
+        val f = fixture()
+        val path = "smali/com/example/util/D.smali"
+        f.smali.put(path,
+            ".class public Lcom/example/util/D;\n" +
+            ".super Ljava/lang/Object;\n\n" +
+            ".method public static add()V\n" +
+            "    .locals 1\n\n" +
+            "    const-string v0, \"marker\"\n\n" +
+            "    invoke-static {}, Lx;->f()V\n\n" +
+            "    return-void\n" +
+            ".end method\n")
+        val args = """{"fileRegex": "util/D", "sigRegex": "public static add\\(\\)V",
+            "bodyAll": ["invoke-static {}, Lx;->f()V"], "expect": 1,
+            "pattern": "const-string v0, \"marker\"\\n\\n(?:    const/4 v\\d+, 0x1\\n\\n)?(?P<at>)    invoke-static \\{\\}, Lx;->f\\(\\)V",
+            "insert": ["    const/4 v0, 0x1", ""]}"""
+        f.apply("insertInMethodAtMatch", args)
+        val src = f.smali.get(path)!!
+        assertTrue("const-string v0, \"marker\"\n\n    const/4 v0, 0x1\n    invoke-static" in src)
+        val rebuilt = src.replace("    const/4 v0, 0x1\n    invoke-static",
+            "    const/4 v0, 0x1\n\n    invoke-static")
+        assertTrue(rebuilt != src)
+        f.smali.put(path, rebuilt)
+        f.apply("insertInMethodAtMatch", args)
+        assertEquals(rebuilt, f.smali.get(path))
+        assertEquals(1, f.verify("insertInMethodAtMatch", args).size)
+    }
 }
 
 class FileOpsTest {
