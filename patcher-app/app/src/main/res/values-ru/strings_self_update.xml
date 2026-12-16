@@ -36,4 +36,15 @@
     <string name="update_channel_description">Сообщает, когда доступна более новая версия LibreWrist.</string>
     <string name="update_notification_title">Доступна новая версия</string>
     <string name="update_notification_text">Сборка %1$d (v%2$s) готова к установке</string>
+    <string name="settings_developer_heading">Параметры разработчика</string>
+    <string name="settings_ppg_dump">Записывать сырой PPG при измерении давления</string>
+    <string name="settings_ppg_dump_summary">Только для диагностики проблемы с измерением давления.</string>
+    <string name="settings_ppg_dump_on">Включено до перезапуска часов</string>
+    <string name="settings_ppg_dump_connect">Проверьте часы, чтобы увидеть или изменить это</string>
+    <string name="settings_ppg_dump_failed">Не удалось изменить параметр на часах. Проверьте соединение и повторите попытку.</string>
+    <string name="settings_ppg_dump_confirm_title">Записывать сырой сигнал PPG?</string>
+    <string name="settings_ppg_dump_confirm_body">Во время каждого измерения артериального давления будет записываться сырой сигнал пульса (PPG) с датчика часов. Это данные о здоровье: по этому сигналу можно вычислить ваш пульс и другие показатели. Запись остаётся в системном журнале часов, который могут читать инструменты отладки (adb), пока вы не перезапустите часы. Включайте только если вас об этом попросили для диагностики проблемы.</string>
+    <string name="settings_ppg_dump_confirm">Включить</string>
+    <string name="settings_ppg_dump_check">Проверить часы</string>
+    <string name="settings_ppg_dump_pair">Сначала сопрягите часы</string>
 </resources>

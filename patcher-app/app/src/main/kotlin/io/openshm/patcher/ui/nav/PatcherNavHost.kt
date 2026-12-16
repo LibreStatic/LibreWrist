@@ -676,6 +676,10 @@ fun PatcherNavHost(
                     onDevices = { navController.navigate(Route.Devices.path) },
                     onBack = back,
                     onCatalogueAutoCheck = vm::setCatalogueAutoCheck,
+                    onPpgDump = vm::requestPpgDump,
+                    onPpgDumpConfirm = vm::confirmPpgDump,
+                    onPpgDumpDismiss = vm::dismissPpgDump,
+                    onPpgDumpCheck = vm::checkPpgDump,
                 )
             }
             columnComposable(Route.Devices.path) {

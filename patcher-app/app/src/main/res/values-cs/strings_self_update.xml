@@ -36,4 +36,15 @@
     <string name="update_channel_description">Upozorní vás, když je dostupná novější verze LibreWrist.</string>
     <string name="update_notification_title">Je dostupná nová verze</string>
     <string name="update_notification_text">Sestavení %1$d (v%2$s) je připraveno k instalaci</string>
+    <string name="settings_developer_heading">Možnosti pro vývojáře</string>
+    <string name="settings_ppg_dump">Zaznamenávat surový PPG při měření tlaku</string>
+    <string name="settings_ppg_dump_summary">Pouze pro diagnostiku problému s měřením krevního tlaku.</string>
+    <string name="settings_ppg_dump_on">Zapnuto do restartu hodinek</string>
+    <string name="settings_ppg_dump_connect">Zkontrolujte hodinky, abyste to viděli nebo změnili</string>
+    <string name="settings_ppg_dump_failed">Možnost se na hodinkách nepodařilo změnit. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="settings_ppg_dump_confirm_title">Zaznamenávat surový signál PPG?</string>
+    <string name="settings_ppg_dump_confirm_body">Při každém měření krevního tlaku se zaznamená surový pulzní signál (PPG) ze snímače hodinek. Jsou to zdravotní údaje: z tohoto signálu lze vypočítat vaši srdeční frekvenci a další hodnoty. Zůstává v systémovém záznamu hodinek, který mohou číst ladicí nástroje (adb), dokud hodinky nerestartujete. Zapněte to jen tehdy, když vás o to někdo požádal kvůli diagnostice problému.</string>
+    <string name="settings_ppg_dump_confirm">Zapnout</string>
+    <string name="settings_ppg_dump_check">Zkontrolovat hodinky</string>
+    <string name="settings_ppg_dump_pair">Nejdřív spárujte hodinky</string>
 </resources>

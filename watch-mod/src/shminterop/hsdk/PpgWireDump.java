@@ -38,6 +38,11 @@ public final class PpgWireDump {
         budget.set(0);
     }
 
+    /** True while data points are left in the budget. */
+    public static boolean isArmed() {
+        return budget.get() > 0;
+    }
+
     /** Takes one data point off the budget; true when this point is to be dumped. */
     static boolean take() {
         while (true) {

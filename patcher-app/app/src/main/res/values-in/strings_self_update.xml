@@ -36,4 +36,15 @@
     <string name="update_channel_description">Memberi tahu Anda saat versi LibreWrist yang lebih baru tersedia.</string>
     <string name="update_notification_title">Versi baru tersedia</string>
     <string name="update_notification_text">Build %1$d (v%2$s) siap dipasang</string>
+    <string name="settings_developer_heading">Opsi pengembang</string>
+    <string name="settings_ppg_dump">Catat PPG mentah saat tekanan darah</string>
+    <string name="settings_ppg_dump_summary">Hanya untuk mendiagnosis masalah tekanan darah.</string>
+    <string name="settings_ppg_dump_on">Aktif sampai jam tangan dimulai ulang</string>
+    <string name="settings_ppg_dump_connect">Periksa jam tangan untuk melihat atau mengubah ini</string>
+    <string name="settings_ppg_dump_failed">Opsi tidak dapat diubah di jam tangan. Periksa koneksi lalu coba lagi.</string>
+    <string name="settings_ppg_dump_confirm_title">Catat sinyal PPG mentah?</string>
+    <string name="settings_ppg_dump_confirm_body">Ini merekam sinyal denyut mentah (PPG) dari sensor jam tangan selama setiap pengukuran tekanan darah. Ini adalah data kesehatan: dari sinyal tersebut dapat dihitung detak jantung dan nilai lainnya. Data tetap berada di log sistem jam tangan, yang dapat dibaca alat debugging (adb), sampai Anda memulai ulang jam tangan. Aktifkan hanya jika diminta untuk mendiagnosis masalah.</string>
+    <string name="settings_ppg_dump_confirm">Aktifkan</string>
+    <string name="settings_ppg_dump_check">Periksa jam tangan</string>
+    <string name="settings_ppg_dump_pair">Pasangkan jam tangan terlebih dahulu</string>
 </resources>

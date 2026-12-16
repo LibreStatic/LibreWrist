@@ -8,6 +8,9 @@ import io.openshm.patcher.data.ADVANCE_SECONDS_DEFAULT
 import io.openshm.patcher.data.AppUpdatePrefs
 import io.openshm.patcher.data.Automation
 import io.openshm.patcher.data.CatalogueCheckPrefs
+import io.openshm.patcher.device.PpgDumpOption
+import io.openshm.patcher.device.PpgDumpStatus
+import io.openshm.patcher.device.WatchLink
 import io.openshm.patcher.update.AppUpdateScheduler
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,6 +30,14 @@ data class SettingsUiState(
     val advanceSeconds: Int = ADVANCE_SECONDS_DEFAULT,
     /** The daily patch catalogue check on Home. */
     val catalogueAutoCheck: Boolean = true,
+    /** The raw PPG dump developer option as the watch reports it; never stored on the phone. */
+    val ppgDump: PpgDumpStatus = PpgDumpStatus.Unknown,
+    /** A read or change of the option is running. */
+    val ppgDumpBusy: Boolean = false,
+    /** The privacy confirmation before turning the option on is showing. */
+    val ppgDumpConfirm: Boolean = false,
+    /** The last change did not go through. */
+    val ppgDumpFailed: Boolean = false,
 )
 
 /** The values behind the Settings screen; the update checks themselves are in the activity-scoped update view model. */
@@ -44,7 +55,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     )
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
+    private val ppgDump = PpgDumpOption.over(WatchLink.get(application))
+
     init {
+        refreshPpgDump()
         viewModelScope.launch {
             Automation.state.collect { automation -> _state.update { it.copy(advanceSeconds = automation.advanceSeconds) } }
         }
@@ -61,5 +75,45 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun setCatalogueAutoCheck(value: Boolean) {
         CatalogueCheckPrefs(getApplication()).autoCheck = value
         _state.update { it.copy(catalogueAutoCheck = value) }
+    }
+
+    /** Passive read over the existing connection; without one the state stays [PpgDumpStatus.Unknown]. */
+    private fun refreshPpgDump() {
+        viewModelScope.launch {
+            _state.update { it.copy(ppgDumpBusy = true) }
+            val status = ppgDump.read()
+            _state.update { it.copy(ppgDump = status, ppgDumpBusy = false) }
+        }
+    }
+
+    /** The "Check the watch" action: connects to the remembered watch and reads the option. */
+    fun checkPpgDump() {
+        viewModelScope.launch {
+            _state.update { it.copy(ppgDumpBusy = true, ppgDumpFailed = false) }
+            val status = ppgDump.read(connect = true)
+            _state.update { it.copy(ppgDump = status, ppgDumpBusy = false, ppgDumpFailed = status == PpgDumpStatus.Unavailable) }
+        }
+    }
+
+    /** Turning on asks for confirmation first; turning off applies at once. */
+    fun requestPpgDump(on: Boolean) {
+        if (on) _state.update { it.copy(ppgDumpConfirm = true, ppgDumpFailed = false) } else applyPpgDump(false)
+    }
+
+    fun confirmPpgDump() {
+        _state.update { it.copy(ppgDumpConfirm = false) }
+        applyPpgDump(true)
+    }
+
+    fun dismissPpgDump() = _state.update { it.copy(ppgDumpConfirm = false) }
+
+    private fun applyPpgDump(on: Boolean) {
+        viewModelScope.launch {
+            _state.update { it.copy(ppgDumpBusy = true, ppgDumpFailed = false) }
+            val status = ppgDump.set(on)
+            _state.update {
+                it.copy(ppgDump = status, ppgDumpBusy = false, ppgDumpFailed = status == PpgDumpStatus.Unavailable)
+            }
+        }
     }
 }

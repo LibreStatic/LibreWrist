@@ -36,4 +36,15 @@
     <string name="update_channel_description">Informuje, gdy dostępna jest nowsza wersja LibreWrist.</string>
     <string name="update_notification_title">Dostępna nowa wersja</string>
     <string name="update_notification_text">Kompilacja %1$d (v%2$s) jest gotowa do zainstalowania</string>
+    <string name="settings_developer_heading">Opcje programisty</string>
+    <string name="settings_ppg_dump">Rejestruj surowy PPG podczas pomiaru ciśnienia</string>
+    <string name="settings_ppg_dump_summary">Tylko do diagnozowania problemu z pomiarem ciśnienia.</string>
+    <string name="settings_ppg_dump_on">Włączone do restartu zegarka</string>
+    <string name="settings_ppg_dump_connect">Sprawdź zegarek, aby to zobaczyć lub zmienić</string>
+    <string name="settings_ppg_dump_failed">Nie udało się zmienić opcji na zegarku. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="settings_ppg_dump_confirm_title">Rejestrować surowy sygnał PPG?</string>
+    <string name="settings_ppg_dump_confirm_body">Spowoduje to zapisywanie surowego sygnału tętna (PPG) z czujnika zegarka podczas każdego pomiaru ciśnienia krwi. To dane o zdrowiu: na podstawie tego sygnału można obliczyć twoje tętno i inne wartości. Pozostaje w dzienniku systemowym zegarka, który mogą odczytać narzędzia do debugowania (adb), do czasu restartu zegarka. Włącz to tylko wtedy, gdy ktoś o to poprosił w celu zdiagnozowania problemu.</string>
+    <string name="settings_ppg_dump_confirm">Włącz</string>
+    <string name="settings_ppg_dump_check">Sprawdź zegarek</string>
+    <string name="settings_ppg_dump_pair">Najpierw sparuj zegarek</string>
 </resources>

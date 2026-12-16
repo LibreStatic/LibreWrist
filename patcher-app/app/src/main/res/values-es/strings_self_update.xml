@@ -36,4 +36,15 @@
     <string name="update_channel_description">Te avisa cuando hay una versión más reciente de LibreWrist.</string>
     <string name="update_notification_title">Nueva versión disponible</string>
     <string name="update_notification_text">La compilación %1$d (v%2$s) está lista para instalar</string>
+    <string name="settings_developer_heading">Opciones para desarrolladores</string>
+    <string name="settings_ppg_dump">Registrar PPG crudo durante la presión arterial</string>
+    <string name="settings_ppg_dump_summary">Solo para diagnosticar un problema de presión arterial.</string>
+    <string name="settings_ppg_dump_on">Activado hasta que el reloj se reinicie</string>
+    <string name="settings_ppg_dump_connect">Comprueba el reloj para ver o cambiar esto</string>
+    <string name="settings_ppg_dump_failed">No se pudo cambiar la opción en el reloj. Revisa la conexión e inténtalo de nuevo.</string>
+    <string name="settings_ppg_dump_confirm_title">¿Registrar la señal PPG cruda?</string>
+    <string name="settings_ppg_dump_confirm_body">Esto registra la señal cruda de pulso (PPG) del sensor del reloj durante cada medición de presión arterial. Es un dato de salud: a partir de esa señal se pueden calcular tu frecuencia cardíaca y otros valores. Queda en el registro del sistema del reloj, que pueden leer las herramientas de depuración (adb), hasta que lo reinicies. Actívalo solo si te lo pidieron para diagnosticar un problema.</string>
+    <string name="settings_ppg_dump_confirm">Activar</string>
+    <string name="settings_ppg_dump_check">Comprobar el reloj</string>
+    <string name="settings_ppg_dump_pair">Primero empareja el reloj</string>
 </resources>

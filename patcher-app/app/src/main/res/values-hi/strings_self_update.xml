@@ -36,4 +36,15 @@
     <string name="update_channel_description">LibreWrist का नया संस्करण उपलब्ध होने पर आपको बताता है।</string>
     <string name="update_notification_title">नया संस्करण उपलब्ध है</string>
     <string name="update_notification_text">बिल्ड %1$d (v%2$s) इंस्टॉल के लिए तैयार है</string>
+    <string name="settings_developer_heading">डेवलपर विकल्प</string>
+    <string name="settings_ppg_dump">रक्तचाप के दौरान कच्चा PPG लॉग करें</string>
+    <string name="settings_ppg_dump_summary">केवल रक्तचाप की समस्या का निदान करने के लिए।</string>
+    <string name="settings_ppg_dump_on">घड़ी के रीस्टार्ट होने तक चालू</string>
+    <string name="settings_ppg_dump_connect">इसे देखने या बदलने के लिए घड़ी जाँचें</string>
+    <string name="settings_ppg_dump_failed">घड़ी पर विकल्प बदला नहीं जा सका। कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="settings_ppg_dump_confirm_title">कच्चा PPG सिग्नल लॉग करें?</string>
+    <string name="settings_ppg_dump_confirm_body">यह हर रक्तचाप माप के दौरान घड़ी के सेंसर से कच्चा नाड़ी सिग्नल (PPG) रिकॉर्ड करता है। यह स्वास्थ्य डेटा है: इस सिग्नल से आपकी हृदय गति और अन्य मान निकाले जा सकते हैं। यह घड़ी के सिस्टम लॉग में रहता है, जिसे डीबगिंग टूल (adb) पढ़ सकते हैं, जब तक आप घड़ी को रीस्टार्ट नहीं करते। इसे केवल तभी चालू करें जब किसी समस्या का निदान करने के लिए आपसे कहा गया हो।</string>
+    <string name="settings_ppg_dump_confirm">चालू करें</string>
+    <string name="settings_ppg_dump_check">घड़ी जाँचें</string>
+    <string name="settings_ppg_dump_pair">पहले घड़ी को पेयर करें</string>
 </resources>

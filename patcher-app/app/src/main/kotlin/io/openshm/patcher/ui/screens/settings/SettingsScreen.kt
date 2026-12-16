@@ -21,12 +21,15 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Update
+import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -44,12 +47,13 @@ import androidx.compose.ui.unit.dp
 import io.openshm.patcher.R
 import io.openshm.patcher.data.ADVANCE_SECONDS_MAX
 import io.openshm.patcher.data.ADVANCE_SECONDS_MIN
+import io.openshm.patcher.device.PpgDumpStatus
 import io.openshm.patcher.ui.components.OutlinedAction
 import io.openshm.patcher.ui.components.TopActions
 import io.openshm.patcher.ui.update.UpdateNotice
 import kotlin.math.roundToInt
 
-/** App settings: the unattended-mode wait between steps, the update check, the signing key and the installed version. */
+/** App settings: the unattended-mode wait between steps, the update check, the signing key, the developer options and the installed version. */
 @Composable
 fun SettingsScreen(
     state: SettingsUiState,
@@ -63,6 +67,10 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     onCatalogueAutoCheck: (Boolean) -> Unit = {},
     onDevices: () -> Unit = {},
+    onPpgDump: (Boolean) -> Unit = {},
+    onPpgDumpConfirm: () -> Unit = {},
+    onPpgDumpDismiss: () -> Unit = {},
+    onPpgDumpCheck: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -212,6 +220,65 @@ fun SettingsScreen(
                         )
                     }
                 }
+                val ppgOn = state.ppgDump == PpgDumpStatus.On
+                val ppgEnabled = (state.ppgDump == PpgDumpStatus.On || state.ppgDump == PpgDumpStatus.Off) && !state.ppgDumpBusy
+                Text(
+                    stringResource(R.string.settings_developer_heading),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .toggleable(ppgOn, enabled = ppgEnabled, role = Role.Switch, onValueChange = onPpgDump)
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.settings_ppg_dump),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (ppgEnabled || ppgOn) colors.onSurface else colors.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(if (ppgOn) R.string.settings_ppg_dump_on else R.string.settings_ppg_dump_summary),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    Switch(ppgOn, onCheckedChange = null, enabled = ppgEnabled)
+                }
+                if (state.ppgDump == PpgDumpStatus.NotPaired) {
+                    Text(
+                        stringResource(R.string.settings_ppg_dump_pair),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                } else if (state.ppgDump == PpgDumpStatus.Unknown || state.ppgDump == PpgDumpStatus.Unavailable) {
+                    Text(
+                        stringResource(R.string.settings_ppg_dump_connect),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                    OutlinedAction(
+                        stringResource(R.string.settings_ppg_dump_check),
+                        onPpgDumpCheck,
+                        Icons.Rounded.Watch,
+                        enabled = !state.ppgDumpBusy,
+                    )
+                }
+                if (state.ppgDumpFailed) {
+                    Text(
+                        stringResource(R.string.settings_ppg_dump_failed),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.error,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
                 Text(
                     stringResource(R.string.settings_version_label),
                     style = MaterialTheme.typography.titleSmall,
@@ -225,5 +292,14 @@ fun SettingsScreen(
                 )
             }
         }
+    }
+    if (state.ppgDumpConfirm) {
+        AlertDialog(
+            onDismissRequest = onPpgDumpDismiss,
+            title = { Text(stringResource(R.string.settings_ppg_dump_confirm_title)) },
+            text = { Text(stringResource(R.string.settings_ppg_dump_confirm_body)) },
+            confirmButton = { TextButton(onClick = onPpgDumpConfirm) { Text(stringResource(R.string.settings_ppg_dump_confirm)) } },
+            dismissButton = { TextButton(onClick = onPpgDumpDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        )
     }
 }

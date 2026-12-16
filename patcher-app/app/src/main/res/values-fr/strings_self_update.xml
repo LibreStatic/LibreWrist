@@ -36,4 +36,15 @@
     <string name="update_channel_description">Vous prévient quand une version plus récente d\'LibreWrist est disponible.</string>
     <string name="update_notification_title">Nouvelle version disponible</string>
     <string name="update_notification_text">Le build %1$d (v%2$s) est prêt à être installé</string>
+    <string name="settings_developer_heading">Options pour les développeurs</string>
+    <string name="settings_ppg_dump">Journaliser le PPG brut pendant la tension artérielle</string>
+    <string name="settings_ppg_dump_summary">Uniquement pour diagnostiquer un problème de tension artérielle.</string>
+    <string name="settings_ppg_dump_on">Activé jusqu\'au redémarrage de la montre</string>
+    <string name="settings_ppg_dump_connect">Vérifiez la montre pour voir ou modifier ceci</string>
+    <string name="settings_ppg_dump_failed">Impossible de modifier l\'option sur la montre. Vérifiez la connexion et réessayez.</string>
+    <string name="settings_ppg_dump_confirm_title">Journaliser le signal PPG brut ?</string>
+    <string name="settings_ppg_dump_confirm_body">Cela enregistre le signal de pouls brut (PPG) du capteur de la montre pendant chaque mesure de la tension artérielle. C\'est une donnée de santé : votre fréquence cardiaque et d\'autres valeurs peuvent en être calculées. Il reste dans le journal système de la montre, que les outils de débogage (adb) peuvent lire, jusqu\'à son redémarrage. Ne l\'activez que si on vous l\'a demandé pour diagnostiquer un problème.</string>
+    <string name="settings_ppg_dump_confirm">Activer</string>
+    <string name="settings_ppg_dump_check">Vérifier la montre</string>
+    <string name="settings_ppg_dump_pair">Associez d\'abord la montre</string>
 </resources>

@@ -110,7 +110,7 @@ records nothing.
 - **Health data is left out by default.** Unless you turn on **Include health data** before
   starting, the night journal of the SpO2 adapter is not read and the health lines our own code writes
   (ECG statistics and heart rate per measurement; SpO2 night windows, events, signal statistics and
-  red/IR ratio; blood pressure PPG statistics; the irregular heart rhythm adapter's raw PPG samples
+  red/IR ratio; blood pressure PPG statistics and the opt-in raw PPG dump (`PpgWire`); the irregular heart rhythm adapter's raw PPG samples
   and window statistics) are dropped before they reach the file. Vendor apps may log health values in their own words, which LibreWrist cannot
   recognise, so check the preview before you share.
 - **Export** first shows a review: line counts, a preview of the first and last lines exactly as they

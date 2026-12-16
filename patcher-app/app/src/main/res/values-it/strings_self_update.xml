@@ -36,4 +36,15 @@
     <string name="update_channel_description">Ti avvisa quando è disponibile una versione più recente di LibreWrist.</string>
     <string name="update_notification_title">Nuova versione disponibile</string>
     <string name="update_notification_text">La build %1$d (v%2$s) è pronta per l\'installazione</string>
+    <string name="settings_developer_heading">Opzioni sviluppatore</string>
+    <string name="settings_ppg_dump">Registra il PPG grezzo durante la pressione</string>
+    <string name="settings_ppg_dump_summary">Solo per diagnosticare un problema di pressione arteriosa.</string>
+    <string name="settings_ppg_dump_on">Attivo finché l\'orologio non si riavvia</string>
+    <string name="settings_ppg_dump_connect">Controlla l\'orologio per vederlo o cambiarlo</string>
+    <string name="settings_ppg_dump_failed">Impossibile modificare l\'opzione sull\'orologio. Controlla la connessione e riprova.</string>
+    <string name="settings_ppg_dump_confirm_title">Registrare il segnale PPG grezzo?</string>
+    <string name="settings_ppg_dump_confirm_body">Questo registra il segnale grezzo del polso (PPG) del sensore dell\'orologio durante ogni misurazione della pressione arteriosa. È un dato sanitario: da quel segnale si possono calcolare la tua frequenza cardiaca e altri valori. Resta nel registro di sistema dell\'orologio, che gli strumenti di debug (adb) possono leggere, finché non lo riavvii. Attivalo solo se ti è stato chiesto per diagnosticare un problema.</string>
+    <string name="settings_ppg_dump_confirm">Attiva</string>
+    <string name="settings_ppg_dump_check">Controlla l\'orologio</string>
+    <string name="settings_ppg_dump_pair">Prima associa l\'orologio</string>
 </resources>

@@ -36,4 +36,15 @@
     <string name="update_channel_description">當 LibreWrist 有新版本時通知你。</string>
     <string name="update_notification_title">有新版本可用</string>
     <string name="update_notification_text">組建 %1$d(v%2$s)已可安裝</string>
+    <string name="settings_developer_heading">開發人員選項</string>
+    <string name="settings_ppg_dump">測量血壓時記錄原始 PPG</string>
+    <string name="settings_ppg_dump_summary">僅用於診斷血壓問題。</string>
+    <string name="settings_ppg_dump_on">開啟，直到手錶重新啟動</string>
+    <string name="settings_ppg_dump_connect">檢查手錶後才能查看或變更</string>
+    <string name="settings_ppg_dump_failed">無法在手錶上變更此選項。請檢查連線後再試一次。</string>
+    <string name="settings_ppg_dump_confirm_title">記錄原始 PPG 訊號？</string>
+    <string name="settings_ppg_dump_confirm_body">這會在每次血壓測量期間記錄手錶感測器的原始脈搏訊號（PPG）。這是健康資料：可以根據該訊號計算出你的心率和其他數值。在你重新啟動手錶之前，它會保留在手錶的系統記錄中，偵錯工具（adb）可以讀取。僅在為診斷問題而被要求時才開啟。</string>
+    <string name="settings_ppg_dump_confirm">開啟</string>
+    <string name="settings_ppg_dump_check">檢查手錶</string>
+    <string name="settings_ppg_dump_pair">請先配對手錶</string>
 </resources>

@@ -36,4 +36,15 @@
     <string name="update_channel_description">Повідомляє, коли доступна новіша версія LibreWrist.</string>
     <string name="update_notification_title">Доступна нова версія</string>
     <string name="update_notification_text">Збірка %1$d (v%2$s) готова до встановлення</string>
+    <string name="settings_developer_heading">Параметри розробника</string>
+    <string name="settings_ppg_dump">Записувати сирий PPG під час вимірювання тиску</string>
+    <string name="settings_ppg_dump_summary">Лише для діагностики проблеми з вимірюванням тиску.</string>
+    <string name="settings_ppg_dump_on">Увімкнено до перезапуску годинника</string>
+    <string name="settings_ppg_dump_connect">Перевірте годинник, щоб побачити або змінити це</string>
+    <string name="settings_ppg_dump_failed">Не вдалося змінити параметр на годиннику. Перевірте з\'єднання та повторіть спробу.</string>
+    <string name="settings_ppg_dump_confirm_title">Записувати сирий сигнал PPG?</string>
+    <string name="settings_ppg_dump_confirm_body">Під час кожного вимірювання артеріального тиску записуватиметься сирий сигнал пульсу (PPG) з датчика годинника. Це дані про здоров\'я: за цим сигналом можна обчислити ваш пульс та інші показники. Запис залишається в системному журналі годинника, який можуть читати інструменти налагодження (adb), доки ви не перезапустите годинник. Вмикайте лише якщо вас про це попросили для діагностики проблеми.</string>
+    <string name="settings_ppg_dump_confirm">Увімкнути</string>
+    <string name="settings_ppg_dump_check">Перевірити годинник</string>
+    <string name="settings_ppg_dump_pair">Спочатку з\'єднайте годинник</string>
 </resources>

@@ -36,4 +36,15 @@
     <string name="update_channel_description">Tells you when a newer version of LibreWrist is available.</string>
     <string name="update_notification_title">New version available</string>
     <string name="update_notification_text">Build %1$d (v%2$s) is ready to install</string>
+    <string name="settings_developer_heading">Developer options</string>
+    <string name="settings_ppg_dump">Log raw PPG during blood pressure</string>
+    <string name="settings_ppg_dump_summary">Only for diagnosing a blood pressure problem.</string>
+    <string name="settings_ppg_dump_on">On until the watch restarts</string>
+    <string name="settings_ppg_dump_connect">Check the watch to see or change this</string>
+    <string name="settings_ppg_dump_failed">Could not change the option on the watch. Check the connection and try again.</string>
+    <string name="settings_ppg_dump_confirm_title">Log the raw PPG signal?</string>
+    <string name="settings_ppg_dump_confirm_body">This records the raw pulse signal (PPG) from the watch sensor during every blood pressure measurement. It is health data: your heart rate and other values can be calculated from it. It stays in the watch\'s system log, which debugging tools (adb) can read, until you restart the watch. Turn it on only if you were asked to, to diagnose a problem.</string>
+    <string name="settings_ppg_dump_confirm">Turn on</string>
+    <string name="settings_ppg_dump_check">Check the watch</string>
+    <string name="settings_ppg_dump_pair">Pair the watch first</string>
 </resources>

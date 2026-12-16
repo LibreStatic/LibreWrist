@@ -36,4 +36,15 @@
     <string name="update_channel_description">Laat je weten wanneer er een nieuwere versie van LibreWrist beschikbaar is.</string>
     <string name="update_notification_title">Nieuwe versie beschikbaar</string>
     <string name="update_notification_text">Build %1$d (v%2$s) staat klaar om te installeren</string>
+    <string name="settings_developer_heading">Ontwikkelaarsopties</string>
+    <string name="settings_ppg_dump">Ruwe PPG loggen tijdens bloeddrukmeting</string>
+    <string name="settings_ppg_dump_summary">Alleen om een bloeddrukprobleem te diagnosticeren.</string>
+    <string name="settings_ppg_dump_on">Aan tot het horloge opnieuw opstart</string>
+    <string name="settings_ppg_dump_connect">Controleer het horloge om dit te zien of te wijzigen</string>
+    <string name="settings_ppg_dump_failed">De optie kon niet op het horloge worden gewijzigd. Controleer de verbinding en probeer het opnieuw.</string>
+    <string name="settings_ppg_dump_confirm_title">Ruw PPG-signaal loggen?</string>
+    <string name="settings_ppg_dump_confirm_body">Hiermee wordt bij elke bloeddrukmeting het ruwe polssignaal (PPG) van de horlogesensor vastgelegd. Het zijn gezondheidsgegevens: uit dat signaal kunnen je hartslag en andere waarden worden berekend. Het blijft in het systeemlogboek van het horloge staan, dat foutopsporingstools (adb) kunnen lezen, tot je het horloge opnieuw opstart. Zet dit alleen aan als je erom is gevraagd om een probleem te diagnosticeren.</string>
+    <string name="settings_ppg_dump_confirm">Inschakelen</string>
+    <string name="settings_ppg_dump_check">Horloge controleren</string>
+    <string name="settings_ppg_dump_pair">Koppel eerst het horloge</string>
 </resources>

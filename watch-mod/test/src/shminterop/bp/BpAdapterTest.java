@@ -5,6 +5,8 @@ import com.samsung.android.hardware.sensormanager.SemSensorEvent;
 import com.samsung.android.hardware.sensormanager.SemSensorListener;
 import shminterop.hsdk.PpgBatch;
 import shminterop.hsdk.PpgSample;
+import shminterop.hsdk.PpgWireDump;
+import shminterop.spo2.SysProp;
 
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
@@ -26,6 +28,7 @@ public final class BpAdapterTest {
         guardsSwallowDelivery();
         keepaliveFlatlineStopsOnRealData();
         statsLineFormat();
+        wireDumpOnlyWhenPropertyIsOne();
         reset();
         System.out.println(failures == 0 ? "ALL PASSED" : failures + " FAILED");
         System.exit(failures == 0 ? 0 : 1);
@@ -50,6 +53,36 @@ public final class BpAdapterTest {
 
         w.reset();
         eq("", w.format(), "empty window adds nothing");
+    }
+
+    static void wireDumpOnlyWhenPropertyIsOne() {
+        try {
+            for (String v : new String[] {"", "0", "true", "2"}) {
+                setProp(v);
+                PpgWireDump.disarm();
+                BpAdapter.armWireDump();
+                check(!PpgWireDump.isArmed(), "dump not armed for property '" + v + "'");
+            }
+            setProp("1");
+            BpAdapter.armWireDump();
+            check(PpgWireDump.isArmed(), "dump armed for property '1'");
+            setProp("0");
+            BpAdapter.armWireDump();
+            check(!PpgWireDump.isArmed(), "a later start with the property off disarms the dump");
+        } finally {
+            PpgWireDump.disarm();
+            SysProp.setSourceForTest(new SysProp.Source() {
+                @Override public String get(String key) { return ""; }
+            });
+        }
+    }
+
+    static void setProp(final String value) {
+        SysProp.setSourceForTest(new SysProp.Source() {
+            @Override public String get(String key) {
+                return BpAdapter.PPG_DUMP_PROP.equals(key) ? value : "";
+            }
+        });
     }
 
     // ---------------------------------------------------------------- helpers

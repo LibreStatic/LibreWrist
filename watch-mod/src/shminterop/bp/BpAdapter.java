@@ -14,6 +14,7 @@ import shminterop.hsdk.PpgTracker;
 import shminterop.hsdk.PpgWireDump;
 import shminterop.hsdk.ServiceProtocol;
 import shminterop.spo2.SpO2Adapter;
+import shminterop.spo2.SysProp;
 
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -69,6 +70,8 @@ public final class BpAdapter {
     static final Window win = new Window();
     /** Data points of the first batches whose decoded wire values are logged (tag PpgWire). */
     static final int WIRE_DUMP_POINTS = 300;
+    /** Developer option: {@code setprop debug.shminterop.ppg_dump 1} logs the raw PPG wire values. */
+    static final String PPG_DUMP_PROP = "debug.shminterop.ppg_dump";
 
     /** Fixed small map of status value to count: few distinct values are expected. */
     static final class StatusCounts {
@@ -180,7 +183,7 @@ public final class BpAdapter {
         running.set(true);
         everReal.set(false);
         synchronized (DELIVERY_LOCK) { resetStats(); }
-        PpgWireDump.arm(WIRE_DUMP_POINTS);
+        armWireDump();
         Context ctx = appContext();
         log("start: sink=" + listener + " ctx=" + ctx);
         if (ctx == null) {
@@ -370,6 +373,16 @@ public final class BpAdapter {
             return app instanceof Context ? (Context) app : null;
         } catch (Throwable t) {
             return null;
+        }
+    }
+
+    /** Arms the raw PPG dump only when the developer property is {@code 1}; read once per start. */
+    static void armWireDump() {
+        if ("1".equals(SysProp.get(PPG_DUMP_PROP))) {
+            PpgWireDump.arm(WIRE_DUMP_POINTS);
+            log("ppg wire dump armed (" + PPG_DUMP_PROP + "=1)");
+        } else {
+            PpgWireDump.disarm();
         }
     }
 
