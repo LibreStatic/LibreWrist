@@ -76,6 +76,15 @@ public final class BpAdapterTest {
                     "a policy refusal of the green-only tracker does not retry");
             check(!BpAdapter.retryWithGreenOnly(HealthError.PERMISSION_ERROR, BpAdapter.channelsFor(true)),
                     "a permission error does not retry");
+            BpAdapter.running.set(true);
+            BpAdapter.greenOnlyRetried.set(false);
+            int stale = BpAdapter.measurement.get() - 1;
+            BpAdapter.onTrackerError(HealthError.SDK_POLICY_ERROR, stale, BpAdapter.channelsFor(true));
+            check(!BpAdapter.greenOnlyRetried.get(), "an error from an earlier measurement starts no retry");
+            int before = BpAdapter.measurement.get();
+            BpAdapter.RELEASE_FOR_SPO2.run();
+            check(BpAdapter.measurement.get() != before, "the apnea recording's release invalidates a pending retry");
+            BpAdapter.running.set(false);
             setProp("0");
             BpAdapter.armWireDump();
             check(!PpgWireDump.isArmed(), "a later start with the property off disarms the dump");
@@ -172,7 +181,7 @@ public final class BpAdapterTest {
         BpAdapter.running.set(true);
         // One sample per delivery with a per-sample quality flag (4.4): the middle sample is
         // flagged abnormal and is still fed, like the vendor HAL path does.
-        new BpAdapter.Conn().onBatch(batch(111, -222, 333));
+        new BpAdapter.Conn(BpAdapter.measurement.get(), BpAdapter.GREEN_ONLY).onBatch(batch(111, -222, 333));
         eq(3, recorder.events.size(), "one event per sample");
         if (recorder.events.size() == 3) {
             eq(111, recorder.events.get(0).getGreenRaw(), "sample 0 adc");
@@ -187,8 +196,8 @@ public final class BpAdapterTest {
 
         // An empty or null batch delivers nothing.
         int before = recorder.events.size();
-        new BpAdapter.Conn().onBatch(new PpgBatch(new PpgSample[0]));
-        new BpAdapter.Conn().onBatch(null);
+        new BpAdapter.Conn(BpAdapter.measurement.get(), BpAdapter.GREEN_ONLY).onBatch(new PpgBatch(new PpgSample[0]));
+        new BpAdapter.Conn(BpAdapter.measurement.get(), BpAdapter.GREEN_ONLY).onBatch(null);
         eq(before, recorder.events.size(), "empty and null batches deliver nothing");
     }
 
@@ -201,7 +210,7 @@ public final class BpAdapterTest {
         Recorder recorder = new Recorder();
         BpAdapter.sink = recorder;
         BpAdapter.running.set(false);
-        new BpAdapter.Conn().onBatch(batch(1, 2));
+        new BpAdapter.Conn(BpAdapter.measurement.get(), BpAdapter.GREEN_ONLY).onBatch(batch(1, 2));
         BpAdapter.deliver(7);
         eq(0, recorder.events.size(), "nothing is delivered while stopped");
     }
@@ -226,7 +235,7 @@ public final class BpAdapterTest {
         int seen = recorder.events.size();
 
         // Real data: the flatline must stop, not interleave.
-        new BpAdapter.Conn().onBatch(batch(555));
+        new BpAdapter.Conn(BpAdapter.measurement.get(), BpAdapter.GREEN_ONLY).onBatch(batch(555));
         Thread.sleep(400L); // several keepalive ticks
         eq(seen + 1, recorder.events.size(), "keepalive goes quiet once real data flows");
 
