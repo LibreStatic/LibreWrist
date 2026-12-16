@@ -5,6 +5,7 @@ import io.openshm.patcher.adb.AdbDiscovery
 import io.openshm.patcher.adb.AdbServiceType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -54,7 +55,9 @@ object WatchAnnouncements {
         holders += holder
         if (job?.isActive == true) return
         _running.value = true
-        job = scope.launch {
+        // Lazy, so the job is stored before it can finish: a source that fails at once must still
+        // find itself in [job] and clear [running].
+        val started = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 source().collect { watch -> if (watch != null) _state.value = watch }
             } catch (e: CancellationException) {
@@ -62,9 +65,10 @@ object WatchAnnouncements {
             } catch (e: Exception) {
                 // Silent: the user simply picks.
             }
-        }.also { started ->
-            started.invokeOnCompletion { synchronized(this) { if (job === started) _running.value = false } }
         }
+        job = started
+        started.invokeOnCompletion { synchronized(this) { if (job === started) _running.value = false } }
+        started.start()
     }
 
     /** [holder] no longer needs the listener; it stops once nobody does. */
