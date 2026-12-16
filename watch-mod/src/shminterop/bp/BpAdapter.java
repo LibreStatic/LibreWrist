@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Bridge Health Tracking Service (shminterop.hsdk client) -> blood pressure pipeline of the
@@ -178,7 +179,12 @@ public final class BpAdapter {
             return;
         }
         sink = listener;
-        stopTracker();
+        // Under RETRY_LOCK so a green-only retry of the previous measurement cannot run in between: it
+        // either finishes before (and its tracker is stopped here) or sees the new measurement and skips.
+        synchronized (RETRY_LOCK) {
+            measurement.incrementAndGet();
+            stopTracker();
+        }
         // The apnea recording (SpO2Adapter) drives the same optical sensor with RED/IR selected, and
         // on its PPG_ON_DEMAND fallback even the same tracker of this app (the service keeps one
         // per appId and tracker type), so it steps aside while BP measures.
@@ -187,16 +193,22 @@ public final class BpAdapter {
         everReal.set(false);
         synchronized (DELIVERY_LOCK) { resetStats(); }
         List<String> channels = channelsFor(armWireDump());
-        trackerChannels = channels;
         Context ctx = appContext();
         log("start: sink=" + listener + " ctx=" + ctx);
         if (ctx == null) {
+            trackerChannels = channels;
             startKeepalive();
             return;
         }
+        synchronized (RETRY_LOCK) { openTracker(ctx, channels); }
+        startKeepalive();
+    }
+
+    static void openTracker(Context ctx, List<String> channels) {
+        trackerChannels = channels;
         PpgTracker created = null;
         try {
-            created = new PpgTracker(ctx, channels, new Conn());
+            created = new PpgTracker(ctx, channels, new Conn(measurement.get(), channels));
             tracker = created;
             created.start();
         } catch (Throwable t) {
@@ -205,8 +217,61 @@ public final class BpAdapter {
             // A half-started tracker may still arm and hold the PPG_ON_DEMAND key; stop it.
             if (created != null) try { created.stop(); } catch (Throwable ignored) {}
         }
-        startKeepalive();
     }
+
+    /**
+     * Measurement whose diagnostic tracker already claimed its green-only retry (guarded by RETRY_LOCK,
+     * like the measurement change in start(), so a late callback cannot take a newer measurement's retry).
+     */
+    static int retriedMeasurement = -1;
+
+    /**
+     * Whether an error on the tracker with [channels] calls for one retry with green only. The
+     * service's policy check is documented as independent of the channels (it skips with Health
+     * Platform developer mode on), but the #42 watch refused the GREEN+RED+IR tracker with
+     * SDK_POLICY_ERROR. Retrying with green alone tells the two causes apart in one log: green-only
+     * accepted means the extra channels were refused, green-only refused means developer mode is off.
+     */
+    static boolean retryWithGreenOnly(HealthError error, List<String> channels) {
+        return error == HealthError.SDK_POLICY_ERROR && DIAGNOSTIC_CHANNELS.equals(channels);
+    }
+
+    /**
+     * [gen] and [channels] are those of the tracker that reported the error: an error from an earlier
+     * measurement, or from a tracker released to the apnea recording, starts no retry.
+     */
+    static void onTrackerError(HealthError error, int gen, List<String> channels) {
+        log("onError " + error);
+        if (gen != measurement.get()) return;
+        if (error == HealthError.SDK_POLICY_ERROR && GREEN_ONLY.equals(channels)) {
+            log("SDK_POLICY_ERROR with green only: Health Platform developer mode is probably off");
+            return;
+        }
+        if (!running.get() || !retryWithGreenOnly(error, channels)) return;
+        final Context ctx = appContext();
+        if (ctx == null) return;
+        synchronized (RETRY_LOCK) {
+            if (gen != measurement.get() || retriedMeasurement == gen) return;
+            retriedMeasurement = gen;
+        }
+        log("policy refused " + channels.toString().replace(" ", "") + "; retrying with green only");
+        // Not on the binder thread that delivered the error: stopping and creating a tracker makes binder calls.
+        new Thread(new Runnable() {
+            @Override public void run() {
+                synchronized (RETRY_LOCK) {
+                    // Skip when this measurement stopped or a new one started meanwhile.
+                    if (!running.get() || measurement.get() != gen) return;
+                    stopTracker();
+                    openTracker(ctx, GREEN_ONLY);
+                }
+            }
+        }, "BpAdapter-green-retry").start();
+    }
+
+    /** Guards the green-only retry against a concurrent stop(), which stops the tracker under it. */
+    private static final Object RETRY_LOCK = new Object();
+    /** Incremented by every start(), so a retry scheduled for an earlier measurement does nothing. */
+    static final AtomicInteger measurement = new AtomicInteger();
 
     /** Called from WatchOverrides.unregisterListener for sensor 28 (sl.i). */
     public static void stop(SemSensorListener listener, int sensorType) {
@@ -215,7 +280,7 @@ public final class BpAdapter {
         running.set(false);
         PpgWireDump.disarm();
         stopKeepalive();
-        stopTracker();
+        synchronized (RETRY_LOCK) { stopTracker(); }
         sink = null;
         reclaimSpo2();
     }
@@ -230,7 +295,11 @@ public final class BpAdapter {
             log("PPG tracker taken back by the apnea recording (safety bound); stopping ours");
             // The recording's red/IR tracker feeds the same parser: a leftover BP dump budget must not log its samples.
             PpgWireDump.disarm();
-            stopTracker();
+            // Bumping the measurement also cancels a pending green-only retry, which would take the sensor back.
+            synchronized (RETRY_LOCK) {
+                measurement.incrementAndGet();
+                stopTracker();
+            }
         }
     };
 
@@ -261,6 +330,14 @@ public final class BpAdapter {
     // ---------------------------------------------------------------- service events
 
     static final class Conn implements PpgTracker.Listener {
+        private final int gen;
+        private final List<String> channels;
+
+        Conn(int gen, List<String> channels) {
+            this.gen = gen;
+            this.channels = channels;
+        }
+
         @Override public void onArmed() {
             PpgTracker t = tracker;
             log("tracker armed: " + (t == null ? null : t.trackerType()) + " "
@@ -280,7 +357,7 @@ public final class BpAdapter {
         }
 
         @Override public void onError(HealthError error) {
-            log("onError " + error);
+            onTrackerError(error, gen, channels);
         }
 
         @Override public void onBatch(PpgBatch batch) {

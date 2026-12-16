@@ -233,7 +233,13 @@ tracker also requests the red and IR LEDs (`tracker armed: PPG_ON_DEMAND [GREEN,
 of #42 the green channel came back with status -1 on every sample and counts of about ±70 (the noise
 floor), against status 0 and counts of about 10^5 on the SM-L320 run of 2026-10-14; red/IR status 0 would
 point at the green channel, status -1 everywhere at a tracker that lights no LED. This is diagnostics
-only: SHM still receives the green samples alone.
+only: SHM still receives the green samples alone. On 0.13.24 the same watch refused the three-channel
+tracker with `SDK_POLICY_ERROR` (no samples at all). The protocol's policy check does not look at the
+channels (it is skipped with Health Platform developer mode on), so when the diagnostic tracker gets
+that error the adapter logs `policy refused [GREEN,RED,IR]; retrying with green only` and re-arms once
+with green alone. Green-only accepted means the extra channels were refused; a second
+`SDK_POLICY_ERROR` (logged with `Health Platform developer mode is probably off`) means the policy
+refuses the app itself.
 
 The dump is off by default because the raw PPG is health data (heart rate and more can be computed
 from it). It is opt-in through the watch system property `debug.<prefix>.ppg_dump`, where `<prefix>` is
