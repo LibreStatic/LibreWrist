@@ -1,0 +1,56 @@
+# clock-sim
+
+Test-only Android app (`test.deskclock.sim`) that imitates the pre-alarm reminders of the Xiaomi
+HyperOS 4 Clock app, to reproduce GitHub issues #54 and #57 on an emulator with the phone bridge
+installed. It is never shipped, staged or prefixed.
+
+The package contains `deskclock`, so `NotifCodec.isClockPackage` treats it as the Clock app. It:
+
+1. calls `AlarmManager.setAlarmClock()` for T with a show intent of its own activity (so
+   `getNextAlarmClock()` reports this package as owner);
+2. posts an "Upcoming alarm" reminder at T - lead1 and again at T - lead2. It is the worst case: the
+   same notification id/tag as the ringing one, category alarm, ongoing, a full-screen intent, and
+   Snooze and Dismiss actions, so it carries every marker `NotifCodec.isRingingAlarm` accepts;
+3. at T posts the ringing notification (same id/tag, plus `FLAG_INSISTENT`, high-importance
+   channel). Dismiss cancels it; Snooze cancels it and rings again 120 s later.
+
+Everything is logged with tag `ClockSim` and the epoch ms.
+
+## Build
+
+```bash
+shm-bridge/phone/test/clock-sim/build.sh
+```
+
+Uses the SDK from `config.env` (like `shm-bridge/scripts/build-bridge.sh`). Output:
+`$WORK_DIR/clock-sim/clock-sim.apk` (default `~/.cache/shm-interop/clock-sim/`), signed with a
+throwaway debug key generated next to it.
+
+## Install, grant, run
+
+```bash
+adb install -r ~/.cache/shm-interop/clock-sim/clock-sim.apk
+adb shell pm grant test.deskclock.sim android.permission.POST_NOTIFICATIONS
+adb shell appops set test.deskclock.sim USE_FULL_SCREEN_INTENT allow   # if needed
+adb shell am start -n test.deskclock.sim/.MainActivity --el delay_s 300 --el lead1_s 240 --el lead2_s 180
+adb shell am start -n test.deskclock.sim/.MainActivity --ez cancel true   # cancel everything
+```
+
+All extras are optional. Defaults: alarm in 300 s, reminders 240 s and 180 s before it (they scale
+Xiaomi's 60 min / 15 min). The phone bridge needs notification-listener access and must be
+running.
+
+## What to compare
+
+```bash
+adb logcat -v epoch -s ClockSim SHMBridgeComms
+```
+
+- `ClockSim: scheduled T=... lead1=... lead2=...`, `reminder posted at=... T=...`,
+  `ringing posted at=... T=...` are the ground truth.
+- Before the fix (phone bridge 1.12): the first reminder logs `alarm/seen` and `alarm/ring`, long
+  before T (the early ring of #54/#57); the notification at T sends nothing new, since that id is
+  already ringing. `alarm/next` mirrors the alarm clock.
+- After the fix (phone bridge 1.13): each reminder logs `alarm/seen` and `alarm/early ... pre-alarm
+  reminder, not mirrored as a ring`; `alarm/ring` appears only for the notification posted at T
+  (and after a snooze). Keep both leads above 2 min: closer than that counts as the ring.

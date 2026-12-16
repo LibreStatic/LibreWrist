@@ -1,0 +1,45 @@
+package test.deskclock.sim;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.TextView;
+
+/**
+ * adb shell am start -n test.deskclock.sim/.MainActivity --el delay_s 300 --el lead1_s 240
+ * --el lead2_s 180 (all optional); --ez cancel true cancels everything.
+ */
+public final class MainActivity extends Activity {
+    private TextView tv;
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        tv = new TextView(this);
+        tv.setTextSize(20);
+        setContentView(tv);
+        tv.setText(handle(getIntent()));
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        tv.setText(handle(i));
+    }
+
+    private String handle(Intent i) {
+        if (Sim.ACTION_SHOW.equals(i.getAction())) return "Clock Sim (show intent)";
+        if (i.getBooleanExtra("cancel", false)) {
+            Sim.cancelAll(this);
+            Sim.log("cancelled everything");
+            return "Cancelled";
+        }
+        long delay = i.getLongExtra("delay_s", 300);
+        long l1 = i.getLongExtra("lead1_s", 240);
+        long l2 = i.getLongExtra("lead2_s", 180);
+        Sim.schedule(this, delay, l1, l2);
+        return "Scheduled: alarm in " + delay + " s, reminders " + l1 + " s and " + l2
+                + " s before";
+    }
+}
