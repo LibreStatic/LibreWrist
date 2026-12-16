@@ -201,6 +201,7 @@ public final class BpAdapter {
             return;
         }
         synchronized (RETRY_LOCK) { openTracker(ctx, channels); }
+        if (DIAGNOSTIC_CHANNELS.equals(channels)) GreenProbe.start(ctx); else GreenProbe.stop();
         startKeepalive();
     }
 
@@ -281,6 +282,7 @@ public final class BpAdapter {
         PpgWireDump.disarm();
         stopKeepalive();
         synchronized (RETRY_LOCK) { stopTracker(); }
+        GreenProbe.stop();
         sink = null;
         reclaimSpo2();
     }
@@ -300,6 +302,8 @@ public final class BpAdapter {
                 measurement.incrementAndGet();
                 stopTracker();
             }
+            // The recording runs on PPG_CONTINUOUS, which the probe also opens.
+            GreenProbe.stop();
         }
     };
 
