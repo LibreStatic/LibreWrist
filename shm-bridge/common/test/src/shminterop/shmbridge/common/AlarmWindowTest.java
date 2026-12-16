@@ -1,0 +1,113 @@
+package shminterop.shmbridge.common;
+
+import static shminterop.shmbridge.common.TestKit.check;
+import static shminterop.shmbridge.common.TestKit.eq;
+
+import shminterop.shmbridge.common.AlarmWindow.Verdict;
+
+/** Host tests of {@link AlarmWindow}. */
+public final class AlarmWindowTest {
+
+    static final long MIN = 60_000L, H = 60 * MIN;
+    static final long T = 1_800_000_000_000L;
+
+    static AlarmWindow with(long now, long... ts) {
+        AlarmWindow w = new AlarmWindow();
+        for (long t : ts) w.record(t, now);
+        return w;
+    }
+
+    static void reminderIsEarly() {
+        eq(Verdict.EARLY, with(T - H, T).decide(T - H), "1 h before");
+        eq(Verdict.EARLY, with(T - 15 * MIN, T).decide(T - 15 * MIN), "15 min before");
+        eq(T, with(T - H, T).nearestFuture(T - H), "nearest future");
+    }
+
+    static void ringIsMatch() {
+        AlarmWindow w = with(T - H, T);
+        eq(Verdict.MATCH, w.decide(T), "at T");
+        eq(Verdict.MATCH, w.decide(T - 30_000), "T-30 s");
+        eq(Verdict.MATCH, w.decide(T - AlarmWindow.BEFORE_MS), "edge before");
+        eq(Verdict.MATCH, w.decide(T + 5 * MIN), "late post");
+        eq(Verdict.MATCH, w.decide(T + AlarmWindow.AFTER_MS), "edge after");
+    }
+
+    static void ringAfterNextAdvanced() {
+        long next = T + 24 * H;
+        AlarmWindow w = with(T - H, T);
+        w.record(next, T + 1000);  // Clock already advanced to tomorrow
+        eq(Verdict.MATCH, w.decide(T + 2000), "ring at T with tomorrow known");
+        eq(Verdict.EARLY, w.decide(T + AlarmWindow.AFTER_MS + MIN), "after window, tomorrow ahead");
+    }
+
+    static void twoAlarmsCloseTogether() {
+        long first = T - 75 * MIN;  // e.g. 05:00, second alarm T = 06:15
+        AlarmWindow w = with(first - H, first);
+        w.record(T, first + 1000);  // the first one fired, the Clock app moved on to T
+        eq(Verdict.EARLY, w.decide(T - H), "reminder of the second alarm 15 min after the first");
+        eq(Verdict.MATCH, w.decide(T), "second alarm rings");
+    }
+
+    static void snoozeIsRecorded() {
+        AlarmWindow w = with(T - H, T);
+        long snooze = T + 10 * MIN;
+        w.record(snooze, T + MIN);  // the snoozed instance becomes the next alarm clock
+        eq(Verdict.MATCH, w.decide(snooze), "snoozed ring");
+    }
+
+    static void unknownCases() {
+        eq(Verdict.UNKNOWN, new AlarmWindow().decide(T), "empty");
+        AlarmWindow stale = with(T, T - 10 * H, T - 5 * H);
+        eq(Verdict.UNKNOWN, stale.decide(T), "only stale past entries");
+        eq(0L, stale.nearestFuture(T), "no future");
+    }
+
+    static void pruning() {
+        AlarmWindow w = with(T, T - 1000);
+        eq(1, w.size(), "kept");
+        eq(Verdict.UNKNOWN, w.decide(T - 1000 + AlarmWindow.KEEP_MS + 1), "pruned by decide");
+        eq(0, w.size(), "gone");
+        AlarmWindow w2 = new AlarmWindow();
+        w2.record(T, T);
+        w2.record(T + 25 * H, T + 25 * H + 1);  // prunes T
+        eq(1, w2.size(), "old entry pruned on record");
+    }
+
+    static void roundTripAndGarbage() {
+        AlarmWindow w = with(T, T + H, T + 2 * H);
+        AlarmWindow r = AlarmWindow.parse(w.serialize());
+        eq(w.serialize(), r.serialize(), "round trip");
+        AlarmWindow g = AlarmWindow.parse("abc,,-5,0, " + (T + H) + ",1.5," + (T + H) + ",zz");
+        eq(Long.toString(T + H), g.serialize(), "garbage skipped, deduped");
+        eq(0, AlarmWindow.parse(null).size(), "null");
+        eq("", new AlarmWindow().serialize(), "empty serialize");
+    }
+
+    static void dedupeAndCap() {
+        AlarmWindow w = new AlarmWindow();
+        w.record(T, T - H);
+        w.record(T, T - H);
+        w.record(0, T - H);
+        w.record(-1, T - H);
+        eq(1, w.size(), "dedupe and non-positive ignored");
+        AlarmWindow c = new AlarmWindow();
+        for (int i = 0; i < 40; i++) c.record(T + i * MIN, T);
+        eq(AlarmWindow.MAX_ENTRIES, c.size(), "cap");
+        check(!c.serialize().contains(Long.toString(T) + ","), "oldest dropped");
+        check(c.serialize().contains(Long.toString(T + 39 * MIN)), "newest kept");
+    }
+
+    public static void main(String[] args) {
+        TestKit k = new TestKit("AlarmWindowTest");
+        k.run("pre-alarm reminders are early", AlarmWindowTest::reminderIsEarly);
+        k.run("ring inside the window matches", AlarmWindowTest::ringIsMatch);
+        k.run("ring matches after next alarm advanced", AlarmWindowTest::ringAfterNextAdvanced);
+        k.run("reminder of a second alarm right after the first", AlarmWindowTest::twoAlarmsCloseTogether);
+        k.run("snoozed ring", AlarmWindowTest::snoozeIsRecorded);
+        k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
+        k.run("old entries are pruned", AlarmWindowTest::pruning);
+        k.run("serialize/parse round trip and garbage", AlarmWindowTest::roundTripAndGarbage);
+        k.run("dedupe and cap", AlarmWindowTest::dedupeAndCap);
+        System.exit(k.finish());
+    }
+}

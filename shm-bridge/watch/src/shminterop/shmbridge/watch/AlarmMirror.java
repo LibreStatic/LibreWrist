@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.util.Log;
 
+import shminterop.shmbridge.common.AlarmWindow;
+
 /**
  * Mirror of the phone's next alarm ({@code /__bridge__/alarm/*}).
  *
@@ -27,6 +29,12 @@ import android.util.Log;
  * broadcast, see {@link #syncEnabled}). Off means no ring by any path: {@code alarm/next} and
  * {@code alarm/ring} are ignored, the local alarm is cancelled and nothing is written to
  * Samsung's Alarm app. {@code alarm/stop} is still handled so that a ring in progress can end.</p>
+ *
+ * <p>Pre-alarm reminders: a Clock app may post an "upcoming alarm" notification long before the
+ * alarm, which the phone can mistake for the ring. The trigger times seen in {@code alarm/next}
+ * are kept as an {@link AlarmWindow} history; an {@code alarm/ring} while a known alarm is still
+ * more than a couple of minutes away is ignored (history, not {@link #K_T}: the latter is removed
+ * on fire and {@code alarm/next} may already carry the next occurrence).</p>
  */
 public final class AlarmMirror {
 
@@ -35,6 +43,7 @@ public final class AlarmMirror {
     static final String K_FIRE = "fire";      // scheduled fire = t + GRACE
     static final String K_RING_AT = "ringAt"; // last alarm/ring received (epoch ms)
     static final String K_SYNC = "sync";      // alarm sync on (absent = on)
+    static final String K_HIST = "hist";      // AlarmWindow history of alarm/next instants
     static final long GRACE_MS = 5000;
     static final long SNOOZE_MS = 10 * 60 * 1000L;
     /** A phone ring that arrived up to this much before t counts as "this alarm's". */
@@ -62,7 +71,7 @@ public final class AlarmMirror {
         if (!on) {
             cancel(c);
             SamsungAlarm.cancelSync(c);
-            prefs(c).edit().remove(K_T).remove(K_FIRE).apply();
+            prefs(c).edit().remove(K_T).remove(K_FIRE).remove(K_HIST).apply();
         }
     }
 
@@ -78,8 +87,15 @@ public final class AlarmMirror {
             Log.i(BridgeHub.TAG, "alarm/next: no alarm (cancelled)");
             return;
         }
+        recordHistory(c, t);
         Log.i(BridgeHub.TAG, "alarm/next: t=" + t + " (in " + ((t - System.currentTimeMillis()) / 1000) + " s)");
         schedule(c, t);
+    }
+
+    private static void recordHistory(Context c, long t) {
+        AlarmWindow w = AlarmWindow.parse(prefs(c).getString(K_HIST, null));
+        w.record(t, System.currentTimeMillis());
+        prefs(c).edit().putString(K_HIST, w.serialize()).apply();
     }
 
     /** Schedules the managed alarm to ring at {@code t + GRACE}. */
@@ -156,6 +172,12 @@ public final class AlarmMirror {
             return;
         }
         long now = System.currentTimeMillis();
+        AlarmWindow w = AlarmWindow.parse(prefs(c).getString(K_HIST, null));
+        if (w.decide(now) == AlarmWindow.Verdict.EARLY) {
+            Log.i(BridgeHub.TAG, "alarm/ring ignored: next alarm t=" + w.nearestFuture(now) + " is "
+                    + ((w.nearestFuture(now) - now) / 1000) + " s away (pre-alarm reminder)");
+            return;
+        }
         long ts = prefs(c).getLong(K_T, now);
         prefs(c).edit().putLong(K_RING_AT, now).apply();
         Log.i(BridgeHub.TAG, "alarm/ring id=" + id + " canSnooze=" + canSnooze);

@@ -29,7 +29,7 @@ BRIDGE_ONLY=phone ./shm-bridge/scripts/build-bridge.sh   # only one of them (wat
 ```
 
 It signs with the local keystore (`KEYSTORE` in `config.env`, generated if missing).
-`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 19 / 1.18, phone 13 / 1.12).
+`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 20 / 1.19, phone 14 / 1.13).
 Both builds also compile the shared sources in `common/src` (`shminterop.shmbridge.common`: link
 policy, association store, identity keys, TLS).
 Optional `PATCHER_CERT_SHA256`: see "Status provider" below.
@@ -133,7 +133,8 @@ comments of `FrameMux`, `BridgeHub` and `NotifCodec` and in
   after it) or a bad `pathLen` means desynchronization and closes the session.
 - `BridgeNotifier` (tag `br:<id>`, channels `br_<pkg>` DEFAULT and `br_<pkg>_hi` HIGH for
   the msg/call/alarm categories), `AlarmMirror` + `AlarmRinger` + `RingActivity` (one managed
-  `setAlarmClock` at `t + 5 s`, suppressed if `alarm/ring` arrived from the phone),
+  `setAlarmClock` at `t + 5 s`, suppressed if `alarm/ring` arrived from the phone; `alarm/ring` is ignored while a known alarm
+  is still more than 2 min ahead, i.e. for pre-alarm reminders),
   `CallMirror` (`CATEGORY_CALL` notification with Answer/Reject).
 - Log: tag `SHMBridgeComms`, only path/id/package/lengths.
 - Host-side tests (mux, link policy, association store, TLS channel): `watch/test/run-tests.sh`.

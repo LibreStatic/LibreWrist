@@ -110,7 +110,12 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
 - Phone → watch: `alarm/next` `{"t":<epoch ms>|null}` (the watch schedules its own alarm at
   `t + 5 s` that rings even if the link is down; `t` is null unless the next alarm clock belongs
   to the Clock app, since other apps' `setAlarmClock()` never post a ring), `alarm/ring`,
-  `alarm/stop`.
+  `alarm/stop`. Time window: the phone only sends `alarm/ring` when the Clock notification is
+  posted within 2 min before to 10 min after a known Clock trigger time (a snooze is recorded as
+  a trigger time too; history of 24 h, kept because the Clock app advances its next alarm when
+  it fires); a Clock "upcoming alarm" reminder posted while the next known trigger is still
+  ahead is not a ring. The watch checks the same window on `alarm/ring`. With no known trigger
+  time the ring is accepted.
 - Watch → phone: `alarm/snooze`, `alarm/dismiss` (the phone tries the Clock app notification
   action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM`, and finally `cancelNotification`).
 - UI priority on the watch: Alarm fork → `AlarmRinger` (our own fallback).

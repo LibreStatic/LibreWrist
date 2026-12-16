@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import shminterop.shmbridge.common.AlarmWindow;
 import shminterop.shmbridge.common.Hello;
 import shminterop.shmbridge.common.LinkPolicy;
 import shminterop.shmbridge.common.LinkStatus;
@@ -91,6 +92,9 @@ final class CommsHub implements BridgeLink.Listener {
     private final Set<String> ringing = ConcurrentHashMap.newKeySet();
     private volatile String callState = "idle";
     private String clockPkg;
+    private static final String K_CLOCK_HIST = "clockAlarmHist";
+    /** Trigger times of the Clock app's alarms (guards against pre-alarm reminders). Hub thread only. */
+    private AlarmWindow clockAlarms;
     /** Session authorization: own caps, the watch's hello, effective caps. */
     final LinkPolicy policy = new LinkPolicy(LinkPolicy.ROLE_PHONE);
 
@@ -443,7 +447,7 @@ final class CommsHub implements BridgeLink.Listener {
                 String id = NotifCodec.idOf(sbn.getKey());
                 String signals = NotifCodec.alarmSignals(sbn, clockPackage());
                 if (signals != null) Log.i(TAG, "alarm/seen id=" + id + " " + signals);
-                if (NotifCodec.isRingingAlarm(sbn, clockPackage())) {
+                if (NotifCodec.isRingingAlarm(sbn, clockPackage()) && ringAllowed(sbn, id)) {
                     keys.put(id, sbn.getKey());
                     if (ringing.add(id)) {
                         send(P + "alarm/ring", NotifCodec.alarmRing(sbn));
@@ -524,7 +528,7 @@ final class CommsHub implements BridgeLink.Listener {
                 java.util.Arrays.sort(act, (a, b) -> Long.compare(b.getPostTime(), a.getPostTime()));
                 for (StatusBarNotification s : act) {
                     String id = NotifCodec.idOf(s.getKey());
-                    if (NotifCodec.isRingingAlarm(s, clockPackage())) {
+                    if (NotifCodec.isRingingAlarm(s, clockPackage()) && ringAllowed(s, id)) {
                         keys.put(id, s.getKey());
                         ringing.add(id);
                         send(P + "alarm/ring", NotifCodec.alarmRing(s));
@@ -571,6 +575,11 @@ final class CommsHub implements BridgeLink.Listener {
      * watch ring on its own at unrelated times. Only the Clock app's alarm is mirrored: when another
      * app owns the next alarm clock, t=null (the Clock alarm still rings on the watch through its
      * notification while the link is up).
+     *
+     * <p>Every Clock trigger time seen here (and in {@link #ringAllowed}) goes into a short
+     * {@link AlarmWindow} history: a Clock-app alarm notification only counts as the ring when
+     * it is posted near a known trigger time. The "upcoming alarm" reminders some Clock apps post
+     * 1 h and 15 min ahead look like the ring otherwise.</p>
      */
     void sendAlarmNext() {
         handler.post(() -> {
@@ -582,6 +591,7 @@ final class CommsHub implements BridgeLink.Listener {
                 boolean clock = owner != null && NotifCodec.isClockPackage(owner, clockPackage());
                 JSONObject o = new JSONObject();
                 o.put("t", clock ? (Object) ai.getTriggerTime() : JSONObject.NULL);
+                if (clock) recordClockAlarm(ai.getTriggerTime());
                 send(P + "alarm/next", o);
                 Log.i(TAG, "alarm/next t=" + (ai == null ? "null" : String.valueOf(ai.getTriggerTime()))
                         + " owner=" + owner + (ai != null && !clock ? " (not the Clock app, not mirrored)" : ""));
@@ -589,6 +599,46 @@ final class CommsHub implements BridgeLink.Listener {
                 Log.w(TAG, "alarm/next: " + e.getClass().getSimpleName());
             }
         });
+    }
+
+    private AlarmWindow clockAlarms() {
+        if (clockAlarms == null) clockAlarms = AlarmWindow.parse(prefs(ctx).getString(K_CLOCK_HIST, null));
+        return clockAlarms;
+    }
+
+    private void recordClockAlarm(long t) {
+        AlarmWindow w = clockAlarms();
+        w.record(t, System.currentTimeMillis());
+        prefs(ctx).edit().putString(K_CLOCK_HIST, w.serialize()).apply();
+    }
+
+    /**
+     * Whether a notification that looks like a ringing Clock alarm is the ring, by time. Records
+     * the live next alarm clock if the Clock app owns it, then checks {@link AlarmWindow}. Only an
+     * affirmative "a known Clock alarm is still ahead and none is near" (pre-alarm reminder)
+     * refuses; no knowledge keeps the old behaviour (ring).
+     */
+    private boolean ringAllowed(StatusBarNotification sbn, String id) {
+        try {
+            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            AlarmManager.AlarmClockInfo ai = am == null ? null : am.getNextAlarmClock();
+            String owner = ai == null || ai.getShowIntent() == null
+                    ? null : ai.getShowIntent().getCreatorPackage();
+            if (owner != null && NotifCodec.isClockPackage(owner, clockPackage())) {
+                recordClockAlarm(ai.getTriggerTime());
+            }
+            long now = System.currentTimeMillis();
+            AlarmWindow w = clockAlarms();
+            if (w.decide(now) == AlarmWindow.Verdict.EARLY) {
+                long t = w.nearestFuture(now);
+                Log.i(TAG, "alarm/early id=" + id + " next=" + t + " (in " + ((t - now) / 1000)
+                        + " s): pre-alarm reminder, not mirrored as a ring");
+                return false;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "alarm/window: " + e.getClass().getSimpleName());
+        }
+        return true;
     }
 
     private void sendAlarmStop(String id) {

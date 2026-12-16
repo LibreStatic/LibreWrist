@@ -1,0 +1,110 @@
+package shminterop.shmbridge.common;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Short history of the Clock app's alarm trigger times, used to tell the ringing alarm from an
+ * "upcoming alarm" reminder (some Clock apps post one 1 h and 15 min before, same category and
+ * flags as the ring).
+ *
+ * <p>A ring is only believed when {@code now} falls inside {@code [t - BEFORE_MS, t + AFTER_MS]}
+ * of a known trigger {@code t}. The history (not just the current next alarm) matters: when the
+ * real alarm fires the Clock app usually advances its next alarm to the following occurrence,
+ * possibly before the ringing notification is posted. Pure Java, no Android: compiled into both
+ * bridges and into the host tests.</p>
+ */
+public final class AlarmWindow {
+
+    /** A ring this much before a trigger time still counts as that alarm's. */
+    public static final long BEFORE_MS = 2 * 60 * 1000L;
+    /**
+     * A ring this long after a trigger time still counts (late or re-posted notification). Kept
+     * short on purpose: with two alarms close together, the reminder of the second one must not
+     * match the first one. A snooze needs no wide window: the Clock app registers the snoozed
+     * instance as its next alarm clock, so the snooze time is recorded like any trigger.
+     */
+    public static final long AFTER_MS = 10 * 60 * 1000L;
+    /** A trigger time stays in the history until {@code now > t + KEEP_MS}. */
+    public static final long KEEP_MS = 24 * 60 * 60 * 1000L;
+    public static final int MAX_ENTRIES = 16;
+
+    public enum Verdict {
+        /** Inside the window of a known alarm: a real ring. */
+        MATCH,
+        /** A known alarm is still in the future and none is near: a pre-alarm reminder. */
+        EARLY,
+        /** No usable knowledge: callers keep the old behaviour (ring). */
+        UNKNOWN
+    }
+
+    private final List<Long> times = new ArrayList<>();
+
+    /** Adds a trigger time (ignored if {@code t <= 0} or already known) and prunes. */
+    public synchronized void record(long t, long now) {
+        if (t > 0 && !times.contains(t)) {
+            times.add(t);
+            while (times.size() > MAX_ENTRIES) {
+                // drop the oldest (smallest) trigger time
+                long min = times.get(0);
+                for (long x : times) if (x < min) min = x;
+                times.remove(Long.valueOf(min));
+            }
+        }
+        prune(now);
+    }
+
+    public synchronized Verdict decide(long now) {
+        prune(now);
+        boolean future = false;
+        for (long t : times) {
+            if (t - BEFORE_MS <= now && now <= t + AFTER_MS) return Verdict.MATCH;
+            if (t > now + BEFORE_MS) future = true;
+        }
+        return future ? Verdict.EARLY : Verdict.UNKNOWN;
+    }
+
+    /** The nearest known trigger time after {@code now}, or 0 if none (for log messages). */
+    public synchronized long nearestFuture(long now) {
+        long best = 0;
+        for (long t : times) if (t > now && (best == 0 || t < best)) best = t;
+        return best;
+    }
+
+    public synchronized void clear() {
+        times.clear();
+    }
+
+    public synchronized int size() {
+        return times.size();
+    }
+
+    /** Comma-separated trigger times, for SharedPreferences. */
+    public synchronized String serialize() {
+        StringBuilder sb = new StringBuilder();
+        for (long t : times) {
+            if (sb.length() > 0) sb.append(',');
+            sb.append(t);
+        }
+        return sb.toString();
+    }
+
+    /** Inverse of {@link #serialize}; null, empty or garbage entries are skipped. */
+    public static AlarmWindow parse(String s) {
+        AlarmWindow w = new AlarmWindow();
+        if (s == null) return w;
+        for (String part : s.split(",")) {
+            try {
+                long t = Long.parseLong(part.trim());
+                if (t > 0 && !w.times.contains(t) && w.times.size() < MAX_ENTRIES) w.times.add(t);
+            } catch (NumberFormatException ignored) {
+                // skip garbage
+            }
+        }
+        return w;
+    }
+
+    private void prune(long now) {
+        times.removeIf(t -> now > t + KEEP_MS);
+    }
+}
