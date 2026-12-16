@@ -179,7 +179,12 @@ public final class BpAdapter {
             return;
         }
         sink = listener;
-        stopTracker();
+        // Under RETRY_LOCK so a green-only retry of the previous measurement cannot run in between: it
+        // either finishes before (and its tracker is stopped here) or sees the new measurement and skips.
+        synchronized (RETRY_LOCK) {
+            measurement.incrementAndGet();
+            stopTracker();
+        }
         // The apnea recording (SpO2Adapter) drives the same optical sensor with RED/IR selected, and
         // on its PPG_ON_DEMAND fallback even the same tracker of this app (the service keeps one
         // per appId and tracker type), so it steps aside while BP measures.
@@ -189,7 +194,6 @@ public final class BpAdapter {
         synchronized (DELIVERY_LOCK) { resetStats(); }
         List<String> channels = channelsFor(armWireDump());
         greenOnlyRetried.set(false);
-        measurement.incrementAndGet();
         Context ctx = appContext();
         log("start: sink=" + listener + " ctx=" + ctx);
         if (ctx == null) {
@@ -197,7 +201,7 @@ public final class BpAdapter {
             startKeepalive();
             return;
         }
-        openTracker(ctx, channels);
+        synchronized (RETRY_LOCK) { openTracker(ctx, channels); }
         startKeepalive();
     }
 
