@@ -224,6 +224,8 @@ public final class BpAdapter {
     static final Runnable RELEASE_FOR_SPO2 = new Runnable() {
         @Override public void run() {
             log("PPG tracker taken back by the apnea recording (safety bound); stopping ours");
+            // The recording's red/IR tracker feeds the same parser: a leftover BP dump budget must not log its samples.
+            PpgWireDump.disarm();
             stopTracker();
         }
     };

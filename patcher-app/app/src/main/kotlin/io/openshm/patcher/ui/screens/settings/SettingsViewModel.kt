@@ -58,7 +58,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val ppgDump = PpgDumpOption.over(WatchLink.get(application))
 
     init {
-        refreshPpgDump()
         viewModelScope.launch {
             Automation.state.collect { automation -> _state.update { it.copy(advanceSeconds = automation.advanceSeconds) } }
         }
@@ -77,8 +76,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(catalogueAutoCheck = value) }
     }
 
-    /** Passive read over the existing connection; without one the state stays [PpgDumpStatus.Unknown]. */
-    private fun refreshPpgDump() {
+    /**
+     * Passive read over the existing connection, run on every resume of the screen: the property is lost when the
+     * watch restarts, so a cached On would be stale. Without a connection the state becomes [PpgDumpStatus.Unknown]
+     * and "Check the watch" shows again. Skipped while a check or change is running.
+     */
+    fun refreshPpgDump() {
+        if (_state.value.ppgDumpBusy) return
         viewModelScope.launch {
             _state.update { it.copy(ppgDumpBusy = true) }
             val status = ppgDump.read()

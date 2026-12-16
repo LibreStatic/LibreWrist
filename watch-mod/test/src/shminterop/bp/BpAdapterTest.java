@@ -69,6 +69,10 @@ public final class BpAdapterTest {
             setProp("0");
             BpAdapter.armWireDump();
             check(!PpgWireDump.isArmed(), "a later start with the property off disarms the dump");
+            setProp("1");
+            BpAdapter.armWireDump();
+            BpAdapter.RELEASE_FOR_SPO2.run();
+            check(!PpgWireDump.isArmed(), "the apnea recording taking the sensor back disarms the dump");
         } finally {
             PpgWireDump.disarm();
             SysProp.setSourceForTest(new SysProp.Source() {
