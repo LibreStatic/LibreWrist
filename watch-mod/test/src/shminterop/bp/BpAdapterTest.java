@@ -4,6 +4,7 @@ import com.samsung.android.hardware.sensormanager.SemBpManualSensorEvent;
 import com.samsung.android.hardware.sensormanager.SemSensorEvent;
 import com.samsung.android.hardware.sensormanager.SemSensorListener;
 import shminterop.hsdk.PpgBatch;
+import shminterop.hsdk.HealthError;
 import shminterop.hsdk.PpgSample;
 import shminterop.hsdk.PpgWireDump;
 import shminterop.spo2.SysProp;
@@ -69,6 +70,12 @@ public final class BpAdapterTest {
             eq("[GREEN]", BpAdapter.channelsFor(false).toString(), "normal BP tracker requests green only");
             eq("[GREEN, RED, IR]", BpAdapter.channelsFor(true).toString(),
                     "diagnostic BP tracker also requests red and IR");
+            check(BpAdapter.retryWithGreenOnly(HealthError.SDK_POLICY_ERROR, BpAdapter.channelsFor(true)),
+                    "a policy refusal of the diagnostic tracker retries with green only");
+            check(!BpAdapter.retryWithGreenOnly(HealthError.SDK_POLICY_ERROR, BpAdapter.channelsFor(false)),
+                    "a policy refusal of the green-only tracker does not retry");
+            check(!BpAdapter.retryWithGreenOnly(HealthError.PERMISSION_ERROR, BpAdapter.channelsFor(true)),
+                    "a permission error does not retry");
             setProp("0");
             BpAdapter.armWireDump();
             check(!PpgWireDump.isArmed(), "a later start with the property off disarms the dump");

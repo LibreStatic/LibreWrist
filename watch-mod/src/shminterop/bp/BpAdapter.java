@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Bridge Health Tracking Service (shminterop.hsdk client) -> blood pressure pipeline of the
@@ -187,13 +188,21 @@ public final class BpAdapter {
         everReal.set(false);
         synchronized (DELIVERY_LOCK) { resetStats(); }
         List<String> channels = channelsFor(armWireDump());
-        trackerChannels = channels;
+        greenOnlyRetried.set(false);
+        measurement.incrementAndGet();
         Context ctx = appContext();
         log("start: sink=" + listener + " ctx=" + ctx);
         if (ctx == null) {
+            trackerChannels = channels;
             startKeepalive();
             return;
         }
+        openTracker(ctx, channels);
+        startKeepalive();
+    }
+
+    static void openTracker(Context ctx, List<String> channels) {
+        trackerChannels = channels;
         PpgTracker created = null;
         try {
             created = new PpgTracker(ctx, channels, new Conn());
@@ -205,8 +214,52 @@ public final class BpAdapter {
             // A half-started tracker may still arm and hold the PPG_ON_DEMAND key; stop it.
             if (created != null) try { created.stop(); } catch (Throwable ignored) {}
         }
-        startKeepalive();
     }
+
+    /** Set once the diagnostic tracker was replaced by a green-only one in this measurement. */
+    static final AtomicBoolean greenOnlyRetried = new AtomicBoolean();
+
+    /**
+     * Whether an error on the tracker with [channels] calls for one retry with green only. The
+     * service's policy check is documented as independent of the channels (it skips with Health
+     * Platform developer mode on), but the #42 watch refused the GREEN+RED+IR tracker with
+     * SDK_POLICY_ERROR. Retrying with green alone tells the two causes apart in one log: green-only
+     * accepted means the extra channels were refused, green-only refused means developer mode is off.
+     */
+    static boolean retryWithGreenOnly(HealthError error, List<String> channels) {
+        return error == HealthError.SDK_POLICY_ERROR && DIAGNOSTIC_CHANNELS.equals(channels);
+    }
+
+    static void onTrackerError(HealthError error) {
+        List<String> channels = trackerChannels;
+        log("onError " + error);
+        if (error == HealthError.SDK_POLICY_ERROR && GREEN_ONLY.equals(channels)) {
+            log("SDK_POLICY_ERROR with green only: Health Platform developer mode is probably off");
+            return;
+        }
+        if (!running.get() || !retryWithGreenOnly(error, channels)
+                || !greenOnlyRetried.compareAndSet(false, true)) return;
+        final Context ctx = appContext();
+        if (ctx == null) return;
+        final int gen = measurement.get();
+        log("policy refused " + channels.toString().replace(" ", "") + "; retrying with green only");
+        // Not on the binder thread that delivered the error: stopping and creating a tracker makes binder calls.
+        new Thread(new Runnable() {
+            @Override public void run() {
+                synchronized (RETRY_LOCK) {
+                    // Skip when this measurement stopped or a new one started meanwhile.
+                    if (!running.get() || measurement.get() != gen) return;
+                    stopTracker();
+                    openTracker(ctx, GREEN_ONLY);
+                }
+            }
+        }, "BpAdapter-green-retry").start();
+    }
+
+    /** Guards the green-only retry against a concurrent stop(), which stops the tracker under it. */
+    private static final Object RETRY_LOCK = new Object();
+    /** Incremented by every start(), so a retry scheduled for an earlier measurement does nothing. */
+    static final AtomicInteger measurement = new AtomicInteger();
 
     /** Called from WatchOverrides.unregisterListener for sensor 28 (sl.i). */
     public static void stop(SemSensorListener listener, int sensorType) {
@@ -215,7 +268,7 @@ public final class BpAdapter {
         running.set(false);
         PpgWireDump.disarm();
         stopKeepalive();
-        stopTracker();
+        synchronized (RETRY_LOCK) { stopTracker(); }
         sink = null;
         reclaimSpo2();
     }
@@ -280,7 +333,7 @@ public final class BpAdapter {
         }
 
         @Override public void onError(HealthError error) {
-            log("onError " + error);
+            onTrackerError(error);
         }
 
         @Override public void onBatch(PpgBatch batch) {
