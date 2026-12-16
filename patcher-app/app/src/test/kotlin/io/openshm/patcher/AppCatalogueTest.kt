@@ -15,7 +15,7 @@ class AppCatalogueTest {
 
     @Test
     fun serialAndInputs() {
-        assertEquals(67L, c.serial)
+        assertEquals(68L, c.serial)
         assertEquals("grants[].forApp needs CI run 73", 73L, c.engine.minAppVersion)
         assertEquals(
             listOf(
@@ -28,12 +28,12 @@ class AppCatalogueTest {
                 listOf("alarm-watch", "Alarm (Wear OS)", "1.3.05.5", "Watch",
                     "fdbb5942a3b2a6c5b9c7c1c333a0e5e669732b1dc5a27f8b63e3b9c62c621151", "com.samsung.android.watch.alarm",
                     "samsung-electronics-co-ltd/alarm-wear-os", "[ApkNotBundle, NoDpi, MinAndroid14]"),
-                listOf("shealth-phone", "Samsung Health", "7.2.0.041", "Phone",
-                    "673dcb89e74182ce615dcbcd733b0e3a3396d812b946d9f03d1fea3b5b68c4bc", "com.sec.android.app.shealth",
+                listOf("shealth-phone", "Samsung Health", "7.2.0.042", "Phone",
+                    "5eaf240b0f3bdd42cf1444dd79931a4cb9a596be9fd9096088f2d82f4e4a2f3d", "com.sec.android.app.shealth",
                     "samsung-electronics-co-ltd/s-health", "[ApkNotBundle, NoDpi]"),
                 // the China build: only on YingYongBao, so no APKMirror slug
-                listOf("shealth-phone-cn", "Samsung Health (China)", "7.00.6.012", "Phone",
-                    "b40e9bc5e927db43dadbe5d5c41d2c99d7f7787c44c6d5bb664bceb5686e77ca", "com.sec.android.app.shealth",
+                listOf("shealth-phone-cn", "Samsung Health (China)", "7.1.4.004", "Phone",
+                    "81158c222d4ca76e31204a361d1cbe455092082c8a3910b23921d0226b4d1a58", "com.sec.android.app.shealth",
                     "", "[ApkNotBundle, NoDpi]"),
             ),
             c.inputs.map {
@@ -50,7 +50,7 @@ class AppCatalogueTest {
                 "https://www.apkmirror.com/apk/samsung-electronics-co-ltd/samsung-health-monitor-2/samsung-health-monitor-1-5-3-011-release/",
                 "https://www.apkmirror.com/apk/samsung-electronics-co-ltd/samsung-health-monitor-wear-os/samsung-health-monitor-wear-os-1-5-2-009-release/",
                 "https://www.apkmirror.com/apk/samsung-electronics-co-ltd/alarm-wear-os/alarm-wear-os-1-3-05-5-release/",
-                "https://www.apkmirror.com/apk/samsung-electronics-co-ltd/s-health/samsung-health-7-2-0-041-release/",
+                "https://www.apkmirror.com/apk/samsung-electronics-co-ltd/s-health/samsung-health-7-2-0-042-release/",
             ),
             c.inputs.filter { it.onApkMirror }.map { io.openshm.patcher.data.ApkMirrorGuide.startUrl(it) },
         )

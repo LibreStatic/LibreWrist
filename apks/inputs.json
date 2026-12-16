@@ -68,14 +68,14 @@
     },
     {
       "id": "shealth-phone",
-      "file": "shealth-7.2.0.041.apk",
-      "sha256": "673dcb89e74182ce615dcbcd733b0e3a3396d812b946d9f03d1fea3b5b68c4bc",
+      "file": "shealth-7.2.0.042.apk",
+      "sha256": "5eaf240b0f3bdd42cf1444dd79931a4cb9a596be9fd9096088f2d82f4e4a2f3d",
       "label": "Samsung Health",
       "package": "com.sec.android.app.shealth",
-      "versionName": "7.2.0.041",
-      "versionCode": 7020041,
+      "versionName": "7.2.0.042",
+      "versionCode": 7020042,
       "minSdk": 29,
-      "targetSdk": 36,
+      "targetSdk": 37,
       "abis": [
         "arm64-v8a",
         "armeabi-v7a"
@@ -87,17 +87,17 @@
       "obtain": {
         "note": "APKMirror release (same zip entries as the Galaxy Store install; only the signing block differs)",
         "apkmirror": "samsung-electronics-co-ltd/s-health",
-        "apkmirrorRelease": "samsung-health-7-2-0-041-release"
+        "apkmirrorRelease": "samsung-health-7-2-0-042-release"
       }
     },
     {
       "id": "shealth-phone-cn",
-      "file": "shealth-7.00.6.012-cn.apk",
-      "sha256": "b40e9bc5e927db43dadbe5d5c41d2c99d7f7787c44c6d5bb664bceb5686e77ca",
+      "file": "shealth-7.1.4.004-cn.apk",
+      "sha256": "81158c222d4ca76e31204a361d1cbe455092082c8a3910b23921d0226b4d1a58",
       "label": "Samsung Health (China)",
       "package": "com.sec.android.app.shealth",
-      "versionName": "7.00.6.012",
-      "versionCode": 7006012,
+      "versionName": "7.1.4.004",
+      "versionCode": 7014004,
       "minSdk": 29,
       "targetSdk": 36,
       "abis": [

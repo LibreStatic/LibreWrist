@@ -80,7 +80,7 @@ class ChinaSourceTest {
         val china = catalogue.patches("shealth-phone-cn").map { it.id }
         assertTrue("shealth-oobe-local" in global && "shealth-china-account-gate" in global)
         assertTrue("shealth-oobe-local" !in china && "shealth-china-account-gate" !in china)
-        // 7.2.x anchors differ from the 7.00.x ones of the China build: three patterns have a separate id per build
+        // The China build keeps its own ids for three patterns (same edits on both builds).
         val legacy = mapOf(
             "shealth-res-webp-v72" to "shealth-res-webp",
             "shealth-rename-authorities-v72" to "shealth-rename-account-xml",

@@ -16,6 +16,23 @@ Outputs in `dist/`: phone SHM, watch SHM, phone bridge, watch bridge and the Ala
 apps are signed with the same key (`KEYSTORE` in `config.env`); GMS requires that to deliver
 messages between them.
 
+### Local patcher builds beside the release app
+
+For trying the patcher itself on a phone that keeps its normal `io.openshm.patcher` install:
+
+```bash
+export JAVA_HOME=/usr/lib/jvm/java-17-openjdk
+patcher-app/gradlew :app:assembleDebug                                  # io.openshm.patcher.debug
+patcher-app/gradlew :app:assembleRelease -Popenshm.remoteReleaseAcceptance=true
+                                                                        # io.openshm.patcher.remoteacceptance
+```
+
+The debug APK is `patcher-app/app/build/outputs/apk/debug/app-debug.apk`. The acceptance APK is
+`patcher-app/app/build/outputs/apk/release/app-release.apk`; it has a `-acceptance` version name and
+is signed with the debug signing key. Both install alongside the release app and never replace its
+data. Add `-Pguide` or `-PnoGuide` to combine either with those packages (for example
+`.guide.debug`).
+
 ## 1. Pair with the stock flow
 
 The SHM needs the GMS Data Layer between phone and watch, which is created by the **stock** Galaxy

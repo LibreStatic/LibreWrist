@@ -74,6 +74,13 @@ Three packages, one source tree (see `docs/architecture.md`, "Patcher app builds
 `-Pguide` and `-PnoGuide` together fail the build. Run guide-only tests with
 `patcher-app/gradlew -Pguide :app:testDebugUnitTest`. The release workflow publishes the three APKs under
 one `versionName` and tag.
+
+Local builds install beside the production app and never replace its data:
+- `:app:assembleDebug` builds `io.openshm.patcher.debug` (and `.guide.debug` / `.noguide.debug` with
+  `-Pguide` / `-PnoGuide`), signed with the local patcher key.
+- `:app:assembleRelease -Popenshm.remoteReleaseAcceptance=true` (or `PATCHER_REMOTE_ACCEPTANCE=1`)
+  builds `io.openshm.patcher.remoteacceptance` with a `-acceptance` version name, signed with the
+  debug signing key. Outputs land under `patcher-app/app/build/outputs/apk/`.
 To render a screen without an emulator (Compose Driver, dev-only, needs a JDK 21+): `JAVA_HOME=<jdk21+> patcher-app/tools/compose-driver/compose-driver.sh start WelcomeDriver`, then `tree` (semantics) and `shot <name>`, then `stop`; see `patcher-app/tools/compose-driver/README.md`.
 
 ## CI and supply chain

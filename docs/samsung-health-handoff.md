@@ -1,6 +1,6 @@
 # Hand-off: Samsung Health patches — state and remaining work
 
-For the model taking over: read this, then `docs/patches.md` § "Samsung Health 7.2.0.041",
+For the model taking over: read this, then `docs/patches.md` § "Samsung Health 7.2.0.042",
 then the two surveys. Everything below is verified against the sources listed; do not re-derive.
 (This file was the survey-phase hand-off; its questions are all answered in the documents above.)
 
@@ -18,13 +18,13 @@ Status: **phone patches implemented and the build verified statically; watch sur
 
 ## What exists (implemented in this phase)
 
-- **Input**: `apks/shealth-7.2.0.041.apk` (stock Samsung Health phone 7.2.0.041, hash-pinned
+- **Input**: `apks/shealth-7.2.0.042.apk` (stock Samsung Health phone 7.2.0.042, hash-pinned
   in `apks/inputs.json` + `apks/SHA256SUMS`, row in `apks/README.md`).
 - **Catalogue** (serial 18, signed, `minAppVersion` 7): family `shealth-phone` (package
   `com.sec.android.app.shealth`), profile `shealth`, output `shealth-phone`, installOrder entry.
   Patterns, in profile order (this list is the original 7.00.6.011 snapshot; the international
   profile now uses the `-v72` ids for the resource, authority and capability-gate patterns, and the
-  old ids serve only the China build 7.00.6.012, see `docs/patches.md` § "Samsung Health 7.2.0.041"):
+  old ids serve only the China build 7.1.4.004, see `docs/patches.md` § "Samsung Health 7.2.0.042"):
   1. `shealth-res-webp` (now `shealth-res-webp-v72` on 7.2.0.041: one drawable, `phr_expanded_chart_image`,
      renamed to `.jpg`) — `renameFile` ×4 on 7.00.x (four drawables carry WebP/JPEG bytes under a
      `.png` name; aapt2 refuses them, so `apktool b` failed without this).
@@ -54,7 +54,7 @@ Status: **phone patches implemented and the build verified statically; watch sur
   existing signature-conflict reinstall flow (the user confirms). Strings in all 18 locales.
 - **Build script**: `scripts/build_shealth.sh` — skips every `offByDefault` pattern of the profile
   unless the env var named after its id is `1` (`SHEALTH_OOBE_LOCAL=1`).
-- **Output**: `dist/shealth-7.2.0.041-shealth.apk` — stock package, OpenSHM signature.
+- **Output**: `dist/shealth-7.2.0.042-shealth.apk` — stock package, OpenSHM signature.
 - **Analysis data** (never in the repo): `$WORK_DIR/shealth-survey/` — phone APK, `res/`,
   per-dex jadx trees `java-perdex/classes{,2..8}/sources`, lossless apktool smali `smali/`,
   driver `run_jadx_perdex.sh`; `$WORK_DIR/shealth-watch-survey/` — watch APK 7.00.0.131,

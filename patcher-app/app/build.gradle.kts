@@ -20,6 +20,13 @@ if (guide && noGuide) {
         "-Pguide (PATCHER_GUIDE=1) and -PnoGuide (PATCHER_NO_GUIDE=1) build different packages; pass at most one of them",
     )
 }
+// Local builds that install beside the production app and never replace its data.
+// - debug: always `.debug` (e.g. io.openshm.patcher.debug).
+// - -Popenshm.remoteReleaseAcceptance=true (or PATCHER_REMOTE_ACCEPTANCE=1): the release build gets
+//   `.remoteacceptance`, a `-acceptance` version name and the debug signing key.
+val remoteReleaseAcceptance = providers.gradleProperty("openshm.remoteReleaseAcceptance").orNull
+    ?.let { it.toBooleanStrictOrNull() ?: throw GradleException("openshm.remoteReleaseAcceptance must be true or false") }
+    ?: (System.getenv("PATCHER_REMOTE_ACCEPTANCE") == "1")
 
 android {
     // Lists the translated locales for the per-app language setting (Android 13+).
@@ -108,8 +115,19 @@ android {
         null
     }
     buildTypes {
-        getByName("debug") { patcherSigning?.let { signingConfig = it } }
-        getByName("release") { patcherSigning?.let { signingConfig = it } }
+        getByName("debug") {
+            applicationIdSuffix = ".debug"
+            patcherSigning?.let { signingConfig = it }
+        }
+        getByName("release") {
+            if (remoteReleaseAcceptance) {
+                applicationIdSuffix = ".remoteacceptance"
+                versionNameSuffix = "-acceptance"
+                signingConfig = signingConfigs.getByName("debug")
+            } else {
+                patcherSigning?.let { signingConfig = it }
+            }
+        }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
