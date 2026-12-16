@@ -370,10 +370,17 @@ object DeviceLogs {
      */
     fun note(tag: String, message: String) {
         if (!_state.value.capturing) return
-        val buffer = synchronized(lock) { buffers[LogDevice.Phone] } ?: return
+        // The same buffer the capture opens (bufferFor keeps one per device), created here when a line comes in before
+        // the capture coroutine got to it, so nothing noted right after Start is lost.
+        val buffer = bufferFor(LogDevice.Phone) ?: return
         val stamp = NOTE_TIME.format(java.time.LocalDateTime.now())
         val prefix = String.format(java.util.Locale.ROOT, "%s %5d %5d I %s: ", stamp, android.os.Process.myPid(), android.os.Process.myTid(), tag)
-        message.lines().forEach { buffer.append(prefix + it) }
+        // Best effort: a failed write of the recording only loses these lines, never the caller's result.
+        try {
+            message.lines().forEach { buffer.append(prefix + it) }
+        } catch (e: java.io.IOException) {
+            android.util.Log.w("DeviceLogs", "note not recorded: ${e.javaClass.simpleName}")
+        }
     }
 
     private fun bufferFor(device: LogDevice, context: Context? = null): LogBuffer? = synchronized(lock) {

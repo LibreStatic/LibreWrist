@@ -162,7 +162,7 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         versionLogged = true
         try {
             hpVersion = probe.platformVersion()
-            log("Health Platform version: ${hpVersion ?: "unknown"}")
+            record("Health Platform version: ${hpVersion ?: "unknown"}")
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -190,9 +190,9 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
 
     /** One header line, then the lines in chunks that stay well under logcat's per-line limit. */
     private fun logScreen(header: String, lines: List<String>) {
-        log(header)
-        if (lines.isEmpty()) log("  (no views read)")
-        lines.chunked(LOG_CHUNK_LINES).forEach { log(it.joinToString("\n")) }
+        record(header)
+        if (lines.isEmpty()) record("  (no views read)")
+        lines.chunked(LOG_CHUNK_LINES).forEach { record(it.joinToString("\n")) }
     }
 
     private suspend fun open() {
@@ -245,14 +245,22 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private fun onDetected() {
-        log("developer mode seen on the watch")
+        record("developer mode seen on the watch")
         _state.update {
             if (it.detected) it else it.copy(detected = true, notice = null, celebrate = true, watchReachable = true)
         }
     }
 
-    /** Logcat, plus the PHONE section of a running Device logs recording (only these DevMode lines, see [DeviceLogs.note]). */
+    /** Logcat only: error details and what was in front on the watch stay out of Device logs recordings. */
     private fun log(message: String) {
+        Log.i(TAG, message)
+    }
+
+    /**
+     * The intended diagnostics (Health Platform version, settings screen dumps, detection): logcat plus the PHONE
+     * section of a running Device logs recording (see [DeviceLogs.note]).
+     */
+    private fun record(message: String) {
         Log.i(TAG, message)
         DeviceLogs.note(TAG, message)
     }
