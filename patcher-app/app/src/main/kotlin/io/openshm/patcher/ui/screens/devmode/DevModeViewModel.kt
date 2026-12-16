@@ -15,6 +15,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -51,6 +54,24 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
 
     /** What was in front on the watch before Enable opened the Health Platform settings, until Continue. */
     private var returnTo: String? = null
+
+    init {
+        // A new Device logs recording starts with an empty PHONE section: the version and screen dumps are logged
+        // again into it instead of being held back by what an earlier recording already got.
+        viewModelScope.launch {
+            DeviceLogs.state.map { it.capturing }.distinctUntilChanged().drop(1).collect { capturing ->
+                if (capturing) resetDiagnostics()
+            }
+        }
+    }
+
+    /** Fresh deduplication and caps for the diagnostics; the cached Health Platform version is kept. */
+    private fun resetDiagnostics() {
+        versionLogged = false
+        lastLoggedIds = null
+        pollDumps = 0
+        enableDumps = 0
+    }
 
     fun onEvent(event: DevModeEvent) {
         when (event) {
@@ -100,9 +121,7 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
     fun onContinue() {
         // Continue ends this visit; Back from the next step reuses this view model, so a revisit gets fresh
         // diagnostic caps. Backgrounding the app does not pass here and keeps them.
-        lastLoggedIds = null
-        pollDumps = 0
-        enableDumps = 0
+        resetDiagnostics()
         val previous = returnTo ?: return
         returnTo = null
         viewModelScope.launch {
