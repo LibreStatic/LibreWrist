@@ -584,12 +584,8 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
   - **Status:** confirmed on a Galaxy Watch Ultra 2 (also reported in [#50](https://github.com/LibreStatic/LibreWrist/issues/50)). Since 0.13.21 the device log records the Health Platform version and its settings screen when the mode is not seen, so the new layout can be supported.
   - **Workaround:** turn developer mode on on the watch (choose **On**), then tap **Skip for now** on that step.
 - :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
-  - **Cause:** confirmed in part. On this watch every blood pressure sample arrives marked as unusable, with values far smaller than on other watches, so Samsung's calibration rejects them. It is not known yet whether One UI 8 Watch sends the data in another format or the sensor needs other settings. A log from the diagnostic build 0.11.7-diag42 is waiting for analysis.
+  - **Cause:** confirmed in part. On this watch every blood pressure sample arrives marked as unusable, with values far smaller than on other watches, so Samsung's calibration rejects them. The raw dump from 0.13.22 shows the data is read correctly: the green light sensor returns only background noise. Since 0.13.24 the developer option also turns on the red and infrared lights, to tell whether only the green channel fails or the watch lights none of them for LibreWrist. A log from that version is pending.
   - **Workaround:** none known.
-- :hourglass_flowing_sand: **The Samsung Health+ fitness page is blank with a Chinese SIM card** ([#53](https://github.com/LibreStatic/LibreWrist/issues/53))
-  - **Cause:** the fitness index checked the SIM/network country and took a China-only branch that never loaded the content, so a mainland China SIM made the fitness tasks disappear and the page go blank a few minutes after insertion.
-  - **Fixed in:** 0.13.22. Rebuild Samsung Health+ with the patcher; an affected user still needs to report that the fitness page and its tasks stay visible with the SIM inserted.
-  - **Workaround:** remove the SIM card, then open Samsung Health+ again.
 - :mag: **The watch alarm rings about 15 minutes early on Xiaomi phones with HyperOS 4** ([#54](https://github.com/LibreStatic/LibreWrist/issues/54))
   - **Cause:** not known yet. With the Xiaomi Clock upcoming alarm notification turned off, the watch still sounds its alarm about 15 minutes before the phone does. Reported on a Xiaomi 15 with a Galaxy Watch7.
 - :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))

@@ -16,6 +16,9 @@ import shminterop.hsdk.ServiceProtocol;
 import shminterop.spo2.SpO2Adapter;
 import shminterop.spo2.SysProp;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
@@ -183,7 +186,8 @@ public final class BpAdapter {
         running.set(true);
         everReal.set(false);
         synchronized (DELIVERY_LOCK) { resetStats(); }
-        armWireDump();
+        List<String> channels = channelsFor(armWireDump());
+        trackerChannels = channels;
         Context ctx = appContext();
         log("start: sink=" + listener + " ctx=" + ctx);
         if (ctx == null) {
@@ -192,7 +196,7 @@ public final class BpAdapter {
         }
         PpgTracker created = null;
         try {
-            created = new PpgTracker(ctx, new Conn());
+            created = new PpgTracker(ctx, channels, new Conn());
             tracker = created;
             created.start();
         } catch (Throwable t) {
@@ -259,8 +263,8 @@ public final class BpAdapter {
     static final class Conn implements PpgTracker.Listener {
         @Override public void onArmed() {
             PpgTracker t = tracker;
-            log("tracker armed: " + (t == null ? null : t.trackerType()) + " ["
-                    + ServiceProtocol.PPG_TYPE_GREEN + "]");
+            log("tracker armed: " + (t == null ? null : t.trackerType()) + " "
+                    + trackerChannels.toString().replace(" ", ""));
         }
 
         @Override public void onUnsupported() {
@@ -379,14 +383,32 @@ public final class BpAdapter {
     }
 
     /** Arms the raw PPG dump only when the developer property is {@code 1}; read once per start. */
-    static void armWireDump() {
+    /** Arms the wire dump when the property is "1", otherwise disarms it; returns whether it is armed. */
+    static boolean armWireDump() {
         if ("1".equals(SysProp.get(PPG_DUMP_PROP))) {
             PpgWireDump.arm(WIRE_DUMP_POINTS);
             log("ppg wire dump armed (" + PPG_DUMP_PROP + "=1)");
-        } else {
-            PpgWireDump.disarm();
+            return true;
         }
+        PpgWireDump.disarm();
+        return false;
     }
+
+    /**
+     * LED channels the BP tracker requests. Normally only green, the one the estimator reads. With the
+     * diagnostic dump armed, red and IR are requested too: the estimator still gets green only, but the
+     * stats and wire lines then show whether the service drives any LED for this app at all, which
+     * tells a green-channel problem (#42: green status -1 on every sample) from a tracker that runs no LED.
+     */
+    static List<String> channelsFor(boolean diagnostic) {
+        return diagnostic ? DIAGNOSTIC_CHANNELS : GREEN_ONLY;
+    }
+
+    static final List<String> GREEN_ONLY = Collections.singletonList(ServiceProtocol.PPG_TYPE_GREEN);
+    static final List<String> DIAGNOSTIC_CHANNELS = Collections.unmodifiableList(Arrays.asList(
+            ServiceProtocol.PPG_TYPE_GREEN, ServiceProtocol.PPG_TYPE_RED, ServiceProtocol.PPG_TYPE_IR));
+    /** Channels of the current tracker, for the "tracker armed" line. */
+    static volatile List<String> trackerChannels = GREEN_ONLY;
 
     static void log(String s) {
         android.util.Log.i(TAG, s);
