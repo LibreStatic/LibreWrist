@@ -31,6 +31,8 @@ javac --release 11 -nowarn -encoding UTF-8 -d "$OUT/classes" \
   ../src/shminterop/shmbridge/phone/HealthRecords.java \
   ../src/shminterop/shmbridge/phone/HealthForwarder.java \
   ../src/shminterop/shmbridge/phone/ShealthMapping.java \
+  ../../watch/src/shminterop/shmbridge/watch/EpochAggregator.java \
+  ../../watch/src/shminterop/shmbridge/watch/SyntheticEpochs.java \
   $(find "$COMMON/src" -name '*.java' ! -name 'Android*.java') \
   "$COMMON/test/src/shminterop/shmbridge/common/TestKit.java" \
   "$COMMON/test/src/shminterop/shmbridge/common/TestKeys.java" \

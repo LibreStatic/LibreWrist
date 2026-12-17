@@ -27,6 +27,7 @@ final class HealthSync {
     private final HealthRecords records = new HealthRecords(new SleepStager());
     private long lastRun;
     private boolean scheduled;
+    private Runnable pendingRun;
     private volatile long lastSeq = -1;
     private volatile int epochCount = -1;
 
@@ -72,17 +73,31 @@ final class HealthSync {
         if (scheduled) return;
         scheduled = true;
         long delay = Math.max(0, lastRun + PIPELINE_MIN_INTERVAL_MS - System.currentTimeMillis());
-        handler.postDelayed(() -> {
+        pendingRun = () -> {
             scheduled = false;
+            pendingRun = null;
             lastRun = System.currentTimeMillis();
             runPipeline();
-        }, delay);
+        };
+        handler.postDelayed(pendingRun, delay);
+    }
+
+    /** Runs the pipeline now, bypassing the 1-minute debounce (debug hook). */
+    void runNow() {
+        if (pendingRun != null) handler.removeCallbacks(pendingRun);
+        pendingRun = null;
+        scheduled = false;
+        lastRun = System.currentTimeMillis();
+        runPipeline();
     }
 
     private void runPipeline() {
         try {
             long newest = store.newestMinute();
-            if (newest < 0) return;
+            if (newest < 0) {
+                Log.i(TAG, "health pipeline: store empty");
+                return;
+            }
             long from = newest - WINDOW_MIN;
             from -= Math.floorMod(from, (long) HealthRecords.BLOCK_MIN);
             List<Epoch> epochs = store.query(from, newest + 1);
@@ -92,12 +107,23 @@ final class HealthSync {
             Set<String> unsent = store.unsent(keys);
             List<HealthRecord> todo = new ArrayList<>();
             for (HealthRecord r : derived) if (unsent.contains(r.key)) todo.add(r);
-            Log.i(TAG, "health pipeline: derived " + derived.size() + ", to forward " + todo.size());
+            Log.i(TAG, "health pipeline: epochs " + epochs.size() + ", derived " + derived.size()
+                    + ", to forward " + todo.size());
             if (todo.isEmpty()) return;
             forwarder.forward(todo, accepted -> store.markSent(accepted));
         } catch (RuntimeException e) {
             Log.w(TAG, "health pipeline: " + e.getClass().getSimpleName());
         }
+    }
+
+    /** Store counts for the debug hook: epochs, minute range, sent keys per kind (no values). */
+    String dump() {
+        int epochs = store.count();
+        long oldest = store.oldestMinute(), newest = store.newestMinute();
+        int[] sent = store.sentCounts();
+        String range = epochs == 0 ? "none" : oldest + ".." + newest;
+        return "epochs " + epochs + ", minutes " + range + ", sent hr=" + sent[0]
+                + " steps=" + sent[1] + " sleep=" + sent[2];
     }
 
     /** One-line status without values (also read by StatusProvider, so no database access). */

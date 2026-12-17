@@ -9,6 +9,8 @@ import android.os.Bundle;
 import android.service.notification.StatusBarNotification;
 import android.util.Log;
 
+import java.util.List;
+
 /**
  * Receiver for the actions of the mirrored notifications (watch → phone) and for the
  * channel's debug hooks.
@@ -29,6 +31,15 @@ import android.util.Log;
  * # log the health collector state (adb logcat -s SHMBridgeComms)
  * adb shell am broadcast -n shminterop.shmbridge.watch/.BridgeActionReceiver \
  *     -a shminterop.shmbridge.DEBUG_HEALTH
+ * # ...and also seal what can be sealed, write the outbox and send pending right now
+ * adb shell am broadcast -n shminterop.shmbridge.watch/.BridgeActionReceiver \
+ *     -a shminterop.shmbridge.DEBUG_HEALTH --ez now true
+ * # feed simulated sensor readings into the running collector (any subset; event time = now)
+ * adb shell am broadcast -n shminterop.shmbridge.watch/.BridgeActionReceiver \
+ *     -a shminterop.shmbridge.DEBUG_HEALTH_SIM --el steps 1234 --ei wrist 1 --ei hr 62
+ * # write deterministic synthetic epochs to the outbox as normal batches and send them
+ * adb shell am broadcast -n shminterop.shmbridge.watch/.BridgeActionReceiver \
+ *     -a shminterop.shmbridge.DEBUG_HEALTH_SYNTH --el start 29600000 --ei minutes 480 --es profile night
  * </pre>
  */
 public class BridgeActionReceiver extends BroadcastReceiver {
@@ -43,6 +54,10 @@ public class BridgeActionReceiver extends BroadcastReceiver {
     public static final String ACTION_DEBUG_RECV = "shminterop.shmbridge.DEBUG_RECV";
     /** Logs the health collector state (mode, pending batches, last seal); counts only. */
     public static final String ACTION_DEBUG_HEALTH = "shminterop.shmbridge.DEBUG_HEALTH";
+    /** Feeds simulated sensor readings into the running health collector; event time = now. */
+    public static final String ACTION_DEBUG_HEALTH_SIM = "shminterop.shmbridge.DEBUG_HEALTH_SIM";
+    /** Writes deterministic synthetic epochs to the health outbox and sends pending batches. */
+    public static final String ACTION_DEBUG_HEALTH_SYNTH = "shminterop.shmbridge.DEBUG_HEALTH_SYNTH";
 
     static final String EXTRA_ID = "br_id";
     static final String EXTRA_INDEX = "br_i";
@@ -111,7 +126,42 @@ public class BridgeActionReceiver extends BroadcastReceiver {
             }
             case ACTION_DEBUG_HEALTH:
                 Log.i(BridgeHub.TAG, HealthCollectorService.dump(c));
+                if (intent.getBooleanExtra("now", false)) HealthCollectorService.debugNow();
                 break;
+            case ACTION_DEBUG_HEALTH_SIM: {
+                Long steps = intent.hasExtra("steps") ? intent.getLongExtra("steps", 0) : null;
+                Integer wrist = intent.hasExtra("wrist") ? intent.getIntExtra("wrist", -1) : null;
+                Integer hr = intent.hasExtra("hr") ? intent.getIntExtra("hr", 0) : null;
+                if (steps == null && wrist == null && hr == null) {
+                    Log.w(BridgeHub.TAG, "DEBUG_HEALTH_SIM without steps/wrist/hr");
+                    return;
+                }
+                HealthCollectorService.debugSim(steps, wrist, hr);
+                break;
+            }
+            case ACTION_DEBUG_HEALTH_SYNTH: {
+                String profile = intent.getStringExtra("profile");
+                if (profile == null || !intent.hasExtra("start") || !intent.hasExtra("minutes")) {
+                    Log.w(BridgeHub.TAG, "DEBUG_HEALTH_SYNTH needs --el start, --ei minutes and --es profile");
+                    return;
+                }
+                long start = intent.getLongExtra("start", -1);
+                int minutes = intent.getIntExtra("minutes", 0);
+                try {
+                    List<EpochAggregator.Epoch> epochs = SyntheticEpochs.generate(profile, start, minutes);
+                    HealthOutbox outbox = hub.healthOutbox();
+                    List<HealthOutbox.Batch> made = outbox.append(epochs);
+                    outbox.prune(System.currentTimeMillis());
+                    Log.i(BridgeHub.TAG, "DEBUG_HEALTH_SYNTH profile=" + profile + " startMinute=" + start
+                            + " minutes=" + minutes + " batches=" + made.size() + " epochs=" + epochs.size());
+                    hub.sendPendingHealth();
+                } catch (IllegalArgumentException e) {
+                    Log.w(BridgeHub.TAG, "DEBUG_HEALTH_SYNTH: " + e.getMessage());
+                } catch (Exception e) {
+                    Log.w(BridgeHub.TAG, "DEBUG_HEALTH_SYNTH: " + e.getClass().getSimpleName());
+                }
+                break;
+            }
             default:
                 Log.i(BridgeHub.TAG, "unknown action: " + action);
         }

@@ -20,6 +20,19 @@ import android.util.Log;
  * With {@code --es path status} it only logs the hub state.
  * With {@code --es path config [--es caps alarm,notif,call] [--ez health true|false]} it stores
  * the channel configuration (see {@link CommsHub}).
+ * <p>Health channel tests (no Bluetooth link needed):</p>
+ * <pre>
+ * # logged store counts: epochs, min/max minute, sent keys per kind (counts only)
+ * am broadcast --user 0 -n shminterop.shmbridge.phone/.CommsDebugReceiver \
+ *     -a shminterop.shmbridge.DEBUG_SEND --es path health-dump
+ * # run HealthSync now (derives and forwards; ignores the 1-minute debounce)
+ * am broadcast --user 0 -n shminterop.shmbridge.phone/.CommsDebugReceiver \
+ *     -a shminterop.shmbridge.DEBUG_SEND --es path health-sync
+ * # inject a watch health/epochs frame body, handled by the same CommsHub path as a real one
+ * am broadcast --user 0 -n shminterop.shmbridge.phone/.CommsDebugReceiver \
+ *     -a shminterop.shmbridge.DEBUG_SEND --es path health-epochs \
+ *     --es body '{"v":1,"seq":1,"e":[[29600000,0,550,3,55,55,0,1]]}'
+ * </pre>
  */
 public class CommsDebugReceiver extends BroadcastReceiver {
 
@@ -43,6 +56,26 @@ public class CommsDebugReceiver extends BroadcastReceiver {
         }
         if ("bt-sdp".equals(path) || "bt-uuids".equals(path)) {
             btWatch(ctx, "bt-sdp".equals(path), intent.getStringExtra("addr"));
+            return;
+        }
+        if ("health-sync".equals(path)) {
+            hub.start();  // idempotent: in case the process was started by this broadcast
+            hub.debugHealthSync();
+            return;
+        }
+        if ("health-dump".equals(path)) {
+            hub.start();
+            hub.debugHealthDump();
+            return;
+        }
+        if ("health-epochs".equals(path)) {
+            String body = intent.getStringExtra("body");
+            if (body == null) {
+                Log.w(CommsHub.TAG, "debug: health-epochs without body");
+                return;
+            }
+            hub.start();
+            hub.debugHealthEpochs(body);
             return;
         }
         if (path == null || !path.startsWith(BridgeLink.PREFIX)) {

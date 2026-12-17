@@ -371,6 +371,32 @@ public final class HealthTest {
         check(kc.containsAll(ka), "earlier keys stable when newer data arrives");
     }
 
+    static void syntheticWatchInputs() {
+        // The watch debug hook's night profile must give the phone at least one sleep session.
+        List<shminterop.shmbridge.watch.EpochAggregator.Epoch> src =
+                shminterop.shmbridge.watch.SyntheticEpochs.generate("night", t(0, 23, 0), 480);
+        List<Epoch> night = new ArrayList<>();
+        for (shminterop.shmbridge.watch.EpochAggregator.Epoch e : src) {
+            night.add(new Epoch(e.m, e.s, e.h, e.hn, e.hl, e.hh, e.a, e.w));
+        }
+        List<SleepStager.Session> ss = utc().stage(night);
+        check(ss.size() >= 1, "night synthetic yields a sleep session: " + ss.size());
+        SleepStager.Session s = ss.get(0);
+        check(s.startMs == t(0, 23, 0) * 60000, "starts at the synthetic start");
+        check(s.endMs - s.startMs >= 60 * 60000L, "at least 60 minutes");
+        checkContiguous(s);
+        check(minutes(s, SleepStager.Stage.AWAKE) > 0, "wake bursts stage AWAKE");
+        check(minutes(s, SleepStager.Stage.DEEP) > 0, "slow low HR stages DEEP");
+        check(minutes(s, SleepStager.Stage.REM) > 0, "higher-variance stretches stage REM");
+        // Day: accelerometer off and walking bursts, never a sleep session.
+        List<Epoch> day = new ArrayList<>();
+        for (shminterop.shmbridge.watch.EpochAggregator.Epoch e :
+                shminterop.shmbridge.watch.SyntheticEpochs.generate("day", t(0, 9, 0), 480)) {
+            day.add(new Epoch(e.m, e.s, e.h, e.hn, e.hl, e.hh, e.a, e.w));
+        }
+        check(utc().stage(day).isEmpty(), "day synthetic has no sleep session");
+    }
+
     // ------------------------------------------------------------ runner
 
     static int failed;
@@ -467,6 +493,7 @@ public final class HealthTest {
         run("records: sleep", HealthTest::sleepRecords);
         run("records: idempotency", HealthTest::idempotent);
         run("mapping: Health+ wire format", HealthTest::mapping);
+        run("synthetic: watch debug profiles through the stager", HealthTest::syntheticWatchInputs);
         System.out.println(failed == 0 ? "ALL PASSED" : failed + " FAILED");
         System.exit(failed == 0 ? 0 : 1);
     }

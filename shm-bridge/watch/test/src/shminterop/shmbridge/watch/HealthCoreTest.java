@@ -286,6 +286,81 @@ public final class HealthCoreTest {
         } finally { deleteAll(d); }
     }
 
+    // ------------------------------------------------------------------ SyntheticEpochs
+
+    static void syntheticDeterministicAndSized() {
+        List<Epoch> a = SyntheticEpochs.generate("night", 5000, 480);
+        List<Epoch> b = SyntheticEpochs.generate("night", 5000, 480);
+        eq(480, a.size(), "size");
+        eq(5000, a.get(0).m, "first minute");
+        eq(5000 + 479, a.get(479).m, "last minute");
+        check(a.equals(b), "deterministic for the same input");
+        check(!a.get(7).equals(SyntheticEpochs.generate("day", 5000, 480).get(7)), "profiles differ");
+        eq(6000, SyntheticEpochs.generate("day", 6000, 1).get(0).m, "start minute");
+        boolean threw = false;
+        try { SyntheticEpochs.generate("evening", 5000, 10); } catch (IllegalArgumentException e) { threw = true; }
+        check(threw, "unknown profile rejected");
+        for (int bad : new int[] {0, -1, SyntheticEpochs.MAX_MINUTES + 1}) {
+            threw = false;
+            try { SyntheticEpochs.generate("night", 5000, bad); } catch (IllegalArgumentException e) { threw = true; }
+            check(threw, "minutes rejected: " + bad);
+        }
+        threw = false;
+        try { SyntheticEpochs.generate("night", -1, 10); } catch (IllegalArgumentException e) { threw = true; }
+        check(threw, "negative start rejected");
+    }
+
+    static void syntheticNightProfile() {
+        List<Epoch> es = SyntheticEpochs.generate("night", 10000, 480);
+        int bursts = 0, quiet = 0, minH = Integer.MAX_VALUE, maxH = 0;
+        for (Epoch e : es) {
+            eq(0, e.s, "no steps");
+            eq(1, e.w, "on wrist");
+            check(e.a >= 0, "accelerometer on: " + e.a);
+            check(e.hn > 0 && e.h >= 500 && e.h <= 600, "mean HR 50-60 bpm: " + e.h);
+            check(e.hl >= 50 && e.hh <= 60 && e.hl <= e.hh, "HR min/max 50-60: " + e.hl + ".." + e.hh);
+            minH = Math.min(minH, e.h);
+            maxH = Math.max(maxH, e.h);
+            if (e.a == 0) quiet++; else bursts++;
+        }
+        check(bursts > 0 && bursts <= 30, "a few short wake bursts: " + bursts);
+        check(quiet >= es.size() - 30, "activity near zero: quiet=" + quiet);
+        check(maxH - minH >= 50, "HR varies slowly and in stretches: " + minH + ".." + maxH);
+    }
+
+    static void syntheticDayProfile() {
+        List<Epoch> es = SyntheticEpochs.generate("day", 20000, 180);
+        int walk = 0, rest = 0;
+        for (Epoch e : es) {
+            eq(1, e.w, "on wrist");
+            eq(-1, e.a, "accelerometer off");
+            check(e.s >= 0 && e.s <= 121, "steps in range: " + e.s);
+            check(e.hn > 0 && e.h >= 700 && e.h <= 1100, "mean HR 70-110 bpm: " + e.h);
+            check(e.hl >= 70 && e.hh <= 110 && e.hl <= e.hh, "HR min/max 70-110: " + e.hl + ".." + e.hh);
+            if (e.s > 0) walk++; else rest++;
+        }
+        check(walk > 0 && rest > 0, "walking bursts and rest: " + walk + "/" + rest);
+    }
+
+    static void syntheticOutboxBatches() throws Exception {
+        File d = tmp();
+        try {
+            HealthOutbox o = new HealthOutbox(new File(d, "o"));
+            List<Epoch> es = SyntheticEpochs.generate("night", 30000, 500);
+            List<HealthOutbox.Batch> made = o.append(es);
+            eq(3, made.size(), "500 = 240+240+20");
+            int total = 0;
+            for (HealthOutbox.Batch b : made) {
+                check(b.count > 0 && b.count <= HealthOutbox.MAX_EPOCHS, "batch size: " + b.count);
+                eq(b.count, HealthOutbox.decode(b.body).size(), "decode count");
+                total += b.count;
+            }
+            eq(500, total, "all epochs stored");
+            eq(1, made.get(0).seq, "seq starts as normal");
+            eq(3, made.get(2).seq, "seq");
+        } finally { deleteAll(d); }
+    }
+
     // ------------------------------------------------------------------ RestModeTracker
 
     static void restAfterTwentyIdleMinutes() {
@@ -354,6 +429,10 @@ public final class HealthCoreTest {
         run("outbox: ack semantics", HealthCoreTest::outboxAckSemantics);
         run("outbox: in-flight limit", HealthCoreTest::outboxInFlightLimitExact);
         run("outbox: prune after 7 days", HealthCoreTest::outboxPrune);
+        run("synthetic: deterministic, sized, validated", HealthCoreTest::syntheticDeterministicAndSized);
+        run("synthetic: night profile properties", HealthCoreTest::syntheticNightProfile);
+        run("synthetic: day profile properties", HealthCoreTest::syntheticDayProfile);
+        run("synthetic: outbox batches at 240", HealthCoreTest::syntheticOutboxBatches);
         run("rest: 20 idle minutes", HealthCoreTest::restAfterTwentyIdleMinutes);
         run("rest: steps reset the idle run", HealthCoreTest::stepsResetTheIdleRun);
         run("rest: left on 20 steps or off wrist", HealthCoreTest::restLeftOnTwentyStepsOrOffWrist);

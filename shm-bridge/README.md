@@ -151,7 +151,10 @@ comments of `FrameMux`, `BridgeHub` and `NotifCodec` and in
   `BODY_SENSORS_BACKGROUND`, `android.permission.health.READ_HEART_RATE`,
   `android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND`. Contract and phone side:
   [../docs/shealth-local-sync.md](../docs/shealth-local-sync.md). Debug: broadcast
-  `shminterop.shmbridge.DEBUG_HEALTH` to `BridgeActionReceiver` logs the collector state (counts only).
+  `shminterop.shmbridge.DEBUG_HEALTH` to `BridgeActionReceiver` logs the collector state (counts only;
+  `--ez now true` also seals, writes the outbox and sends pending immediately); `DEBUG_HEALTH_SIM`
+  feeds simulated sensor readings into the running collector; `DEBUG_HEALTH_SYNTH` writes
+  deterministic synthetic epochs (`night`/`day`) to the outbox as normal batches and sends them.
 
 Debugging (receiver protected by `android.permission.DUMP`: only shell and the app itself;
 `DEBUG_SEND` bypasses the link policy but still needs an open session):
@@ -164,6 +167,14 @@ adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_RECV --es path /__b
 adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_SEND --es path /__bridge__/hello --es json "{\"v\":2,\"role\":\"watch\",\"app\":19,\"caps\":[]}"'
 # log the health collector state (counts only)
 adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_HEALTH'
+# ...and immediately seal what can be sealed, write the outbox batch and send pending
+adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_HEALTH --ez now true'
+# feed simulated sensor readings into the running collector (any subset; event time = now)
+adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_HEALTH_SIM --el steps 1234 --ei wrist 1 --ei hr 62'
+# write deterministic synthetic epochs into the outbox as normal batches and send them
+#   start <unix minute>, minutes <= 10080; night: on wrist, accel on, HR 50-60, 0 steps;
+#   day: walking step bursts, HR 70-110, accel off
+adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_HEALTH_SYNTH --el start 29600000 --ei minutes 480 --es profile night'
 adb logcat -s SHMBridgeComms
 ```
 
@@ -196,6 +207,15 @@ r logcat -s SHMBridgeComms                    # only ids, packages, paths and le
 r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.DEBUG_SEND --es path status
 r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.DEBUG_SEND \
   --es path /__bridge__/notif/dismiss --es json "'{\"id\":\"<id>\"}'" --ez inject true
+# health channel tests (no Bluetooth link needed)
+#   health-dump: stored epoch count, min/max minute and sent keys per kind (counts only)
+r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.DEBUG_SEND --es path health-dump
+#   health-sync: derive and forward now, bypassing the 1-minute debounce
+r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.DEBUG_SEND --es path health-sync
+#   health-epochs: inject a health/epochs frame body through the same handler as a received one
+#   (only stored while the health channel is on and Health+ with the link receiver is installed)
+r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.DEBUG_SEND \
+  --es path health-epochs --es body "'{\"v\":1,\"seq\":1,\"e\":[[29600000,0,550,3,55,56,0,1]]}'"
 ```
 
 Health channel (capability `health`, contract in [../docs/shealth-local-sync.md](../docs/shealth-local-sync.md)):
@@ -210,7 +230,7 @@ accepted keys). Collection is on by default; turn it off with `--es path config 
 (stored as `health_off`), and `health/config` is true only while Health+ with the link receiver is
 installed. The status line (and `MainActivity`, and the `health` column of the status provider)
 shows the last batch seq, the stored epoch count and the last forward result. Host tests (decoder,
-stager, records): `phone/test/run-tests.sh`.
+stager, records, synthetic watch profiles): `phone/test/run-tests.sh`.
 
 ## Status provider (phone)
 

@@ -63,6 +63,7 @@ public class HealthCollectorService extends Service {
 
     // Debug view (BridgeActionReceiver DEBUG_HEALTH); written on the handler thread.
     private static volatile boolean running;
+    private static volatile HealthCollectorService active;
     private static volatile String modeName = "off";
     private static volatile long lastSealAt;
     private static volatile int lastSealEpochs;
@@ -110,6 +111,53 @@ public class HealthCollectorService extends Service {
         } catch (Exception e) {
             Log.w(TAG, "health: collector not stopped: " + e.getClass().getSimpleName());
         }
+    }
+
+    /**
+     * Debug (BridgeActionReceiver {@code DEBUG_HEALTH_SIM}, shell only): feeds simulated sensor
+     * readings into the running collector on its handler thread, timestamped now. Only the fields
+     * that are not null are applied; logs which, never their values.
+     */
+    static void debugSim(final Long steps, final Integer wrist, final Integer hr) {
+        final HealthCollectorService s = active;
+        if (s == null || !running || s.handler == null) {
+            Log.i(TAG, "health sim: collector not running");
+            return;
+        }
+        if (wrist != null && wrist != 0 && wrist != 1) {
+            Log.w(TAG, "health sim: wrist must be 0 or 1");
+            return;
+        }
+        final long now = SystemClock.elapsedRealtimeNanos();
+        s.handler.post(new Runnable() {
+            @Override public void run() {
+                if (!running || active != s) return;
+                if (steps != null) s.onStepCounter(steps, now);
+                if (wrist != null) s.onOffBody(wrist == 1, now);
+                if (hr != null) s.onHeartRate(hr, true, now);
+                Log.i(TAG, "health sim: applied steps=" + (steps != null ? 1 : 0)
+                        + " wrist=" + (wrist != null ? 1 : 0) + " hr=" + (hr != null ? 1 : 0));
+            }
+        });
+    }
+
+    /**
+     * Debug (BridgeActionReceiver {@code DEBUG_HEALTH --ez now true}, shell only): seals what can
+     * be sealed now, writes the outbox and sends pending immediately instead of waiting for the
+     * 5/15-minute ticks.
+     */
+    static void debugNow() {
+        final HealthCollectorService s = active;
+        if (s == null || !running || s.handler == null) {
+            Log.i(TAG, "health flush: collector not running");
+            return;
+        }
+        s.handler.post(new Runnable() {
+            @Override public void run() {
+                if (!running || active != s) return;
+                s.tick(true);
+            }
+        });
     }
 
     /** One-line state for the debug hook. */
@@ -182,6 +230,7 @@ public class HealthCollectorService extends Service {
             });
         }
         running = false;
+        if (active == this) active = null;
         modeName = "off";
         super.onDestroy();
     }
@@ -203,6 +252,7 @@ public class HealthCollectorService extends Service {
 
     private void init() {
         running = true;
+        active = this;
         agg.restoreState(prefs().getString("agg", null));
         stepSensor = sensor(Sensor.TYPE_STEP_COUNTER, false, "step counter");
         offbodySensor = sensor(Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT, true, "offbody detector");
@@ -236,6 +286,7 @@ public class HealthCollectorService extends Service {
             Log.w(TAG, "health: final store: " + t);
         }
         Log.i(TAG, "health: collector stopped");
+        if (active == this) active = null;
     }
 
     private SharedPreferences prefs() { return getSharedPreferences("bridge_health", MODE_PRIVATE); }
@@ -352,31 +403,48 @@ public class HealthCollectorService extends Service {
 
     // ------------------------------------------------------------------ sensors
 
+    // -------------------------------------------------- sensor inputs (also fed by DEBUG_HEALTH_SIM)
+
+    /** A cumulative step counter reading; {@code elapsedNanos} is elapsedRealtimeNanos. */
+    void onStepCounter(long value, long elapsedNanos) {
+        agg.onStepCounter(wall(elapsedNanos), value);
+    }
+
+    /** A heart-rate batch sample; unreliable/no-contact samples are dropped by the aggregator. */
+    void onHeartRate(int bpm, boolean reliable, long elapsedNanos) {
+        agg.onHeartRate(wall(elapsedNanos), bpm, reliable);
+        onHrBatchEvent();
+    }
+
+    /** An off-body detector change ({@code onWrist} true = 1.0 on wrist). */
+    void onOffBody(boolean onWrist, long elapsedNanos) {
+        long ts = wall(elapsedNanos);
+        agg.onWear(ts, onWrist);
+        RestModeTracker.Mode before = tracker.mode();
+        RestModeTracker.Mode after = tracker.onWear(Math.floorDiv(ts, EpochAggregator.MINUTE_MS), onWrist);
+        Log.i(TAG, "health: wear " + (onWrist ? "on" : "off"));
+        if (after != before) enterMode(after);
+    }
+
     private final SensorEventListener listener = new SensorEventListener() {
         @Override public void onSensorChanged(SensorEvent e) {
             try {
                 long ts = wall(e.timestamp);
                 switch (e.sensor.getType()) {
                     case Sensor.TYPE_STEP_COUNTER:
-                        agg.onStepCounter(ts, (long) e.values[0]);
+                        onStepCounter((long) e.values[0], e.timestamp);
                         break;
                     case Sensor.TYPE_HEART_RATE:
                         // SENSOR_STATUS_NO_CONTACT (-1) and UNRELIABLE (0) are dropped.
-                        agg.onHeartRate(ts, e.values[0], e.accuracy > SensorManager.SENSOR_STATUS_UNRELIABLE);
-                        onHrBatchEvent();
+                        onHeartRate(Math.round(e.values[0]),
+                                e.accuracy > SensorManager.SENSOR_STATUS_UNRELIABLE, e.timestamp);
                         break;
                     case Sensor.TYPE_ACCELEROMETER:
                         agg.onAccel(ts, e.values[0], e.values[1], e.values[2]);
                         break;
-                    case Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT: {
-                        boolean on = e.values[0] >= 0.5f;
-                        agg.onWear(ts, on);
-                        RestModeTracker.Mode before = tracker.mode();
-                        RestModeTracker.Mode after = tracker.onWear(Math.floorDiv(ts, EpochAggregator.MINUTE_MS), on);
-                        Log.i(TAG, "health: wear " + (on ? "on" : "off"));
-                        if (after != before) enterMode(after);
+                    case Sensor.TYPE_LOW_LATENCY_OFFBODY_DETECT:
+                        onOffBody(e.values[0] >= 0.5f, e.timestamp);
                         break;
-                    }
                     default:
                 }
             } catch (Throwable t) {

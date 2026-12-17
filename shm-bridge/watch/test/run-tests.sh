@@ -25,6 +25,7 @@ COMMON=../../common
 javac --release 11 -nowarn -encoding UTF-8 -d "$OUT/classes" \
   ../src/shminterop/shmbridge/watch/FrameMux.java \
   ../src/shminterop/shmbridge/watch/EpochAggregator.java \
+  ../src/shminterop/shmbridge/watch/SyntheticEpochs.java \
   ../src/shminterop/shmbridge/watch/HealthOutbox.java \
   ../src/shminterop/shmbridge/watch/RestModeTracker.java \
   $(find "$COMMON/src" -name '*.java' ! -name 'Android*.java') \

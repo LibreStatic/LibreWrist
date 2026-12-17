@@ -904,6 +904,24 @@ final class CommsHub implements BridgeLink.Listener {
 
     // ---------------------------------------------------------------- debugging
 
+    /** CommsDebugReceiver: runs the health pipeline now (bypassing the 1-minute debounce). */
+    void debugHealthSync() {
+        handler.post(() -> health.runNow());
+    }
+
+    /** CommsDebugReceiver: logs the health store counts (epochs, minute range, sent keys per kind). */
+    void debugHealthDump() {
+        handler.post(() -> Log.i(TAG, "debug health-dump: " + health.dump()));
+    }
+
+    /** CommsDebugReceiver: processes a health/epochs body exactly as if received from the watch. */
+    void debugHealthEpochs(String body) {
+        handler.post(() -> {
+            Log.i(TAG, "debug health-epochs: injecting (" + body.length() + " chars) as if it came from the watch");
+            healthEpochs(body.getBytes(StandardCharsets.UTF_8));
+        });
+    }
+
     /** CommsDebugReceiver: sends a frame to the watch, or (inject) processes it as if
      *  it had arrived from the watch. */
     void debug(final String path, final String json, final boolean inject) {

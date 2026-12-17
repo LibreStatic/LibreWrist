@@ -77,6 +77,27 @@ final class HealthStore extends SQLiteOpenHelper {
         }
     }
 
+    /** Oldest stored minute, -1 when empty. */
+    long oldestMinute() {
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT MIN(m) FROM epoch", null)) {
+            return c.moveToFirst() && !c.isNull(0) ? c.getLong(0) : -1;
+        }
+    }
+
+    /** Counts of sent keys per kind: {hr, steps, sleep}. */
+    int[] sentCounts() {
+        int[] out = new int[3];
+        try (Cursor c = getReadableDatabase().rawQuery("SELECT key FROM sent", null)) {
+            while (c.moveToNext()) {
+                String k = c.getString(0);
+                if (k.startsWith("hr:")) out[0]++;
+                else if (k.startsWith("steps:")) out[1]++;
+                else if (k.startsWith("sleep:")) out[2]++;
+            }
+        }
+        return out;
+    }
+
     boolean isSent(String key) {
         try (Cursor c = getReadableDatabase().rawQuery("SELECT 1 FROM sent WHERE key = ?", new String[] {key})) {
             return c.moveToFirst();
