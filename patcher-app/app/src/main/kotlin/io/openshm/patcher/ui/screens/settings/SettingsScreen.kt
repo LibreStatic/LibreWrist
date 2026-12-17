@@ -272,7 +272,8 @@ fun SettingsScreen(
                     modifier = Modifier.semantics { heading() },
                 )
                 val ppgOn = connected?.ppgDump == true
-                val ppgEnabled = connected != null && !state.ppgDumpBusy
+                // An unreadable option (null) stays off limits: it may already be on.
+                val ppgEnabled = connected?.ppgDump != null && !state.ppgDumpBusy
                 Row(
                     Modifier
                         .fillMaxWidth()

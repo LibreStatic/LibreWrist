@@ -40,22 +40,27 @@ internal class GreenTestRun(private val scope: CoroutineScope, private val test:
     val state: StateFlow<GreenTestUiState> = _state.asStateFlow()
     private var job: Job? = null
 
-    /** Starts a run; ignored while one is running. */
+    /** Bumped by every start and cancel: only the current run may publish (a cancelled one can still return normally). */
+    private var generation = 0
+
+    /**
+     * Starts a run; ignored while one is running. A cancelled run may still be clearing the property: [GreenLightTest.run]
+     * serializes runs, cleanup included, so this one waits for it.
+     */
     fun start() {
         if (_state.value.running && job?.isActive == true) return
+        val run = ++generation
         _state.value = GreenTestUiState()
-        // A cancelled run may still be clearing the property: wait, or its clear would erase this run's request.
-        val previous = job
         job = scope.launch {
-            previous?.join()
-            val result = test.run { phase -> _state.update { if (it.running) it.copy(phase = phase) else it } }
-            _state.update { if (it.running) it.copy(outcome = GreenTestOutcome.Finished(result)) else it }
+            val result = test.run { phase -> if (run == generation) _state.update { it.copy(phase = phase) } }
+            if (run == generation) _state.update { if (it.running) it.copy(outcome = GreenTestOutcome.Finished(result)) else it }
         }
     }
 
     /** Stops the running test with [outcome]; ignored when none runs. */
     fun cancel(outcome: GreenTestOutcome) {
         if (!_state.value.running) return
+        generation++
         _state.update { it.copy(outcome = outcome) }
         job?.cancel()
     }

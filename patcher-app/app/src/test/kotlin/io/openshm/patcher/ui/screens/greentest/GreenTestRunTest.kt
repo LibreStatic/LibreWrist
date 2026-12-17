@@ -67,4 +67,52 @@ class GreenTestRunTest {
         coroutineContext.job.children.forEach { it.join() }
         assertEquals(2, commands.count { it.startsWith("setprop") && !it.endsWith("''") })
     }
+
+    @Test fun aNewRunWaitsForTheCancelledRunsCleanupEvenFromAnotherScreen() = runBlocking {
+        val log = "I GreenProbe: PPG_CONTINUOUS[GREEN] standalone 4242 start\n" +
+            "I GreenProbe: PPG_CONTINUOUS[GREEN] standalone 4242 done: n=10 st={0:9,-1:1}"
+        val commands = mutableListOf<String>()
+        var waiting = false
+        val first = GreenTestRun(this, test(commands, { waiting = true; awaitCancellation() }))
+        first.start()
+        while (!waiting) yield()
+        first.cancel(GreenTestOutcome.Cancelled)
+        // A new screen (a new runner) starts at once: its request must come after the first run's clear.
+        val second = GreenTestRun(this, test(commands, {}, log))
+        second.start()
+        coroutineContext.job.children.forEach { it.join() }
+        val sets = commands.withIndex().filter { it.value.startsWith("setprop") && !it.value.endsWith("''") }.map { it.index }
+        assertEquals(2, sets.size)
+        assertEquals(true, commands.indexOf(clear) < sets[1])
+        assertEquals(GreenTestOutcome.Finished(GreenLightResult.Works(10, 9)), second.state.value.outcome)
+        assertEquals(GreenTestOutcome.Cancelled, first.state.value.outcome)
+    }
+
+    @Test fun aCancelledRunThatReturnsNormallyDoesNotOverwriteTheRetry() = runBlocking {
+        val start = "I GreenProbe: PPG_CONTINUOUS[GREEN] standalone 4242 start\n"
+        val works = start + "I GreenProbe: PPG_CONTINUOUS[GREEN] standalone 4242 done: n=10 st={0:9,-1:1}"
+        val noSignal = start + "I GreenProbe: PPG_CONTINUOUS[GREEN] standalone 4242 done: n=10 st={0:1,-1:9}"
+        var release: (() -> Unit)? = null
+        var sets = 0
+        var clears = 0
+        val test = GreenLightTest(paired = { true }, watchPackage = { pkg }, nonce = { 4242L }, pause = {}) { command ->
+            yield()
+            if (command == clear && ++clears == 1) {
+                // The first run's clear is slow and cannot be cancelled; the run then returns its result normally.
+                kotlin.coroutines.suspendCoroutine<Unit> { c -> release = { c.resumeWith(Result.success(Unit)) } }
+            }
+            if (command.startsWith("setprop") && !command.endsWith("''")) sets++
+            ShellResult(0, if (command == "logcat -d -s GreenProbe:I") (if (sets == 1) works else noSignal) else "", "")
+        }
+        val run = GreenTestRun(this, test)
+        run.start()
+        while (release == null) yield()
+        run.cancel(GreenTestOutcome.Cancelled)
+        run.start() // retry while the first run is still clearing
+        assertEquals(true, run.state.value.running)
+        release?.invoke()
+        coroutineContext.job.children.forEach { it.join() }
+        // Only the retry's own result is shown, never the first run's Works.
+        assertEquals(GreenTestOutcome.Finished(GreenLightResult.NoSignal(10, mapOf(0 to 1, -1 to 9))), run.state.value.outcome)
+    }
 }

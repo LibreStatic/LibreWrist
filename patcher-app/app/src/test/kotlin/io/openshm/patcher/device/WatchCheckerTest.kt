@@ -33,6 +33,8 @@ class WatchCheckerTest {
         val ppg: String = "0\n",
         val dumpsys: String = "    lastUpdateTime=2026-12-01 10:00:00\n",
         val pkgApk: String = "/data/app/~~x/com.samsung.android.shealthmonitors-y/base.apk",
+        val serial: String = "RFATC068KTT\n",
+        val ppgExit: Int = 0,
     ) {
         val commands = mutableListOf<String>()
 
@@ -40,7 +42,8 @@ class WatchCheckerTest {
             commands += command
             return when {
                 command == "getprop ro.product.model" -> ShellResult(0, model, "")
-                command == "getprop debug.shminterop.ppg_dump" -> ShellResult(0, ppg, "")
+                command == "getprop debug.shminterop.ppg_dump" -> ShellResult(ppgExit, ppg, "")
+                command == "getprop ro.serialno" -> ShellResult(0, serial, "")
                 command.startsWith("pm path ") -> if (installed) ShellResult(0, "package:$pkgApk\n", "") else ShellResult(1, "", "")
                 command.startsWith("dumpsys package ") -> ShellResult(0, dumpsys, "")
                 command.startsWith("unzip ") -> ShellResult(unzipExit, unzipOut, "")
@@ -115,19 +118,28 @@ class WatchCheckerTest {
         val result = checker(Watch(model = "\n", ppg = "1\n")).check() as WatchCheck.Connected
         assertNull(result.model)
         assertEquals(true, result.ppgDump)
+        // A read that fails is not reported as off: the switch must not offer to turn on what may already be on.
+        assertNull((checker(Watch(ppgExit = 1, ppg = "")).check() as WatchCheck.Connected).ppgDump)
     }
 
     @Test fun aCachedAnswerSkipsTheSlowLookup() = runBlocking {
         val cache = MapCache()
         val first = Watch(unzipOut = "0\n", unzipExit = 1)
         checker(first, cache).check()
-        assertEquals(mapOf("$pkg|shminterop|2026-12-01 10:00:00" to false), cache.map)
+        assertEquals(mapOf("RFATC068KTT|$pkg|shminterop|2026-12-01 10:00:00" to false), cache.map)
         val second = Watch(unzipOut = "5\n")
         assertEquals(false, (checker(second, cache).check() as WatchCheck.Connected).greenTestSupported)
         assertFalse(second.commands.any { it.startsWith("unzip") })
         // A new update time is another build: looked up again.
         val updated = Watch(unzipOut = "5\n", dumpsys = "lastUpdateTime=2026-12-02 09:00:00")
         assertEquals(true, (checker(updated, cache).check() as WatchCheck.Connected).greenTestSupported)
+        // Another watch with the same build stamp is looked up on its own.
+        val other = Watch(unzipOut = "5\n", serial = "OTHER123\n")
+        assertEquals(true, (checker(other, cache).check() as WatchCheck.Connected).greenTestSupported)
+        // Without a serial nothing is cached.
+        val noSerial = MapCache()
+        checker(Watch(serial = ""), noSerial).check()
+        assertEquals(emptyMap<String, Boolean>(), noSerial.map)
     }
 
     @Test fun anUnknownAnswerIsNotCached() = runBlocking {

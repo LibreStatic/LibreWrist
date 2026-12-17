@@ -135,6 +135,35 @@ class GreenLightTestTest {
         assertEquals(listOf("setprop debug.$prefix.green_probe 4242", "setprop debug.$prefix.green_probe ''"), commands)
     }
 
+    @Test fun aCancellationDuringTheRestartStillReopensTheWatchApp() = runBlocking {
+        val commands = mutableListOf<String>()
+        var stopping = false
+        var cancelled = false
+        val launcher = "$pkg/com.samsung.android.shealthmonitor.main.MainActivity\n"
+        val test = GreenLightTest(paired = { true }, watchPackage = { pkg }, nonce = { 4242L }, pause = {}) { command ->
+            yield()
+            commands += command
+            if (command.startsWith("am force-stop")) {
+                stopping = true
+                while (!cancelled) yield() // the caller is cancelled while the app is stopped
+            }
+            when {
+                command.startsWith("pidof ") -> ShellResult(1, "", "")
+                command.startsWith("cmd package resolve-activity") -> ShellResult(0, launcher, "")
+                else -> ShellResult(0, "", "")
+            }
+        }
+        val job = launch { test.run() }
+        while (!stopping) yield()
+        job.cancel()
+        cancelled = true
+        job.join()
+        val am = commands.filter { it.startsWith("am ") }
+        assertEquals("am force-stop $pkg", am[0])
+        assertEquals(true, am.getOrNull(1)?.startsWith("am start") == true)
+        assertEquals("setprop debug.$prefix.green_probe ''", commands.last())
+    }
+
     @Test fun neverRestartsTheWatchAppDuringABloodPressureMeasurement() = runBlocking {
         val bp = "12-16 10:00:00.000  1234  1250 I BpAdapter: start: sink=wl@1 ctx=app\n" +
             "12-16 10:00:01.000  1234  1251 I BpAdapter: tracker armed: PPG_ON_DEMAND [GREEN]\n"
