@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">앱을 나가서 테스트가 중지되었습니다. 테스트 중에는 이 화면을 열어 두세요.</string>
     <string name="green_cancelled_user">테스트를 취소했습니다</string>
     <string name="green_cancelled_watch_note">휴대전화가 테스트 추적을 중단했습니다. 시계는 최대 20초 동안 센서를 계속 읽은 후 자동으로 멈춥니다.</string>
+    <string name="green_label_continuous">25Hz(연속)</string>
+    <string name="green_label_on_demand">100Hz(온디맨드)</string>
+    <string name="green_label_both">100Hz와 25Hz 동시에</string>
+    <string name="green_more_title">추가 테스트</string>
+    <string name="green_more_note">혈압 보정에서 녹색 신호가 들어오지 않는 이유를 찾는 데 도움이 됩니다.</string>
+    <string name="green_more_on_demand">100Hz 녹색 테스트</string>
+    <string name="green_more_both">둘 다 동시에 테스트</string>
+    <string name="green_result_compare_title">주파수별 결과</string>
+    <string name="green_result_needs_rebuild_title">시계 앱을 다시 빌드해야 합니다</string>
+    <string name="green_result_needs_rebuild_detail">시계가 대신 일반 25Hz 테스트를 실행했습니다. 이 버전으로 시계 앱을 다시 빌드하고 설치한 다음 다시 시도하세요.</string>
 </resources>

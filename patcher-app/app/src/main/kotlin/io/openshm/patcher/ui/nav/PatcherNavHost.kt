@@ -705,6 +705,7 @@ fun PatcherNavHost(
                     onRetry = vm::retry,
                     onDone = back,
                     onRebuild = { navController.navigate(Route.Profile.path) },
+                    onRunMode = vm::start,
                 )
             }
             columnComposable(Route.Devices.path) {

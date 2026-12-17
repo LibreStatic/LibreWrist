@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">परीक्षण इसलिए रुक गया क्योंकि आपने ऐप छोड़ दिया। परीक्षण के दौरान यह स्क्रीन खुली रखें।</string>
     <string name="green_cancelled_user">आपने परीक्षण रद्द कर दिया</string>
     <string name="green_cancelled_watch_note">फ़ोन ने टेस्ट पर नज़र रखना बंद कर दिया है। घड़ी अपने सेंसर को 20 सेकंड तक और पढ़ सकती है, फिर अपने आप रुक जाती है।</string>
+    <string name="green_label_continuous">25 Hz (लगातार)</string>
+    <string name="green_label_on_demand">100 Hz (मांग पर)</string>
+    <string name="green_label_both">100 Hz और 25 Hz एक साथ</string>
+    <string name="green_more_title">और टेस्ट</string>
+    <string name="green_more_note">इनसे पता चलता है कि ब्लड प्रेशर कैलिब्रेशन को हरा सिग्नल क्यों नहीं मिलता।</string>
+    <string name="green_more_on_demand">100 Hz हरा टेस्ट करें</string>
+    <string name="green_more_both">दोनों एक साथ टेस्ट करें</string>
+    <string name="green_result_compare_title">हर फ़्रीक्वेंसी के नतीजे</string>
+    <string name="green_result_needs_rebuild_title">घड़ी के ऐप फिर से बनाने होंगे</string>
+    <string name="green_result_needs_rebuild_detail">घड़ी ने इसके बजाय सामान्य 25 Hz टेस्ट चलाया। इस वर्शन से घड़ी के ऐप फिर से बनाकर इंस्टॉल करें, फिर कोशिश करें।</string>
 </resources>

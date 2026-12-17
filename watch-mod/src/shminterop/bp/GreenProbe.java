@@ -3,7 +3,9 @@ package shminterop.bp;
 import android.content.Context;
 import android.util.Log;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 import shminterop.hsdk.HealthError;
 import shminterop.hsdk.PpgBatch;
@@ -21,6 +23,11 @@ import shminterop.hsdk.ServiceProtocol;
  *
  * It also runs standalone ({@link #startStandalone}, driven by GreenProbeDriver) with no BP tracker; a BP
  * start, stop or release ends such a run as superseded, and {@link #stop(Run)} only stops its own run.
+ * A standalone run may also open PPG_ON_DEMAND with GREEN alone ({@link Source#ON_DEMAND}), on its own
+ * or beside PPG_CONTINUOUS, to tell whether the 100 Hz path fails by itself and whether opening it
+ * takes the 25 Hz green down too (as seen beside the BP tracker). The on-demand tracker holds the
+ * shared PPG_ON_DEMAND key like any other (TrackerKeyGate), and it only opens while no BP measurement
+ * runs; a BP start supersedes it before opening its own tracker.
  *
  * PPG_GREEN is not probed: IHRN sessions register that key for this app and the service keeps one
  * listener per app and type, so a probe could replace or unset a running IHRN session's listener.
@@ -28,15 +35,30 @@ import shminterop.hsdk.ServiceProtocol;
 final class GreenProbe {
     private static final String TAG = "GreenProbe";
     static final String SOURCE = "PPG_CONTINUOUS[GREEN]";
+
+    /** A green path a probe opens: its log label and the Health Tracking Service tracker type. */
+    enum Source {
+        CONTINUOUS(SOURCE, ServiceProtocol.TRACKER_PPG_CONTINUOUS),
+        ON_DEMAND("PPG_ON_DEMAND[GREEN]", ServiceProtocol.TRACKER_PPG_ON_DEMAND);
+
+        final String label;
+        final String trackerType;
+
+        Source(String label, String trackerType) {
+            this.label = label;
+            this.trackerType = trackerType;
+        }
+    }
     /** Samples per stats line. */
     static final int WINDOW = 100;
     /** Stats lines per measurement, so a long session cannot flood the log. */
     static final int MAX_LINES = 30;
 
     private static final Object LOCK = new Object();
-    private static PpgTracker continuous;
-    /** The standalone run that owns {@link #continuous}, or null (BP-side probe or none). Under LOCK. */
-    private static Run currentRun;
+    /** The open probe trackers. Under LOCK. */
+    private static final List<PpgTracker> open = new ArrayList<PpgTracker>();
+    /** The standalone runs (one per source) that own {@link #open}, or null (BP-side probe or none). Under LOCK. */
+    private static List<Run> currentRuns;
 
     static final String SUPERSEDED = "superseded by blood pressure measurement";
 
@@ -52,10 +74,16 @@ final class GreenProbe {
         private int n;
         private String failure;
         private final Callback callback;
+        final Source source;
 
-        Run(Callback callback) { this.callback = callback; }
+        Run(Callback callback) { this(Source.CONTINUOUS, callback); }
 
-        /** Notified once when the run ends on its own account (error, unsupported, superseded...). */
+        Run(Source source, Callback callback) {
+            this.source = source;
+            this.callback = callback;
+        }
+
+        /** Notified once per run when it ends on its own account (error, unsupported, superseded...). */
         interface Callback {
             void onFailed(String reason);
         }
@@ -92,7 +120,7 @@ final class GreenProbe {
     static void start(Context ctx) {
         synchronized (LOCK) {
             supersedeLocked();
-            open(ctx, null);
+            open(ctx, Source.CONTINUOUS, null);
         }
     }
 
@@ -102,27 +130,41 @@ final class GreenProbe {
      * "connection failed" (callback invoked before returning).
      */
     static Run startStandalone(Context ctx, Run.Callback callback) {
+        return startStandalone(ctx, Collections.singletonList(Source.CONTINUOUS), callback).get(0);
+    }
+
+    /**
+     * Standalone run on [sources], all open at the same time, one {@link Run} per source in the same
+     * order. The runs are one owner: {@link #stop(Run)} with any of them stops them all.
+     */
+    static List<Run> startStandalone(Context ctx, List<Source> sources, Run.Callback callback) {
         synchronized (LOCK) {
             supersedeLocked();
-            Run run = new Run(callback);
-            open(ctx, run);
-            return run;
+            List<Run> runs = new ArrayList<Run>();
+            for (Source s : sources) runs.add(new Run(s, callback));
+            currentRuns = Collections.unmodifiableList(runs);
+            for (Run run : runs) open(ctx, run.source, run);
+            return currentRuns;
         }
     }
 
-    private static void open(Context ctx, final Run run) {
-        final Stats stats = new Stats(SOURCE);
+    private static void open(Context ctx, Source source, final Run run) {
+        final Stats stats = new Stats(source.label);
+        PpgTracker created = null;
         try {
-            continuous = new PpgTracker(ctx,
+            created = new PpgTracker(ctx,
                     Collections.singletonList(ServiceProtocol.PPG_TYPE_GREEN),
-                    Collections.singletonList(ServiceProtocol.TRACKER_PPG_CONTINUOUS),
+                    Collections.singletonList(source.trackerType),
                     new Conn(stats, run));
-            currentRun = run;
-            continuous.start();
+            open.add(created);
+            created.start();
         } catch (Throwable t) {
-            log(SOURCE + " start failed: " + t);
-            continuous = null;
-            currentRun = null;
+            log(source.label + " start failed: " + t);
+            if (created != null) {
+                open.remove(created);
+                // A half-started tracker may still arm and hold its key; stop it.
+                try { created.stop(); } catch (Throwable ignored) {}
+            }
             if (run != null) run.fail("connection failed");
         }
     }
@@ -137,21 +179,21 @@ final class GreenProbe {
             this.run = run;
         }
 
-        @Override public void onArmed() { log(SOURCE + " armed"); }
+        @Override public void onArmed() { log(stats.name + " armed"); }
         @Override public void onBatch(PpgBatch batch) {
             stats.add(batch);
             if (run != null) run.add(batch);
         }
         @Override public void onError(HealthError error) {
-            log(SOURCE + " onError " + error);
+            log(stats.name + " onError " + error);
             if (run != null) run.fail(error.name());
         }
         @Override public void onUnsupported() {
-            log(SOURCE + " not supported");
+            log(stats.name + " not supported");
             if (run != null) run.fail("unsupported");
         }
         @Override public void onConnectionFailed(String reason) {
-            log(SOURCE + " connection failed: " + reason);
+            log(stats.name + " connection failed: " + reason);
             if (run != null) run.fail("connection failed");
         }
         @Override public void onConnectionEnded() {}
@@ -164,26 +206,29 @@ final class GreenProbe {
         }
     }
 
-    /** Stops the probe only while [run] still owns it (a BP measurement may have replaced it). */
+    /**
+     * Stops the probe only while [run] (or a run started with it) still owns it (a BP measurement
+     * may have replaced it).
+     */
     static void stop(Run run) {
         synchronized (LOCK) {
-            if (run == null || currentRun != run) return;
+            if (run == null || currentRuns == null || !currentRuns.contains(run)) return;
             stopLocked();
         }
     }
 
     private static void supersedeLocked() {
-        Run ended = currentRun;
+        List<Run> ended = currentRuns;
         stopLocked();
-        if (ended != null) ended.fail(SUPERSEDED);
+        if (ended != null) for (Run run : ended) run.fail(SUPERSEDED);
     }
 
     private static void stopLocked() {
-        if (continuous != null) {
-            try { continuous.stop(); } catch (Throwable ignored) {}
-            continuous = null;
+        for (PpgTracker t : open) {
+            try { t.stop(); } catch (Throwable ignored) {}
         }
-        currentRun = null;
+        open.clear();
+        currentRuns = null;
     }
 
     /** Green statistics of one source, one line per {@link #WINDOW} samples. */

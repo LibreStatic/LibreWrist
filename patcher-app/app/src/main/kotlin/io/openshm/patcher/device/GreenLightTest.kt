@@ -40,6 +40,42 @@ sealed interface GreenLightResult {
 
     /** Nothing on the watch ever answered the request: its apps most likely lack the green probe driver. */
     data object NoResponse : GreenLightResult
+
+    /** The watch ran the plain 25 Hz test instead of the mode asked for: its apps predate the test modes. */
+    data object NeedsRebuild : GreenLightResult
+}
+
+/** A green path of the watch's Health Tracking Service; [label] starts its `GreenProbe` lines. */
+enum class GreenLightSource(val label: String) {
+    /** PPG_CONTINUOUS, 25 Hz: the path of the plain test. */
+    Continuous("PPG_CONTINUOUS[GREEN]"),
+
+    /** PPG_ON_DEMAND, 100 Hz: the path the blood pressure measurement reads. */
+    OnDemand("PPG_ON_DEMAND[GREEN]"),
+}
+
+/** Which green paths one test opens; [property] is the watch's mode value (`GreenProbeDriver.MODE_PROP`). */
+enum class GreenLightMode(val property: String, val sources: List<GreenLightSource>) {
+    /** The plain test. The empty value is also what watch apps without modes expect. */
+    Continuous("", listOf(GreenLightSource.Continuous)),
+    OnDemand("on_demand", listOf(GreenLightSource.OnDemand)),
+
+    /** Both paths open at the same time, as during a blood pressure measurement with its probe. */
+    Both("both", listOf(GreenLightSource.OnDemand, GreenLightSource.Continuous)),
+}
+
+/** What one test found for each green path of its [mode], in the mode's order. */
+data class GreenLightReport(val mode: GreenLightMode, val results: Map<GreenLightSource, GreenLightResult>) {
+    /** The result of [source], or Unavailable when the mode did not open it. */
+    operator fun get(source: GreenLightSource): GreenLightResult = results[source] ?: GreenLightResult.Unavailable
+
+    /** The one result every path shares (a run that never reached the sensors), or null when they differ. */
+    val shared: GreenLightResult? get() = results.values.distinct().singleOrNull()
+
+    companion object {
+        /** The same [result] for every path of [mode]. */
+        fun all(mode: GreenLightMode, result: GreenLightResult) = GreenLightReport(mode, mode.sources.associateWith { result })
+    }
 }
 
 /** Where a running green light test is, for the progress screen. */
@@ -57,7 +93,7 @@ sealed interface GreenLightPhase {
     data object Analyzing : GreenLightPhase
 }
 
-/** One line of the watch's `GreenProbe` log about a standalone run. */
+/** One line of the watch's `GreenProbe` log about a standalone run (of one green path). */
 sealed interface GreenLightLine {
     data object Start : GreenLightLine
     data class Done(val readings: Int, val statuses: Map<Int, Int>) : GreenLightLine
@@ -67,7 +103,10 @@ sealed interface GreenLightLine {
 /**
  * The developer action "Test green light" (#42): asks the watch to read the raw green PPG of
  * PPG_CONTINUOUS on its own for about 20 seconds (watch-mod `GreenProbeDriver`, no blood pressure
- * measurement and no calibration screen) and reports what came out. The request is the system
+ * measurement and no calibration screen) and reports what came out. A [GreenLightMode] may ask for
+ * PPG_ON_DEMAND (100 Hz) instead, or for both at once: the mode property [modePropertyFor] is set
+ * before the nonce, and each path logs its own lines. Watch apps built before the modes ignore the
+ * property and run the plain test, which [GreenLightResult.NeedsRebuild] reports. The request is the system
  * property [propertyFor] the watch build's package prefix, whose value is a nonce: a new value starts
  * one run, so repeating the test needs no cleanup and the value is left in place afterwards. The
  * watch logs only counts for the run (tag `GreenProbe`, lines `standalone <nonce> start|done|failed`),
@@ -92,69 +131,90 @@ class GreenLightTest(
     private val lock: Mutex = RUN_LOCK,
     private val shell: suspend (command: String) -> ShellResult?,
 ) {
-    suspend fun run(onPhase: (GreenLightPhase) -> Unit = {}): GreenLightResult {
-        if (!paired()) return GreenLightResult.NotPaired
-        val pkg = watchPackage(prefix()) ?: return GreenLightResult.Unavailable
+    /** The plain test (PPG_CONTINUOUS only). */
+    suspend fun run(onPhase: (GreenLightPhase) -> Unit = {}): GreenLightResult =
+        run(GreenLightMode.Continuous, onPhase)[GreenLightSource.Continuous]
+
+    suspend fun run(mode: GreenLightMode, onPhase: (GreenLightPhase) -> Unit = {}): GreenLightReport {
+        if (!paired()) return GreenLightReport.all(mode, GreenLightResult.NotPaired)
+        val pkg = watchPackage(prefix()) ?: return GreenLightReport.all(mode, GreenLightResult.Unavailable)
         onPhase(GreenLightPhase.Preparing)
         // Held until the clear below is done, also for a cancelled run, so a new run (from any screen) waits for it.
-        return lock.withLock { runLocked(pkg, onPhase) }
+        return lock.withLock { runLocked(pkg, mode, onPhase) }
     }
 
-    private suspend fun runLocked(pkg: String, onPhase: (GreenLightPhase) -> Unit): GreenLightResult {
+    private suspend fun runLocked(pkg: String, mode: GreenLightMode, onPhase: (GreenLightPhase) -> Unit): GreenLightReport {
         val id = nonce().toString()
         // Clear the nonce afterwards, once the set may have reached the watch: left set, a later start of
         // the watch app would run the probe again (the watch also ignores a nonce older than 2 minutes).
         try {
+            // The mode first: the watch reads it when it sees the new nonce. Always set, so a mode a killed run
+            // left behind cannot change this run.
+            val setMode = exec("setprop ${modePropertyFor(prefix())} ${quoted(mode.property)}")
+            if (setMode == null || !setMode.isSuccess) return GreenLightReport.all(mode, GreenLightResult.Unavailable)
             val set = exec("setprop ${propertyFor(prefix())} $id")
-            if (set == null || !set.isSuccess) return GreenLightResult.Unavailable
+            if (set == null || !set.isSuccess) return GreenLightReport.all(mode, GreenLightResult.Unavailable)
             onPhase(GreenLightPhase.StartingSensor)
-            return await(pkg, id, onPhase)
+            return await(pkg, id, mode, onPhase)
         } finally {
-            // Also when the caller is cancelled (Settings closed mid-test): the clear must still run.
-            withContext(NonCancellable) { exec("setprop ${propertyFor(prefix())} ''") }
+            // Also when the caller is cancelled (Settings closed mid-test): the clear must still run. The mode
+            // first and the nonce last: the watch reads the mode only for a new nonce, so this order never
+            // starts a run with the wrong mode.
+            withContext(NonCancellable) {
+                exec("setprop ${modePropertyFor(prefix())} ''")
+                exec("setprop ${propertyFor(prefix())} ''")
+            }
         }
     }
 
-    private suspend fun await(pkg: String, id: String, onPhase: (GreenLightPhase) -> Unit): GreenLightResult {
+    private suspend fun await(pkg: String, id: String, mode: GreenLightMode, onPhase: (GreenLightPhase) -> Unit): GreenLightReport {
+        fun all(result: GreenLightResult) = GreenLightReport.all(mode, result)
         var waited = 0L
         var startedAt: Long? = null
         // Reports the phase for the lines just read; the first Start line fixes the measuring start time.
-        fun report(lines: List<GreenLightLine>) {
-            if (startedAt == null && lines.any { it is GreenLightLine.Start }) startedAt = now()
+        fun report(lines: List<SourcedLine>) {
+            if (startedAt == null && lines.any { it.line is GreenLightLine.Start }) startedAt = now()
             val from = startedAt ?: return
-            if (lines.any { it !is GreenLightLine.Start }) return
+            if (lines.any { it.line !is GreenLightLine.Start }) return
             val elapsed = now() - from
             onPhase(if (elapsed >= RUN_MS) GreenLightPhase.Analyzing else GreenLightPhase.Measuring(elapsed))
         }
         pause(START_WAIT_MS)
         waited += START_WAIT_MS
-        var lines = readLines(id) ?: return GreenLightResult.Unavailable
+        var lines = readLines(id) ?: return all(GreenLightResult.Unavailable)
         report(lines)
         if (lines.isEmpty()) {
             // Restarting the app would end a blood pressure measurement the inert driver cannot refuse.
             // Only the running SHM process counts: a killed one may have left a start line without a stop.
             // pidof exits 1 with no output when the app is not running; null means the shell itself failed.
             when (bloodPressureActive(pkg)) {
-                null -> return GreenLightResult.Unavailable
-                true -> return GreenLightResult.Busy
+                null -> return all(GreenLightResult.Unavailable)
+                true -> return all(GreenLightResult.Busy)
                 false -> Unit
             }
-            if (!restartWatchApp(pkg)) return GreenLightResult.Unavailable
+            if (!restartWatchApp(pkg)) return all(GreenLightResult.Unavailable)
         }
         while (true) {
-            lines.firstOrNull { it !is GreenLightLine.Start }?.let { return resultOf(it) }
-            if (waited >= TOTAL_WAIT_MS) return if (startedAt == null) GreenLightResult.NoResponse else GreenLightResult.Unavailable
+            outcome(mode, lines)?.let { return it }
+            if (waited >= TOTAL_WAIT_MS) {
+                if (startedAt == null) return all(GreenLightResult.NoResponse)
+                // Paths that ended keep their result; the others never answered in time.
+                return GreenLightReport(mode, mode.sources.associateWith { source ->
+                    lines.firstOrNull { it.source == source && it.line !is GreenLightLine.Start }?.let { resultOf(it.line) }
+                        ?: GreenLightResult.Unavailable
+                })
+            }
             pause(POLL_MS)
             waited += POLL_MS
-            lines = readLines(id) ?: return GreenLightResult.Unavailable
+            lines = readLines(id) ?: return all(GreenLightResult.Unavailable)
             report(lines)
         }
     }
 
-    private suspend fun readLines(id: String): List<GreenLightLine>? {
+    private suspend fun readLines(id: String): List<SourcedLine>? {
         val result = exec("logcat -d -s GreenProbe:I")
         if (result == null || !result.isSuccess) return null
-        return result.stdout.lineSequence().mapNotNull { parseLine(it, id) }.toList()
+        return result.stdout.lineSequence().mapNotNull { parseSourcedLine(it, id) }.toList()
     }
 
     /**
@@ -218,17 +278,46 @@ class GreenLightTest(
         /** One green light test at a time in this process. */
         private val RUN_LOCK = Mutex()
 
-        private const val SOURCE = "PPG_CONTINUOUS[GREEN] standalone "
         private val DONE = Regex("""^done: n=(\d+) st=\{([^}]*)\}""")
 
         /** The property watch-mod reads (`GreenProbeDriver.PROP`, `debug.shminterop.green_probe` in the source). */
         fun propertyFor(prefix: String): String = "debug.$prefix.green_probe"
 
-        /** The line of the run [nonce] in one `logcat` line, or null for any other line. */
-        fun parseLine(line: String, nonce: String): GreenLightLine? {
-            val at = line.indexOf(SOURCE + nonce + " ")
+        /** The mode property (`GreenProbeDriver.MODE_PROP`, `debug.shminterop.green_probe_mode` in the source). */
+        fun modePropertyFor(prefix: String): String = "debug.$prefix.green_probe_mode"
+
+        /** A setprop value: the empty one as '' (mode values are plain words). */
+        private fun quoted(value: String) = value.ifEmpty { "''" }
+
+        /**
+         * The report once [lines] settle the run of [mode], or null while it goes on. Watch apps without modes
+         * run the plain test whatever the mode, so a PPG_CONTINUOUS line where none was asked for, or a
+         * PPG_CONTINUOUS end with no PPG_ON_DEMAND line at all (the new driver logs every start line first),
+         * means they need a rebuild.
+         */
+        internal fun outcome(mode: GreenLightMode, lines: List<SourcedLine>): GreenLightReport? {
+            if (mode != GreenLightMode.Continuous) {
+                val continuousEnded = lines.any { it.source == GreenLightSource.Continuous && it.line !is GreenLightLine.Start }
+                val anyOnDemand = lines.any { it.source == GreenLightSource.OnDemand }
+                val old = when (mode) {
+                    GreenLightMode.OnDemand -> lines.any { it.source == GreenLightSource.Continuous }
+                    else -> continuousEnded && !anyOnDemand
+                }
+                if (old) return GreenLightReport.all(mode, GreenLightResult.NeedsRebuild)
+            }
+            val ends = mode.sources.associateWith { source ->
+                lines.firstOrNull { it.source == source && it.line !is GreenLightLine.Start }?.line
+            }
+            if (ends.values.any { it == null }) return null
+            return GreenLightReport(mode, ends.mapValues { resultOf(it.value!!) })
+        }
+
+        /** The line of the run [nonce] of [source] in one `logcat` line, or null for any other line. */
+        fun parseLine(line: String, nonce: String, source: GreenLightSource = GreenLightSource.Continuous): GreenLightLine? {
+            val head = source.label + " standalone " + nonce + " "
+            val at = line.indexOf(head)
             if (at < 0) return null
-            val rest = line.substring(at + SOURCE.length + nonce.length + 1).trim()
+            val rest = line.substring(at + head.length).trim()
             if (rest == "start") return GreenLightLine.Start
             if (rest.startsWith("failed: ")) return GreenLightLine.Failed(rest.removePrefix("failed: ").trim())
             val done = DONE.find(rest) ?: return null
@@ -238,6 +327,10 @@ class GreenLightTest(
             }.toMap()
             return GreenLightLine.Done(done.groupValues[1].toInt(), statuses)
         }
+
+        /** The line of the run [nonce] of any green path, with its path. */
+        internal fun parseSourcedLine(line: String, nonce: String): SourcedLine? =
+            GreenLightSource.entries.firstNotNullOfOrNull { source -> parseLine(line, nonce, source)?.let { SourcedLine(source, it) } }
 
         fun resultOf(line: GreenLightLine): GreenLightResult = when (line) {
             GreenLightLine.Start -> GreenLightResult.Unavailable
@@ -290,3 +383,6 @@ class GreenLightTest(
         }
     }
 }
+
+/** One parsed `GreenProbe` line and the green path it is about. */
+internal data class SourcedLine(val source: GreenLightSource, val line: GreenLightLine)

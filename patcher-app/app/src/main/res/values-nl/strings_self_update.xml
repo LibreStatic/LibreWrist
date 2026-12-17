@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">De test is gestopt omdat je de app hebt verlaten. Houd dit scherm open tijdens de test.</string>
     <string name="green_cancelled_user">Je hebt de test geannuleerd</string>
     <string name="green_cancelled_watch_note">De telefoon volgt de test niet meer. Het horloge kan zijn sensor nog tot 20 seconden uitlezen en stopt dan vanzelf.</string>
+    <string name="green_label_continuous">25 Hz (continu)</string>
+    <string name="green_label_on_demand">100 Hz (op aanvraag)</string>
+    <string name="green_label_both">100 Hz en 25 Hz tegelijk</string>
+    <string name="green_more_title">Meer tests</string>
+    <string name="green_more_note">Hiermee zoek je uit waarom de bloeddrukkalibratie geen groen signaal krijgt.</string>
+    <string name="green_more_on_demand">Groen op 100 Hz testen</string>
+    <string name="green_more_both">Beide tegelijk testen</string>
+    <string name="green_result_compare_title">Resultaten per frequentie</string>
+    <string name="green_result_needs_rebuild_title">De horloge-apps moeten opnieuw worden gebouwd</string>
+    <string name="green_result_needs_rebuild_detail">Het horloge voerde in plaats daarvan de gewone 25 Hz-test uit. Bouw de horloge-apps opnieuw met deze versie, installeer ze en probeer het opnieuw.</string>
 </resources>

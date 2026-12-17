@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">توقف الاختبار لأنك غادرت التطبيق. أبقِ هذه الشاشة مفتوحة أثناء الاختبار.</string>
     <string name="green_cancelled_user">ألغيت الاختبار</string>
     <string name="green_cancelled_watch_note">توقف الهاتف عن متابعة الاختبار. قد تستمر الساعة في قراءة المستشعر لمدة تصل إلى 20 ثانية أخرى، ثم تتوقف من تلقاء نفسها.</string>
+    <string name="green_label_continuous">25 هرتز (مستمر)</string>
+    <string name="green_label_on_demand">100 هرتز (عند الطلب)</string>
+    <string name="green_label_both">100 هرتز و25 هرتز معًا</string>
+    <string name="green_more_title">اختبارات أخرى</string>
+    <string name="green_more_note">تساعد على معرفة سبب عدم تلقي معايرة ضغط الدم إشارة خضراء.</string>
+    <string name="green_more_on_demand">اختبار الأخضر بتردد 100 هرتز</string>
+    <string name="green_more_both">اختبار الاثنين معًا</string>
+    <string name="green_result_compare_title">النتائج حسب التردد</string>
+    <string name="green_result_needs_rebuild_title">يجب إعادة بناء تطبيقات الساعة</string>
+    <string name="green_result_needs_rebuild_detail">شغّلت الساعة اختبار 25 هرتز العادي بدلًا من ذلك. أعد بناء تطبيقات الساعة بهذا الإصدار وثبّتها ثم حاول مجددًا.</string>
 </resources>

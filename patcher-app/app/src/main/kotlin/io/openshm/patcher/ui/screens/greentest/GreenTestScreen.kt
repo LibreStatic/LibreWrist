@@ -53,8 +53,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.openshm.patcher.R
+import io.openshm.patcher.device.GreenLightMode
 import io.openshm.patcher.device.GreenLightPhase
 import io.openshm.patcher.device.GreenLightResult
+import io.openshm.patcher.device.GreenLightSource
 import io.openshm.patcher.device.GreenLightTest
 import io.openshm.patcher.ui.components.TopActions
 import io.openshm.patcher.ui.theme.PatcherTheme
@@ -68,6 +70,8 @@ fun GreenTestScreen(
     onDone: () -> Unit,
     onRebuild: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Starts one of the extra tests (100 Hz alone, or both paths at once). */
+    onRunMode: (GreenLightMode) -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     // The watch only measures while the phone is awake, and the test stops when the app leaves the screen.
@@ -87,9 +91,9 @@ fun GreenTestScreen(
             ) {
                 val outcome = state.outcome
                 if (outcome == null) {
-                    RunningContent(state.phase, onCancel)
+                    RunningContent(state.mode, state.phase, onCancel)
                 } else {
-                    FinishedContent(outcome, onRetry, onDone, onRebuild)
+                    FinishedContent(outcome, onRetry, onDone, onRebuild, onRunMode)
                 }
             }
         }
@@ -97,7 +101,7 @@ fun GreenTestScreen(
 }
 
 @Composable
-private fun RunningContent(phase: GreenLightPhase, onCancel: () -> Unit) {
+private fun RunningContent(mode: GreenLightMode, phase: GreenLightPhase, onCancel: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     WatchBackIllustration()
     Text(
@@ -106,6 +110,9 @@ private fun RunningContent(phase: GreenLightPhase, onCancel: () -> Unit) {
         textAlign = TextAlign.Center,
         modifier = Modifier.semantics { heading() },
     )
+    modeLabel(mode)?.let {
+        Text(it, style = MaterialTheme.typography.titleMedium, color = colors.primary, textAlign = TextAlign.Center)
+    }
     val current = when (phase) {
         GreenLightPhase.Preparing -> 0
         GreenLightPhase.StartingSensor -> 1
@@ -192,11 +199,52 @@ private fun WatchBackIllustration(modifier: Modifier = Modifier) {
     }
 }
 
-private enum class Tone { Success, Warning, Error, Neutral }
+/** [severity] orders the tones of several results: the worst one colours the card. */
+private enum class Tone(val severity: Int) { Success(0), Neutral(1), Warning(2), Error(3) }
+
+/** What one green path found, under its label. */
+private data class PathRow(val label: String, val report: Report)
 
 @Composable
-private fun FinishedContent(outcome: GreenTestOutcome, onRetry: () -> Unit, onDone: () -> Unit, onRebuild: () -> Unit) {
-    val report = report(outcome)
+private fun sourceLabel(source: GreenLightSource): String = when (source) {
+    GreenLightSource.Continuous -> stringResource(R.string.green_label_continuous)
+    GreenLightSource.OnDemand -> stringResource(R.string.green_label_on_demand)
+}
+
+/** The label of an extra test, or null for the plain one. */
+@Composable
+private fun modeLabel(mode: GreenLightMode): String? = when (mode) {
+    GreenLightMode.Continuous -> null
+    GreenLightMode.OnDemand -> stringResource(R.string.green_label_on_demand)
+    GreenLightMode.Both -> stringResource(R.string.green_label_both)
+}
+
+@Composable
+private fun FinishedContent(
+    outcome: GreenTestOutcome,
+    onRetry: () -> Unit,
+    onDone: () -> Unit,
+    onRebuild: () -> Unit,
+    onRunMode: (GreenLightMode) -> Unit,
+) {
+    val finished = (outcome as? GreenTestOutcome.Finished)?.report
+    // Paths that found different things get a row each; a result they share (or a single path) gets the whole card.
+    val rows = if (finished != null && finished.shared == null) {
+        finished.results.map { (source, result) -> PathRow(sourceLabel(source), reportFor(result)) }
+    } else {
+        emptyList()
+    }
+    val label = finished?.takeIf { it.shared != null }?.let { modeLabel(it.mode) }
+    val report = if (rows.isEmpty()) {
+        report(outcome)
+    } else {
+        Report(
+            rows.maxBy { it.report.tone.severity }.report.tone,
+            stringResource(R.string.green_result_compare_title),
+            null,
+            rebuild = rows.any { it.report.rebuild },
+        )
+    }
     val status = PatcherTheme.status
     val colors = MaterialTheme.colorScheme
     val (container, onContainer, icon) = when (report.tone) {
@@ -213,6 +261,7 @@ private fun FinishedContent(outcome: GreenTestOutcome, onRetry: () -> Unit, onDo
             ) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(40.dp))
             }
+            label?.let { Text(it, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center) }
             Text(
                 report.title,
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
@@ -220,6 +269,20 @@ private fun FinishedContent(outcome: GreenTestOutcome, onRetry: () -> Unit, onDo
                 modifier = Modifier.semantics { heading() },
             )
             report.detail?.let { Text(it, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center) }
+            for (row in rows) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = onContainer.copy(alpha = 0.08f),
+                    contentColor = onContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(row.label, style = MaterialTheme.typography.labelLarge)
+                        Text(row.report.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                        row.report.detail?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
+                    }
+                }
+            }
             if (report.rebuild) {
                 Button(onClick = onRebuild, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.dev_update_confirm)) }
             }
@@ -231,6 +294,27 @@ private fun FinishedContent(outcome: GreenTestOutcome, onRetry: () -> Unit, onDo
                     Button(onClick = onDone, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.action_done)) }
                 }
             }
+        }
+    }
+    if (finished != null) MoreTests(onRunMode)
+}
+
+/** The extra tests for #42: the 100 Hz path alone, and both paths at once as during a blood pressure measurement. */
+@Composable
+private fun MoreTests(onRunMode: (GreenLightMode) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(R.string.green_more_title),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(stringResource(R.string.green_more_note), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        OutlinedButton(onClick = { onRunMode(GreenLightMode.OnDemand) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.green_more_on_demand))
+        }
+        OutlinedButton(onClick = { onRunMode(GreenLightMode.Both) }, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.green_more_both))
         }
     }
 }
@@ -250,48 +334,58 @@ private fun report(outcome: GreenTestOutcome): Report = when (outcome) {
         stringResource(R.string.green_result_cancelled_title),
         stringResource(R.string.green_cancelled_user) + "\n\n" + stringResource(R.string.green_cancelled_watch_note),
     )
-    is GreenTestOutcome.Finished -> when (val result = outcome.result) {
-        is GreenLightResult.Works -> Report(
-            Tone.Success,
-            stringResource(R.string.green_result_works_title),
-            stringResource(R.string.green_result_works_detail, result.valid, result.readings),
-        )
-        is GreenLightResult.NoSignal -> Report(
-            Tone.Warning,
-            stringResource(R.string.green_result_no_signal_title),
-            stringResource(R.string.green_result_no_signal_detail),
-        )
-        GreenLightResult.NoReadings -> Report(Tone.Warning, stringResource(R.string.settings_green_test_no_readings), null)
-        GreenLightResult.DevModeOff -> Report(
-            Tone.Warning,
-            stringResource(R.string.green_result_dev_mode_title),
-            stringResource(R.string.settings_green_test_dev_mode),
-        )
-        GreenLightResult.Busy -> Report(
-            Tone.Warning,
-            stringResource(R.string.green_result_busy_title),
-            stringResource(R.string.settings_green_test_busy),
-        )
-        is GreenLightResult.Failed -> Report(
-            Tone.Error,
-            stringResource(R.string.green_result_failed_title),
-            stringResource(R.string.settings_green_test_failed_reason, result.reason),
-        )
-        GreenLightResult.NoResponse -> Report(
-            Tone.Warning,
-            stringResource(R.string.green_result_no_response_title),
-            stringResource(R.string.green_result_no_response_detail),
-            rebuild = true,
-        )
-        GreenLightResult.NotPaired -> Report(
-            Tone.Error,
-            stringResource(R.string.dev_watch_not_paired_title),
-            stringResource(R.string.dev_watch_not_paired_detail),
-        )
-        GreenLightResult.Unavailable -> Report(
-            Tone.Error,
-            stringResource(R.string.green_result_unavailable_title),
-            stringResource(R.string.settings_green_test_unavailable),
-        )
-    }
+    // Several differing paths are drawn row by row by FinishedContent; here every path shares one result.
+    is GreenTestOutcome.Finished -> reportFor(outcome.report.shared ?: GreenLightResult.Unavailable)
+}
+
+@Composable
+private fun reportFor(result: GreenLightResult): Report = when (result) {
+    is GreenLightResult.Works -> Report(
+        Tone.Success,
+        stringResource(R.string.green_result_works_title),
+        stringResource(R.string.green_result_works_detail, result.valid, result.readings),
+    )
+    is GreenLightResult.NoSignal -> Report(
+        Tone.Warning,
+        stringResource(R.string.green_result_no_signal_title),
+        stringResource(R.string.green_result_no_signal_detail),
+    )
+    GreenLightResult.NoReadings -> Report(Tone.Warning, stringResource(R.string.settings_green_test_no_readings), null)
+    GreenLightResult.DevModeOff -> Report(
+        Tone.Warning,
+        stringResource(R.string.green_result_dev_mode_title),
+        stringResource(R.string.settings_green_test_dev_mode),
+    )
+    GreenLightResult.Busy -> Report(
+        Tone.Warning,
+        stringResource(R.string.green_result_busy_title),
+        stringResource(R.string.settings_green_test_busy),
+    )
+    is GreenLightResult.Failed -> Report(
+        Tone.Error,
+        stringResource(R.string.green_result_failed_title),
+        stringResource(R.string.settings_green_test_failed_reason, result.reason),
+    )
+    GreenLightResult.NoResponse -> Report(
+        Tone.Warning,
+        stringResource(R.string.green_result_no_response_title),
+        stringResource(R.string.green_result_no_response_detail),
+        rebuild = true,
+    )
+    GreenLightResult.NotPaired -> Report(
+        Tone.Error,
+        stringResource(R.string.dev_watch_not_paired_title),
+        stringResource(R.string.dev_watch_not_paired_detail),
+    )
+    GreenLightResult.Unavailable -> Report(
+        Tone.Error,
+        stringResource(R.string.green_result_unavailable_title),
+        stringResource(R.string.settings_green_test_unavailable),
+    )
+    GreenLightResult.NeedsRebuild -> Report(
+        Tone.Warning,
+        stringResource(R.string.green_result_needs_rebuild_title),
+        stringResource(R.string.green_result_needs_rebuild_detail),
+        rebuild = true,
+    )
 }

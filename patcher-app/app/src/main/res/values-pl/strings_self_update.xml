@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">Test zatrzymał się, bo opuszczono aplikację. Podczas testu zostaw ten ekran otwarty.</string>
     <string name="green_cancelled_user">Anulowano test</string>
     <string name="green_cancelled_watch_note">Telefon przestał śledzić test. Zegarek może odczytywać czujnik jeszcze do 20 sekund, a potem zatrzyma się sam.</string>
+    <string name="green_label_continuous">25 Hz (ciągły)</string>
+    <string name="green_label_on_demand">100 Hz (na żądanie)</string>
+    <string name="green_label_both">100 Hz i 25 Hz jednocześnie</string>
+    <string name="green_more_title">Więcej testów</string>
+    <string name="green_more_note">Pomagają ustalić, dlaczego kalibracja ciśnienia krwi nie dostaje zielonego sygnału.</string>
+    <string name="green_more_on_demand">Testuj zielone 100 Hz</string>
+    <string name="green_more_both">Testuj oba jednocześnie</string>
+    <string name="green_result_compare_title">Wyniki dla każdej częstotliwości</string>
+    <string name="green_result_needs_rebuild_title">Aplikacje zegarka trzeba zbudować ponownie</string>
+    <string name="green_result_needs_rebuild_detail">Zegarek wykonał zamiast tego zwykły test 25 Hz. Zbuduj ponownie i zainstaluj aplikacje zegarka w tej wersji, a potem spróbuj jeszcze raz.</string>
 </resources>

@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">アプリを離れたため、テストが停止しました。テスト中はこの画面を開いたままにしてください。</string>
     <string name="green_cancelled_user">テストをキャンセルしました</string>
     <string name="green_cancelled_watch_note">スマートフォンはテストの追跡を停止しました。ウォッチはさらに最大 20 秒間センサーを読み取り、その後自動的に停止します。</string>
+    <string name="green_label_continuous">25 Hz（連続）</string>
+    <string name="green_label_on_demand">100 Hz（オンデマンド）</string>
+    <string name="green_label_both">100 Hz と 25 Hz を同時に</string>
+    <string name="green_more_title">その他のテスト</string>
+    <string name="green_more_note">血圧のキャリブレーションで緑の信号が得られない原因を調べるのに役立ちます。</string>
+    <string name="green_more_on_demand">100 Hz の緑をテスト</string>
+    <string name="green_more_both">両方を同時にテスト</string>
+    <string name="green_result_compare_title">周波数ごとの結果</string>
+    <string name="green_result_needs_rebuild_title">ウォッチアプリの再ビルドが必要です</string>
+    <string name="green_result_needs_rebuild_detail">ウォッチは代わりに通常の 25 Hz テストを実行しました。このバージョンでウォッチアプリを再ビルドしてインストールしてから、もう一度お試しください。</string>
 </resources>

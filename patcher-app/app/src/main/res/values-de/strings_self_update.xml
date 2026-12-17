@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">Der Test wurde abgebrochen, weil du die App verlassen hast. Lass diesen Bildschirm während des Tests geöffnet.</string>
     <string name="green_cancelled_user">Du hast den Test abgebrochen</string>
     <string name="green_cancelled_watch_note">Das Telefon verfolgt den Test nicht mehr. Die Uhr kann ihren Sensor noch bis zu 20 Sekunden lesen und hört dann von selbst auf.</string>
+    <string name="green_label_continuous">25 Hz (kontinuierlich)</string>
+    <string name="green_label_on_demand">100 Hz (auf Anfrage)</string>
+    <string name="green_label_both">100 Hz und 25 Hz gleichzeitig</string>
+    <string name="green_more_title">Weitere Tests</string>
+    <string name="green_more_note">Sie helfen herauszufinden, warum die Blutdruckkalibrierung kein grünes Signal erhält.</string>
+    <string name="green_more_on_demand">Grün mit 100 Hz testen</string>
+    <string name="green_more_both">Beide gleichzeitig testen</string>
+    <string name="green_result_compare_title">Ergebnisse je Frequenz</string>
+    <string name="green_result_needs_rebuild_title">Die Uhr-Apps müssen neu erstellt werden</string>
+    <string name="green_result_needs_rebuild_detail">Die Uhr hat stattdessen den normalen 25-Hz-Test ausgeführt. Erstelle und installiere die Uhr-Apps mit dieser Version neu und versuche es dann erneut.</string>
 </resources>

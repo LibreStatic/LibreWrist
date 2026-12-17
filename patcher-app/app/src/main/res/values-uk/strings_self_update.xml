@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">Тест зупинено, бо ви вийшли із застосунку. Не закривайте цей екран під час тесту.</string>
     <string name="green_cancelled_user">Ви скасували тест</string>
     <string name="green_cancelled_watch_note">Телефон припинив стежити за тестом. Годинник може зчитувати датчик ще до 20 секунд, а потім зупиниться сам.</string>
+    <string name="green_label_continuous">25 Гц (безперервно)</string>
+    <string name="green_label_on_demand">100 Гц (на запит)</string>
+    <string name="green_label_both">100 Гц і 25 Гц одночасно</string>
+    <string name="green_more_title">Інші тести</string>
+    <string name="green_more_note">Допомагають з’ясувати, чому калібрування тиску не отримує зеленого сигналу.</string>
+    <string name="green_more_on_demand">Перевірити зелений на 100 Гц</string>
+    <string name="green_more_both">Перевірити обидва одночасно</string>
+    <string name="green_result_compare_title">Результати за частотою</string>
+    <string name="green_result_needs_rebuild_title">Застосунки на годиннику треба перезібрати</string>
+    <string name="green_result_needs_rebuild_detail">Натомість годинник виконав звичайний тест на 25 Гц. Перезберіть і встановіть застосунки на годиннику цією версією, потім повторіть.</string>
 </resources>

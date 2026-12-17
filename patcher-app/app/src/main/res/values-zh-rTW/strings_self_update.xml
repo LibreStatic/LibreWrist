@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">測試已停止，因為你離開了應用程式。測試期間請保持此畫面開啟。</string>
     <string name="green_cancelled_user">你已取消測試</string>
     <string name="green_cancelled_watch_note">手機已停止追蹤測試。手錶可能會繼續讀取感測器最多 20 秒，然後自動停止。</string>
+    <string name="green_label_continuous">25 Hz（連續）</string>
+    <string name="green_label_on_demand">100 Hz（隨選）</string>
+    <string name="green_label_both">同時 100 Hz 與 25 Hz</string>
+    <string name="green_more_title">更多測試</string>
+    <string name="green_more_note">有助於找出血壓校正為何收不到綠光訊號。</string>
+    <string name="green_more_on_demand">測試 100 Hz 綠光</string>
+    <string name="green_more_both">同時測試兩者</string>
+    <string name="green_result_compare_title">各頻率結果</string>
+    <string name="green_result_needs_rebuild_title">需要重新建置手錶應用程式</string>
+    <string name="green_result_needs_rebuild_detail">手錶改為執行一般的 25 Hz 測試。請用此版本重新建置並安裝手錶應用程式，然後再試一次。</string>
 </resources>

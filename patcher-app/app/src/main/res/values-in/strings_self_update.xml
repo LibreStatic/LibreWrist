@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">Uji berhenti karena Anda keluar dari aplikasi. Biarkan layar ini terbuka selama uji.</string>
     <string name="green_cancelled_user">Anda membatalkan uji</string>
     <string name="green_cancelled_watch_note">Ponsel berhenti mengikuti pengujian. Jam mungkin masih membaca sensornya hingga 20 detik lagi, lalu berhenti sendiri.</string>
+    <string name="green_label_continuous">25 Hz (berkelanjutan)</string>
+    <string name="green_label_on_demand">100 Hz (sesuai permintaan)</string>
+    <string name="green_label_both">100 Hz dan 25 Hz sekaligus</string>
+    <string name="green_more_title">Tes lainnya</string>
+    <string name="green_more_note">Membantu mencari tahu mengapa kalibrasi tekanan darah tidak mendapat sinyal hijau.</string>
+    <string name="green_more_on_demand">Uji hijau 100 Hz</string>
+    <string name="green_more_both">Uji keduanya sekaligus</string>
+    <string name="green_result_compare_title">Hasil per frekuensi</string>
+    <string name="green_result_needs_rebuild_title">Aplikasi jam perlu dibangun ulang</string>
+    <string name="green_result_needs_rebuild_detail">Jam menjalankan tes 25 Hz biasa sebagai gantinya. Bangun ulang dan pasang aplikasi jam dengan versi ini, lalu coba lagi.</string>
 </resources>
