@@ -125,9 +125,9 @@ class GreenLightTestTest {
         val watch = FakeWatch(listOf(od("start"), od("done: n=2000 st={-1:2000}")))
         val report = watch.test.run(GreenLightMode.OnDemand)
         assertEquals(GreenLightReport(GreenLightMode.OnDemand, mapOf(GreenLightSource.OnDemand to GreenLightResult.NoSignal(2000, mapOf(-1 to 2000)))), report)
-        assertEquals(listOf("setprop debug.$prefix.green_probe_mode on_demand", "setprop debug.$prefix.green_probe 4242"), watch.commands.take(2))
-        // Both properties are cleared, the nonce last.
-        assertEquals(listOf("setprop debug.$prefix.green_probe_mode ''", "setprop debug.$prefix.green_probe ''"), watch.commands.takeLast(2))
+        assertEquals(listOf("setprop debug.$prefix.green_probe_mode on_demand@4242", "setprop debug.$prefix.green_probe 4242"), watch.commands.take(2))
+        // Both properties are cleared, the nonce first.
+        assertEquals(listOf("setprop debug.$prefix.green_probe ''", "setprop debug.$prefix.green_probe_mode ''"), watch.commands.takeLast(2))
     }
 
     @Test fun theBothTestWaitsForEveryPath() = runBlocking {
@@ -144,7 +144,7 @@ class GreenLightTestTest {
         assertEquals(GreenLightResult.NoSignal(500, mapOf(-1 to 500)), report[GreenLightSource.Continuous])
         assertEquals(GreenLightResult.NoSignal(500, mapOf(-1 to 500)), report.results.values.last())
         assertNull(report.shared)
-        assertEquals("setprop debug.$prefix.green_probe_mode both", watch.commands.first())
+        assertEquals("setprop debug.$prefix.green_probe_mode both@4242", watch.commands.first())
 
         // A BP start supersedes both: one shared result.
         val busy = FakeWatch(listOf(od("start"), line("start"), od("failed: superseded by blood pressure measurement"),
@@ -181,7 +181,7 @@ class GreenLightTestTest {
         val watch = FakeWatch(emptyList(), failSet = true)
         assertEquals(GreenLightResult.Unavailable, watch.test.run(GreenLightMode.OnDemand).shared)
         assertEquals(false, watch.commands.any { it == "setprop debug.$prefix.green_probe 4242" })
-        assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.last())
+        assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.dropLast(1).last())
     }
 
     @Test fun worksWithoutRestartWhenTheDriverIsPolling() = runBlocking {
@@ -220,8 +220,8 @@ class GreenLightTestTest {
             listOf(
                 "setprop debug.$prefix.green_probe_mode ''",
                 "setprop debug.$prefix.green_probe 4242",
-                "setprop debug.$prefix.green_probe_mode ''",
                 "setprop debug.$prefix.green_probe ''",
+                "setprop debug.$prefix.green_probe_mode ''",
             ),
             commands,
         )
@@ -256,7 +256,7 @@ class GreenLightTestTest {
         // The request is withdrawn before the app reopens, so the reopened app cannot start a probe.
         val clear = "setprop debug.$prefix.green_probe ''"
         assertEquals(true, commands.indexOf(clear) in 0 until commands.indexOfFirst { it.startsWith("am start") })
-        assertEquals(clear, commands.last())
+        assertEquals(clear, commands.dropLast(1).last())
     }
 
     @Test fun aCancellationDuringTheLaunchNeverStopsTheAppAgain() = runBlocking {
@@ -285,7 +285,7 @@ class GreenLightTestTest {
         // No second stop: it could end a measurement begun in the new process. The request is withdrawn at the end.
         assertEquals(1, commands.count { it.startsWith("am force-stop") })
         assertEquals(1, commands.count { it.startsWith("am start") })
-        assertEquals("setprop debug.$prefix.green_probe ''", commands.last())
+        assertEquals("setprop debug.$prefix.green_probe ''", commands.dropLast(1).last())
     }
 
     @Test fun anUnclearProcessLookupNeverRestartsTheWatchApp() = runBlocking {
@@ -294,7 +294,7 @@ class GreenLightTestTest {
             val watch = FakeWatch(listOf(line("start"), line("done: n=1 st={0:1}")), logAfterPolls = 1, pidof = answer)
             assertEquals(GreenLightResult.Unavailable, watch.test.run())
             assertEquals(false, watch.commands.any { it.startsWith("am ") })
-            assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.last())
+            assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.dropLast(1).last())
         }
     }
 
@@ -316,7 +316,7 @@ class GreenLightTestTest {
         job.join()
         assertEquals(true, commands.any { it.startsWith("cmd package resolve-activity") })
         assertEquals(false, commands.any { it.startsWith("am ") })
-        assertEquals("setprop debug.$prefix.green_probe ''", commands.last())
+        assertEquals("setprop debug.$prefix.green_probe ''", commands.dropLast(1).last())
     }
 
     @Test fun neverRestartsTheWatchAppDuringABloodPressureMeasurement() = runBlocking {
@@ -325,7 +325,7 @@ class GreenLightTestTest {
         val watch = FakeWatch(listOf(line("start"), line("done: n=1 st={0:1}")), logAfterPolls = 1, bpLog = bp)
         assertEquals(GreenLightResult.Busy, watch.test.run())
         assertEquals(false, watch.commands.any { it.startsWith("am ") })
-        assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.last())
+        assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.dropLast(1).last())
 
         // No SHM process: a start line left by a killed process does not block the restart.
         val gone = FakeWatch(listOf(line("start"), line("done: n=1 st={0:1}")), logAfterPolls = 1, bpLog = bp, pid = "")
@@ -401,7 +401,7 @@ class GreenLightTestTest {
         val phases = mutableListOf<GreenLightPhase>()
         assertEquals(GreenLightResult.NoResponse, watch.test.run { phases += it })
         assertEquals(listOf(GreenLightPhase.Preparing, GreenLightPhase.StartingSensor), phases)
-        assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.last())
+        assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.dropLast(1).last())
     }
 
     @Test fun reportsEachOutcome() = runBlocking {

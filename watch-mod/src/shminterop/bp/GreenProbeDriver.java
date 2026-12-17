@@ -80,7 +80,22 @@ public final class GreenProbeDriver {
 
     /** The green paths of [mode] (the trimmed value of MODE_PROP), or null when the mode is unknown. */
     static List<GreenProbe.Source> sourcesFor(String mode) {
+        return sourcesFor(mode, null);
+    }
+
+    /**
+     * The green paths of [mode] for the request [nonce]. The phone binds a mode to its request as
+     * {@code <mode>@<nonce>}: a mode bound to another nonce was left by a request that never cleared it
+     * (phone app killed), so it is ignored and the request runs the plain continuous test, as a phone
+     * without modes expects. A null [nonce] skips that check.
+     */
+    static List<GreenProbe.Source> sourcesFor(String mode, String nonce) {
         String m = mode == null ? "" : mode.trim();
+        int at = m.lastIndexOf('@');
+        if (at >= 0) {
+            if (nonce != null && !nonce.equals(m.substring(at + 1))) return Collections.singletonList(GreenProbe.Source.CONTINUOUS);
+            m = m.substring(0, at);
+        }
         if (m.isEmpty() || MODE_CONTINUOUS.equals(m)) return Collections.singletonList(GreenProbe.Source.CONTINUOUS);
         if (MODE_ON_DEMAND.equals(m)) return Collections.singletonList(GreenProbe.Source.ON_DEMAND);
         // On-demand first, as the BP measurement opens its tracker before the probe beside it.
@@ -168,7 +183,7 @@ public final class GreenProbeDriver {
             return;
         }
         String mode = SysProp.get(MODE_PROP).trim();
-        List<GreenProbe.Source> sources = sourcesFor(mode);
+        List<GreenProbe.Source> sources = sourcesFor(mode, nonce);
         if (sources == null) {
             Log.i(TAG, failedLine(nonce, UNKNOWN_MODE + mode));
             return;
