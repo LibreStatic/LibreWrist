@@ -66,10 +66,17 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     )
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
-    private val ppgDump = PpgDumpOption.over(WatchLink.get(application))
-    private val checker = WatchChecker.over(WatchLink.get(application), application)
+    private val link = WatchLink.get(application)
+    private val ppgDump = PpgDumpOption.over(link)
+    private val checker = WatchChecker.over(link, application)
     private var checkJob: Job? = null
     private var connectedAt: Long? = null
+
+    /** The remembered watch the shown result is about: a pairing change (forgotten or new watch) makes it stale. */
+    private var checkedHost: String? = null
+
+    /** Bumped by every PPG change: a check that read the option before a change must not undo it on screen. */
+    private var ppgChanges = 0
 
     init {
         viewModelScope.launch {
@@ -100,12 +107,25 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         if (checkJob?.isActive == true) return
         val shown = (_state.value.watch as? WatchUi.Result)?.check
         val since = connectedAt
-        if (!force && shown is WatchCheck.Connected && since != null && elapsedMs() - since < FRESH_MS) return
-        if (force || shown !is WatchCheck.Connected) _state.update { it.copy(watch = WatchUi.Checking) }
+        val host = link.rememberedHost
+        val samePairing = host == checkedHost
+        if (!force && samePairing && shown is WatchCheck.Connected && since != null && elapsedMs() - since < FRESH_MS) return
+        if (force || !samePairing || shown !is WatchCheck.Connected) _state.update { it.copy(watch = WatchUi.Checking) }
+        val changesBefore = ppgChanges
         checkJob = viewModelScope.launch {
-            val result = checker.check()
-            connectedAt = if (result is WatchCheck.Connected) elapsedMs() else null
-            _state.update { it.copy(watch = WatchUi.Result(result)) }
+            val checked = checker.check()
+            connectedAt = if (checked is WatchCheck.Connected) elapsedMs() else null
+            checkedHost = host
+            _state.update { state ->
+                val shownNow = (state.watch as? WatchUi.Result)?.check
+                // A PPG change finished after this check read the option: keep the newer value.
+                val result = if (ppgChanges != changesBefore && checked is WatchCheck.Connected && shownNow is WatchCheck.Connected) {
+                    checked.copy(ppgDump = shownNow.ppgDump)
+                } else {
+                    checked
+                }
+                state.copy(watch = WatchUi.Result(result))
+            }
         }
     }
 
@@ -128,6 +148,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(ppgDumpBusy = true, ppgDumpFailed = false) }
             val status = ppgDump.set(on)
             val changed = status == PpgDumpStatus.On || status == PpgDumpStatus.Off
+            if (changed) ppgChanges++
             _state.update { state ->
                 val shown = (state.watch as? WatchUi.Result)?.check
                 state.copy(

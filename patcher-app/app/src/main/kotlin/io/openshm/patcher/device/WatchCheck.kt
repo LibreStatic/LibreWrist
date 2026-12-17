@@ -37,8 +37,8 @@ sealed interface WatchCheck {
         val appsInstalled: Boolean,
         /** The installed watch apps carry the green probe driver; null when it could not be told. */
         val greenTestSupported: Boolean?,
-        /** The raw PPG dump property is on. */
-        val ppgDump: Boolean,
+        /** The raw PPG dump property is on; null when it could not be read (the switch stays off limits). */
+        val ppgDump: Boolean?,
     ) : WatchCheck
 }
 
@@ -87,8 +87,10 @@ class WatchChecker(
         val model = shell("getprop ro.product.model").takeIf { it.isSuccess }?.stdout?.trim()?.ifEmpty { null }
         val pkg = watchPackage(prefix)
         val apk = pkg?.let { installedApk(shell, it) }
-        val supported = if (pkg != null && apk != null) greenTestSupported(shell, pkg, apk, prefix) else null
-        val ppg = shell("getprop ${PpgDumpOption.propertyFor(prefix)}").takeIf { it.isSuccess }?.stdout?.trim() == "1"
+        // The serial keys the driver cache, so a cached answer never carries over to another watch.
+        val serial = shell("getprop ro.serialno").takeIf { it.isSuccess }?.stdout?.trim().orEmpty()
+        val supported = if (pkg != null && apk != null) greenTestSupported(shell, pkg, apk, prefix, serial) else null
+        val ppg = shell("getprop ${PpgDumpOption.propertyFor(prefix)}").takeIf { it.isSuccess }?.stdout?.trim()?.let { it == "1" }
         return WatchCheck.Connected(model, appsInstalled = apk != null, greenTestSupported = supported, ppgDump = ppg)
     }
 
@@ -101,11 +103,17 @@ class WatchChecker(
         return paths.firstOrNull { it.endsWith("/base.apk") } ?: paths.firstOrNull()
     }
 
-    private suspend fun greenTestSupported(shell: suspend (String) -> ShellResult, pkg: String, apk: String, prefix: String): Boolean? {
+    private suspend fun greenTestSupported(
+        shell: suspend (String) -> ShellResult,
+        pkg: String,
+        apk: String,
+        prefix: String,
+        serial: String,
+    ): Boolean? {
         if (!SAFE_PATH.matches(apk)) return null
         val updated = shell("dumpsys package $pkg").takeIf { it.isSuccess }
             ?.let { LAST_UPDATE.find(it.stdout)?.groupValues?.get(1)?.trim() }?.takeIf { it.isNotEmpty() }
-        val key = updated?.let { "$pkg|$prefix|$it" }
+        val key = updated?.takeIf { serial.isNotEmpty() }?.let { "$serial|$pkg|$prefix|$it" }
         key?.let { cache.get(it) }?.let { return it }
         val property = GreenLightTest.propertyFor(prefix)
         // The pipeline's status is grep's: a missing unzip or an unreadable APK would still print 0, so list the

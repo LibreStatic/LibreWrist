@@ -1,6 +1,8 @@
 package io.openshm.patcher.ui.screens.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -229,7 +231,11 @@ internal fun GreenTestSheet(onStart: () -> Unit, onDismiss: () -> Unit) {
         Icons.Rounded.HealthAndSafety to R.string.dev_green_tip_devmode,
     )
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Scrollable: with a large font or a short window the action button must stay reachable.
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Text(
                 stringResource(R.string.dev_green_sheet_title),
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
@@ -256,7 +262,11 @@ private fun TipRow(icon: ImageVector, text: String) {
 internal fun HowToConnectSheet(onRetry: () -> Unit, onDismiss: () -> Unit) {
     val steps = listOf(R.string.dev_howto_step1, R.string.dev_howto_step2, R.string.dev_howto_step3)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
-        Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // Scrollable: with a large font or a short window the action button must stay reachable.
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
             Text(
                 stringResource(R.string.dev_howto_title),
                 style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),

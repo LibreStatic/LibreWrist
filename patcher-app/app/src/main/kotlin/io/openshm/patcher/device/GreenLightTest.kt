@@ -7,6 +7,8 @@ import io.openshm.patcher.data.SetupSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /** What the standalone green light test found. */
@@ -84,13 +86,20 @@ class GreenLightTest(
     private val pause: suspend (millis: Long) -> Unit = { delay(it) },
     /** Milliseconds on a monotonic clock; only differences are used. */
     private val now: () -> Long = { System.nanoTime() / 1_000_000L },
+    /** Serializes runs, cleanup included: one run's late clear must never erase the next run's request. */
+    private val lock: Mutex = RUN_LOCK,
     private val shell: suspend (command: String) -> ShellResult?,
 ) {
     suspend fun run(onPhase: (GreenLightPhase) -> Unit = {}): GreenLightResult {
         if (!paired()) return GreenLightResult.NotPaired
         val pkg = watchPackage(prefix()) ?: return GreenLightResult.Unavailable
-        val id = nonce().toString()
         onPhase(GreenLightPhase.Preparing)
+        // Held until the clear below is done, also for a cancelled run, so a new run (from any screen) waits for it.
+        return lock.withLock { runLocked(pkg, onPhase) }
+    }
+
+    private suspend fun runLocked(pkg: String, onPhase: (GreenLightPhase) -> Unit): GreenLightResult {
+        val id = nonce().toString()
         // Clear the nonce afterwards, once the set may have reached the watch: left set, a later start of
         // the watch app would run the probe again (the watch also ignores a nonce older than 2 minutes).
         try {
@@ -153,10 +162,13 @@ class GreenLightTest(
         // Resolve first: without a launcher the app could not be reopened, so it must not be stopped.
         val resolved = exec("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $pkg")
         val activity = resolved?.takeIf { it.isSuccess }?.let { parseLauncher(it.stdout, pkg) } ?: return false
-        val stopped = exec("am force-stop $pkg")
-        if (stopped == null || !stopped.isSuccess) return false
-        val started = exec(ReturnAfterPairing.command(pkg, activity))
-        return started != null && started.isSuccess
+        // Stop and start as one step: a cancellation between them would leave the watch app closed.
+        return withContext(NonCancellable) {
+            val stopped = exec("am force-stop $pkg")
+            if (stopped == null || !stopped.isSuccess) return@withContext false
+            val started = exec(ReturnAfterPairing.command(pkg, activity))
+            started != null && started.isSuccess
+        }
     }
 
     private suspend fun exec(command: String): ShellResult? = try {
@@ -177,6 +189,9 @@ class GreenLightTest(
 
         /** How long the watch reads the sensor. */
         const val RUN_MS = 20_000L
+
+        /** One green light test at a time in this process. */
+        private val RUN_LOCK = Mutex()
 
         private const val SOURCE = "PPG_CONTINUOUS[GREEN] standalone "
         private val DONE = Regex("""^done: n=(\d+) st=\{([^}]*)\}""")
