@@ -239,8 +239,17 @@ private data class Report(val tone: Tone, val title: String, val detail: String?
 
 @Composable
 private fun report(outcome: GreenTestOutcome): Report = when (outcome) {
-    GreenTestOutcome.LeftApp -> Report(Tone.Neutral, stringResource(R.string.green_result_cancelled_title), stringResource(R.string.green_cancelled_left))
-    GreenTestOutcome.Cancelled -> Report(Tone.Neutral, stringResource(R.string.green_result_cancelled_title), stringResource(R.string.green_cancelled_user))
+    // Only the phone stops: a probe the watch already started runs to its end, so say so.
+    GreenTestOutcome.LeftApp -> Report(
+        Tone.Neutral,
+        stringResource(R.string.green_result_cancelled_title),
+        stringResource(R.string.green_cancelled_left) + "\n\n" + stringResource(R.string.green_cancelled_watch_note),
+    )
+    GreenTestOutcome.Cancelled -> Report(
+        Tone.Neutral,
+        stringResource(R.string.green_result_cancelled_title),
+        stringResource(R.string.green_cancelled_user) + "\n\n" + stringResource(R.string.green_cancelled_watch_note),
+    )
     is GreenTestOutcome.Finished -> when (val result = outcome.result) {
         is GreenLightResult.Works -> Report(
             Tone.Success,

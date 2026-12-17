@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Test stopped</string>
     <string name="green_cancelled_left">The test stopped because you left the app. Keep this screen open during the test.</string>
     <string name="green_cancelled_user">You cancelled the test</string>
+    <string name="green_cancelled_watch_note">The phone stopped following the test. The watch may keep reading its sensor for up to 20 more seconds, then it stops on its own.</string>
 </resources>

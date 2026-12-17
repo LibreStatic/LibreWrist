@@ -8,6 +8,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
@@ -20,6 +21,9 @@ class WatchCheckerTest {
     private val pkg = "com.samsung.android.shealthmonitors"
     private val apk = "/data/app/~~x/$pkg-y/base.apk"
 
+    private val withDriver = "    812 Ljava/lang/Object;\n      2 debug.shminterop.green_probe\n"
+    private val withoutDriver = "    812 Ljava/lang/Object;\n"
+
     private class MapCache(val map: MutableMap<String, Boolean> = mutableMapOf()) : SupportCache {
         override fun get(key: String) = map[key]
         override fun put(key: String, value: Boolean) { map[key] = value }
@@ -27,7 +31,7 @@ class WatchCheckerTest {
 
     private class Watch(
         val installed: Boolean = true,
-        val unzipOut: String = "1\n",
+        val unzipOut: String = "    812 Ljava/lang/Object;\n      2 debug.shminterop.green_probe\n",
         val unzipExit: Int = 0,
         val model: String = "SM-R920\n",
         val ppg: String = "0\n",
@@ -35,6 +39,7 @@ class WatchCheckerTest {
         val pkgApk: String = "/data/app/~~x/com.samsung.android.shealthmonitors-y/base.apk",
         val serial: String = "RFATC068KTT\n",
         val ppgExit: Int = 0,
+        val pmFails: Boolean = false,
     ) {
         val commands = mutableListOf<String>()
 
@@ -44,6 +49,7 @@ class WatchCheckerTest {
                 command == "getprop ro.product.model" -> ShellResult(0, model, "")
                 command == "getprop debug.shminterop.ppg_dump" -> ShellResult(ppgExit, ppg, "")
                 command == "getprop ro.serialno" -> ShellResult(0, serial, "")
+                command.startsWith("pm path ") && pmFails -> throw java.io.IOException("timed out")
                 command.startsWith("pm path ") -> if (installed) ShellResult(0, "package:$pkgApk\n", "") else ShellResult(1, "", "")
                 command.startsWith("dumpsys package ") -> ShellResult(0, dumpsys, "")
                 command.startsWith("unzip ") -> ShellResult(unzipExit, unzipOut, "")
@@ -107,11 +113,12 @@ class WatchCheckerTest {
     }
 
     @Test fun readsTheDriverMarker() = runBlocking {
-        assertEquals(WatchCheck.Connected("SM-R920", true, true, false), checker(Watch(unzipOut = "2\n")).check())
-        // grep -c exits 1 with a 0 count when nothing matches.
-        assertEquals(WatchCheck.Connected("SM-R920", true, false, false), checker(Watch(unzipOut = "0\n", unzipExit = 1)).check())
-        assertEquals(WatchCheck.Connected("SM-R920", true, null, false), checker(Watch(unzipOut = "", unzipExit = 127)).check())
+        assertEquals(WatchCheck.Connected("SM-R920", true, true, false), checker(Watch(unzipOut = withDriver)).check())
+        assertEquals(WatchCheck.Connected("SM-R920", true, false, false), checker(Watch(unzipOut = withoutDriver)).check())
+        // No dex bytes came out (unzip missing, extraction failed): unknown, never "no driver".
+        assertEquals(WatchCheck.Connected("SM-R920", true, null, false), checker(Watch(unzipOut = "", unzipExit = 1)).check())
         assertEquals(null, (checker(Watch(unzipOut = "unzip: not found")).check() as WatchCheck.Connected).greenTestSupported)
+        assertEquals(null, (checker(Watch(unzipOut = "      2 debug.shminterop.green_probe\n")).check() as WatchCheck.Connected).greenTestSupported)
     }
 
     @Test fun readsModelAndPpgDump() = runBlocking {
@@ -124,17 +131,17 @@ class WatchCheckerTest {
 
     @Test fun aCachedAnswerSkipsTheSlowLookup() = runBlocking {
         val cache = MapCache()
-        val first = Watch(unzipOut = "0\n", unzipExit = 1)
+        val first = Watch(unzipOut = withoutDriver)
         checker(first, cache).check()
         assertEquals(mapOf("RFATC068KTT|$pkg|shminterop|2026-12-01 10:00:00" to false), cache.map)
-        val second = Watch(unzipOut = "5\n")
+        val second = Watch(unzipOut = withDriver)
         assertEquals(false, (checker(second, cache).check() as WatchCheck.Connected).greenTestSupported)
         assertFalse(second.commands.any { it.startsWith("unzip") })
         // A new update time is another build: looked up again.
-        val updated = Watch(unzipOut = "5\n", dumpsys = "lastUpdateTime=2026-12-02 09:00:00")
+        val updated = Watch(unzipOut = withDriver, dumpsys = "lastUpdateTime=2026-12-02 09:00:00")
         assertEquals(true, (checker(updated, cache).check() as WatchCheck.Connected).greenTestSupported)
         // Another watch with the same build stamp is looked up on its own.
-        val other = Watch(unzipOut = "5\n", serial = "OTHER123\n")
+        val other = Watch(unzipOut = withDriver, serial = "OTHER123\n")
         assertEquals(true, (checker(other, cache).check() as WatchCheck.Connected).greenTestSupported)
         // Without a serial nothing is cached.
         val noSerial = MapCache()
@@ -144,7 +151,7 @@ class WatchCheckerTest {
 
     @Test fun anUnknownAnswerIsNotCached() = runBlocking {
         val cache = MapCache()
-        checker(Watch(unzipOut = "", unzipExit = 127), cache).check()
+        checker(Watch(unzipOut = "", unzipExit = 1), cache).check()
         assertEquals(emptyMap<String, Boolean>(), cache.map)
     }
 
@@ -152,9 +159,20 @@ class WatchCheckerTest {
         val watch = Watch()
         checker(watch).check()
         assertEquals(
-            "unzip -l '${watch.pkgApk}' 'classes*.dex' >/dev/null 2>&1 || { echo unknown; exit 0; }; " +
-                "unzip -p '${watch.pkgApk}' 'classes*.dex' | grep -c -a -F 'debug.shminterop.green_probe'",
+            "unzip -p '${watch.pkgApk}' 'classes*.dex' 2>/dev/null | " +
+                "grep -a -o -F -e 'debug.shminterop.green_probe' -e 'Ljava/lang/Object;' | sort | uniq -c",
             watch.commands.single { it.startsWith("unzip") },
         )
+    }
+
+    @Test fun aFailingAppDiagnosticNeverHidesThePpgOption() = runBlocking {
+        val watch = Watch(ppg = "1\n", pmFails = true)
+        val result = checker(watch).check() as WatchCheck.Connected
+        // The option is read, before the diagnostics, and stays reachable to turn off.
+        assertEquals(true, result.ppgDump)
+        assertTrue(watch.commands.indexOf("getprop debug.shminterop.ppg_dump") < watch.commands.indexOfFirst { it.startsWith("pm path") })
+        // A diagnostic that failed tells nothing: no rebuild prompt, the test stays allowed.
+        assertEquals(true, result.appsInstalled)
+        assertNull(result.greenTestSupported)
     }
 }

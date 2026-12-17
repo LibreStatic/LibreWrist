@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Test durduruldu</string>
     <string name="green_cancelled_left">Uygulamadan ayrıldığınız için test durdu. Test sırasında bu ekranı açık tutun.</string>
     <string name="green_cancelled_user">Testi iptal ettiniz</string>
+    <string name="green_cancelled_watch_note">Telefon testi izlemeyi bıraktı. Saat sensörünü 20 saniyeye kadar daha okuyabilir, ardından kendiliğinden durur.</string>
 </resources>

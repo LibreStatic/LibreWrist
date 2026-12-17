@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Uji dihentikan</string>
     <string name="green_cancelled_left">Uji berhenti karena Anda keluar dari aplikasi. Biarkan layar ini terbuka selama uji.</string>
     <string name="green_cancelled_user">Anda membatalkan uji</string>
+    <string name="green_cancelled_watch_note">Ponsel berhenti mengikuti pengujian. Jam mungkin masih membaca sensornya hingga 20 detik lagi, lalu berhenti sendiri.</string>
 </resources>

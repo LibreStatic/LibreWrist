@@ -289,14 +289,20 @@ on every visit to Settings (one `AdbPurpose.Diagnostics` lease, `WatchChecker`) 
 not paired, unreachable (with the reason: not found, pairing needed, wrong device, unreadable key) or
 connected with the model (`ro.product.model`), whether the watch SHM package for the build prefix is
 installed, and whether that build carries `GreenProbeDriver`. The last one is a search of the installed
-APK on the watch: `unzip -p <base.apk> 'classes*.dex' | grep -c -a -F debug.<prefix>.green_probe`
-(about 8 s on a Watch5 Pro), after `unzip -l` proves the APK can be read; the answer is cached on the
-phone per package, prefix and `lastUpdateTime`, and an unknown answer is never cached. Watch apps built
-before 0.13.30 have no driver: the block offers to rebuild them instead of the test. The test itself
+APK on the watch: `unzip -p <base.apk> 'classes*.dex' | grep -a -o -F -e debug.<prefix>.green_probe -e
+'Ljava/lang/Object;' | sort | uniq -c` (about 8 s on a Watch5 Pro). Every dex names `java.lang.Object`, so
+without that marker the extraction failed and the answer is unknown, never "no driver". The answer is
+cached on the phone per watch serial, package, prefix and `lastUpdateTime`, and an unknown answer is never
+cached. The PPG option is read before these diagnostics, and a diagnostic that fails neither hides the
+options nor asks for a rebuild. Watch apps built before 0.13.30 have no driver: the block offers to
+rebuild them instead of the test. The test itself
 runs on its own screen with its phases (preparing, starting the sensor, measuring, analyzing). When no
 `start` line for the nonce shows up within the whole wait, the result is "the watch didn't answer"
 (`GreenLightResult.NoResponse`) instead of a generic failure. Android freezes a cached app process, so
 the screen keeps the display on and leaving the app cancels the test (the property is still cleared).
+Cancelling only stops the phone: a probe the driver already started runs to its end (up to 20 s), and the
+screen says so. Runs are serialized in the patcher process, clear included, so a new run never has its
+nonce erased by an earlier run's late clear.
 
 The dump is off by default because the raw PPG is health data (heart rate and more can be computed
 from it). It is opt-in through the watch system property `debug.<prefix>.ppg_dump`, where `<prefix>` is

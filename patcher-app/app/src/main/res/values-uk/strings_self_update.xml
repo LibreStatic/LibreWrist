@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Тест зупинено</string>
     <string name="green_cancelled_left">Тест зупинено, бо ви вийшли із застосунку. Не закривайте цей екран під час тесту.</string>
     <string name="green_cancelled_user">Ви скасували тест</string>
+    <string name="green_cancelled_watch_note">Телефон припинив стежити за тестом. Годинник може зчитувати датчик ще до 20 секунд, а потім зупиниться сам.</string>
 </resources>

@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">परीक्षण रुक गया</string>
     <string name="green_cancelled_left">परीक्षण इसलिए रुक गया क्योंकि आपने ऐप छोड़ दिया। परीक्षण के दौरान यह स्क्रीन खुली रखें।</string>
     <string name="green_cancelled_user">आपने परीक्षण रद्द कर दिया</string>
+    <string name="green_cancelled_watch_note">फ़ोन ने टेस्ट पर नज़र रखना बंद कर दिया है। घड़ी अपने सेंसर को 20 सेकंड तक और पढ़ सकती है, फिर अपने आप रुक जाती है।</string>
 </resources>

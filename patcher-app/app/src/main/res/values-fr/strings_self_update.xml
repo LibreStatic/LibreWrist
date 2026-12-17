@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Test arrêté</string>
     <string name="green_cancelled_left">Le test s’est arrêté car vous avez quitté l’appli. Gardez cet écran ouvert pendant le test.</string>
     <string name="green_cancelled_user">Vous avez annulé le test</string>
+    <string name="green_cancelled_watch_note">Le téléphone ne suit plus le test. La montre peut encore lire son capteur pendant 20 secondes au plus, puis elle s’arrête d’elle-même.</string>
 </resources>

@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">테스트 중지됨</string>
     <string name="green_cancelled_left">앱을 나가서 테스트가 중지되었습니다. 테스트 중에는 이 화면을 열어 두세요.</string>
     <string name="green_cancelled_user">테스트를 취소했습니다</string>
+    <string name="green_cancelled_watch_note">휴대전화가 테스트 추적을 중단했습니다. 시계는 최대 20초 동안 센서를 계속 읽은 후 자동으로 멈춥니다.</string>
 </resources>

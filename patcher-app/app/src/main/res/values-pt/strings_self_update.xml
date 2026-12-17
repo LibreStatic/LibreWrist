@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Teste interrompido</string>
     <string name="green_cancelled_left">O teste parou porque saiu da app. Mantenha este ecrã aberto durante o teste.</string>
     <string name="green_cancelled_user">Cancelou o teste</string>
+    <string name="green_cancelled_watch_note">O telefone deixou de acompanhar o teste. O relógio pode continuar a ler o sensor por até mais 20 segundos e depois para sozinho.</string>
 </resources>

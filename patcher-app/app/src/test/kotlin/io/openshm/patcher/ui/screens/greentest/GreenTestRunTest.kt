@@ -72,14 +72,29 @@ class GreenTestRunTest {
         val log = "I GreenProbe: PPG_CONTINUOUS[GREEN] standalone 4242 start\n" +
             "I GreenProbe: PPG_CONTINUOUS[GREEN] standalone 4242 done: n=10 st={0:9,-1:1}"
         val commands = mutableListOf<String>()
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
         var waiting = false
-        val first = GreenTestRun(this, test(commands, { waiting = true; awaitCancellation() }))
+        // The first screen's runner: its clear is held behind the gate.
+        val firstTest = GreenLightTest(paired = { true }, watchPackage = { pkg }, nonce = { 4242L }, pause = {
+            waiting = true
+            awaitCancellation()
+        }) { command ->
+            yield()
+            if (command == clear) gate.await()
+            commands += command
+            ShellResult(0, "", "")
+        }
+        val first = GreenTestRun(this, firstTest)
         first.start()
         while (!waiting) yield()
         first.cancel(GreenTestOutcome.Cancelled)
-        // A new screen (a new runner) starts at once: its request must come after the first run's clear.
+        // A new screen (another runner, another GreenLightTest) starts at once.
         val second = GreenTestRun(this, test(commands, {}, log))
         second.start()
+        repeat(50) { yield() }
+        // While the first clear is held, the second request must not have been sent.
+        assertEquals(1, commands.count { it.startsWith("setprop") && !it.endsWith("''") })
+        gate.complete(Unit)
         coroutineContext.job.children.forEach { it.join() }
         val sets = commands.withIndex().filter { it.value.startsWith("setprop") && !it.value.endsWith("''") }.map { it.index }
         assertEquals(2, sets.size)
