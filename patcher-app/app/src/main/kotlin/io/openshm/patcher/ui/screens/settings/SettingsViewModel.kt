@@ -20,6 +20,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** The watch status block of the developer options: looking, or what the look found. */
 sealed interface WatchUi {
@@ -81,6 +83,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     /** What the last PPG change left on the watch (null when it could not be verified), kept apart from what is shown. */
     private var lastPpgWrite: Boolean? = null
 
+    /**
+     * Orders every PPG write against every PPG read: a write is either wholly before a read (its effect is in
+     * the value read, and in the change count taken with it) or wholly after (it replaces that value).
+     */
+    private val ppgLock = Mutex()
+
     init {
         viewModelScope.launch {
             Automation.state.collect { automation -> _state.update { it.copy(advanceSeconds = automation.advanceSeconds) } }
@@ -114,12 +122,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val samePairing = host == checkedHost
         val fresh = !force && samePairing && shown is WatchCheck.Connected && since != null && elapsedMs() - since < FRESH_MS
         if (!fresh && (force || !samePairing || shown !is WatchCheck.Connected)) _state.update { it.copy(watch = WatchUi.Checking) }
-        // Changes counted from the PPG read each step relies on: a write that finished before a read is in it.
+        // Taken again under [ppgLock] with each PPG read: only a write that finishes after that read replaces it.
         var changesBefore = ppgChanges
         checkJob = viewModelScope.launch {
             if (fresh) {
                 // Only the privacy option is read again; the rest of a fresh result stands.
-                val status = ppgDump.read(connect = true)
+                val status = ppgLock.withLock { ppgDump.read(connect = true).also { changesBefore = ppgChanges } }
                 if (status == PpgDumpStatus.On || status == PpgDumpStatus.Off) {
                     if (ppgChanges == changesBefore) {
                         _state.update { state ->
@@ -129,12 +137,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     }
                     return@launch
                 }
-                // The option could not be read: look at the whole watch again. That check reads the option anew,
-                // so only a write finishing after this point may replace its value.
+                // The option could not be read: look at the whole watch again, which reads the option anew.
                 _state.update { it.copy(watch = WatchUi.Checking) }
-                changesBefore = ppgChanges
             }
-            val checked = checker.check()
+            val checked = checker.check { read -> ppgLock.withLock { read().also { changesBefore = ppgChanges } } }
             connectedAt = if (checked is WatchCheck.Connected) elapsedMs() else null
             checkedHost = host
             _state.update { state ->
@@ -162,11 +168,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private fun applyPpgDump(on: Boolean) {
         viewModelScope.launch {
             _state.update { it.copy(ppgDumpBusy = true, ppgDumpFailed = false) }
-            val status = ppgDump.set(on)
+            val status = ppgLock.withLock {
+                ppgDump.set(on).also { status ->
+                    // Every attempt counts: an unverified one may have changed the option too.
+                    lastPpgWrite = if (status == PpgDumpStatus.On || status == PpgDumpStatus.Off) status == PpgDumpStatus.On else null
+                    ppgChanges++
+                }
+            }
             val changed = status == PpgDumpStatus.On || status == PpgDumpStatus.Off
-            // Every attempt counts: an unverified one may have changed the option too.
-            lastPpgWrite = if (changed) status == PpgDumpStatus.On else null
-            ppgChanges++
             _state.update { state ->
                 val shown = (state.watch as? WatchUi.Result)?.check
                 state.copy(
