@@ -21,6 +21,7 @@ class GreenLightTestTest {
         var paired: Boolean = true,
         var failSet: Boolean = false,
         var bpLog: String = "",
+        var pid: String = "1234",
         var launcher: String = "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false\n" +
             "com.samsung.android.shealthmonitors/com.samsung.android.shealthmonitor.main.MainActivity\n",
     ) {
@@ -38,7 +39,8 @@ class GreenLightTestTest {
                 command.startsWith("setprop ") -> if (failSet) ShellResult(1, "", "denied") else ShellResult(0, "", "")
                 command == "logcat -d -s GreenProbe:I" ->
                     ShellResult(0, if (polls++ >= logAfterPolls) lines.joinToString("\n") { logLine(it) } else "", "")
-                command == "logcat -d -s BpAdapter:I" -> ShellResult(0, bpLog, "")
+                command.startsWith("pidof ") -> if (pid.isEmpty()) ShellResult(1, "", "") else ShellResult(0, "$pid\n", "")
+                command == "logcat -d --pid=$pid -s BpAdapter:I" -> ShellResult(0, bpLog, "")
                 command.startsWith("cmd package resolve-activity") -> ShellResult(0, launcher, "")
                 command.startsWith("am ") -> ShellResult(0, "", "")
                 else -> error(command)
@@ -140,6 +142,12 @@ class GreenLightTestTest {
         assertEquals(GreenLightResult.Busy, watch.test.run())
         assertEquals(false, watch.commands.any { it.startsWith("am ") })
         assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.last())
+
+        // No SHM process: a start line left by a killed process does not block the restart.
+        val gone = FakeWatch(listOf(line("start"), line("done: n=1 st={0:1}")), logAfterPolls = 1, bpLog = bp, pid = "")
+        assertEquals(GreenLightResult.Works(1), gone.test.run())
+        assertEquals(true, gone.commands.any { it.startsWith("am force-stop") })
+        assertEquals(false, gone.commands.any { it.startsWith("logcat -d --pid") })
     }
 
     @Test fun tellsWhetherABloodPressureMeasurementRuns() {

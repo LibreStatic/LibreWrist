@@ -89,9 +89,15 @@ class GreenLightTest(
         var lines = readLines(id) ?: return GreenLightResult.Unavailable
         if (lines.isEmpty()) {
             // Restarting the app would end a blood pressure measurement the inert driver cannot refuse.
-            val bp = exec("logcat -d -s BpAdapter:I")
-            if (bp == null || !bp.isSuccess) return GreenLightResult.Unavailable
-            if (bloodPressureRunning(bp.stdout)) return GreenLightResult.Busy
+            // Only the running SHM process counts: a killed one may have left a start line without a stop.
+            // pidof exits 1 with no output when the app is not running; null means the shell itself failed.
+            val pidof = exec("pidof $pkg") ?: return GreenLightResult.Unavailable
+            val pid = pidof.stdout.trim().split(Regex("\\s+")).firstOrNull()?.toIntOrNull()
+            if (pid != null) {
+                val bp = exec("logcat -d --pid=$pid -s BpAdapter:I")
+                if (bp == null || !bp.isSuccess) return GreenLightResult.Unavailable
+                if (bloodPressureRunning(bp.stdout)) return GreenLightResult.Busy
+            }
             if (!restartWatchApp(pkg)) return GreenLightResult.Unavailable
         }
         while (true) {
