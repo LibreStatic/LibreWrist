@@ -113,19 +113,38 @@ class WatchChecker(
 
     private suspend fun diagnose(shell: suspend (String) -> ShellResult, pkg: String?, prefix: String): AppsState {
         pkg ?: return AppsState(installed = false, supported = null)
-        val apk = installedApk(shell, pkg) ?: return AppsState(installed = false, supported = null)
+        val apk = when (val found = installedApk(shell, pkg)) {
+            ApkLookup.Absent -> return AppsState(installed = false, supported = null)
+            // Installed or unknown: never a rebuild prompt on a result that did not show the app missing.
+            ApkLookup.Unknown -> return AppsState(installed = true, supported = null)
+            is ApkLookup.Found -> found.path
+        }
         // The serial keys the driver cache, so a cached answer never carries over to another watch.
         val serial = shell("getprop ro.serialno").takeIf { it.isSuccess }?.stdout?.trim().orEmpty()
         return AppsState(installed = true, supported = greenTestSupported(shell, pkg, apk, prefix, serial))
     }
 
-    /** The APK path of [pkg] on the watch, or null when it is not installed. */
-    private suspend fun installedApk(shell: suspend (String) -> ShellResult, pkg: String): String? {
+    private sealed interface ApkLookup {
+        data class Found(val path: String) : ApkLookup
+        /** The package manager answered and does not list the package. */
+        data object Absent : ApkLookup
+        /** No path came back, and the package manager did not confirm that the package is missing. */
+        data object Unknown : ApkLookup
+    }
+
+    /** Where [pkg] is installed on the watch. A failed `pm path` alone never counts as "not installed". */
+    private suspend fun installedApk(shell: suspend (String) -> ShellResult, pkg: String): ApkLookup {
         val result = shell("pm path $pkg")
-        if (!result.isSuccess) return null
-        val paths = result.stdout.lineSequence().map { it.trim() }.filter { it.startsWith("package:") }
-            .map { it.removePrefix("package:").trim() }.filter { it.isNotEmpty() }.toList()
-        return paths.firstOrNull { it.endsWith("/base.apk") } ?: paths.firstOrNull()
+        if (result.isSuccess) {
+            val paths = result.stdout.lineSequence().map { it.trim() }.filter { it.startsWith("package:") }
+                .map { it.removePrefix("package:").trim() }.filter { it.isNotEmpty() }.toList()
+            (paths.firstOrNull { it.endsWith("/base.apk") } ?: paths.firstOrNull())?.let { return ApkLookup.Found(it) }
+        }
+        // `pm path` exits nonzero both for a missing package and for other failures: ask the package list.
+        val listed = shell("pm list packages $pkg")
+        if (!listed.isSuccess) return ApkLookup.Unknown
+        val present = listed.stdout.lineSequence().any { it.trim() == "package:$pkg" }
+        return if (present) ApkLookup.Unknown else ApkLookup.Absent
     }
 
     private suspend fun greenTestSupported(
