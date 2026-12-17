@@ -15,7 +15,7 @@ class AppCatalogueTest {
 
     @Test
     fun serialAndInputs() {
-        assertEquals(75L, c.serial)
+        assertEquals(76L, c.serial)
         assertEquals("grants[].forApp needs CI run 73", 73L, c.engine.minAppVersion)
         assertEquals(
             listOf(
