@@ -114,16 +114,22 @@ fields above, upsert), table `sent` (`key` text primary key, `ts`) for records a
 Health+. Epochs and `sent` rows older than 30 days are pruned.
 
 After each stored batch (debounced to at most once a minute), `HealthSync` (via `HealthRecords`) derives records
-from the stored epochs and forwards those whose key is not in `sent`:
+from the stored epochs and forwards those whose key is not in `sent`. The catch-up range is the
+last 8 days before the newest stored epoch (`CATCHUP_MIN`, the 7 days the watch outbox keeps
+unsent batches plus 1 day of margin), clamped to the oldest stored minute and read in one range
+query; `sent` prevents resending what was already accepted:
 
 - **Heart rate**: one record per 10-minute block that has HR samples (aggregate of its minutes),
   key `hr:<block start minute>`. A block is forwarded once all of its minutes are stored or it is
   more than 30 minutes old.
 - **Steps**: one record per 10-minute block with steps > 0, key `steps:<block start minute>`, same
   completeness rule.
-- **Sleep**: `SleepStager` runs over the last 36 h of epochs. A session is final when it ended at
-  least 30 minutes before the newest stored epoch. Key `sleep:<session start minute>`; its stages
-  go in the same record.
+- **Sleep**: `SleepStager` runs over 36 h windows whose ends step back from `newest + 1` by 24 h
+  (`end_k = newest + 1 - k * 24 h`, `start_k = end_k - 36 h`, last window clamped at the range
+  start), so a session appears whole in at least one window. Sessions within 30 minutes of a window
+  start are skipped in that window; the records from all windows are merged, deduplicated by key
+  `sleep:<session start minute>`. A session is final when it ended at least 30 minutes before the
+  newest stored epoch. Its stages go in the same record.
 
 The record fields map to the Samsung Health data types in `ShealthMapping` (see the Health+ writer
 section). Forwarding is an **ordered broadcast** to
@@ -167,7 +173,8 @@ minutes with heart rate to be staged DEEP/REM; "activity" in a window means minu
 a nap (30–59 min) is kept when it starts and ends between 10:00 and 20:00 local time; the weakest
 windows for the caps are those with the smallest combined bpm margin to their thresholds. HR and
 steps records span from the block start to the last minute with data + 1. Sleep sessions starting
-within 30 minutes of the 36 h window start are skipped (a truncated start would change the key).
+within 30 minutes of a 36 h window start are skipped in that window (a truncated start would
+change the key); the windows overlap (24 h step), so the session appears whole in another one.
 Collection is on by default on the phone (`--ez health false` via `CommsDebugReceiver` path
 `config` turns it off, stored as `health_off` in prefs); the `health` capability is always
 advertised and `health/config` is true only while Health+ with the link receiver is installed.

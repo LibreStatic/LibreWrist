@@ -348,6 +348,93 @@ public final class HealthTest {
         for (int i = 1; i < rs.size(); i++) check(rs.get(i - 1).startMs <= rs.get(i).startMs, "sorted by start");
     }
 
+    static final long CATCHUP_MIN = 8 * 24 * 60L;
+
+    static List<Epoch> shift(List<Epoch> eps, long delta) {
+        List<Epoch> out = new ArrayList<>();
+        for (Epoch e : eps) out.add(new Epoch(e.m + delta, e.s, e.h, e.hn, e.hl, e.hh, e.a, e.w));
+        return out;
+    }
+
+    static int sleepCount(List<HealthRecord> rs) {
+        int n = 0;
+        for (HealthRecord r : rs) if (r.type == HealthRecord.Type.SLEEP) n++;
+        return n;
+    }
+
+    static List<String> stageShape(HealthRecord r) {
+        List<String> o = new ArrayList<>();
+        for (SleepStager.Span sp : r.stages) {
+            o.add(sp.stage + ":" + (sp.startMs - r.startMs) / 60000 + "-" + (sp.endMs - r.startMs) / 60000);
+        }
+        return o;
+    }
+
+    static void catchUpActivity() {
+        long block = t(0, 12, 0);
+        List<Epoch> l = new ArrayList<>();
+        for (long m = block; m < block + 10; m++) l.add(hr(m, 600, 1, 60, 60, 2));
+        long newest = block + 3 * 1440L + 600;
+        l.add(hr(newest, 600, 1, 60, 60, 0));
+        long rangeStart = newest - CATCHUP_MIN;
+        List<HealthRecord> rs = records().deriveCatchUp(l, newest, rangeStart);
+        HealthRecord h = find(rs, "hr:" + block);
+        HealthRecord st = find(rs, "steps:" + block);
+        check(h != null && st != null, "3-day-old block derived: " + rs);
+        check(h.fields.get("samples") == 10, "hr samples " + h.fields);
+        check(st.fields.get("count") == 20, "steps total " + st.fields);
+    }
+
+    static void catchUpSleepOldNight() {
+        long nightStart = t(0, 23, 0);
+        long key = nightStart;
+        HealthRecord ref = find(records().derive(night(), t(1, 7, 0) + 30, Long.MIN_VALUE), "sleep:" + key);
+        check(ref != null, "latest-night baseline sleep record");
+
+        long delta = 3 * 1440L;
+        List<Epoch> l = new ArrayList<>();
+        day(l, t(0, 0, 0), t(0, 22, 0) + delta);
+        l.addAll(shift(night(), delta));
+        long newest = t(4, 9, 30);
+        day(l, t(4, 8, 0), newest + 1);
+        long rangeStart = Math.max(l.get(0).m, newest - CATCHUP_MIN);
+        List<HealthRecord> rs = records().deriveCatchUp(l, newest, rangeStart);
+        HealthRecord s = find(rs, "sleep:" + (key + delta));
+        check(s != null && sleepCount(rs) == 1, "one record for the 3-day-old night: " + rs);
+        check(s.startMs == ref.startMs + delta * 60000L && s.endMs == ref.endMs + delta * 60000L, "same bounds");
+        check(s.fields.equals(ref.fields), "same stage minutes: " + s.fields + " vs " + ref.fields);
+        check(stageShape(s).equals(stageShape(ref)), "same stages: " + stageShape(s) + " vs " + stageShape(ref));
+    }
+
+    static void catchUpSleepStraddle() {
+        long delta = 1440L;
+        long nightStart = t(0, 23, 0) + delta;  // t(1, 23, 0)
+        List<Epoch> l = new ArrayList<>();
+        day(l, t(0, 12, 0), t(0, 22, 0) + delta);
+        l.addAll(shift(night(), delta));
+        long newest = nightStart + 2099;  // window 0 starts 60 min before the session
+        day(l, t(1, 8, 0) + delta, newest + 1);
+        long rangeStart = l.get(0).m;
+        List<HealthRecord> rs = records().deriveCatchUp(l, newest, rangeStart);
+        check(sleepCount(rs) == 1 && find(rs, "sleep:" + nightStart) != null,
+                "straddling night emitted once: " + rs);
+    }
+
+    static void catchUpCutoff() {
+        long oldBlock = t(0, 12, 0);
+        List<Epoch> l = new ArrayList<>();
+        for (long m = oldBlock; m < oldBlock + 10; m++) l.add(hr(m, 600, 1, 60, 60, 2));
+        long newest = oldBlock + CATCHUP_MIN + 60;
+        long newerBlock = newest - 300;
+        for (long m = newerBlock; m < newerBlock + 10; m++) l.add(hr(m, 700, 1, 70, 70, 4));
+        l.add(hr(newest, 700, 1, 70, 70, 0));
+        List<HealthRecord> rs = records().deriveCatchUp(l, newest, newest - CATCHUP_MIN);
+        check(find(rs, "hr:" + oldBlock) == null && find(rs, "steps:" + oldBlock) == null,
+                "8-day-old block ignored: " + rs);
+        check(find(rs, "hr:" + newerBlock) != null && find(rs, "steps:" + newerBlock) != null,
+                "in-range block derived: " + rs);
+    }
+
     static void idempotent() {
         List<Epoch> l = night();
         long newest = t(1, 8, 0) - 1;
@@ -491,6 +578,10 @@ public final class HealthTest {
         run("stager: smoothing and caps", HealthTest::smoothAndCap);
         run("records: blocks and completeness", HealthTest::blocks);
         run("records: sleep", HealthTest::sleepRecords);
+        run("records: catch-up HR and steps 3 days old", HealthTest::catchUpActivity);
+        run("records: catch-up sleep 3 days old", HealthTest::catchUpSleepOldNight);
+        run("records: catch-up sleep straddling windows", HealthTest::catchUpSleepStraddle);
+        run("records: catch-up ignores data older than 8 days", HealthTest::catchUpCutoff);
         run("records: idempotency", HealthTest::idempotent);
         run("mapping: Health+ wire format", HealthTest::mapping);
         run("synthetic: watch debug profiles through the stager", HealthTest::syntheticWatchInputs);

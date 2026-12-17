@@ -14,13 +14,20 @@ import java.util.Map;
  * {@code hr:<block start minute>} / {@code steps:<block start minute>}, start = block start, end =
  * last minute with data + 1. A block is complete when all 10 minutes are stored or when its start
  * is more than 30 minutes older than the newest epoch. Sleep: key {@code sleep:<start minute>},
- * emitted when the session ended at least 30 minutes before the newest epoch.</p>
+ * emitted when the session ended at least 30 minutes before the newest epoch. {@link
+ * #deriveCatchUp} runs the stager over 36 h windows whose ends step back by 24 h across the
+ * catch-up range and merges the sessions by key; a session starting within 30 minutes of a window
+ * start is skipped in that window, so it appears whole in another.</p>
  */
 final class HealthRecords {
 
     static final int BLOCK_MIN = 10;
     static final long COMPLETE_AFTER_MIN = 30;
     static final long MIN_MS = 60_000L;
+    /** Input window of one {@link SleepStager} run (see the staging document). */
+    static final long SLEEP_WINDOW_MIN = 36 * 60;
+    /** Step between consecutive sleep windows across the catch-up range. */
+    static final long SLEEP_STEP_MIN = 24 * 60;
 
     private final SleepStager stager;
 
@@ -29,6 +36,7 @@ final class HealthRecords {
     }
 
     /**
+     * Derives from a single slice (no catch-up windowing).
      * @param epochs  epochs in {@code [windowStartMinute, ...)}, any order
      * @param newestMinute newest stored epoch minute (of the whole store)
      * @param windowStartMinute first minute the epochs were loaded from; sleep sessions starting
@@ -36,12 +44,58 @@ final class HealthRecords {
      *        a different key). Use {@code Long.MIN_VALUE} when the epochs are not windowed.
      */
     List<HealthRecord> derive(List<Epoch> epochs, long newestMinute, long windowStartMinute) {
-        List<HealthRecord> out = new ArrayList<>();
-        Map<Long, List<Epoch>> blocks = new LinkedHashMap<>();
+        List<Epoch> sorted = sorted(epochs);
+        Map<String, HealthRecord> sleep = new LinkedHashMap<>();
+        addSleepWindow(sorted, newestMinute, windowStartMinute, sleep);
+        return combine(sorted, newestMinute, Long.MIN_VALUE, sleep);
+    }
+
+    /**
+     * Catch-up derivation for the phone pipeline: HR and steps over all epochs in the range,
+     * sleep over 36 h windows whose ends step back by 24 h from {@code newestMinute + 1} to
+     * {@code rangeStartMinute} (the last window is clamped at the range start), merged and
+     * deduplicated by key.
+     * @param epochs epochs in {@code [rangeStartMinute, newestMinute + 1)}, any order (earlier
+     *        epochs are ignored)
+     * @param newestMinute newest stored epoch minute (of the whole store)
+     * @param rangeStartMinute first minute of the catch-up range
+     */
+    List<HealthRecord> deriveCatchUp(List<Epoch> epochs, long newestMinute, long rangeStartMinute) {
+        List<Epoch> sorted = sorted(epochs);
+        Map<String, HealthRecord> sleep = new LinkedHashMap<>();
+        long end = newestMinute + 1;
+        while (true) {
+            long rawStart = end - SLEEP_WINDOW_MIN;
+            long start = Math.max(rawStart, rangeStartMinute);
+            List<Epoch> slice = new ArrayList<>();
+            for (Epoch e : sorted) if (e.m >= start && e.m < end) slice.add(e);
+            addSleepWindow(slice, newestMinute, start, sleep);
+            if (rawStart <= rangeStartMinute) break;
+            end -= SLEEP_STEP_MIN;
+        }
+        return combine(sorted, newestMinute, rangeStartMinute, sleep);
+    }
+
+    private static List<Epoch> sorted(List<Epoch> epochs) {
         List<Epoch> sorted = new ArrayList<>(epochs);
         sorted.sort(Comparator.comparingLong(e -> e.m));
+        return sorted;
+    }
+
+    private List<HealthRecord> combine(List<Epoch> sorted, long newestMinute,
+            long rangeStartMinute, Map<String, HealthRecord> sleep) {
+        List<HealthRecord> out = blocks(sorted, newestMinute, rangeStartMinute);
+        out.addAll(sleep.values());
+        out.sort(Comparator.<HealthRecord>comparingLong(r -> r.startMs).thenComparing(r -> r.key));
+        return out;
+    }
+
+    private List<HealthRecord> blocks(List<Epoch> sorted, long newestMinute, long rangeStartMinute) {
+        List<HealthRecord> out = new ArrayList<>();
+        Map<Long, List<Epoch>> blocks = new LinkedHashMap<>();
         for (Epoch e : sorted) {
             long b = e.m - Math.floorMod(e.m, (long) BLOCK_MIN);
+            if (b < rangeStartMinute) continue;
             blocks.computeIfAbsent(b, k -> new ArrayList<>()).add(e);
         }
         for (Map.Entry<Long, List<Epoch>> en : blocks.entrySet()) {
@@ -54,14 +108,19 @@ final class HealthRecords {
             HealthRecord st = stepsRecord(b, es);
             if (st != null) out.add(st);
         }
+        return out;
+    }
+
+    private void addSleepWindow(List<Epoch> sorted, long newestMinute, long windowStartMinute,
+            Map<String, HealthRecord> out) {
+        if (sorted.isEmpty()) return;
         for (SleepStager.Session s : stager.stage(sorted)) {
             long startMin = s.startMs / MIN_MS, endMin = s.endMs / MIN_MS;
             if (endMin > newestMinute - COMPLETE_AFTER_MIN) continue;
             if (windowStartMinute != Long.MIN_VALUE && startMin < windowStartMinute + COMPLETE_AFTER_MIN) continue;
-            out.add(sleepRecord(startMin, s));
+            String key = "sleep:" + startMin;
+            if (!out.containsKey(key)) out.put(key, sleepRecord(startMin, s));
         }
-        out.sort(Comparator.<HealthRecord>comparingLong(r -> r.startMs).thenComparing(r -> r.key));
-        return out;
     }
 
     private static List<Epoch> dedup(List<Epoch> in) {

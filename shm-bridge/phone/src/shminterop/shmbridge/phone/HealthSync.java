@@ -11,14 +11,17 @@ import java.util.Set;
 /**
  * Phone side of the health channel (docs/shealth-local-sync.md). Owned by {@link CommsHub} and
  * used only from the hub thread: stores received epoch batches, and (debounced to once a minute)
- * derives records from the last 36 hours, drops the ones Health+ already accepted and hands the
- * rest to the {@link HealthForwarder}. Logs carry counts and sequence numbers, never values.
+ * derives records from the last {@link #CATCHUP_MIN} minutes (the watch outbox keeps unsent
+ * batches up to 7 days; HR and steps over the whole range, sleep staged in 36 h windows stepping
+ * back by 24 h), drops the ones Health+ already accepted and hands the rest to the
+ * {@link HealthForwarder}. Logs carry counts and sequence numbers, never values.
  */
 final class HealthSync {
 
     static final String TAG = BridgeLink.TAG;
     static final long PIPELINE_MIN_INTERVAL_MS = 60_000;
-    static final long WINDOW_MIN = 36 * 60;
+    /** 7 days of unsent outbox batches + 1 day margin (docs/shealth-local-sync.md). */
+    static final long CATCHUP_MIN = 8 * 24 * 60;
 
     private final Handler handler;
     private final HealthStore store;
@@ -98,10 +101,10 @@ final class HealthSync {
                 Log.i(TAG, "health pipeline: store empty");
                 return;
             }
-            long from = newest - WINDOW_MIN;
+            long from = Math.max(store.oldestMinute(), newest - CATCHUP_MIN);
             from -= Math.floorMod(from, (long) HealthRecords.BLOCK_MIN);
             List<Epoch> epochs = store.query(from, newest + 1);
-            List<HealthRecord> derived = records.derive(epochs, newest, from);
+            List<HealthRecord> derived = records.deriveCatchUp(epochs, newest, from);
             List<String> keys = new ArrayList<>();
             for (HealthRecord r : derived) keys.add(r.key);
             Set<String> unsent = store.unsent(keys);
