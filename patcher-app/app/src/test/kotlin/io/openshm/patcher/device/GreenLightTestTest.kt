@@ -167,6 +167,16 @@ class GreenLightTestTest {
         assertNull(GreenLightTest.outcome(GreenLightMode.Both, listOf(SourcedLine(GreenLightSource.Continuous, GreenLightLine.Start))))
     }
 
+    @Test fun aRefusedRequestIsNeverTakenForOldWatchApps() = runBlocking {
+        // The driver refuses expired, repeated or unknown requests before it picks the paths, with the
+        // continuous label and no start line: a rebuild would not fix that, so every path shows the failure.
+        for (reason in listOf("expired", "already run", "unknown mode fast")) {
+            val refused = listOf(line("failed: $reason"))
+            assertEquals(GreenLightResult.Failed(reason), FakeWatch(refused).test.run(GreenLightMode.OnDemand).shared)
+            assertEquals(GreenLightResult.Failed(reason), FakeWatch(refused).test.run(GreenLightMode.Both).shared)
+        }
+    }
+
     @Test fun aFailedModeSetNeverSendsTheNonce() = runBlocking {
         val watch = FakeWatch(emptyList(), failSet = true)
         assertEquals(GreenLightResult.Unavailable, watch.test.run(GreenLightMode.OnDemand).shared)
