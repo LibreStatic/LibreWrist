@@ -3,6 +3,7 @@ package io.openshm.patcher.device
 import io.openshm.patcher.adb.ShellResult
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
@@ -210,27 +211,21 @@ class GreenLightTestTest {
 
     @Test fun aCancellationBeforeTheStopIsSentNeverStopsTheWatchApp() = runBlocking {
         val commands = mutableListOf<String>()
-        var resolving = false
-        var cancelled = false
+        lateinit var job: Job
         val launcher = "$pkg/com.samsung.android.shealthmonitor.main.MainActivity\n"
         val test = GreenLightTest(paired = { true }, watchPackage = { pkg }, nonce = { 4242L }, pause = {}) { command ->
-            yield()
             commands += command
-            if (command.startsWith("cmd package resolve-activity")) {
-                resolving = true
-                while (!cancelled) yield() // the caller is cancelled before the stop goes out
-            }
             when {
-                command.startsWith("pidof ") -> ShellResult(1, "", "")
-                command.startsWith("cmd package resolve-activity") -> ShellResult(0, launcher, "")
+                command.startsWith("pidof ") -> { yield(); ShellResult(1, "", "") }
+                // The caller is cancelled while the launcher lookup runs, and the lookup still returns normally (no
+                // suspension point after it): only the guard before the stop can notice the cancellation.
+                command.startsWith("cmd package resolve-activity") -> { job.cancel(); ShellResult(0, launcher, "") }
                 else -> ShellResult(0, "", "")
             }
         }
-        val job = launch { test.run() }
-        while (!resolving) yield()
-        job.cancel()
-        cancelled = true
+        job = launch { test.run() }
         job.join()
+        assertEquals(true, commands.any { it.startsWith("cmd package resolve-activity") })
         assertEquals(false, commands.any { it.startsWith("am ") })
         assertEquals("setprop debug.$prefix.green_probe ''", commands.last())
     }
