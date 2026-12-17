@@ -463,7 +463,7 @@ below follows it. On the **Official apps** step each optional app has its own sw
 - **Bridge** (our phone and watch apps that send notifications, calls and alarms to the watch, one switch);
 - **Phone alarms on the watch** (on Wear OS 5 and newer, the phone-alarm fork). It needs the Bridge: switching
   the Bridge off switches it off too, and switching it on switches the Bridge on;
-- **Samsung Health+** (below).
+- **Samsung Health+** (below). Without the Bridge it is still built, but its sync link with the watch stays idle.
 
 With Health Monitor off, the Health Platform developer-mode and stock-app steps are
 passed over, since they only matter for it.

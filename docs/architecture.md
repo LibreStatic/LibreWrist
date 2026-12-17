@@ -139,8 +139,22 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   `call/reject`. With HFP connected between both devices the system handles audio and UI; our own
   screen is the fallback without HFP.
 
+### Health
+- Capability `health`: both bridges always advertise it in their `hello`; the phone's on/off
+  decision travels only in `health/config` (phone → watch, sent on every watch hello, also when
+  off, so the watch stops). `LinkPolicy`'s closed path table has `health/config` and `health/ack`
+  phone → watch and `health/epochs` watch → phone; `PhoneGate` admits `health/epochs` and
+  `HealthSync` validates and stores the body.
+- The watch's `HealthCollectorService` collects heart rate, steps and sleep epochs and sends them
+  in batches. The phone's `HealthStore` (`health.db`) keeps the minute epochs, `HealthSync`
+  acknowledges each batch, derives records (`HealthRecords` + `SleepStager`) and forwards them to
+  Samsung Health+ (`<prefix>.shealth`) through a receiver injected by the catalogue
+  (`shealth-link-*`). No Health Connect and no stock Samsung Health. See
+  [shealth-local-sync.md](shealth-local-sync.md) for the protocol, the store and the Health+ writer.
+
 ### Privacy
 Notification bodies, names and numbers are never logged: only id, package, path and lengths.
+Health values are never logged either: only counts, keys and sequence numbers.
 
 ## Acquiring input APKs (patcher app)
 
@@ -189,5 +203,7 @@ the service nor its code.
 
 ## Device-free tests
 
-- `shm-bridge/watch/test/run-tests.sh` — watch mux, link policy, association store, TLS channel.
-- `shm-bridge/phone/test/run-tests.sh` — phone operation checks and the phone TLS session.
+- `shm-bridge/watch/test/run-tests.sh` — watch mux, link policy, association store, TLS channel,
+  health core (epochs, outbox, rest mode).
+- `shm-bridge/phone/test/run-tests.sh` — phone operation checks, the phone TLS session and the
+  health pipeline (decoder, stager, records, mapping).

@@ -45,7 +45,10 @@ repeated after every reinstall. The equivalent manual commands, derived from the
 ```bash
 # Watch bridge (output "bridge-watch")
 W=shminterop.shmbridge.watch
-for p in POST_NOTIFICATIONS BLUETOOTH_CONNECT READ_PHONE_STATE ANSWER_PHONE_CALLS; do
+for p in POST_NOTIFICATIONS BLUETOOTH_CONNECT READ_PHONE_STATE ANSWER_PHONE_CALLS ACTIVITY_RECOGNITION; do
+  adb -s $WATCH shell pm grant $W android.permission.$p; done
+# Heart rate for the health collector: health.* on SDK 36+ watches, BODY_SENSORS* on older ones
+for p in BODY_SENSORS BODY_SENSORS_BACKGROUND health.READ_HEART_RATE health.READ_HEALTH_DATA_IN_BACKGROUND; do
   adb -s $WATCH shell pm grant $W android.permission.$p; done
 for op in SCHEDULE_EXACT_ALARM USE_FULL_SCREEN_INTENT SYSTEM_ALERT_WINDOW MANAGE_ONGOING_CALLS GET_USAGE_STATS; do
   adb -s $WATCH shell appops set $W $op allow; done
@@ -136,7 +139,19 @@ comments of `FrameMux`, `BridgeHub` and `NotifCodec` and in
   `setAlarmClock` at `t + 5 s`, suppressed if `alarm/ring` arrived from the phone),
   `CallMirror` (`CATEGORY_CALL` notification with Answer/Reject).
 - Log: tag `SHMBridgeComms`, only path/id/package/lengths.
-- Host-side tests (mux, link policy, association store, TLS channel): `watch/test/run-tests.sh`.
+- Host-side tests (mux, link policy, association store, TLS channel, health core): `watch/test/run-tests.sh`.
+- Health channel (`health/config`, `health/epochs`, `health/ack`; capability `health`, always
+  advertised by both bridges): the phone tells the watch whether to collect with
+  `health/config {"on":bool}`. `HealthCollectorService` (FGS type `health`, own low-importance
+  notification channel) feeds step counter, heart rate, accelerometer and the offbody detector into
+  the pure-Java `EpochAggregator` (minute epochs) and `RestModeTracker` (ACTIVE/REST); sealed epochs
+  go to the file-backed `HealthOutbox` and `BridgeHub` sends them (at most 8 batches unacknowledged)
+  until the phone acks. The flag survives reboot/update (`BridgeAlarmReceiver` restarts the
+  collector). Runtime grants the installer must add: `ACTIVITY_RECOGNITION`, `BODY_SENSORS`,
+  `BODY_SENSORS_BACKGROUND`, `android.permission.health.READ_HEART_RATE`,
+  `android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND`. Contract and phone side:
+  [../docs/shealth-local-sync.md](../docs/shealth-local-sync.md). Debug: broadcast
+  `shminterop.shmbridge.DEBUG_HEALTH` to `BridgeActionReceiver` logs the collector state (counts only).
 
 Debugging (receiver protected by `android.permission.DUMP`: only shell and the app itself;
 `DEBUG_SEND` bypasses the link policy but still needs an open session):
@@ -147,6 +162,8 @@ R="-n shminterop.shmbridge.watch/.BridgeActionReceiver --include-stopped-package
 adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_RECV --es path /__bridge__/notif/post --es json "{\"id\":\"t1\",\"pkg\":\"com.example\",\"app\":\"Example\",\"title\":\"Test\",\"text\":\"Hello\",\"cat\":\"msg\",\"actions\":[{\"i\":0,\"label\":\"Reply\",\"reply\":true,\"choices\":[\"Ok\"]}],\"dismissible\":true}"'
 # send a frame to the phone
 adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_SEND --es path /__bridge__/hello --es json "{\"v\":2,\"role\":\"watch\",\"app\":19,\"caps\":[]}"'
+# log the health collector state (counts only)
+adb shell 'am broadcast '"$R"' -a shminterop.shmbridge.DEBUG_HEALTH'
 adb logcat -s SHMBridgeComms
 ```
 
@@ -172,12 +189,28 @@ Configuration (prefs `comms`, applied immediately):
 P=shminterop.shmbridge.phone; r() { adb -s <phone-serial> "$@"; }
 r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.DEBUG_SEND \
   --es path config --es caps alarm            # or notif,alarm,call
+r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.DEBUG_SEND \
+  --es path config --ez health false          # turn the health channel off (default on)
 r logcat -s SHMBridgeComms                    # only ids, packages, paths and lengths
 # status / inject a frame as if it came from the watch / send one to the watch
 r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.DEBUG_SEND --es path status
 r shell am broadcast --user 0 -n $P/.CommsDebugReceiver -a shminterop.shmbridge.DEBUG_SEND \
   --es path /__bridge__/notif/dismiss --es json "'{\"id\":\"<id>\"}'" --ez inject true
 ```
+
+Health channel (capability `health`, contract in [../docs/shealth-local-sync.md](../docs/shealth-local-sync.md)):
+both bridges always advertise `health` in their `hello`; the on/off decision travels only in
+`health/config` (sent on every watch hello, also when off). `HealthSync` (owned by `CommsHub`)
+stores the watch's `health/epochs` batches in `health.db` (`HealthStore`, 30 days), acks them with
+`health/ack`, and at most once a minute derives records (`HealthRecords`: HR and steps per
+10-minute block, sleep sessions with stages from `SleepStager`) and hands the ones Health+ has not
+accepted yet to `ShealthForwarder` (ordered broadcast guarded by the
+`<prefix>.shmbridge.permission.SHEALTH_LINK` signature permission; the receiver answers with the
+accepted keys). Collection is on by default; turn it off with `--es path config --ez health false`
+(stored as `health_off`), and `health/config` is true only while Health+ with the link receiver is
+installed. The status line (and `MainActivity`, and the `health` column of the status provider)
+shows the last batch seq, the stored epoch count and the last forward result. Host tests (decoder,
+stager, records): `phone/test/run-tests.sh`.
 
 ## Status provider (phone)
 
@@ -208,6 +241,7 @@ without a hub it reports zeros and empty strings.
 | `id_fp` | SHA-256 (hex) of `id_spki` |
 | `peer_fp` | SHA-256 of the pinned watch key, `""` when none |
 | `transport` | `legacy`, `secure` or `insecure` (RFCOMM flavour of the current session), `""` when down |
+| `health` | one-line health channel status (on/off, last batch seq, stored epochs, last forward result; no values) |
 
 ```bash
 adb shell content query --uri content://shminterop.shmbridge.phone.status   # as the shell it needs the permission
