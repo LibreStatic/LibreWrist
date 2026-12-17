@@ -163,7 +163,7 @@ class GreenLightTest(
      */
     private suspend fun bloodPressureActive(pkg: String): Boolean? {
         val pidof = exec("pidof $pkg") ?: return null
-        if (pidof.exitCode == 1 && pidof.stdout.isBlank()) return false
+        if (pidof.exitCode == 1 && pidof.stdout.isBlank() && pidof.stderr.isBlank()) return false
         if (!pidof.isSuccess) return null
         // Any other answer without a pid is malformed: unknown, never "no process".
         val pid = pidof.stdout.trim().split(Regex("\\s+")).firstOrNull()?.toIntOrNull() ?: return null
@@ -181,6 +181,9 @@ class GreenLightTest(
         val caller = currentCoroutineContext()
         return withContext(NonCancellable) {
             val start = ReturnAfterPairing.command(pkg, activity)
+            // Cancelled before the stop was sent: send nothing. The measurement check above may be stale by now, and
+            // a stop that never reached the watch needs no relaunch.
+            if (!caller.isActive) return@withContext false
             val stopped = exec("am force-stop $pkg")
             if (stopped == null || !stopped.isSuccess) return@withContext false
             // Cancelled meanwhile: withdraw the request first, so the reopened app finds no nonce and starts no probe.

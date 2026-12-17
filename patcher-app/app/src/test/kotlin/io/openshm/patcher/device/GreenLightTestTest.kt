@@ -200,12 +200,39 @@ class GreenLightTestTest {
 
     @Test fun anUnclearProcessLookupNeverRestartsTheWatchApp() = runBlocking {
         // Only "exit 1, no output" means no process; a failed or malformed answer cannot rule out a measurement.
-        for (answer in listOf(ShellResult(2, "", "pidof: error"), ShellResult(0, "garbage\n", ""), ShellResult(1, "1234\n", ""))) {
+        for (answer in listOf(ShellResult(2, "", "pidof: error"), ShellResult(1, "", "pidof: error"), ShellResult(0, "garbage\n", ""), ShellResult(1, "1234\n", ""))) {
             val watch = FakeWatch(listOf(line("start"), line("done: n=1 st={0:1}")), logAfterPolls = 1, pidof = answer)
             assertEquals(GreenLightResult.Unavailable, watch.test.run())
             assertEquals(false, watch.commands.any { it.startsWith("am ") })
             assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.last())
         }
+    }
+
+    @Test fun aCancellationBeforeTheStopIsSentNeverStopsTheWatchApp() = runBlocking {
+        val commands = mutableListOf<String>()
+        var resolving = false
+        var cancelled = false
+        val launcher = "$pkg/com.samsung.android.shealthmonitor.main.MainActivity\n"
+        val test = GreenLightTest(paired = { true }, watchPackage = { pkg }, nonce = { 4242L }, pause = {}) { command ->
+            yield()
+            commands += command
+            if (command.startsWith("cmd package resolve-activity")) {
+                resolving = true
+                while (!cancelled) yield() // the caller is cancelled before the stop goes out
+            }
+            when {
+                command.startsWith("pidof ") -> ShellResult(1, "", "")
+                command.startsWith("cmd package resolve-activity") -> ShellResult(0, launcher, "")
+                else -> ShellResult(0, "", "")
+            }
+        }
+        val job = launch { test.run() }
+        while (!resolving) yield()
+        job.cancel()
+        cancelled = true
+        job.join()
+        assertEquals(false, commands.any { it.startsWith("am ") })
+        assertEquals("setprop debug.$prefix.green_probe ''", commands.last())
     }
 
     @Test fun neverRestartsTheWatchAppDuringABloodPressureMeasurement() = runBlocking {
