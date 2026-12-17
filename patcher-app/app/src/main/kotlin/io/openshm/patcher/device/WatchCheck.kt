@@ -71,10 +71,14 @@ class WatchChecker(
     private val cache: SupportCache,
     private val session: suspend (block: suspend (shell: suspend (String) -> ShellResult) -> WatchCheck) -> WatchCheck,
 ) {
-    suspend fun check(): WatchCheck {
+    /**
+     * [observePpg] wraps the read of the PPG option, so a caller can order that one read against its own writes
+     * (it runs the given read and returns its value).
+     */
+    suspend fun check(observePpg: suspend (read: suspend () -> Boolean?) -> Boolean? = { it() }): WatchCheck {
         if (!paired()) return WatchCheck.NotPaired
         return try {
-            session { shell -> inspect(shell) }
+            session { shell -> inspect(shell, observePpg) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -82,11 +86,16 @@ class WatchChecker(
         }
     }
 
-    private suspend fun inspect(shell: suspend (String) -> ShellResult): WatchCheck.Connected {
+    private suspend fun inspect(
+        shell: suspend (String) -> ShellResult,
+        observePpg: suspend (read: suspend () -> Boolean?) -> Boolean?,
+    ): WatchCheck.Connected {
         val prefix = prefix()
         // The privacy control is the first command: it proves the connection (a failure here is the watch being
         // unreachable), so nothing else (the display-only model, the slow app diagnostics) can keep it out of reach.
-        val ppg = shell("getprop ${PpgDumpOption.propertyFor(prefix)}").takeIf { it.isSuccess }?.stdout?.trim()?.let { it == "1" }
+        val ppg = observePpg {
+            shell("getprop ${PpgDumpOption.propertyFor(prefix)}").takeIf { it.isSuccess }?.stdout?.trim()?.let { it == "1" }
+        }
         val model = optional { shell("getprop ro.product.model").takeIf { it.isSuccess }?.stdout?.trim()?.ifEmpty { null } }
         val pkg = watchPackage(prefix)
         val apps = try {

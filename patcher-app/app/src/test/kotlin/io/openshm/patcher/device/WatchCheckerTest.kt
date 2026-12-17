@@ -202,4 +202,16 @@ class WatchCheckerTest {
         // A list that only names a longer package is not the app.
         assertEquals(false, (checker(Watch(installed = false)).check() as WatchCheck.Connected).appsInstalled)
     }
+
+    @Test fun theObserverWrapsExactlyThePpgRead() = runBlocking {
+        val watch = Watch(ppg = "1\n")
+        var inside: List<String> = emptyList()
+        val result = checker(watch).check { read ->
+            val before = watch.commands.size
+            read().also { inside = watch.commands.drop(before) }
+        } as WatchCheck.Connected
+        // A caller that serializes its writes with this one read orders them against what the check reports.
+        assertEquals(listOf("getprop debug.shminterop.ppg_dump"), inside)
+        assertEquals(true, result.ppgDump)
+    }
 }
