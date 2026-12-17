@@ -163,7 +163,10 @@ class GreenLightTest(
      */
     private suspend fun bloodPressureActive(pkg: String): Boolean? {
         val pidof = exec("pidof $pkg") ?: return null
-        val pid = pidof.stdout.trim().split(Regex("\\s+")).firstOrNull()?.toIntOrNull() ?: return false
+        if (pidof.exitCode == 1 && pidof.stdout.isBlank()) return false
+        if (!pidof.isSuccess) return null
+        // Any other answer without a pid is malformed: unknown, never "no process".
+        val pid = pidof.stdout.trim().split(Regex("\\s+")).firstOrNull()?.toIntOrNull() ?: return null
         val bp = exec("logcat -d --pid=$pid -s BpAdapter:I")
         if (bp == null || !bp.isSuccess) return null
         return bloodPressureRunning(bp.stdout)
