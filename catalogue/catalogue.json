@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "serial": 74,
+  "serial": 75,
   "minAppVersion": 73,
   "inputs": [
     {
@@ -242,6 +242,7 @@
           "shealth-shm-providers",
           "shealth-launcher-badge",
           "shealth-signin-continue",
+          "shealth-shd-ask-again",
           "shealth-oobe-local",
           "shealth-china-account-gate"
         ]
@@ -3772,6 +3773,43 @@
         }
       ]
     },
+    "shealth-shd-ask-again": {
+      "families": [
+        "shealth-phone"
+      ],
+      "title": "Ask again for declined sensitive data consent",
+      "description": "When the account's latest sensitive health data (SHD) consent record on the server is declined, the first-run wizard shows the SHD consent screen again instead of skipping it and copying the declined value (7.2.0.045, class yny, checkHasBeenShownToUser, the branch that logs \"SHD can be skipped with \"); stock already does this for Brazil (LGPD). While SHD is withdrawn for every category, the server sync stops at once with \"Withdrawn to shd\", so an account that once declined, or had a decline recorded by an interrupted setup, could never sync again. An agreed latest record is still skipped as before",
+      "optional": false,
+      "ops": [
+        {
+          "op": "replaceInClass",
+          "className": "yny",
+          "count": 1,
+          "old": [
+            "    invoke-static {}, Lzh90;->V()Z",
+            "",
+            "    move-result v0",
+            "",
+            "    if-nez v0, :cond_7",
+            "",
+            "    invoke-static {v5}, Lyby;->D(Ljava/lang/String;)Z",
+            "",
+            "    move-result v0",
+            "",
+            "    if-eqz v0, :cond_7"
+          ],
+          "new": [
+            "    invoke-static {}, Lzh90;->V()Z",
+            "",
+            "    move-result v0",
+            "",
+            "    invoke-static {v5}, Lyby;->D(Ljava/lang/String;)Z",
+            "",
+            "    move-result v0"
+          ]
+        }
+      ]
+    },
     "shm-home-tabs-fallback": {
       "families": [
         "shm-phone"
@@ -4753,7 +4791,8 @@
       "grant.why.oxygen": "Read your blood oxygen level for measurements.",
       "grant.why.activity": "Tell whether you are moving or still, which the background checks need.",
       "grant.why.additional_health": "Read the extra health data from Samsung's sensor manager that some measurements use.",
-      "pattern.shealth-fitness-cn-sim.description": "Keeps the fitness index content loading when a SIM card from mainland China is inserted. Without it, the app treats the phone as a China device and the fitness page goes blank. Other features keep using the SIM country."
+      "pattern.shealth-fitness-cn-sim.description": "Keeps the fitness index content loading when a SIM card from mainland China is inserted. Without it, the app treats the phone as a China device and the fitness page goes blank. Other features keep using the SIM country.",
+      "pattern.shealth-shd-ask-again.description": "Shows the sensitive health data consent again during setup when your account declined it before, so the Samsung Cloud sync can start."
     },
     "ar": {
       "app.health-monitor.summary": "يُنشئ نسخًا مُصحَّحة من Samsung Health Monitor للهاتف وللساعة (تخطيط القلب وضغط الدم وبقية مستشعرات الساعة). أوقف التبديل لاستثنائها.",
@@ -4892,7 +4931,8 @@
       "grant.why.oxygen": "قراءة مستوى الأكسجين في دمك للقياسات.",
       "grant.why.activity": "معرفة ما إذا كنت تتحرك أم ساكنًا، وهو ما تحتاجه الفحوصات في الخلفية.",
       "grant.why.additional_health": "قراءة بيانات الصحة الإضافية من مدير المستشعرات في Samsung التي تستخدمها بعض القياسات.",
-      "pattern.shealth-fitness-cn-sim.description": "يُبقي محتوى مؤشر اللياقة قيد التحميل عند إدخال شريحة SIM من البر الرئيسي للصين. بدونه يعامل التطبيق الهاتف كجهاز صيني وتصبح صفحة اللياقة فارغة. تواصل الميزات الأخرى استخدام بلد شريحة SIM."
+      "pattern.shealth-fitness-cn-sim.description": "يُبقي محتوى مؤشر اللياقة قيد التحميل عند إدخال شريحة SIM من البر الرئيسي للصين. بدونه يعامل التطبيق الهاتف كجهاز صيني وتصبح صفحة اللياقة فارغة. تواصل الميزات الأخرى استخدام بلد شريحة SIM.",
+      "pattern.shealth-shd-ask-again.description": "يعرض الموافقة على بيانات الصحة الحساسة مرة أخرى أثناء الإعداد إذا كان حسابك قد رفضها من قبل، حتى تبدأ المزامنة مع Samsung Cloud."
     },
     "de": {
       "app.health-monitor.summary": "Erstellt gepatchte Samsung-Health-Monitor-Apps für Smartphone und Uhr (EKG, Blutdruck und weitere Uhrensensoren). Ausschalten, um sie wegzulassen.",
@@ -5031,7 +5071,8 @@
       "grant.why.oxygen": "Deinen Blutsauerstoff für Messungen lesen.",
       "grant.why.activity": "Erkennen, ob du dich bewegst oder ruhig bist, was die Prüfungen im Hintergrund brauchen.",
       "grant.why.additional_health": "Die zusätzlichen Gesundheitsdaten aus Samsungs Sensormanager lesen, die manche Messungen nutzen.",
-      "pattern.shealth-fitness-cn-sim.description": "Lädt die Inhalte des Fitnessindex weiterhin, wenn eine SIM-Karte aus Festlandchina eingelegt ist. Ohne diese Option behandelt die App das Telefon als chinesisches Gerät und die Fitnessseite bleibt leer. Andere Funktionen nutzen weiterhin das Land der SIM-Karte."
+      "pattern.shealth-fitness-cn-sim.description": "Lädt die Inhalte des Fitnessindex weiterhin, wenn eine SIM-Karte aus Festlandchina eingelegt ist. Ohne diese Option behandelt die App das Telefon als chinesisches Gerät und die Fitnessseite bleibt leer. Andere Funktionen nutzen weiterhin das Land der SIM-Karte.",
+      "pattern.shealth-shd-ask-again.description": "Zeigt die Einwilligung für sensible Gesundheitsdaten bei der Einrichtung erneut an, wenn dein Konto sie zuvor abgelehnt hat, damit die Synchronisierung mit Samsung Cloud starten kann."
     },
     "es": {
       "app.health-monitor.summary": "Crea copias parcheadas de Samsung Health Monitor para el teléfono y el reloj (ECG, presión arterial y otros sensores del reloj). Desactívalo para omitirlas.",
@@ -5170,7 +5211,8 @@
       "grant.why.oxygen": "Leer tu nivel de oxígeno en sangre para las mediciones.",
       "grant.why.activity": "Saber si te estás moviendo o estás quieto, algo que necesitan las comprobaciones en segundo plano.",
       "grant.why.additional_health": "Leer los datos de salud adicionales del gestor de sensores de Samsung que usan algunas mediciones.",
-      "pattern.shealth-fitness-cn-sim.description": "Mantiene la carga del contenido del índice de forma física cuando hay una SIM de China continental. Sin esto, la app trata el teléfono como un dispositivo chino y la página de forma física queda en blanco. Las demás funciones siguen usando el país de la SIM."
+      "pattern.shealth-fitness-cn-sim.description": "Mantiene la carga del contenido del índice de forma física cuando hay una SIM de China continental. Sin esto, la app trata el teléfono como un dispositivo chino y la página de forma física queda en blanco. Las demás funciones siguen usando el país de la SIM.",
+      "pattern.shealth-shd-ask-again.description": "Vuelve a mostrar el consentimiento de datos de salud sensibles durante la configuración si tu cuenta lo había rechazado, para que pueda iniciar la sincronización con Samsung Cloud."
     },
     "fr": {
       "app.health-monitor.summary": "Crée des copies modifiées de Samsung Health Monitor pour le téléphone et la montre (ECG, tension artérielle et autres capteurs de la montre). Désactivez pour les ignorer.",
@@ -5309,7 +5351,8 @@
       "grant.why.oxygen": "Lire votre taux d'oxygène dans le sang pour les mesures.",
       "grant.why.activity": "Savoir si vous bougez ou restez immobile, ce dont les contrôles en arrière-plan ont besoin.",
       "grant.why.additional_health": "Lire les données de santé supplémentaires du gestionnaire de capteurs de Samsung utilisées par certaines mesures.",
-      "pattern.shealth-fitness-cn-sim.description": "Garde le chargement du contenu de l'indice de forme lorsqu'une carte SIM de Chine continentale est insérée. Sans cela, l'app traite le téléphone comme un appareil chinois et la page Forme reste vide. Les autres fonctions continuent d'utiliser le pays de la SIM."
+      "pattern.shealth-fitness-cn-sim.description": "Garde le chargement du contenu de l'indice de forme lorsqu'une carte SIM de Chine continentale est insérée. Sans cela, l'app traite le téléphone comme un appareil chinois et la page Forme reste vide. Les autres fonctions continuent d'utiliser le pays de la SIM.",
+      "pattern.shealth-shd-ask-again.description": "Affiche à nouveau le consentement aux données de santé sensibles pendant la configuration si votre compte l'a refusé auparavant, afin que la synchronisation avec Samsung Cloud puisse démarrer."
     },
     "hi": {
       "app.health-monitor.summary": "फ़ोन और घड़ी के लिए Samsung Health Monitor की पैच की गई कॉपियाँ बनाता है (ECG, रक्तचाप और घड़ी के अन्य सेंसर)। इन्हें छोड़ने के लिए बंद करें।",
@@ -5448,7 +5491,8 @@
       "grant.why.oxygen": "माप के लिए आपके रक्त में ऑक्सीजन का स्तर पढ़ें।",
       "grant.why.activity": "पता करें कि आप चल रहे हैं या स्थिर हैं, जो बैकग्राउंड जाँच के लिए ज़रूरी है।",
       "grant.why.additional_health": "Samsung के सेंसर मैनेजर से वह अतिरिक्त स्वास्थ्य डेटा पढ़ें जिसका कुछ माप उपयोग करते हैं।",
-      "pattern.shealth-fitness-cn-sim.description": "मुख्यभूमि चीन का SIM कार्ड लगा होने पर भी फ़िटनेस इंडेक्स की सामग्री लोड होती रहती है। इसके बिना ऐप फ़ोन को चीन का डिवाइस मानता है और फ़िटनेस पेज खाली हो जाता है। बाकी सुविधाएँ SIM का देश ही इस्तेमाल करती रहती हैं।"
+      "pattern.shealth-fitness-cn-sim.description": "मुख्यभूमि चीन का SIM कार्ड लगा होने पर भी फ़िटनेस इंडेक्स की सामग्री लोड होती रहती है। इसके बिना ऐप फ़ोन को चीन का डिवाइस मानता है और फ़िटनेस पेज खाली हो जाता है। बाकी सुविधाएँ SIM का देश ही इस्तेमाल करती रहती हैं।",
+      "pattern.shealth-shd-ask-again.description": "यदि आपके खाते ने पहले संवेदनशील स्वास्थ्य डेटा की सहमति अस्वीकार की थी, तो सेटअप के दौरान इसे फिर से दिखाता है, ताकि Samsung Cloud सिंक शुरू हो सके।"
     },
     "id": {
       "app.health-monitor.summary": "Membuat salinan Samsung Health Monitor yang dipatch untuk ponsel dan jam (EKG, tekanan darah, dan sensor jam lainnya). Matikan untuk melewatkannya.",
@@ -5587,7 +5631,8 @@
       "grant.why.oxygen": "Membaca kadar oksigen darah Anda untuk pengukuran.",
       "grant.why.activity": "Mengetahui apakah Anda sedang bergerak atau diam, yang dibutuhkan pemeriksaan di latar belakang.",
       "grant.why.additional_health": "Membaca data kesehatan tambahan dari pengelola sensor Samsung yang dipakai beberapa pengukuran.",
-      "pattern.shealth-fitness-cn-sim.description": "Konten indeks kebugaran tetap dimuat saat kartu SIM dari Tiongkok daratan terpasang. Tanpa ini, aplikasi menganggap ponsel sebagai perangkat Tiongkok dan halaman kebugaran menjadi kosong. Fitur lain tetap memakai negara SIM."
+      "pattern.shealth-fitness-cn-sim.description": "Konten indeks kebugaran tetap dimuat saat kartu SIM dari Tiongkok daratan terpasang. Tanpa ini, aplikasi menganggap ponsel sebagai perangkat Tiongkok dan halaman kebugaran menjadi kosong. Fitur lain tetap memakai negara SIM.",
+      "pattern.shealth-shd-ask-again.description": "Menampilkan lagi persetujuan data kesehatan sensitif saat penyiapan jika akun Anda pernah menolaknya, agar sinkronisasi Samsung Cloud dapat dimulai."
     },
     "it": {
       "app.health-monitor.summary": "Crea copie modificate di Samsung Health Monitor per telefono e orologio (ECG, pressione sanguigna e altri sensori dell'orologio). Disattiva per ometterle.",
@@ -5726,7 +5771,8 @@
       "grant.why.oxygen": "Leggere il livello di ossigeno nel sangue per le misurazioni.",
       "grant.why.activity": "Capire se ti stai muovendo o sei fermo, cosa che serve ai controlli in background.",
       "grant.why.additional_health": "Leggere i dati di salute aggiuntivi del gestore dei sensori di Samsung usati da alcune misurazioni.",
-      "pattern.shealth-fitness-cn-sim.description": "Mantiene il caricamento dei contenuti dell'indice di forma fisica quando è inserita una SIM della Cina continentale. Senza, l'app tratta il telefono come un dispositivo cinese e la pagina Fitness resta vuota. Le altre funzioni continuano a usare il paese della SIM."
+      "pattern.shealth-fitness-cn-sim.description": "Mantiene il caricamento dei contenuti dell'indice di forma fisica quando è inserita una SIM della Cina continentale. Senza, l'app tratta il telefono come un dispositivo cinese e la pagina Fitness resta vuota. Le altre funzioni continuano a usare il paese della SIM.",
+      "pattern.shealth-shd-ask-again.description": "Mostra di nuovo il consenso ai dati sanitari sensibili durante la configurazione se il tuo account lo aveva rifiutato, così la sincronizzazione con Samsung Cloud può avviarsi."
     },
     "ja": {
       "app.health-monitor.summary": "スマートフォンとウォッチ向けのパッチ適用済み Samsung Health Monitor を作成します（心電図、血圧、その他のウォッチのセンサー）。含めない場合はオフにしてください。",
@@ -5865,7 +5911,8 @@
       "grant.why.oxygen": "測定のために血中酸素レベルを読み取ります。",
       "grant.why.activity": "バックグラウンドのチェックに必要な、動いているか静止しているかを判別します。",
       "grant.why.additional_health": "一部の測定で使う、Samsungのセンサーマネージャーの追加の健康データを読み取ります。",
-      "pattern.shealth-fitness-cn-sim.description": "中国本土の SIM カードを挿していても、体力指数のコンテンツを読み込めるようにします。これがないと、アプリはスマートフォンを中国の端末として扱い、フィットネスのページが空白になります。ほかの機能は引き続き SIM の国を使います。"
+      "pattern.shealth-fitness-cn-sim.description": "中国本土の SIM カードを挿していても、体力指数のコンテンツを読み込めるようにします。これがないと、アプリはスマートフォンを中国の端末として扱い、フィットネスのページが空白になります。ほかの機能は引き続き SIM の国を使います。",
+      "pattern.shealth-shd-ask-again.description": "アカウントが以前に機密性の高い健康データへの同意を拒否していた場合、セットアップ中に同意画面を再表示し、Samsung Cloud との同期を開始できるようにします。"
     },
     "ko": {
       "app.health-monitor.summary": "휴대전화와 워치용 패치된 Samsung Health Monitor를 빌드합니다(ECG, 혈압 및 기타 워치 센서). 제외하려면 끄세요.",
@@ -6004,7 +6051,8 @@
       "grant.why.oxygen": "측정을 위해 혈중 산소 수치를 읽습니다.",
       "grant.why.activity": "백그라운드 검사에 필요한, 움직이고 있는지 가만히 있는지를 파악합니다.",
       "grant.why.additional_health": "일부 측정에서 사용하는 Samsung 센서 관리자의 추가 건강 데이터를 읽습니다.",
-      "pattern.shealth-fitness-cn-sim.description": "중국 본토 SIM 카드를 넣어도 체력 지수 콘텐츠가 계속 로드되도록 합니다. 이 옵션이 없으면 앱이 휴대전화를 중국 기기로 취급해 피트니스 페이지가 비게 됩니다. 다른 기능은 계속 SIM 국가를 사용합니다."
+      "pattern.shealth-fitness-cn-sim.description": "중국 본토 SIM 카드를 넣어도 체력 지수 콘텐츠가 계속 로드되도록 합니다. 이 옵션이 없으면 앱이 휴대전화를 중국 기기로 취급해 피트니스 페이지가 비게 됩니다. 다른 기능은 계속 SIM 국가를 사용합니다.",
+      "pattern.shealth-shd-ask-again.description": "계정이 이전에 민감한 건강 데이터 동의를 거부한 경우 설정 중에 동의 화면을 다시 표시하여 Samsung Cloud 동기화를 시작할 수 있게 합니다."
     },
     "nl": {
       "app.health-monitor.summary": "Bouwt gepatchte Samsung Health Monitor-apps voor de telefoon en het horloge (ECG, bloeddruk en andere sensoren van het horloge). Zet uit om ze over te slaan.",
@@ -6143,7 +6191,8 @@
       "grant.why.oxygen": "Je bloedzuurstofgehalte uitlezen voor metingen.",
       "grant.why.activity": "Weten of je beweegt of stilzit, wat de controles op de achtergrond nodig hebben.",
       "grant.why.additional_health": "De extra gezondheidsgegevens uit Samsungs sensorbeheer lezen die sommige metingen gebruiken.",
-      "pattern.shealth-fitness-cn-sim.description": "Houdt de inhoud van de fitnessindex aan het laden wanneer er een simkaart uit het Chinese vasteland in zit. Zonder dit behandelt de app de telefoon als een Chinees toestel en blijft de fitnesspagina leeg. Andere functies blijven het land van de simkaart gebruiken."
+      "pattern.shealth-fitness-cn-sim.description": "Houdt de inhoud van de fitnessindex aan het laden wanneer er een simkaart uit het Chinese vasteland in zit. Zonder dit behandelt de app de telefoon als een Chinees toestel en blijft de fitnesspagina leeg. Andere functies blijven het land van de simkaart gebruiken.",
+      "pattern.shealth-shd-ask-again.description": "Toont de toestemming voor gevoelige gezondheidsgegevens opnieuw tijdens de installatie als je account die eerder weigerde, zodat de synchronisatie met Samsung Cloud kan starten."
     },
     "pl": {
       "app.health-monitor.summary": "Tworzy zmodyfikowane aplikacje Samsung Health Monitor na telefon i zegarek (EKG, ciśnienie krwi i inne czujniki zegarka). Wyłącz, aby je pominąć.",
@@ -6282,7 +6331,8 @@
       "grant.why.oxygen": "Odczytywać poziom tlenu we krwi na potrzeby pomiarów.",
       "grant.why.activity": "Rozpoznawać, czy się ruszasz, czy jesteś w spoczynku, czego potrzebują kontrole w tle.",
       "grant.why.additional_health": "Odczytywać dodatkowe dane zdrowotne z menedżera czujników Samsunga, z których korzystają niektóre pomiary.",
-      "pattern.shealth-fitness-cn-sim.description": "Utrzymuje wczytywanie treści wskaźnika sprawności, gdy włożona jest karta SIM z Chin kontynentalnych. Bez tego aplikacja traktuje telefon jak urządzenie chińskie, a strona Fitness jest pusta. Inne funkcje nadal korzystają z kraju karty SIM."
+      "pattern.shealth-fitness-cn-sim.description": "Utrzymuje wczytywanie treści wskaźnika sprawności, gdy włożona jest karta SIM z Chin kontynentalnych. Bez tego aplikacja traktuje telefon jak urządzenie chińskie, a strona Fitness jest pusta. Inne funkcje nadal korzystają z kraju karty SIM.",
+      "pattern.shealth-shd-ask-again.description": "Ponownie wyświetla zgodę na wrażliwe dane o zdrowiu podczas konfiguracji, jeśli Twoje konto wcześniej ją odrzuciło, aby mogła ruszyć synchronizacja z Samsung Cloud."
     },
     "pt": {
       "app.health-monitor.summary": "Cria cópias modificadas do Samsung Health Monitor para o celular e o relógio (ECG, pressão arterial e outros sensores do relógio). Desative para omiti-las.",
@@ -6421,7 +6471,8 @@
       "grant.why.oxygen": "Ler seu nível de oxigênio no sangue para as medições.",
       "grant.why.activity": "Saber se você está se movendo ou parado, algo de que as verificações em segundo plano precisam.",
       "grant.why.additional_health": "Ler os dados de saúde adicionais do gerenciador de sensores da Samsung que algumas medições usam.",
-      "pattern.shealth-fitness-cn-sim.description": "Mantém o carregamento do conteúdo do índice de condicionamento físico quando há um chip da China continental. Sem isso, o app trata o telefone como um aparelho chinês e a página de condicionamento fica em branco. Os outros recursos continuam usando o país do chip."
+      "pattern.shealth-fitness-cn-sim.description": "Mantém o carregamento do conteúdo do índice de condicionamento físico quando há um chip da China continental. Sem isso, o app trata o telefone como um aparelho chinês e a página de condicionamento fica em branco. Os outros recursos continuam usando o país do chip.",
+      "pattern.shealth-shd-ask-again.description": "Mostra novamente o consentimento de dados de saúde sensíveis durante a configuração quando sua conta o recusou antes, para que a sincronização com o Samsung Cloud possa começar."
     },
     "ru": {
       "app.health-monitor.summary": "Собирает пропатченные приложения Samsung Health Monitor для телефона и часов (ЭКГ, давление и другие датчики часов). Выключите, чтобы пропустить их.",
@@ -6560,7 +6611,8 @@
       "grant.why.oxygen": "Считывать уровень кислорода в крови для измерений.",
       "grant.why.activity": "Определять, двигаетесь вы или находитесь в покое: это нужно фоновым проверкам.",
       "grant.why.additional_health": "Считывать дополнительные данные о здоровье из диспетчера датчиков Samsung, которые используют некоторые измерения.",
-      "pattern.shealth-fitness-cn-sim.description": "Сохраняет загрузку содержимого индекса физической формы, когда вставлена SIM-карта из материкового Китая. Без этого приложение считает телефон китайским устройством, и страница фитнеса остаётся пустой. Остальные функции по-прежнему используют страну SIM-карты."
+      "pattern.shealth-fitness-cn-sim.description": "Сохраняет загрузку содержимого индекса физической формы, когда вставлена SIM-карта из материкового Китая. Без этого приложение считает телефон китайским устройством, и страница фитнеса остаётся пустой. Остальные функции по-прежнему используют страну SIM-карты.",
+      "pattern.shealth-shd-ask-again.description": "Снова показывает согласие на обработку конфиденциальных данных о здоровье при настройке, если ваш аккаунт ранее отказался от него, чтобы заработала синхронизация с Samsung Cloud."
     },
     "tr": {
       "app.health-monitor.summary": "Telefon ve saat için yamalı Samsung Health Monitor uygulamaları oluşturur (EKG, tansiyon ve saatin diğer sensörleri). Atlamak için kapatın.",
@@ -6699,7 +6751,8 @@
       "grant.why.oxygen": "Ölçümler için kandaki oksijen seviyenizi okumak.",
       "grant.why.activity": "Hareket edip etmediğinizi anlamak; arka plan kontrolleri buna ihtiyaç duyar.",
       "grant.why.additional_health": "Bazı ölçümlerin kullandığı, Samsung sensör yöneticisindeki ek sağlık verilerini okumak.",
-      "pattern.shealth-fitness-cn-sim.description": "Çin anakarasından bir SIM kart takılıyken kondisyon endeksi içeriğinin yüklenmesini sürdürür. Bu olmadan uygulama telefonu Çin cihazı sayar ve fitness sayfası boş kalır. Diğer özellikler SIM ülkesini kullanmaya devam eder."
+      "pattern.shealth-fitness-cn-sim.description": "Çin anakarasından bir SIM kart takılıyken kondisyon endeksi içeriğinin yüklenmesini sürdürür. Bu olmadan uygulama telefonu Çin cihazı sayar ve fitness sayfası boş kalır. Diğer özellikler SIM ülkesini kullanmaya devam eder.",
+      "pattern.shealth-shd-ask-again.description": "Hesabınız daha önce reddettiyse kurulum sırasında hassas sağlık verileri onayını yeniden gösterir, böylece Samsung Cloud eşitlemesi başlayabilir."
     },
     "uk": {
       "app.health-monitor.summary": "Збирає пропатчені застосунки Samsung Health Monitor для телефона й годинника (ЕКГ, тиск та інші датчики годинника). Вимкніть, щоб пропустити їх.",
@@ -6838,7 +6891,8 @@
       "grant.why.oxygen": "Зчитувати рівень кисню в крові для вимірювань.",
       "grant.why.activity": "Визначати, рухаєтеся ви чи перебуваєте в спокої: це потрібно фоновим перевіркам.",
       "grant.why.additional_health": "Зчитувати додаткові дані про здоров'я з диспетчера датчиків Samsung, які використовують деякі вимірювання.",
-      "pattern.shealth-fitness-cn-sim.description": "Зберігає завантаження вмісту індексу фізичної форми, коли вставлено SIM-картку з материкового Китаю. Без цього застосунок вважає телефон китайським пристроєм, і сторінка фітнесу залишається порожньою. Інші функції й надалі використовують країну SIM-картки."
+      "pattern.shealth-fitness-cn-sim.description": "Зберігає завантаження вмісту індексу фізичної форми, коли вставлено SIM-картку з материкового Китаю. Без цього застосунок вважає телефон китайським пристроєм, і сторінка фітнесу залишається порожньою. Інші функції й надалі використовують країну SIM-картки.",
+      "pattern.shealth-shd-ask-again.description": "Знову показує згоду на обробку чутливих даних про здоров'я під час налаштування, якщо ваш обліковий запис раніше її відхилив, щоб запрацювала синхронізація з Samsung Cloud."
     },
     "zh-CN": {
       "app.health-monitor.summary": "为手机和手表构建打补丁的 Samsung Health Monitor 应用（心电图、血压及手表的其他传感器）。关闭即可不包含它们。",
@@ -6977,7 +7031,8 @@
       "grant.why.oxygen": "读取你的血氧水平以进行测量。",
       "grant.why.activity": "判断你是在活动还是静止，后台检查需要这一信息。",
       "grant.why.additional_health": "读取部分测量所用的三星传感器管理器中的额外健康数据。",
-      "pattern.shealth-fitness-cn-sim.description": "插入中国大陆 SIM 卡时，体能指数内容仍会正常加载。否则应用会把手机当作中国设备，健身页面会变成空白。其他功能仍按 SIM 卡所属国家运行。"
+      "pattern.shealth-fitness-cn-sim.description": "插入中国大陆 SIM 卡时，体能指数内容仍会正常加载。否则应用会把手机当作中国设备，健身页面会变成空白。其他功能仍按 SIM 卡所属国家运行。",
+      "pattern.shealth-shd-ask-again.description": "如果您的帐户之前拒绝了敏感健康数据同意，设置时会再次显示该同意页面，以便开始与 Samsung Cloud 同步。"
     },
     "zh-TW": {
       "app.health-monitor.summary": "為手機和手錶建置修補過的 Samsung Health Monitor 應用程式（心電圖、血壓及手錶的其他感測器）。關閉即可不包含它們。",
@@ -7116,7 +7171,8 @@
       "grant.why.oxygen": "讀取你的血氧濃度以進行測量。",
       "grant.why.activity": "判斷你是在活動還是靜止，背景檢查需要這項資訊。",
       "grant.why.additional_health": "讀取部分測量所使用的三星感應器管理員中的額外健康資料。",
-      "pattern.shealth-fitness-cn-sim.description": "插入中國大陸 SIM 卡時，體能指數內容仍會正常載入。否則應用程式會把手機當作中國裝置，健身頁面會變成空白。其他功能仍依 SIM 卡所屬國家運作。"
+      "pattern.shealth-fitness-cn-sim.description": "插入中國大陸 SIM 卡時，體能指數內容仍會正常載入。否則應用程式會把手機當作中國裝置，健身頁面會變成空白。其他功能仍依 SIM 卡所屬國家運作。",
+      "pattern.shealth-shd-ask-again.description": "如果您的帳戶先前拒絕了敏感健康資料同意，設定時會再次顯示該同意頁面，以便開始與 Samsung Cloud 同步。"
     }
   }
 }

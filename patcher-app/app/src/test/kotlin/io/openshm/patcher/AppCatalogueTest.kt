@@ -15,7 +15,7 @@ class AppCatalogueTest {
 
     @Test
     fun serialAndInputs() {
-        assertEquals(74L, c.serial)
+        assertEquals(75L, c.serial)
         assertEquals("grants[].forApp needs CI run 73", 73L, c.engine.minAppVersion)
         assertEquals(
             listOf(
@@ -96,7 +96,7 @@ class AppCatalogueTest {
         assertEquals("alarm-fork", alarm.last().id)
         assertEquals("Alarm link module", alarm.last().title)
         val shealth = c.patches("shealth-phone")
-        assertEquals(18, shealth.size)
+        assertEquals(19, shealth.size)
         assertEquals("shealth-link", shealth.last().id)
         assertEquals("Watch data link module", shealth.last().title)
         assertTrue(shealth.last().injection)

@@ -89,13 +89,15 @@ class ChinaSourceTest {
         assertTrue(listOf("shealth-link", "shealth-link-components", "shealth-link-symbols").all { it in global && it !in china })
         // The sign-in continuation fixes the international sign-in flow; the China build has no mandatory sign-in.
         assertTrue("shealth-signin-continue" in global && "shealth-signin-continue" !in china)
+        // Asking again for a declined SHD consent fixes the international wizard; the China build defaults SHD to agreed.
+        assertTrue("shealth-shd-ask-again" in global && "shealth-shd-ask-again" !in china)
         // The China build keeps its own ids for three patterns (same edits on both builds).
         val legacy = mapOf(
             "shealth-res-webp-v72" to "shealth-res-webp",
             "shealth-rename-authorities-v72" to "shealth-rename-account-xml",
             "shealth-capability-gates-v72" to "shealth-capability-gates",
         )
-        assertEquals((global - setOf("shealth-oobe-local", "shealth-china-account-gate", "shealth-fitness-cn-sim", "shealth-link", "shealth-link-components", "shealth-link-symbols", "shealth-signin-continue")).map { legacy[it] ?: it },
+        assertEquals((global - setOf("shealth-oobe-local", "shealth-china-account-gate", "shealth-fitness-cn-sim", "shealth-link", "shealth-link-components", "shealth-link-symbols", "shealth-signin-continue", "shealth-shd-ask-again")).map { legacy[it] ?: it },
             china - "shealth-ai-provider-start")
         assertTrue(catalogue.patternCount(listOf("shealth-phone-cn")) < catalogue.patternCount(listOf("shealth-phone")))
     }
