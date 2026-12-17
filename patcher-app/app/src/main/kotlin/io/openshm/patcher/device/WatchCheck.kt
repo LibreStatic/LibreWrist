@@ -84,10 +84,10 @@ class WatchChecker(
 
     private suspend fun inspect(shell: suspend (String) -> ShellResult): WatchCheck.Connected {
         val prefix = prefix()
-        // The first command proves the connection: a failure here is the watch being unreachable.
-        val model = shell("getprop ro.product.model").takeIf { it.isSuccess }?.stdout?.trim()?.ifEmpty { null }
-        // The privacy control comes before the slow app diagnostics, which must never keep it out of reach.
-        val ppg = readPpg(shell, prefix)
+        // The privacy control is the first command: it proves the connection (a failure here is the watch being
+        // unreachable), so nothing else (the display-only model, the slow app diagnostics) can keep it out of reach.
+        val ppg = shell("getprop ${PpgDumpOption.propertyFor(prefix)}").takeIf { it.isSuccess }?.stdout?.trim()?.let { it == "1" }
+        val model = optional { shell("getprop ro.product.model").takeIf { it.isSuccess }?.stdout?.trim()?.ifEmpty { null } }
         val pkg = watchPackage(prefix)
         val apps = try {
             diagnose(shell, pkg, prefix)
@@ -100,8 +100,9 @@ class WatchChecker(
         return WatchCheck.Connected(model, appsInstalled = apps.installed, greenTestSupported = apps.supported, ppgDump = ppg)
     }
 
-    private suspend fun readPpg(shell: suspend (String) -> ShellResult, prefix: String): Boolean? = try {
-        shell("getprop ${PpgDumpOption.propertyFor(prefix)}").takeIf { it.isSuccess }?.stdout?.trim()?.let { it == "1" }
+    /** [block]'s answer, or null when it throws: for what only informs and must not fail the whole check. */
+    private suspend fun <T> optional(block: suspend () -> T?): T? = try {
+        block()
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
