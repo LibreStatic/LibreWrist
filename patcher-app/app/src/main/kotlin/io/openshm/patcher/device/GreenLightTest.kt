@@ -291,16 +291,23 @@ class GreenLightTest(
 
         /**
          * The report once [lines] settle the run of [mode], or null while it goes on. Watch apps without modes
-         * run the plain test whatever the mode, so a PPG_CONTINUOUS line where none was asked for, or a
-         * PPG_CONTINUOUS end with no PPG_ON_DEMAND line at all (the new driver logs every start line first),
-         * means they need a rebuild.
+         * run the plain test whatever the mode, so a PPG_CONTINUOUS start where none was asked for, or a
+         * PPG_CONTINUOUS start and end with no PPG_ON_DEMAND line at all (the new driver logs every start line
+         * first), means they need a rebuild. A PPG_CONTINUOUS failure with no start line is a refusal of the
+         * request itself (expired, already run, unknown mode), which the driver logs before it picks the paths:
+         * it ends every path with that failure, since a rebuild would not fix it.
          */
         internal fun outcome(mode: GreenLightMode, lines: List<SourcedLine>): GreenLightReport? {
             if (mode != GreenLightMode.Continuous) {
-                val continuousEnded = lines.any { it.source == GreenLightSource.Continuous && it.line !is GreenLightLine.Start }
+                val continuous = lines.filter { it.source == GreenLightSource.Continuous }
+                val continuousStarted = continuous.any { it.line is GreenLightLine.Start }
+                if (!continuousStarted) {
+                    continuous.firstOrNull { it.line is GreenLightLine.Failed }?.let { return GreenLightReport.all(mode, resultOf(it.line)) }
+                }
+                val continuousEnded = continuous.any { it.line !is GreenLightLine.Start }
                 val anyOnDemand = lines.any { it.source == GreenLightSource.OnDemand }
-                val old = when (mode) {
-                    GreenLightMode.OnDemand -> lines.any { it.source == GreenLightSource.Continuous }
+                val old = continuousStarted && when (mode) {
+                    GreenLightMode.OnDemand -> true
                     else -> continuousEnded && !anyOnDemand
                 }
                 if (old) return GreenLightReport.all(mode, GreenLightResult.NeedsRebuild)
