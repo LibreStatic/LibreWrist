@@ -57,6 +57,7 @@ class HealthLineFilterTest {
             line("PpgWire", "first dumped batch: n=25"),
             // The #42 green probe's statistics are health data too.
             line("GreenProbe", "PPG_CONTINUOUS[GREEN] green: n=100 min=-5 max=5 mean=0.0 st={-1:100} mad=3.00"),
+            line("GreenProbe", "PPG_ON_DEMAND[GREEN] green: n=100 min=-5 max=5 mean=0.0 st={-1:100} mad=3.00"),
             // IhrnAdapter logs under the shared watch-mod tag.
             line("ShmInterop", "single: ts=1700000000123 green=182734 wrist=true motion=false agc=12"),
             line("ShmInterop", "window: n=500 green min/med/max=170000/182000/190000 |a| median=4100 counts rate=25.0 Hz"),
@@ -78,6 +79,9 @@ class HealthLineFilterTest {
             line("GreenProbe", "PPG_CONTINUOUS[GREEN] standalone 1700000000123 start"),
             line("GreenProbe", "PPG_CONTINUOUS[GREEN] standalone 1700000000123 done: n=500 st={0:480,-1:20}"),
             line("GreenProbe", "PPG_CONTINUOUS[GREEN] standalone 1700000000123 failed: SDK_POLICY_ERROR"),
+            line("GreenProbe", "PPG_ON_DEMAND[GREEN] standalone 1700000000123 start"),
+            line("GreenProbe", "PPG_ON_DEMAND[GREEN] standalone 1700000000123 done: n=500 st={0:480,-1:20}"),
+            line("GreenProbe", "PPG_ON_DEMAND[GREEN] standalone 1700000000123 failed: SDK_POLICY_ERROR"),
             line("BpAdapter", "tracker armed"),
             line("ActivityManager", "Start proc 1234:$PREFIX.shealthmonitors"),
             "spo2-journal: no night journal found; $PREFIX.shealthmonitors: empty (exit 1)",
