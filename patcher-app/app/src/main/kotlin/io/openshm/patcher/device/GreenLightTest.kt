@@ -181,19 +181,11 @@ class GreenLightTest(
             val stopped = exec("am force-stop $pkg")
             if (stopped == null || !stopped.isSuccess) return@withContext false
             // Cancelled meanwhile: withdraw the request first, so the reopened app finds no nonce and starts no probe.
-            val withdrawn = !caller.isActive
-            if (withdrawn) exec("setprop ${propertyFor(prefix())} ''")
-            var started = exec(start)
-            if (!withdrawn && !caller.isActive) {
-                // Cancelled during the launch: the new app may already have read the nonce. Withdraw it, then
-                // close and reopen once more, which also ends a probe that has already started.
-                exec("setprop ${propertyFor(prefix())} ''")
-                // The reopened process is checked on its own: a measurement it started is never stopped.
-                if (bloodPressureActive(pkg) == false) {
-                    exec("am force-stop $pkg")
-                    started = exec(start)
-                }
-            }
+            if (!caller.isActive) exec("setprop ${propertyFor(prefix())} ''")
+            val started = exec(start)
+            // A cancel that lands during the launch is not recovered with a second stop: a blood pressure measurement
+            // could begin in the new process between any check and that stop. The final clear withdraws the request;
+            // a probe the new app already accepted runs to its end (up to 20 seconds), as for any cancelled test.
             started != null && started.isSuccess
         }
     }
