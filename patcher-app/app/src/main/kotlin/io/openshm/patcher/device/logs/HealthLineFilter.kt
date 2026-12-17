@@ -17,7 +17,7 @@ object HealthLineFilter {
         "SpO2Adapter" to listOf("GET_DATA", "cmd GET_DATA", "night", "SIMULATION", "stats:", "orientation:"),
         "BpAdapter" to listOf("stats:"),
         "PpgWire" to emptyList(),
-        "GreenProbe" to listOf("PPG_CONTINUOUS[GREEN] green:"),
+        "GreenProbe" to listOf("PPG_CONTINUOUS[GREEN] green:", "PPG_ON_DEMAND[GREEN] green:"),
         "ShmInterop" to listOf("single:", "window:"),
         "ApneaTestDriver" to emptyList(),
     )
