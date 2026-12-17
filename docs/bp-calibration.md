@@ -284,6 +284,20 @@ reads the end line over `logcat` and shows it: more than half of the readings wi
 green light works, otherwise it reports no signal (a `-1` majority is the #42 symptom), no readings, or
 that Health Platform developer mode is off. The patcher clears the property when the test ends, also when it is cancelled, so a later start of the watch app does not run the probe again; a new value starts the next run. In case the clear never reaches the watch, the nonce is the phone's wall clock in ms and the driver ignores (`failed: expired`) any nonce more than 2 minutes away from the watch clock. Within those 2 minutes, a new SHM process does not rerun a nonce an earlier process already ran: the driver keeps the last nonce it ran in `shminterop-green-probe-last` in the app's files directory and logs `failed: already run` for it, also when that file cannot be read or written (it fails closed). Before it force-stops SHM, the phone reads the `BpAdapter` log of the running SHM process (`pidof`, then `logcat --pid`; no process means no measurement, and a killed process's lines are ignored): when the last `start:` line comes after the last `stop` line, a measurement is running, the inert driver could not refuse, and the phone reports it as busy instead of restarting the app.
 
+Since 0.14.0 the developer options start with a watch status block that connects to the remembered watch
+on every visit to Settings (one `AdbPurpose.Diagnostics` lease, `WatchChecker`) and gates the options:
+not paired, unreachable (with the reason: not found, pairing needed, wrong device, unreadable key) or
+connected with the model (`ro.product.model`), whether the watch SHM package for the build prefix is
+installed, and whether that build carries `GreenProbeDriver`. The last one is a search of the installed
+APK on the watch: `unzip -p <base.apk> 'classes*.dex' | grep -c -a -F debug.<prefix>.green_probe`
+(about 8 s on a Watch5 Pro), after `unzip -l` proves the APK can be read; the answer is cached on the
+phone per package, prefix and `lastUpdateTime`, and an unknown answer is never cached. Watch apps built
+before 0.13.30 have no driver: the block offers to rebuild them instead of the test. The test itself
+runs on its own screen with its phases (preparing, starting the sensor, measuring, analyzing). When no
+`start` line for the nonce shows up within the whole wait, the result is "the watch didn't answer"
+(`GreenLightResult.NoResponse`) instead of a generic failure. Android freezes a cached app process, so
+the screen keeps the display on and leaving the app cancels the test (the property is still cleared).
+
 The dump is off by default because the raw PPG is health data (heart rate and more can be computed
 from it). It is opt-in through the watch system property `debug.<prefix>.ppg_dump`, where `<prefix>` is
 the package prefix of the build (the source says `debug.shminterop.ppg_dump`; the build rewrites the

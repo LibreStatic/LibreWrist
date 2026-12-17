@@ -560,7 +560,7 @@ fun SettingsDriver() = PreviewHost(ColorMode.Fallback) {
 @Composable
 fun SettingsPpgDumpDriver() = PreviewHost(ColorMode.Fallback) {
     io.openshm.patcher.ui.screens.settings.SettingsScreen(
-        io.openshm.patcher.ui.screens.settings.SettingsUiState(versionName = "0.1.0", versionCode = 7, ppgDump = io.openshm.patcher.device.PpgDumpStatus.Off),
+        io.openshm.patcher.ui.screens.settings.SettingsUiState(versionName = "0.1.0", versionCode = 7, watch = io.openshm.patcher.ui.screens.settings.WatchUi.Result(connectedWatch())),
         notice = null, onNoticeShown = {}, onAutoCheck = {}, onAdvanceSeconds = {}, onCheckNow = {}, onSigningKey = {}, onBack = {},
     )
 }
@@ -569,11 +569,80 @@ fun SettingsPpgDumpDriver() = PreviewHost(ColorMode.Fallback) {
 fun SettingsPpgDumpConsentDriver() = PreviewHost(ColorMode.Fallback) {
     io.openshm.patcher.ui.screens.settings.SettingsScreen(
         io.openshm.patcher.ui.screens.settings.SettingsUiState(
-            versionName = "0.1.0", versionCode = 7, ppgDump = io.openshm.patcher.device.PpgDumpStatus.Off, ppgDumpConfirm = true,
+            versionName = "0.1.0", versionCode = 7, watch = io.openshm.patcher.ui.screens.settings.WatchUi.Result(connectedWatch()), ppgDumpConfirm = true,
         ),
         notice = null, onNoticeShown = {}, onAutoCheck = {}, onAdvanceSeconds = {}, onCheckNow = {}, onSigningKey = {}, onBack = {},
     )
 }
+
+private fun connectedWatch(
+    appsInstalled: Boolean = true,
+    greenTestSupported: Boolean? = true,
+    ppgDump: Boolean = false,
+) = io.openshm.patcher.device.WatchCheck.Connected("SM-R920", appsInstalled, greenTestSupported, ppgDump)
+
+@Composable
+private fun SettingsWith(state: io.openshm.patcher.ui.screens.settings.WatchUi, ppgDumpBusy: Boolean = false) =
+    PreviewHost(ColorMode.Fallback) {
+        io.openshm.patcher.ui.screens.settings.SettingsScreen(
+            io.openshm.patcher.ui.screens.settings.SettingsUiState(versionName = "0.1.0", versionCode = 7, watch = state, ppgDumpBusy = ppgDumpBusy),
+            notice = null, onNoticeShown = {}, onAutoCheck = {}, onAdvanceSeconds = {}, onCheckNow = {}, onSigningKey = {}, onBack = {},
+        )
+    }
+
+private fun result(check: io.openshm.patcher.device.WatchCheck) = io.openshm.patcher.ui.screens.settings.WatchUi.Result(check)
+
+/** Developer options while the watch is being looked up. */
+@Composable
+fun SettingsWatchCheckingDriver() = SettingsWith(io.openshm.patcher.ui.screens.settings.WatchUi.Checking)
+
+@Composable
+fun SettingsWatchUnreachableDriver() = SettingsWith(
+    result(io.openshm.patcher.device.WatchCheck.Unreachable(io.openshm.patcher.device.UnreachableReason.NotFound)),
+)
+
+@Composable
+fun SettingsWatchNotPairedDriver() = SettingsWith(result(io.openshm.patcher.device.WatchCheck.NotPaired))
+
+@Composable
+fun SettingsWatchConnectedDriver() = SettingsWith(result(connectedWatch(ppgDump = true)))
+
+@Composable
+fun SettingsWatchOldAppsDriver() = SettingsWith(result(connectedWatch(greenTestSupported = false)))
+
+@Composable
+fun SettingsWatchNoAppsDriver() = SettingsWith(result(connectedWatch(appsInstalled = false, greenTestSupported = null)))
+
+private fun greenRunning(phase: io.openshm.patcher.device.GreenLightPhase) =
+    io.openshm.patcher.ui.screens.greentest.GreenTestUiState(phase = phase)
+
+private fun greenFinished(outcome: io.openshm.patcher.ui.screens.greentest.GreenTestOutcome) =
+    io.openshm.patcher.ui.screens.greentest.GreenTestUiState(outcome = outcome)
+
+@Composable
+private fun GreenTestWith(state: io.openshm.patcher.ui.screens.greentest.GreenTestUiState) = PreviewHost(ColorMode.Fallback) {
+    io.openshm.patcher.ui.screens.greentest.GreenTestScreen(state, onCancel = {}, onRetry = {}, onDone = {}, onRebuild = {})
+}
+
+@Composable
+fun GreenTestRunningDriver() = GreenTestWith(greenRunning(io.openshm.patcher.device.GreenLightPhase.Measuring(12_000)))
+
+@Composable
+fun GreenTestWorksDriver() = GreenTestWith(
+    greenFinished(
+        io.openshm.patcher.ui.screens.greentest.GreenTestOutcome.Finished(io.openshm.patcher.device.GreenLightResult.Works(2000, 1950)),
+    ),
+)
+
+@Composable
+fun GreenTestNoResponseDriver() = GreenTestWith(
+    greenFinished(
+        io.openshm.patcher.ui.screens.greentest.GreenTestOutcome.Finished(io.openshm.patcher.device.GreenLightResult.NoResponse),
+    ),
+)
+
+@Composable
+fun GreenTestLeftAppDriver() = GreenTestWith(greenFinished(io.openshm.patcher.ui.screens.greentest.GreenTestOutcome.LeftApp))
 
 @Composable
 fun SettingsNoRepoDriver() = PreviewHost(ColorMode.Fallback) {

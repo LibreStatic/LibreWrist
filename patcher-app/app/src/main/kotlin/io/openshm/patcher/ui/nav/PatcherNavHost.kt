@@ -70,6 +70,8 @@ import io.openshm.patcher.data.effectiveChinaMode
 import io.openshm.patcher.data.requestedRebuildScope
 import io.openshm.patcher.data.sourceInputId
 import io.openshm.patcher.ui.screens.settings.SettingsScreen
+import io.openshm.patcher.ui.screens.greentest.GreenTestScreen
+import io.openshm.patcher.ui.screens.greentest.GreenTestViewModel
 import io.openshm.patcher.ui.screens.settings.SettingsViewModel
 import io.openshm.patcher.ui.update.AppUpdateViewModel
 import androidx.activity.ComponentActivity
@@ -382,8 +384,9 @@ fun PatcherNavHost(
                 LaunchedEffect(state.paired) {
                     if (state.paired) {
                         vm.onNavigated()
-                        // Opened from the self-test to fix a missing link: go back there instead of walking on.
-                        if (navController.previousBackStackEntry?.destination?.route == Route.SelfTest.path) navController.popBackStack()
+                        // Opened from the self-test to fix a missing link, or from the developer options: go back there instead of walking on.
+                        val from = navController.previousBackStackEntry?.destination?.route
+                        if (from == Route.SelfTest.path || from == Route.Settings.path) navController.popBackStack()
                         else next(Route.WatchPair)
                     }
                 }
@@ -661,8 +664,8 @@ fun PatcherNavHost(
             columnComposable(Route.Settings.path) {
                 val vm: SettingsViewModel = viewModel()
                 val state by vm.state.collectAsStateWithLifecycle()
-                // The PPG dump option lives on the watch and is lost when it restarts: read it again on every resume.
-                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.refreshPpgDump() }
+                // The developer options depend on the watch (and the PPG option on it is lost when it restarts): look again on every resume.
+                LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.checkWatch() }
                 // The update dialog and its checks live in the activity-scoped view model.
                 val appUpdate: AppUpdateViewModel = viewModel(LocalActivity.current as ComponentActivity)
                 val checking by appUpdate.checking.collectAsStateWithLifecycle()
@@ -681,10 +684,27 @@ fun PatcherNavHost(
                     onPpgDump = vm::requestPpgDump,
                     onPpgDumpConfirm = vm::confirmPpgDump,
                     onPpgDumpDismiss = vm::dismissPpgDump,
-                    onPpgDumpCheck = vm::checkPpgDump,
-        onGreenTest = vm::requestGreenTest,
-        onGreenTestConfirm = vm::confirmGreenTest,
-        onGreenTestDismiss = vm::dismissGreenTest,
+                    onSnackbarShown = vm::snackbarShown,
+                    onWatchCheck = { vm.checkWatch(force = true) },
+                    onPairWatch = { navController.navigate(Route.WatchPair.path) },
+                    onRebuildWatchApps = { navController.navigate(Route.Profile.path) },
+                    onGreenTestStart = { navController.navigate(Route.GreenTest.path) },
+                )
+            }
+            columnComposable(Route.GreenTest.path) {
+                val vm: GreenTestViewModel = viewModel()
+                val state by vm.state.collectAsStateWithLifecycle()
+                val activity = LocalActivity.current
+                // Android freezes a cached process, so a test the user leaves cannot finish; a rotation is not leaving.
+                LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+                    if (activity?.isChangingConfigurations != true) vm.left()
+                }
+                GreenTestScreen(
+                    state,
+                    onCancel = vm::cancel,
+                    onRetry = vm::retry,
+                    onDone = back,
+                    onRebuild = { navController.navigate(Route.Profile.path) },
                 )
             }
             columnComposable(Route.Devices.path) {
