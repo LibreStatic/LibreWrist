@@ -1,0 +1,141 @@
+package io.openshm.patcher.device
+
+import io.openshm.patcher.adb.ShellResult
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class GreenLightTestTest {
+    private val pkg = "com.samsung.android.shealthmonitors"
+    private val prefix = "shminterop"
+
+    /** A watch whose log shows [lines] (each a message of tag GreenProbe) once [logAfterPolls] polls passed. */
+    private class FakeWatch(
+        val lines: List<String>,
+        val logAfterPolls: Int = 0,
+        var paired: Boolean = true,
+        var failSet: Boolean = false,
+        var launcher: String = "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false\n" +
+            "com.samsung.android.shealthmonitors/com.samsung.android.shealthmonitor.main.MainActivity\n",
+    ) {
+        val commands = mutableListOf<String>()
+        val pauses = mutableListOf<Long>()
+        var polls = 0
+        val test = GreenLightTest(
+            paired = { paired },
+            watchPackage = { "com.samsung.android.shealthmonitors" },
+            nonce = { 4242L },
+            pause = { pauses += it },
+        ) { command ->
+            commands += command
+            when {
+                command.startsWith("setprop ") -> if (failSet) ShellResult(1, "", "denied") else ShellResult(0, "", "")
+                command == "logcat -d -s GreenProbe:I" ->
+                    ShellResult(0, if (polls++ >= logAfterPolls) lines.joinToString("\n") { logLine(it) } else "", "")
+                command.startsWith("cmd package resolve-activity") -> ShellResult(0, launcher, "")
+                command.startsWith("am ") -> ShellResult(0, "", "")
+                else -> error(command)
+            }
+        }
+
+        fun logLine(message: String) = "12-16 10:00:00.000  1234  1250 I GreenProbe: $message"
+    }
+
+    private fun line(text: String) = "PPG_CONTINUOUS[GREEN] standalone 4242 $text"
+
+    @Test fun parsesTheWatchLinesOfOneRunOnly() {
+        assertEquals(GreenLightLine.Start, GreenLightTest.parseLine("I GreenProbe: ${line("start")}", "4242"))
+        assertEquals(
+            GreenLightLine.Done(500, mapOf(0 to 480, -1 to 20)),
+            GreenLightTest.parseLine(line("done: n=500 st={0:480,-1:20}"), "4242"),
+        )
+        assertEquals(GreenLightLine.Done(0, emptyMap()), GreenLightTest.parseLine(line("done: n=0 st={}"), "4242"))
+        assertEquals(GreenLightLine.Failed("SDK_POLICY_ERROR"), GreenLightTest.parseLine(line("failed: SDK_POLICY_ERROR"), "4242"))
+        assertNull(GreenLightTest.parseLine(line("start"), "42"))
+        assertNull(GreenLightTest.parseLine("PPG_CONTINUOUS[GREEN] standalone 4243 start", "4242"))
+        assertNull(GreenLightTest.parseLine("PPG_CONTINUOUS[GREEN] green: n=100 min=1 max=2 mean=1.5 st={0:100} mad=1.00", "4242"))
+    }
+
+    @Test fun mapsLinesToResults() {
+        assertEquals(GreenLightResult.Works(500), GreenLightTest.resultOf(GreenLightLine.Done(500, mapOf(0 to 480, -1 to 20))))
+        assertEquals(
+            GreenLightResult.NoSignal(500, mapOf(-1 to 500)),
+            GreenLightTest.resultOf(GreenLightLine.Done(500, mapOf(-1 to 500))),
+        )
+        // Exactly half usable is not a majority.
+        assertEquals(
+            GreenLightResult.NoSignal(10, mapOf(0 to 5, -1 to 5)),
+            GreenLightTest.resultOf(GreenLightLine.Done(10, mapOf(0 to 5, -1 to 5))),
+        )
+        assertEquals(GreenLightResult.NoReadings, GreenLightTest.resultOf(GreenLightLine.Done(0, emptyMap())))
+        assertEquals(GreenLightResult.DevModeOff, GreenLightTest.resultOf(GreenLightLine.Failed("SDK_POLICY_ERROR")))
+        assertEquals(
+            GreenLightResult.Busy,
+            GreenLightTest.resultOf(GreenLightLine.Failed("skipped: blood pressure measurement running")),
+        )
+        assertEquals(
+            GreenLightResult.Busy,
+            GreenLightTest.resultOf(GreenLightLine.Failed("superseded by blood pressure measurement")),
+        )
+        assertEquals(GreenLightResult.Failed("unsupported"), GreenLightTest.resultOf(GreenLightLine.Failed("unsupported")))
+    }
+
+    @Test fun readsTheLauncherFromResolveActivityOutput() {
+        val out = "priority=0 preferredOrder=0\n$pkg/.main.MainActivity\n"
+        assertEquals(".main.MainActivity", GreenLightTest.parseLauncher(out, pkg))
+        assertNull(GreenLightTest.parseLauncher("No activity found\n", pkg))
+        assertNull(GreenLightTest.parseLauncher("other.pkg/.Main\n", pkg))
+    }
+
+    @Test fun propertyNameFollowsThePackagePrefix() {
+        assertEquals("debug.shminterop.green_probe", GreenLightTest.propertyFor("shminterop"))
+        assertEquals("debug.io.example.green_probe", GreenLightTest.propertyFor("io.example"))
+    }
+
+    @Test fun worksWithoutRestartWhenTheDriverIsPolling() = runBlocking {
+        val watch = FakeWatch(listOf(line("start")))
+        // Start line already there at 4 s; the done line shows up two polls later.
+        val withDone = FakeWatch(listOf(line("start"), line("done: n=500 st={0:490,-1:10}")), logAfterPolls = 0)
+        assertEquals(GreenLightResult.Works(500), withDone.test.run())
+        assertEquals("setprop debug.$prefix.green_probe 4242", withDone.commands.first())
+        assertEquals(false, withDone.commands.any { it.startsWith("am ") })
+        assertEquals(listOf(4_000L), withDone.pauses)
+
+        // Only a start line: keeps polling every 3 s until the budget is used up.
+        assertEquals(GreenLightResult.Unavailable, watch.test.run())
+        assertEquals(false, watch.commands.any { it.startsWith("am ") })
+        assertEquals(4_000L + 14 * 3_000L, watch.pauses.sum()) // first poll at 4 s, then every 3 s up to 45 s
+    }
+
+    @Test fun restartsTheWatchAppWhenNoStartLineAppears() = runBlocking {
+        val watch = FakeWatch(listOf(line("start"), line("failed: SDK_POLICY_ERROR")), logAfterPolls = 1)
+        assertEquals(GreenLightResult.DevModeOff, watch.test.run())
+        val am = watch.commands.filter { it.startsWith("am ") }
+        assertEquals("am force-stop $pkg", am[0])
+        assertEquals(
+            "am start -a android.intent.action.MAIN -c android.intent.category.LAUNCHER -n " +
+                "$pkg/com.samsung.android.shealthmonitor.main.MainActivity",
+            am[1],
+        )
+    }
+
+    @Test fun reportsEachOutcome() = runBlocking {
+        assertEquals(
+            GreenLightResult.NoReadings,
+            FakeWatch(listOf(line("start"), line("done: n=0 st={}"))).test.run(),
+        )
+        assertEquals(
+            GreenLightResult.NoSignal(2000, mapOf(-1 to 2000)),
+            FakeWatch(listOf(line("start"), line("done: n=2000 st={-1:2000}"))).test.run(),
+        )
+        assertEquals(
+            GreenLightResult.Busy,
+            FakeWatch(listOf(line("start"), line("failed: skipped: blood pressure measurement running"))).test.run(),
+        )
+        assertEquals(GreenLightResult.NotPaired, FakeWatch(emptyList(), paired = false).test.run())
+        assertEquals(GreenLightResult.Unavailable, FakeWatch(emptyList(), failSet = true).test.run())
+        // No start line and no launcher: the restart cannot happen.
+        assertEquals(GreenLightResult.Unavailable, FakeWatch(emptyList(), launcher = "No activity found\n").test.run())
+    }
+}

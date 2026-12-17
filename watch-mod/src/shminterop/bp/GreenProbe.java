@@ -19,6 +19,9 @@ import shminterop.hsdk.ServiceProtocol;
  * statistics with tag {@code GreenProbe}, to tell a watch whose green LED cannot be reached through
  * the service from one where only the 100 Hz path fails. Nothing here reaches SHM.
  *
+ * It also runs standalone ({@link #startStandalone}, driven by GreenProbeDriver) with no BP tracker; a BP
+ * start, stop or release ends such a run as superseded, and {@link #stop(Run)} only stops its own run.
+ *
  * PPG_GREEN is not probed: IHRN sessions register that key for this app and the service keeps one
  * listener per app and type, so a probe could replace or unset a running IHRN session's listener.
  */
@@ -32,35 +35,144 @@ final class GreenProbe {
 
     private static final Object LOCK = new Object();
     private static PpgTracker continuous;
+    /** The standalone run that owns {@link #continuous}, or null (BP-side probe or none). Under LOCK. */
+    private static Run currentRun;
+
+    static final String SUPERSEDED = "superseded by blood pressure measurement";
 
     private GreenProbe() {}
 
-    static void start(Context ctx) {
-        synchronized (LOCK) {
-            stopLocked();
-            final Stats stats = new Stats(SOURCE);
-            try {
-                continuous = new PpgTracker(ctx,
-                        Collections.singletonList(ServiceProtocol.PPG_TYPE_GREEN),
-                        Collections.singletonList(ServiceProtocol.TRACKER_PPG_CONTINUOUS),
-                        new PpgTracker.Listener() {
-                            @Override public void onArmed() { log(SOURCE + " armed"); }
-                            @Override public void onBatch(PpgBatch batch) { stats.add(batch); }
-                            @Override public void onError(HealthError error) { log(SOURCE + " onError " + error); }
-                            @Override public void onUnsupported() { log(SOURCE + " not supported"); }
-                            @Override public void onConnectionFailed(String reason) { log(SOURCE + " connection failed: " + reason); }
-                            @Override public void onConnectionEnded() {}
-                        });
-                continuous.start();
-            } catch (Throwable t) {
-                log(SOURCE + " start failed: " + t);
-                continuous = null;
+    /**
+     * One standalone run (the test action, no BP measurement): the token that {@link #stop(Run)}
+     * checks, so a timer of this run cannot stop a probe a BP measurement started afterwards, and the
+     * aggregate over the whole run (counts only, no ADC values). The first end reason wins.
+     */
+    static final class Run {
+        private final BpAdapter.StatusCounts hist = new BpAdapter.StatusCounts();
+        private int n;
+        private String failure;
+        private final Callback callback;
+
+        Run(Callback callback) { this.callback = callback; }
+
+        /** Notified once when the run ends on its own account (error, unsupported, superseded...). */
+        interface Callback {
+            void onFailed(String reason);
+        }
+
+        synchronized void add(PpgBatch batch) {
+            if (batch == null) return;
+            for (PpgSample s : batch.samples) {
+                hist.add(s.greenStatus);
+                n++;
             }
+        }
+
+        synchronized int count() { return n; }
+
+        /** The status histogram in the format of the stats lines, e.g. {@code {0:480,-1:20}}. */
+        synchronized String histogram() { return hist.toString(); }
+
+        /** Null while the run has not failed. */
+        synchronized String failure() { return failure; }
+
+        void fail(String reason) {
+            synchronized (this) {
+                if (failure != null) return;
+                failure = reason;
+            }
+            if (callback != null) callback.onFailed(reason);
         }
     }
 
+    /** BP-side probe (beside the BP tracker): replaces any probe, ends a standalone run as superseded. */
+    static void start(Context ctx) {
+        synchronized (LOCK) {
+            supersedeLocked();
+            open(ctx, null);
+        }
+    }
+
+    /**
+     * Standalone run. The caller (BpAdapter) holds RETRY_LOCK and has checked that no BP measurement
+     * runs. Returns the run token; a failure to open the tracker ends the run at once with
+     * "connection failed" (callback invoked before returning).
+     */
+    static Run startStandalone(Context ctx, Run.Callback callback) {
+        synchronized (LOCK) {
+            supersedeLocked();
+            Run run = new Run(callback);
+            open(ctx, run);
+            return run;
+        }
+    }
+
+    private static void open(Context ctx, final Run run) {
+        final Stats stats = new Stats(SOURCE);
+        try {
+            continuous = new PpgTracker(ctx,
+                    Collections.singletonList(ServiceProtocol.PPG_TYPE_GREEN),
+                    Collections.singletonList(ServiceProtocol.TRACKER_PPG_CONTINUOUS),
+                    new Conn(stats, run));
+            currentRun = run;
+            continuous.start();
+        } catch (Throwable t) {
+            log(SOURCE + " start failed: " + t);
+            continuous = null;
+            currentRun = null;
+            if (run != null) run.fail("connection failed");
+        }
+    }
+
+    /** The tracker listener; [run] is null for the BP-side probe. */
+    static final class Conn implements PpgTracker.Listener {
+        private final Stats stats;
+        private final Run run;
+
+        Conn(Stats stats, Run run) {
+            this.stats = stats;
+            this.run = run;
+        }
+
+        @Override public void onArmed() { log(SOURCE + " armed"); }
+        @Override public void onBatch(PpgBatch batch) {
+            stats.add(batch);
+            if (run != null) run.add(batch);
+        }
+        @Override public void onError(HealthError error) {
+            log(SOURCE + " onError " + error);
+            if (run != null) run.fail(error.name());
+        }
+        @Override public void onUnsupported() {
+            log(SOURCE + " not supported");
+            if (run != null) run.fail("unsupported");
+        }
+        @Override public void onConnectionFailed(String reason) {
+            log(SOURCE + " connection failed: " + reason);
+            if (run != null) run.fail("connection failed");
+        }
+        @Override public void onConnectionEnded() {}
+    }
+
+    /** Stops whatever probe runs; a standalone run ends as superseded. */
     static void stop() {
-        synchronized (LOCK) { stopLocked(); }
+        synchronized (LOCK) {
+            supersedeLocked();
+        }
+    }
+
+    /** Stops the probe only while [run] still owns it (a BP measurement may have replaced it). */
+    static void stop(Run run) {
+        synchronized (LOCK) {
+            if (run == null || currentRun != run) return;
+            stopLocked();
+        }
+    }
+
+    private static void supersedeLocked() {
+        Run ended = currentRun;
+        stopLocked();
+        if (ended != null) ended.fail(SUPERSEDED);
     }
 
     private static void stopLocked() {
@@ -68,6 +180,7 @@ final class GreenProbe {
             try { continuous.stop(); } catch (Throwable ignored) {}
             continuous = null;
         }
+        currentRun = null;
     }
 
     /** Green statistics of one source, one line per {@link #WINDOW} samples. */

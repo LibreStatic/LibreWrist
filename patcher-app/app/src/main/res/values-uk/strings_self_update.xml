@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">Вони залишаються в системному журналі годинника. Інструменти налагодження (adb), підключені до годинника, можуть їх прочитати.</string>
     <string name="settings_ppg_dump_how_head">Як довго</string>
     <string name="settings_ppg_dump_how_body">Доки ви не перезапустите годинник або не вимкнете це. Експортовані журнали містять їх, лише якщо вибрати «Включати дані про здоров’я».</string>
+    <string name="settings_green_test">Перевірити зелене світло</string>
+    <string name="settings_green_test_summary">Зчитує зелене світло датчика пульсу 20 секунд</string>
+    <string name="settings_green_test_running">Триває перевірка. Не рухайтеся близько 20 секунд.</string>
+    <string name="settings_green_test_works">Зелене світло працює (відліків: %1$d)</string>
+    <string name="settings_green_test_no_signal">Зелене світло не дає сигналу: відліків, позначених як непридатні: %1$d</string>
+    <string name="settings_green_test_no_readings">Відліки не надійшли</string>
+    <string name="settings_green_test_dev_mode">Увімкніть режим розробника в Health Platform на годиннику</string>
+    <string name="settings_green_test_busy">Триває вимірювання тиску</string>
+    <string name="settings_green_test_failed_reason">Годинник не зміг зчитати зелене світло (%1$s)</string>
+    <string name="settings_green_test_unavailable">Не вдалося виконати перевірку. Перевірте з’єднання й повторіть спробу.</string>
+    <string name="settings_green_test_confirm_title">Перевірити зелене світло?</string>
+    <string name="settings_green_test_confirm_lead">Годинник сам зчитує своє зелене світло пульсу близько 20 секунд, без вимірювання тиску.</string>
+    <string name="settings_green_test_confirm">Почати перевірку</string>
+    <string name="settings_green_test_restart_head">Застосунок на годиннику</string>
+    <string name="settings_green_test_restart_body">За потреби закриває й знову відкриває Samsung Health Monitor на годиннику.</string>
+    <string name="settings_green_test_apnea_head">Не під час запису сну</string>
+    <string name="settings_green_test_apnea_body">Не запускайте під час запису апное сну.</string>
+    <string name="settings_green_test_still_head">Одягніть щільно</string>
+    <string name="settings_green_test_still_body">Щільно одягніть годинник і не рухайтеся близько 20 секунд.</string>
+    <string name="settings_green_test_devmode_head">Режим розробника</string>
+    <string name="settings_green_test_devmode_body">Режим розробника Health Platform має бути ввімкнено.</string>
 </resources>

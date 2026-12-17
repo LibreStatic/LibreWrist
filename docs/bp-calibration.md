@@ -264,6 +264,26 @@ unset a running IHRN session's listener. Only the BP tracker's points go to the 
 (`PpgSink.wireDump()`), so the probe does not spend its budget. SHM still receives only the BP tracker's
 samples.
 
+Since 0.13.30 the same probe also runs on its own, without a BP measurement and without the Samsung
+calibration screen: **Settings → Developer options → Test green light** in the patcher. The phone writes
+a nonce to the watch property `debug.<prefix>.green_probe` (source: `debug.shminterop.green_probe`) and
+`GreenProbeDriver` runs one 20 s `PPG_CONTINUOUS` (GREEN) probe per new value. The driver is inert, and
+starts no thread, unless the property is set when SHM first checks sensor availability at start-up
+(`WatchOverrides.sensorAvailability`); a poll every 2 s then picks up later nonces. So when the phone sees
+no `standalone <nonce> start` line in the log 4 s after writing the nonce, it force-stops the watch's SHM
+app and starts it again, which makes the driver read the nonce at start-up. The run logs, with tag
+`GreenProbe`, `PPG_CONTINUOUS[GREEN] standalone <nonce> start` and exactly one end line:
+`... done: n=<count> st={<status>:<count>,...}` (the status histogram of the whole run) or
+`... failed: <reason>` (an HTS error name such as `SDK_POLICY_ERROR`, `unsupported`, `connection failed`,
+`no context`, `skipped: blood pressure measurement running` or `superseded by blood pressure
+measurement`). These lines carry counts only, no ADC values, so they are not health data and stay in a
+log exported without it; the `green:` lines of the run are still health data. A BP measurement wins over
+the test: the test does not start while BP runs, a BP start ends a running test, and the test's 20 s timer
+only stops the probe of its own run (`GreenProbe.stop(Run)`), never one BP started afterwards. The phone
+reads the end line over `logcat` and shows it: more than half of the readings with status 0 means the
+green light works, otherwise it reports no signal (a `-1` majority is the #42 symptom), no readings, or
+that Health Platform developer mode is off. The patcher clears the property when the test ends, so a later start of the watch app does not run the probe again; a new value starts the next run.
+
 The dump is off by default because the raw PPG is health data (heart rate and more can be computed
 from it). It is opt-in through the watch system property `debug.<prefix>.ppg_dump`, where `<prefix>` is
 the package prefix of the build (the source says `debug.shminterop.ppg_dump`; the build rewrites the

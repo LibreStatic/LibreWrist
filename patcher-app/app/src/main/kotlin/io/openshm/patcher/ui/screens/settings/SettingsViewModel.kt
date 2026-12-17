@@ -8,6 +8,8 @@ import io.openshm.patcher.data.ADVANCE_SECONDS_DEFAULT
 import io.openshm.patcher.data.AppUpdatePrefs
 import io.openshm.patcher.data.Automation
 import io.openshm.patcher.data.CatalogueCheckPrefs
+import io.openshm.patcher.device.GreenLightResult
+import io.openshm.patcher.device.GreenLightTest
 import io.openshm.patcher.device.PpgDumpOption
 import io.openshm.patcher.device.PpgDumpStatus
 import io.openshm.patcher.device.WatchLink
@@ -38,6 +40,12 @@ data class SettingsUiState(
     val ppgDumpConfirm: Boolean = false,
     /** The last change did not go through. */
     val ppgDumpFailed: Boolean = false,
+    /** The confirmation before the green light test is showing. */
+    val greenTestConfirm: Boolean = false,
+    /** The green light test is running (about 20 seconds, longer when the watch app restarts). */
+    val greenTestRunning: Boolean = false,
+    /** The result of the last green light test; null before the first one. */
+    val greenTestResult: GreenLightResult? = null,
 )
 
 /** The values behind the Settings screen; the update checks themselves are in the activity-scoped update view model. */
@@ -56,6 +64,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
     private val ppgDump = PpgDumpOption.over(WatchLink.get(application))
+    private val greenTest = GreenLightTest.over(WatchLink.get(application))
 
     init {
         viewModelScope.launch {
@@ -118,6 +127,20 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             _state.update {
                 it.copy(ppgDump = status, ppgDumpBusy = false, ppgDumpFailed = status == PpgDumpStatus.Unavailable)
             }
+        }
+    }
+
+    fun requestGreenTest() = _state.update { it.copy(greenTestConfirm = true) }
+
+    fun dismissGreenTest() = _state.update { it.copy(greenTestConfirm = false) }
+
+    /** Runs the standalone green light test once; ignored while one is running. */
+    fun confirmGreenTest() {
+        if (_state.value.greenTestRunning) return
+        _state.update { it.copy(greenTestConfirm = false, greenTestRunning = true, greenTestResult = null) }
+        viewModelScope.launch {
+            val result = greenTest.run()
+            _state.update { it.copy(greenTestRunning = false, greenTestResult = result) }
         }
     }
 }

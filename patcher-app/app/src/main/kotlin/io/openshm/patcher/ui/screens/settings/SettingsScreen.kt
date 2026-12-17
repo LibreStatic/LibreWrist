@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Update
 import androidx.compose.material.icons.rounded.Watch
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -49,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import io.openshm.patcher.R
 import io.openshm.patcher.data.ADVANCE_SECONDS_MAX
 import io.openshm.patcher.data.ADVANCE_SECONDS_MIN
+import io.openshm.patcher.device.GreenLightResult
 import io.openshm.patcher.device.PpgDumpStatus
 import io.openshm.patcher.ui.components.ConsentDialog
 import io.openshm.patcher.ui.components.ConsentSection
@@ -75,6 +78,9 @@ fun SettingsScreen(
     onPpgDumpConfirm: () -> Unit = {},
     onPpgDumpDismiss: () -> Unit = {},
     onPpgDumpCheck: () -> Unit = {},
+    onGreenTest: () -> Unit = {},
+    onGreenTestConfirm: () -> Unit = {},
+    onGreenTestDismiss: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -287,6 +293,39 @@ fun SettingsScreen(
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 }
+                val greenEnabled = state.ppgDump != PpgDumpStatus.NotPaired && !state.greenTestRunning
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable(enabled = greenEnabled, role = Role.Button, onClick = onGreenTest)
+                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            stringResource(R.string.settings_green_test),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = if (greenEnabled) colors.onSurface else colors.onSurfaceVariant,
+                        )
+                        Text(
+                            stringResource(
+                                if (state.greenTestRunning) R.string.settings_green_test_running else R.string.settings_green_test_summary,
+                            ),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    if (state.greenTestRunning) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                }
+                state.greenTestResult?.let { result ->
+                    Text(
+                        greenTestResultText(result),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = if (result is GreenLightResult.Works) colors.primary else colors.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp),
+                    )
+                }
                 Text(
                     stringResource(R.string.settings_version_label),
                     style = MaterialTheme.typography.titleSmall,
@@ -301,6 +340,16 @@ fun SettingsScreen(
             }
         }
     }
+    if (state.greenTestConfirm) {
+        ConsentDialog(
+            title = stringResource(R.string.settings_green_test_confirm_title),
+            lead = stringResource(R.string.settings_green_test_confirm_lead),
+            sections = greenTestConsentSections(),
+            confirmText = stringResource(R.string.settings_green_test_confirm),
+            onConfirm = onGreenTestConfirm,
+            onDismiss = onGreenTestDismiss,
+        )
+    }
     if (state.ppgDumpConfirm) {
         ConsentDialog(
             title = stringResource(R.string.settings_ppg_dump_confirm_title),
@@ -312,6 +361,26 @@ fun SettingsScreen(
         )
     }
 }
+
+@Composable
+private fun greenTestResultText(result: GreenLightResult): String = when (result) {
+    is GreenLightResult.Works -> stringResource(R.string.settings_green_test_works, result.readings)
+    is GreenLightResult.NoSignal -> stringResource(R.string.settings_green_test_no_signal, result.readings)
+    GreenLightResult.NoReadings -> stringResource(R.string.settings_green_test_no_readings)
+    GreenLightResult.DevModeOff -> stringResource(R.string.settings_green_test_dev_mode)
+    GreenLightResult.Busy -> stringResource(R.string.settings_green_test_busy)
+    is GreenLightResult.Failed -> stringResource(R.string.settings_green_test_failed_reason, result.reason)
+    GreenLightResult.NotPaired -> stringResource(R.string.settings_ppg_dump_pair)
+    GreenLightResult.Unavailable -> stringResource(R.string.settings_green_test_unavailable)
+}
+
+@Composable
+private fun greenTestConsentSections() = listOf(
+    ConsentSection(Icons.Rounded.Watch, stringResource(R.string.settings_green_test_restart_head), stringResource(R.string.settings_green_test_restart_body)),
+    ConsentSection(Icons.Rounded.MonitorHeart, stringResource(R.string.settings_green_test_apnea_head), stringResource(R.string.settings_green_test_apnea_body)),
+    ConsentSection(Icons.Rounded.Schedule, stringResource(R.string.settings_green_test_still_head), stringResource(R.string.settings_green_test_still_body)),
+    ConsentSection(Icons.Rounded.HealthAndSafety, stringResource(R.string.settings_green_test_devmode_head), stringResource(R.string.settings_green_test_devmode_body)),
+)
 
 @Composable
 internal fun ppgDumpConsentSections() = listOf(

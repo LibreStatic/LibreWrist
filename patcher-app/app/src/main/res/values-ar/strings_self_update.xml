@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">تبقى في سجل نظام الساعة. تستطيع أدوات التصحيح (adb) المتصلة بالساعة قراءتها.</string>
     <string name="settings_ppg_dump_how_head">إلى متى</string>
     <string name="settings_ppg_dump_how_body">حتى تعيد تشغيل الساعة أو توقف هذا الخيار. لا تتضمنها السجلات المصدّرة إلا إذا اخترت «تضمين البيانات الصحية».</string>
+    <string name="settings_green_test">اختبار الضوء الأخضر</string>
+    <string name="settings_green_test_summary">يقرأ الضوء الأخضر لمستشعر النبض لمدة 20 ثانية</string>
+    <string name="settings_green_test_running">جارٍ الاختبار. ابقَ ثابتًا لنحو 20 ثانية.</string>
+    <string name="settings_green_test_works">الضوء الأخضر يعمل (%1$d قراءة)</string>
+    <string name="settings_green_test_no_signal">الضوء الأخضر لا يعطي إشارة: %1$d قراءة موسومة بأنها غير صالحة</string>
+    <string name="settings_green_test_no_readings">لم تصل أي قراءات</string>
+    <string name="settings_green_test_dev_mode">فعّل وضع المطور في Health Platform على الساعة</string>
+    <string name="settings_green_test_busy">قياس ضغط الدم قيد التشغيل</string>
+    <string name="settings_green_test_failed_reason">لم تتمكن الساعة من قراءة الضوء الأخضر (%1$s)</string>
+    <string name="settings_green_test_unavailable">تعذّر تشغيل الاختبار. تحقق من الاتصال وحاول مرة أخرى.</string>
+    <string name="settings_green_test_confirm_title">هل تريد اختبار الضوء الأخضر؟</string>
+    <string name="settings_green_test_confirm_lead">تقرأ الساعة ضوء النبض الأخضر بمفردها لنحو 20 ثانية، دون قياس ضغط الدم.</string>
+    <string name="settings_green_test_confirm">بدء الاختبار</string>
+    <string name="settings_green_test_restart_head">تطبيق الساعة</string>
+    <string name="settings_green_test_restart_body">يغلق Samsung Health Monitor على الساعة ويفتحه من جديد عند الحاجة.</string>
+    <string name="settings_green_test_apnea_head">ليس أثناء تسجيل النوم</string>
+    <string name="settings_green_test_apnea_body">لا تشغّله أثناء تسجيل انقطاع النفس أثناء النوم.</string>
+    <string name="settings_green_test_still_head">ارتدها بإحكام</string>
+    <string name="settings_green_test_still_body">ارتدِ الساعة بإحكام وابقَ ثابتًا لنحو 20 ثانية.</string>
+    <string name="settings_green_test_devmode_head">وضع المطور</string>
+    <string name="settings_green_test_devmode_body">يجب تفعيل وضع المطور في Health Platform.</string>
 </resources>

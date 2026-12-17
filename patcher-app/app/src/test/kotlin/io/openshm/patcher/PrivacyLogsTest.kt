@@ -74,6 +74,10 @@ class HealthLineFilterTest {
             line("ShmInterop", "trackers armed (PPG_GREEN, ACCELEROMETER) in 40 ms"),
             line("GreenProbe", "PPG_CONTINUOUS[GREEN] armed"),
             line("GreenProbe", "PPG_CONTINUOUS[GREEN] onError SDK_POLICY_ERROR"),
+            // The standalone test's start and end lines carry no values, only counts.
+            line("GreenProbe", "PPG_CONTINUOUS[GREEN] standalone 1700000000123 start"),
+            line("GreenProbe", "PPG_CONTINUOUS[GREEN] standalone 1700000000123 done: n=500 st={0:480,-1:20}"),
+            line("GreenProbe", "PPG_CONTINUOUS[GREEN] standalone 1700000000123 failed: SDK_POLICY_ERROR"),
             line("BpAdapter", "tracker armed"),
             line("ActivityManager", "Start proc 1234:$PREFIX.shealthmonitors"),
             "spo2-journal: no night journal found; $PREFIX.shealthmonitors: empty (exit 1)",

@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">It stays in the watch’s system log. Debugging tools (adb) connected to the watch can read it.</string>
     <string name="settings_ppg_dump_how_head">How long</string>
     <string name="settings_ppg_dump_how_body">Until you restart the watch or turn this off. Exported logs include it only if you choose Include health data.</string>
+    <string name="settings_green_test">Test green light</string>
+    <string name="settings_green_test_summary">Reads the green light of the pulse sensor for 20 seconds</string>
+    <string name="settings_green_test_running">Testing. Keep still for about 20 seconds.</string>
+    <string name="settings_green_test_works">Green light works (%1$d readings)</string>
+    <string name="settings_green_test_no_signal">Green light gives no signal: %1$d readings marked unusable</string>
+    <string name="settings_green_test_no_readings">No readings arrived</string>
+    <string name="settings_green_test_dev_mode">Turn on developer mode in Health Platform on the watch</string>
+    <string name="settings_green_test_busy">A blood pressure measurement is running</string>
+    <string name="settings_green_test_failed_reason">The watch could not read the green light (%1$s)</string>
+    <string name="settings_green_test_unavailable">Could not run the test. Check the connection and try again.</string>
+    <string name="settings_green_test_confirm_title">Test the green light?</string>
+    <string name="settings_green_test_confirm_lead">The watch reads its green pulse light on its own for about 20 seconds, with no blood pressure measurement.</string>
+    <string name="settings_green_test_confirm">Start test</string>
+    <string name="settings_green_test_restart_head">Watch app</string>
+    <string name="settings_green_test_restart_body">This closes and opens Samsung Health Monitor on the watch if needed.</string>
+    <string name="settings_green_test_apnea_head">Not during sleep recording</string>
+    <string name="settings_green_test_apnea_body">Do not run it during a sleep apnea recording.</string>
+    <string name="settings_green_test_still_head">Wear it snugly</string>
+    <string name="settings_green_test_still_body">Wear the watch snugly and keep still for about 20 seconds.</string>
+    <string name="settings_green_test_devmode_head">Developer mode</string>
+    <string name="settings_green_test_devmode_body">Health Platform developer mode must be on.</string>
 </resources>

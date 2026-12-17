@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">Queda en el registro del sistema del reloj. Las herramientas de depuración (adb) conectadas al reloj pueden leerla.</string>
     <string name="settings_ppg_dump_how_head">Cuánto dura</string>
     <string name="settings_ppg_dump_how_body">Hasta que reinicies el reloj o lo desactives. Los registros exportados la incluyen solo si eliges Incluir datos de salud.</string>
+    <string name="settings_green_test">Probar la luz verde</string>
+    <string name="settings_green_test_summary">Lee la luz verde del sensor de pulso durante 20 segundos</string>
+    <string name="settings_green_test_running">Probando. Quédate quieto unos 20 segundos.</string>
+    <string name="settings_green_test_works">La luz verde funciona (%1$d lecturas)</string>
+    <string name="settings_green_test_no_signal">La luz verde no da señal: %1$d lecturas marcadas como inutilizables</string>
+    <string name="settings_green_test_no_readings">No llegó ninguna lectura</string>
+    <string name="settings_green_test_dev_mode">Activa el modo de desarrollador en Health Platform en el reloj</string>
+    <string name="settings_green_test_busy">Hay una medición de presión arterial en curso</string>
+    <string name="settings_green_test_failed_reason">El reloj no pudo leer la luz verde (%1$s)</string>
+    <string name="settings_green_test_unavailable">No se pudo ejecutar la prueba. Revisa la conexión e inténtalo de nuevo.</string>
+    <string name="settings_green_test_confirm_title">¿Probar la luz verde?</string>
+    <string name="settings_green_test_confirm_lead">El reloj lee su luz verde de pulso por sí solo durante unos 20 segundos, sin medir la presión arterial.</string>
+    <string name="settings_green_test_confirm">Iniciar prueba</string>
+    <string name="settings_green_test_restart_head">App del reloj</string>
+    <string name="settings_green_test_restart_body">Si hace falta, cierra y vuelve a abrir Samsung Health Monitor en el reloj.</string>
+    <string name="settings_green_test_apnea_head">No durante una grabación de sueño</string>
+    <string name="settings_green_test_apnea_body">No la ejecutes durante una grabación de apnea del sueño.</string>
+    <string name="settings_green_test_still_head">Llévalo ajustado</string>
+    <string name="settings_green_test_still_body">Lleva el reloj bien ajustado y quédate quieto unos 20 segundos.</string>
+    <string name="settings_green_test_devmode_head">Modo de desarrollador</string>
+    <string name="settings_green_test_devmode_body">El modo de desarrollador de Health Platform debe estar activado.</string>
 </resources>

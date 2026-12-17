@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">Es bleibt im Systemprotokoll der Uhr. Debugging-Tools (adb), die mit der Uhr verbunden sind, können es lesen.</string>
     <string name="settings_ppg_dump_how_head">Wie lange</string>
     <string name="settings_ppg_dump_how_body">Bis du die Uhr neu startest oder dies ausschaltest. Exportierte Protokolle enthalten es nur, wenn du „Gesundheitsdaten einbeziehen“ wählst.</string>
+    <string name="settings_green_test">Grünes Licht testen</string>
+    <string name="settings_green_test_summary">Liest das grüne Licht des Pulssensors 20 Sekunden lang</string>
+    <string name="settings_green_test_running">Test läuft. Etwa 20 Sekunden stillhalten.</string>
+    <string name="settings_green_test_works">Grünes Licht funktioniert (%1$d Messwerte)</string>
+    <string name="settings_green_test_no_signal">Grünes Licht liefert kein Signal: %1$d Messwerte als unbrauchbar markiert</string>
+    <string name="settings_green_test_no_readings">Es sind keine Messwerte angekommen</string>
+    <string name="settings_green_test_dev_mode">Aktiviere auf der Uhr den Entwicklermodus in Health Platform</string>
+    <string name="settings_green_test_busy">Eine Blutdruckmessung läuft</string>
+    <string name="settings_green_test_failed_reason">Die Uhr konnte das grüne Licht nicht lesen (%1$s)</string>
+    <string name="settings_green_test_unavailable">Der Test konnte nicht ausgeführt werden. Prüfe die Verbindung und versuche es erneut.</string>
+    <string name="settings_green_test_confirm_title">Grünes Licht testen?</string>
+    <string name="settings_green_test_confirm_lead">Die Uhr liest ihr grünes Pulslicht etwa 20 Sekunden lang allein, ohne Blutdruckmessung.</string>
+    <string name="settings_green_test_confirm">Test starten</string>
+    <string name="settings_green_test_restart_head">Uhr-App</string>
+    <string name="settings_green_test_restart_body">Dabei wird Samsung Health Monitor auf der Uhr bei Bedarf geschlossen und neu geöffnet.</string>
+    <string name="settings_green_test_apnea_head">Nicht während einer Schlafaufzeichnung</string>
+    <string name="settings_green_test_apnea_body">Nicht während einer Schlafapnoe-Aufzeichnung ausführen.</string>
+    <string name="settings_green_test_still_head">Eng tragen</string>
+    <string name="settings_green_test_still_body">Trage die Uhr eng anliegend und halte etwa 20 Sekunden still.</string>
+    <string name="settings_green_test_devmode_head">Entwicklermodus</string>
+    <string name="settings_green_test_devmode_body">Der Entwicklermodus von Health Platform muss aktiviert sein.</string>
 </resources>

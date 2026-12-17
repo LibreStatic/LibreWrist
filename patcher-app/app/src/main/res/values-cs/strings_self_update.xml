@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">Zůstává v systémovém záznamu hodinek. Ladicí nástroje (adb) připojené k hodinkám ho mohou číst.</string>
     <string name="settings_ppg_dump_how_head">Jak dlouho</string>
     <string name="settings_ppg_dump_how_body">Dokud hodinky nerestartujete nebo to nevypnete. Exportované protokoly ho obsahují, jen když zvolíte Zahrnout zdravotní údaje.</string>
+    <string name="settings_green_test">Otestovat zelené světlo</string>
+    <string name="settings_green_test_summary">Čte zelené světlo snímače tepu 20 sekund</string>
+    <string name="settings_green_test_running">Probíhá test. Zhruba 20 sekund se nehýbejte.</string>
+    <string name="settings_green_test_works">Zelené světlo funguje (%1$d odečtů)</string>
+    <string name="settings_green_test_no_signal">Zelené světlo nedává signál: %1$d odečtů označeno jako nepoužitelných</string>
+    <string name="settings_green_test_no_readings">Nedorazily žádné odečty</string>
+    <string name="settings_green_test_dev_mode">Zapněte na hodinkách vývojářský režim v Health Platform</string>
+    <string name="settings_green_test_busy">Probíhá měření krevního tlaku</string>
+    <string name="settings_green_test_failed_reason">Hodinky nemohly přečíst zelené světlo (%1$s)</string>
+    <string name="settings_green_test_unavailable">Test se nepodařilo spustit. Zkontrolujte připojení a zkuste to znovu.</string>
+    <string name="settings_green_test_confirm_title">Otestovat zelené světlo?</string>
+    <string name="settings_green_test_confirm_lead">Hodinky samy čtou své zelené světlo tepu zhruba 20 sekund, bez měření krevního tlaku.</string>
+    <string name="settings_green_test_confirm">Spustit test</string>
+    <string name="settings_green_test_restart_head">Aplikace v hodinkách</string>
+    <string name="settings_green_test_restart_body">V případě potřeby zavře a znovu otevře Samsung Health Monitor v hodinkách.</string>
+    <string name="settings_green_test_apnea_head">Ne během záznamu spánku</string>
+    <string name="settings_green_test_apnea_body">Nespouštějte během záznamu spánkové apnoe.</string>
+    <string name="settings_green_test_still_head">Noste je těsně</string>
+    <string name="settings_green_test_still_body">Noste hodinky těsně a zhruba 20 sekund se nehýbejte.</string>
+    <string name="settings_green_test_devmode_head">Vývojářský režim</string>
+    <string name="settings_green_test_devmode_body">Vývojářský režim Health Platform musí být zapnutý.</string>
 </resources>
