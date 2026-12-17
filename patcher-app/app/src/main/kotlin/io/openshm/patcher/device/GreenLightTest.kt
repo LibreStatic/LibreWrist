@@ -143,7 +143,7 @@ class GreenLightTest(
         const val TOTAL_WAIT_MS = 45_000L
 
         private const val SOURCE = "PPG_CONTINUOUS[GREEN] standalone "
-        private val DONE = Regex("""^done: n=(\d+) st=\{([^}]*)}""")
+        private val DONE = Regex("""^done: n=(\d+) st=\{([^}]*)\}""")
 
         /** The property watch-mod reads (`GreenProbeDriver.PROP`, `debug.shminterop.green_probe` in the source). */
         fun propertyFor(prefix: String): String = "debug.$prefix.green_probe"
