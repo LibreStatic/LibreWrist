@@ -31,6 +31,8 @@ public final class GreenProbeDriver {
     static final String PROP = "debug.shminterop.green_probe";
     static final long POLL_MS = 2000L;
     static final long RUN_MS = 20_000L;
+    static final long MAX_AGE_MS = 120_000L;
+    static final String EXPIRED = "expired";
     static final String SKIPPED_BP = "skipped: blood pressure measurement running";
 
     private static final AtomicBoolean started = new AtomicBoolean(false);
@@ -89,7 +91,10 @@ public final class GreenProbeDriver {
         while (true) {
             try {
                 String nonce = tracker.onValue(value);
-                if (nonce != null) runOnce(nonce);
+                if (nonce != null) {
+                    if (fresh(nonce, System.currentTimeMillis())) runOnce(nonce);
+                    else Log.i(TAG, failedLine(nonce, EXPIRED));
+                }
             } catch (Throwable t) {
                 Log.w(TAG, "poll failed: " + t);
             }
@@ -130,7 +135,23 @@ public final class GreenProbeDriver {
 
     static String endLine(String nonce, GreenProbe.Run run) {
         String failure = run.failure();
-        return failure != null ? failedLine(nonce, failure)
-                : doneLine(nonce, run.count(), run.histogram());
+        if (failure != null) return failedLine(nonce, failure);
+        String[] snap = run.snapshot();
+        return doneLine(nonce, Integer.parseInt(snap[0]), snap[1]);
+    }
+
+    /**
+     * The nonce is the phone's wall clock in ms when it asked (the watch clock follows the phone's).
+     * A request older than [MAX_AGE_MS] is stale: the phone could not clear the property (watch gone
+     * mid-test, app killed), so a later SHM start must not run the probe without a new confirmation.
+     */
+    static boolean fresh(String nonce, long nowMs) {
+        long at;
+        try {
+            at = Long.parseLong(nonce);
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        return Math.abs(nowMs - at) <= MAX_AGE_MS;
     }
 }

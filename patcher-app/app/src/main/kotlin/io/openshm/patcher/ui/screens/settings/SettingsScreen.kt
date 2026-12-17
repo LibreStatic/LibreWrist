@@ -365,7 +365,7 @@ fun SettingsScreen(
 @Composable
 private fun greenTestResultText(result: GreenLightResult): String = when (result) {
     is GreenLightResult.Works -> stringResource(R.string.settings_green_test_works, result.readings)
-    is GreenLightResult.NoSignal -> stringResource(R.string.settings_green_test_no_signal, result.readings)
+    is GreenLightResult.NoSignal -> stringResource(R.string.settings_green_test_no_signal, result.readings - (result.statuses[0] ?: 0))
     GreenLightResult.NoReadings -> stringResource(R.string.settings_green_test_no_readings)
     GreenLightResult.DevModeOff -> stringResource(R.string.settings_green_test_dev_mode)
     GreenLightResult.Busy -> stringResource(R.string.settings_green_test_busy)

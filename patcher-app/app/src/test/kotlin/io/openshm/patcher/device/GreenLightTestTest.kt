@@ -20,6 +20,7 @@ class GreenLightTestTest {
         val logAfterPolls: Int = 0,
         var paired: Boolean = true,
         var failSet: Boolean = false,
+        var bpLog: String = "",
         var launcher: String = "priority=0 preferredOrder=0 match=0x108000 specificIndex=-1 isDefault=false\n" +
             "com.samsung.android.shealthmonitors/com.samsung.android.shealthmonitor.main.MainActivity\n",
     ) {
@@ -37,6 +38,7 @@ class GreenLightTestTest {
                 command.startsWith("setprop ") -> if (failSet) ShellResult(1, "", "denied") else ShellResult(0, "", "")
                 command == "logcat -d -s GreenProbe:I" ->
                     ShellResult(0, if (polls++ >= logAfterPolls) lines.joinToString("\n") { logLine(it) } else "", "")
+                command == "logcat -d -s BpAdapter:I" -> ShellResult(0, bpLog, "")
                 command.startsWith("cmd package resolve-activity") -> ShellResult(0, launcher, "")
                 command.startsWith("am ") -> ShellResult(0, "", "")
                 else -> error(command)
@@ -129,6 +131,23 @@ class GreenLightTestTest {
         while (!waiting) yield()
         job.cancelAndJoin()
         assertEquals(listOf("setprop debug.$prefix.green_probe 4242", "setprop debug.$prefix.green_probe ''"), commands)
+    }
+
+    @Test fun neverRestartsTheWatchAppDuringABloodPressureMeasurement() = runBlocking {
+        val bp = "12-16 10:00:00.000  1234  1250 I BpAdapter: start: sink=wl@1 ctx=app\n" +
+            "12-16 10:00:01.000  1234  1251 I BpAdapter: tracker armed: PPG_ON_DEMAND [GREEN]\n"
+        val watch = FakeWatch(listOf(line("start"), line("done: n=1 st={0:1}")), logAfterPolls = 1, bpLog = bp)
+        assertEquals(GreenLightResult.Busy, watch.test.run())
+        assertEquals(false, watch.commands.any { it.startsWith("am ") })
+        assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.last())
+    }
+
+    @Test fun tellsWhetherABloodPressureMeasurementRuns() {
+        fun l(m: String) = "12-16 10:00:00.000  1234  1250 I BpAdapter: $m"
+        assertEquals(false, GreenLightTest.bloodPressureRunning(""))
+        assertEquals(true, GreenLightTest.bloodPressureRunning(l("start: sink=a ctx=b")))
+        assertEquals(false, GreenLightTest.bloodPressureRunning(l("start: sink=a ctx=b") + "\n" + l("stop")))
+        assertEquals(true, GreenLightTest.bloodPressureRunning(l("stop") + "\n" + l("start: sink=a ctx=b") + "\n" + l("stats: n=100")))
     }
 
     @Test fun restartsTheWatchAppWhenNoStartLineAppears() = runBlocking {

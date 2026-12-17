@@ -70,10 +70,11 @@ class GreenLightTest(
         if (!paired()) return GreenLightResult.NotPaired
         val pkg = watchPackage(prefix()) ?: return GreenLightResult.Unavailable
         val id = nonce().toString()
-        val set = exec("setprop ${propertyFor(prefix())} $id")
-        if (set == null || !set.isSuccess) return GreenLightResult.Unavailable
-        // Clear the nonce afterwards: left set, every later start of the watch app would run the probe again.
+        // Clear the nonce afterwards, once the set may have reached the watch: left set, a later start of
+        // the watch app would run the probe again (the watch also ignores a nonce older than 2 minutes).
         try {
+            val set = exec("setprop ${propertyFor(prefix())} $id")
+            if (set == null || !set.isSuccess) return GreenLightResult.Unavailable
             return await(pkg, id)
         } finally {
             // Also when the caller is cancelled (Settings closed mid-test): the clear must still run.
@@ -87,6 +88,10 @@ class GreenLightTest(
         waited += START_WAIT_MS
         var lines = readLines(id) ?: return GreenLightResult.Unavailable
         if (lines.isEmpty()) {
+            // Restarting the app would end a blood pressure measurement the inert driver cannot refuse.
+            val bp = exec("logcat -d -s BpAdapter:I")
+            if (bp == null || !bp.isSuccess) return GreenLightResult.Unavailable
+            if (bloodPressureRunning(bp.stdout)) return GreenLightResult.Busy
             if (!restartWatchApp(pkg)) return GreenLightResult.Unavailable
         }
         while (true) {
@@ -168,6 +173,19 @@ class GreenLightTest(
          * The `package/activity` line of `cmd package resolve-activity --brief`, as the activity class
          * (relative names such as `.Main` stay as they are), or null when [output] has no such line for [pkg].
          */
+        /** True when the last BpAdapter `start:` line in [log] comes after its last `stop` line. */
+        fun bloodPressureRunning(log: String): Boolean {
+            var running = false
+            for (line in log.lineSequence()) {
+                val at = line.indexOf("BpAdapter: ")
+                if (at < 0) continue
+                val message = line.substring(at + "BpAdapter: ".length).trim()
+                if (message.startsWith("start:")) running = true
+                else if (message == "stop") running = false
+            }
+            return running
+        }
+
         fun parseLauncher(output: String, pkg: String): String? =
             output.lineSequence().map { it.trim() }.lastOrNull { it.startsWith("$pkg/") }?.substringAfter('/')?.ifEmpty { null }
 

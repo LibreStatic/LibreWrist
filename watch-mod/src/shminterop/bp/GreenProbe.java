@@ -76,6 +76,9 @@ final class GreenProbe {
         /** Null while the run has not failed. */
         synchronized String failure() { return failure; }
 
+        /** Count and histogram read together, so a late batch cannot make them disagree. */
+        synchronized String[] snapshot() { return new String[] {String.valueOf(n), hist.toString()}; }
+
         void fail(String reason) {
             synchronized (this) {
                 if (failure != null) return;

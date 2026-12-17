@@ -26,6 +26,10 @@ public final class GreenProbeDriverTest {
         eq("456", t.onValue(" 456 "), "another nonce runs, trimmed");
         eq(null, t.onValue(""), "cleared value runs nothing");
         eq("456", t.onValue("456"), "same nonce after a clear counts as new");
+        eq(true, GreenProbeDriver.fresh("1000000", 1000000 + 120_000L), "a request 2 min old still runs");
+        eq(false, GreenProbeDriver.fresh("1000000", 1000000 + 120_001L), "an older request is stale");
+        eq(true, GreenProbeDriver.fresh("1000000", 1000000 - 60_000L), "small clock skew is tolerated");
+        eq(false, GreenProbeDriver.fresh("abc", 0L), "a non-numeric nonce never runs");
         eq(null, t.onValue(null), "null is empty");
 
         GreenProbeDriver.Tracker first = new GreenProbeDriver.Tracker();
