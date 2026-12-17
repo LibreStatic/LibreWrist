@@ -167,11 +167,20 @@ class GreenLightTest(
         // Stop and start as one step: a cancellation between them would leave the watch app closed.
         val caller = currentCoroutineContext()
         return withContext(NonCancellable) {
+            val start = ReturnAfterPairing.command(pkg, activity)
             val stopped = exec("am force-stop $pkg")
             if (stopped == null || !stopped.isSuccess) return@withContext false
             // Cancelled meanwhile: withdraw the request first, so the reopened app finds no nonce and starts no probe.
-            if (!caller.isActive) exec("setprop ${propertyFor(prefix())} ''")
-            val started = exec(ReturnAfterPairing.command(pkg, activity))
+            val withdrawn = !caller.isActive
+            if (withdrawn) exec("setprop ${propertyFor(prefix())} ''")
+            var started = exec(start)
+            if (!withdrawn && !caller.isActive) {
+                // Cancelled during the launch: the new app may already have read the nonce. Withdraw it, then
+                // close and reopen once more, which also ends a probe that has already started.
+                exec("setprop ${propertyFor(prefix())} ''")
+                exec("am force-stop $pkg")
+                started = exec(start)
+            }
             started != null && started.isSuccess
         }
     }

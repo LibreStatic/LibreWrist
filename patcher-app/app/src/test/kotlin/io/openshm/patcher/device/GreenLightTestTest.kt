@@ -167,6 +167,42 @@ class GreenLightTestTest {
         assertEquals(clear, commands.last())
     }
 
+    @Test fun aCancellationDuringTheLaunchClosesAndReopensWithoutTheNonce() = runBlocking {
+        val commands = mutableListOf<String>()
+        var launching = false
+        var cancelled = false
+        val launcher = "$pkg/com.samsung.android.shealthmonitor.main.MainActivity\n"
+        val test = GreenLightTest(paired = { true }, watchPackage = { pkg }, nonce = { 4242L }, pause = {}) { command ->
+            yield()
+            commands += command
+            if (command.startsWith("am start") && !launching) {
+                launching = true
+                while (!cancelled) yield() // the caller is cancelled while the app starts and may read the nonce
+            }
+            when {
+                command.startsWith("pidof ") -> ShellResult(1, "", "")
+                command.startsWith("cmd package resolve-activity") -> ShellResult(0, launcher, "")
+                else -> ShellResult(0, "", "")
+            }
+        }
+        val job = launch { test.run() }
+        while (!launching) yield()
+        job.cancel()
+        cancelled = true
+        job.join()
+        val clear = "setprop debug.$prefix.green_probe ''"
+        val am = commands.filter { it.startsWith("am ") }
+        assertEquals(listOf("am force-stop $pkg", "am force-stop $pkg"), am.filter { it.startsWith("am force-stop") })
+        assertEquals(2, am.count { it.startsWith("am start") })
+        // After the first launch: withdraw, close, then reopen, so the last start finds no nonce.
+        val firstStart = commands.indexOfFirst { it.startsWith("am start") }
+        val lastStart = commands.indexOfLast { it.startsWith("am start") }
+        val withdraw = commands.indexOf(clear)
+        assertEquals(true, withdraw in firstStart until lastStart)
+        assertEquals(true, commands.lastIndexOf("am force-stop $pkg") in withdraw until lastStart)
+        assertEquals(clear, commands.last())
+    }
+
     @Test fun neverRestartsTheWatchAppDuringABloodPressureMeasurement() = runBlocking {
         val bp = "12-16 10:00:00.000  1234  1250 I BpAdapter: start: sink=wl@1 ctx=app\n" +
             "12-16 10:00:01.000  1234  1251 I BpAdapter: tracker armed: PPG_ON_DEMAND [GREEN]\n"
