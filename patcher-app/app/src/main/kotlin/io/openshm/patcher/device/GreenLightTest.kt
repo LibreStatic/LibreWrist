@@ -5,7 +5,9 @@ import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.Device
 import io.openshm.patcher.data.SetupSession
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
 /** What the standalone green light test found. */
 sealed interface GreenLightResult {
@@ -74,7 +76,8 @@ class GreenLightTest(
         try {
             return await(pkg, id)
         } finally {
-            exec("setprop ${propertyFor(prefix())} ''")
+            // Also when the caller is cancelled (Settings closed mid-test): the clear must still run.
+            withContext(NonCancellable) { exec("setprop ${propertyFor(prefix())} ''") }
         }
     }
 

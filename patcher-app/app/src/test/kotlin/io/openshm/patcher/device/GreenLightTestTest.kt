@@ -1,7 +1,11 @@
 package io.openshm.patcher.device
 
 import io.openshm.patcher.adb.ShellResult
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -106,6 +110,25 @@ class GreenLightTestTest {
         assertEquals(GreenLightResult.Unavailable, watch.test.run())
         assertEquals(false, watch.commands.any { it.startsWith("am ") })
         assertEquals(4_000L + 14 * 3_000L, watch.pauses.sum()) // first poll at 4 s, then every 3 s up to 45 s
+    }
+
+    @Test fun clearsThePropertyWhenCancelledMidTest() = runBlocking {
+        val commands = mutableListOf<String>()
+        var waiting = false
+        val test = GreenLightTest(
+            paired = { true },
+            watchPackage = { pkg },
+            nonce = { 4242L },
+            pause = { waiting = true; awaitCancellation() },
+        ) { command ->
+            yield() // a real shell suspends, so a cancelled caller would never reach the watch
+            commands += command
+            ShellResult(0, "", "")
+        }
+        val job = launch { test.run() }
+        while (!waiting) yield()
+        job.cancelAndJoin()
+        assertEquals(listOf("setprop debug.$prefix.green_probe 4242", "setprop debug.$prefix.green_probe ''"), commands)
     }
 
     @Test fun restartsTheWatchAppWhenNoStartLineAppears() = runBlocking {
