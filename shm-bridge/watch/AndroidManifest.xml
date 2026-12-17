@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="shminterop.shmbridge.watch"
-    android:versionCode="19" android:versionName="1.18">
+    android:versionCode="20" android:versionName="1.18">
 
     <uses-permission android:name="android.permission.BLUETOOTH"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
@@ -38,6 +38,20 @@
     <!-- Usage events: tells whether the Samsung Alarm app is ringing (its alert has no visible
          notification). adb shell appops set shminterop.shmbridge.watch GET_USAGE_STATS allow -->
     <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
+    <!-- Local Health+ sync (HealthCollectorService, docs/shealth-local-sync.md). The foreground
+         service type health needs one of the sensor permissions below to be granted at start.
+         Runtime permissions, granted by the installer:
+         adb shell pm grant shminterop.shmbridge.watch android.permission.ACTIVITY_RECOGNITION (etc.) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH"/>
+    <!-- Step counter -->
+    <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION"/>
+    <!-- Heart rate (legacy sensor permission) and its background variant: the collector samples
+         while no UI is shown -->
+    <uses-permission android:name="android.permission.BODY_SENSORS"/>
+    <uses-permission android:name="android.permission.BODY_SENSORS_BACKGROUND"/>
+    <!-- Health permissions of Android 16 for the heart-rate sensor (API 36) -->
+    <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
+    <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"/>
 
     <!-- Signature permission shared with the Samsung Alarm app fork (shminterop.shmbridge.alarm). -->
     <permission android:name="shminterop.shmbridge.permission.ALARM_LINK"
@@ -51,6 +65,10 @@
         <activity android:name=".MainActivity" android:exported="true"/>
         <service android:name=".BridgeService" android:exported="false"
             android:foregroundServiceType="connectedDevice"/>
+        <!-- Step/heart-rate/motion collector for the local Health+ sync; runs only while the phone
+             has enabled the health capability. -->
+        <service android:name=".HealthCollectorService" android:exported="false"
+            android:foregroundServiceType="health"/>
         <!-- Link facts for the installer over adb (shell and the app only; checked in code). -->
         <provider android:name=".LinkInfoProvider"
             android:authorities="shminterop.shmbridge.watch.link"

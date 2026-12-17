@@ -47,6 +47,7 @@ public class BridgeAlarmReceiver extends BroadcastReceiver {
             case Intent.ACTION_MY_PACKAGE_REPLACED:
                 AlarmMirror.rearm(c);
                 CompanionLink.startLink(c, a);
+                HealthCollectorService.startIfEnabled(c);
                 break;
             case ACTION_START:
                 // Optional boolean extra from the installer; absent keeps the current setting (default on).
@@ -54,6 +55,7 @@ public class BridgeAlarmReceiver extends BroadcastReceiver {
                     AlarmMirror.setSyncEnabled(c, intent.getBooleanExtra(EXTRA_ALARMS, true));
                 }
                 CompanionLink.startLink(c, a);
+                HealthCollectorService.startIfEnabled(c);
                 break;
             case "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED":
                 AlarmMirror.rearm(c);

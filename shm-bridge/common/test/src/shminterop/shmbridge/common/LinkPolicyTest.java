@@ -84,6 +84,30 @@ public final class LinkPolicyTest {
         eq(Verdict.DROP_UNKNOWN, w.outgoing("notif/post"), "watch out phone-only path");
     }
 
+    static void healthMatrix() {
+        // Phone with every cap, watch without health: health frames are refused both ways.
+        LinkPolicy phone = ready(LinkPolicy.ROLE_PHONE, ALL, "notif", "alarm", "call");
+        eq(Verdict.DROP_CAP, phone.outgoing("health/config"),
+                "phone out health/config without health cap");
+        eq(Verdict.DROP_CAP, phone.outgoing("health/ack"), "phone out health/ack without health cap");
+        eq(Verdict.DROP_CAP, phone.incoming("health/epochs"), "phone in health/epochs without health cap");
+        LinkPolicy watch = ready(LinkPolicy.ROLE_WATCH, Arrays.asList("notif", "alarm", "call"), "notif", "alarm", "call", "health");
+        eq(Verdict.DROP_CAP, watch.incoming("health/config"), "watch in health/config with cap off");
+        eq(Verdict.DROP_CAP, watch.incoming("health/ack"), "watch in health/ack with cap off");
+        eq(Verdict.DROP_CAP, watch.outgoing("health/epochs"), "watch out health/epochs with cap off");
+        // Both sides with health: correct direction only.
+        LinkPolicy p2 = ready(LinkPolicy.ROLE_PHONE, Arrays.asList("notif", "alarm", "call", "health"), "health");
+        LinkPolicy w2 = ready(LinkPolicy.ROLE_WATCH, Arrays.asList("health"), "health");
+        eq(Verdict.ALLOW, p2.outgoing("health/config"), "phone out health/config");
+        eq(Verdict.ALLOW, p2.outgoing("health/ack"), "phone out health/ack");
+        eq(Verdict.ALLOW, p2.incoming("health/epochs"), "phone in health/epochs");
+        eq(Verdict.ALLOW, w2.incoming("health/config"), "watch in health/config");
+        eq(Verdict.ALLOW, w2.incoming("health/ack"), "watch in health/ack");
+        eq(Verdict.ALLOW, w2.outgoing("health/epochs"), "watch out health/epochs");
+        eq(Verdict.DROP_UNKNOWN, p2.incoming("health/config"), "phone in watch-bound health path");
+        eq(Verdict.DROP_UNKNOWN, w2.outgoing("health/config"), "watch out phone-bound health path");
+    }
+
     static void disabledCapsBothDirections() {
         // Phone default caps (alarm) vs watch with everything: the phone refuses call ops even though
         // the watch offers calls, and the watch does not send them in the first place.
@@ -115,7 +139,7 @@ public final class LinkPolicyTest {
     }
 
     static void capsParsing() {
-        eq("notif,alarm,call", LinkPolicy.csv(LinkPolicy.parseCsv(" call ,alarm,notif,x")), "canonical order");
+        eq("notif,alarm,call,health", LinkPolicy.csv(LinkPolicy.parseCsv("health, call ,alarm,notif,x")), "canonical order");
         eq("", LinkPolicy.csv(LinkPolicy.parseCsv("")), "empty");
         eq("", LinkPolicy.csv(LinkPolicy.parseCsv(null)), "null");
         eq(null, LinkPolicy.sub("/other/x"), "outside the channel");
@@ -128,6 +152,7 @@ public final class LinkPolicyTest {
         k.run("effective caps = own ∩ peer", LinkPolicyTest::effectiveIsIntersection);
         k.run("phone incoming/outgoing matrix", LinkPolicyTest::phoneMatrix);
         k.run("watch incoming/outgoing matrix", LinkPolicyTest::watchMatrix);
+        k.run("health paths and capability", LinkPolicyTest::healthMatrix);
         k.run("disabled caps enforced in both directions", LinkPolicyTest::disabledCapsBothDirections);
         k.run("hello role/version validation", LinkPolicyTest::helloValidation);
         k.run("caps parsing", LinkPolicyTest::capsParsing);

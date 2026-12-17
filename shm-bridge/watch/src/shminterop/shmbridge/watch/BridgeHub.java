@@ -1,11 +1,13 @@
 package shminterop.shmbridge.watch;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -63,6 +65,7 @@ public final class BridgeHub {
     private final ExecutorService inbound = Executors.newSingleThreadExecutor(named("bridge-hub-in"));
     private final ExecutorService outbound = Executors.newSingleThreadExecutor(named("bridge-hub-out"));
     private volatile FrameMux mux;
+    private volatile HealthOutbox healthOutbox;
     /** Protocol of the current session: 1 legacy, 2 secure (TLS). */
     private volatile int sessionProto = 1;
     private volatile long lastHelloSentAt;
@@ -93,14 +96,17 @@ public final class BridgeHub {
         peerHello = false;
         policy.reset();
         policy.setOwnCaps(ownCaps());
+        healthOutbox().resetInFlight();
         Log.i(TAG, "session open: sending hello");
         sendHello();
+        sendPendingHealth();
     }
 
     void onSessionClosed(FrameMux m, String reason) {
         if (mux == m) mux = null;
         peerHello = false;
         policy.reset();
+        healthOutbox().resetInFlight();
         Log.i(TAG, "session closed: " + reason);
     }
 
@@ -139,12 +145,15 @@ public final class BridgeHub {
         }
     }
 
-    /** Own capabilities: notifications and calls always, alarms when alarm sync is on. */
+    /** Own capabilities: notifications and calls always, alarms when alarm sync is on, health
+     *  always (this build supports it; the phone's {@code health/config} decides whether the
+     *  collector runs and whether epochs are sent). */
     private List<String> ownCaps() {
         List<String> caps = new ArrayList<>();
         caps.add(LinkPolicy.NOTIF);
         if (AlarmMirror.syncEnabled(ctx)) caps.add(LinkPolicy.ALARM);
         caps.add(LinkPolicy.CALL);
+        caps.add(LinkPolicy.HEALTH);
         return caps;
     }
 
@@ -226,6 +235,17 @@ public final class BridgeHub {
             case "call/state":
                 CallMirror.onState(ctx, j.optString("s", ""), str(j, "name"));
                 break;
+            case P_HEALTH_CONFIG:
+                setHealthEnabled(j.optBoolean("on", false));
+                break;
+            case P_HEALTH_ACK: {
+                long seq = j.optLong("seq", -1);
+                if (seq < 0) break;
+                healthOutbox().ack(seq);
+                Log.i(TAG, "health: ack seq=" + seq);
+                sendPendingHealth();
+                break;
+            }
             default:
                 Log.i(TAG, "unhandled path: " + path);
         }
@@ -238,6 +258,7 @@ public final class BridgeHub {
         Log.i(TAG, "peer hello: role=" + peerRole + " v=" + j.optInt("v", 0)
                 + " caps=" + j.optJSONArray("caps"));
         CallMirror.flushPulled(this);
+        sendPendingHealth();
         // The channel state (notif/sync, alarm/next) is resent by the phone on receiving
         // our hello. We answer its hello unless it is an echo of ours.
         if (System.currentTimeMillis() - lastHelloSentAt > HELLO_ECHO_WINDOW_MS) {
@@ -277,6 +298,72 @@ public final class BridgeHub {
             }
         }
         return versionCode;
+    }
+
+    // ------------------------------------------------------------------ health (docs/shealth-local-sync.md)
+
+    /** Sub-paths under {@link #P}; epochs go watch to phone, config and ack come from the phone. */
+    static final String P_HEALTH_CONFIG = "health/config";
+    static final String P_HEALTH_ACK = "health/ack";
+    static final String P_HEALTH_EPOCHS = "health/epochs";
+    static final String HEALTH_PREFS = "bridge_health";
+    static final String K_HEALTH_ON = "on";
+
+    /** The phone enabled the health capability (set only by {@code health/config}). */
+    static boolean healthEnabled(Context c) {
+        return c.getSharedPreferences(HEALTH_PREFS, Context.MODE_PRIVATE).getBoolean(K_HEALTH_ON, false);
+    }
+
+    HealthOutbox healthOutbox() {
+        HealthOutbox o = healthOutbox;
+        if (o == null) {
+            synchronized (this) {
+                o = healthOutbox;
+                if (o == null) {
+                    o = new HealthOutbox(new File(ctx.getFilesDir(), "health/outbox"));
+                    healthOutbox = o;
+                }
+            }
+        }
+        return o;
+    }
+
+    private void setHealthEnabled(boolean on) {
+        SharedPreferences sp = ctx.getSharedPreferences(HEALTH_PREFS, Context.MODE_PRIVATE);
+        boolean was = sp.getBoolean(K_HEALTH_ON, false);
+        sp.edit().putBoolean(K_HEALTH_ON, on).apply();
+        Log.i(TAG, "health: config on=" + on + (was == on ? " (unchanged)" : ""));
+        if (on) {
+            HealthCollectorService.start(ctx);
+            sendPendingHealth();
+        } else {
+            HealthCollectorService.stop(ctx);
+        }
+    }
+
+    /**
+     * Sends the outbox batches that are not in flight yet (oldest first, at most
+     * {@link HealthOutbox#IN_FLIGHT_LIMIT} unacknowledged). No-op without a link, before the
+     * phone's hello (the path needs the effective health capability) or with health off.
+     */
+    public void sendPendingHealth() {
+        if (!healthEnabled(ctx) || !isLinked()) return;
+        if (policy.outgoing(P_HEALTH_EPOCHS) != LinkPolicy.Verdict.ALLOW) return;
+        outbound.execute(new Runnable() {
+            @Override public void run() {
+                try {
+                    if (!healthEnabled(ctx) || !isLinked()) return;
+                    if (policy.outgoing(P_HEALTH_EPOCHS) != LinkPolicy.Verdict.ALLOW) return;
+                    List<HealthOutbox.Batch> batches = healthOutbox().nextToSend(HealthOutbox.IN_FLIGHT_LIMIT);
+                    for (HealthOutbox.Batch b : batches) {
+                        Log.i(TAG, "health: tx seq=" + b.seq + " epochs=" + b.count);
+                        send(P_HEALTH_EPOCHS, b.body);
+                    }
+                } catch (Throwable t) {
+                    Log.w(TAG, "health: send pending: " + t);
+                }
+            }
+        });
     }
 
     // ------------------------------------------------------------------ send

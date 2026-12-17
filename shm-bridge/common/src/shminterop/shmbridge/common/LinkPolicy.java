@@ -15,8 +15,8 @@ import java.util.Set;
  *   frame except {@code hello} is dropped in both directions, so no state leaves this side before
  *   the peer introduced itself.</li>
  *   <li>Effective capabilities E = own ∩ peer, recomputed on every hello. A path that belongs to
- *   a capability ({@code notif/*}, {@code alarm/*}, {@code call/*}) passes only when that
- *   capability is in E, both for frames received and for frames sent.</li>
+ *   a capability ({@code notif/*}, {@code alarm/*}, {@code call/*}, {@code health/*}) passes only
+ *   when that capability is in E, both for frames received and for frames sent.</li>
  *   <li>Each direction has a closed list of paths (what a phone may send to a watch and the
  *   reverse). Anything else is dropped.</li>
  * </ul>
@@ -34,8 +34,9 @@ public final class LinkPolicy {
     public static final String NOTIF = "notif";
     public static final String ALARM = "alarm";
     public static final String CALL = "call";
+    public static final String HEALTH = "health";
     /** Canonical order of the capability names. */
-    static final String[] ALL_CAPS = {NOTIF, ALARM, CALL};
+    static final String[] ALL_CAPS = {NOTIF, ALARM, CALL, HEALTH};
 
     public static final String ROLE_PHONE = "phone";
     public static final String ROLE_WATCH = "watch";
@@ -58,11 +59,13 @@ public final class LinkPolicy {
         for (String s : new String[] {"notif/post", "notif/remove", "notif/sync"}) PHONE_TO_WATCH.put(s, NOTIF);
         for (String s : new String[] {"alarm/next", "alarm/ring", "alarm/stop"}) PHONE_TO_WATCH.put(s, ALARM);
         PHONE_TO_WATCH.put("call/state", CALL);
+        for (String s : new String[] {"health/config", "health/ack"}) PHONE_TO_WATCH.put(s, HEALTH);
         for (String s : new String[] {"notif/dismiss", "notif/action", "notif/reply", "notif/open"}) {
             WATCH_TO_PHONE.put(s, NOTIF);
         }
         for (String s : new String[] {"alarm/snooze", "alarm/dismiss"}) WATCH_TO_PHONE.put(s, ALARM);
         for (String s : new String[] {"call/answer", "call/reject", "call/pulled"}) WATCH_TO_PHONE.put(s, CALL);
+        WATCH_TO_PHONE.put("health/epochs", HEALTH);
     }
 
     private final String self;

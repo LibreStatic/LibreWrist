@@ -26,6 +26,9 @@ import android.util.Log;
  * # simulate "outgoing call handed over to the phone" (notice on the watch + call/pulled to the phone)
  * adb shell am broadcast -n shminterop.shmbridge.watch/.BridgeActionReceiver \
  *     -a shminterop.shmbridge.DEBUG_SEND --es path local/call-pulled
+ * # log the health collector state (adb logcat -s SHMBridgeComms)
+ * adb shell am broadcast -n shminterop.shmbridge.watch/.BridgeActionReceiver \
+ *     -a shminterop.shmbridge.DEBUG_HEALTH
  * </pre>
  */
 public class BridgeActionReceiver extends BroadcastReceiver {
@@ -38,6 +41,8 @@ public class BridgeActionReceiver extends BroadcastReceiver {
     static final String ACTION_CALL_REJECT = PKG + ".CALL_REJECT";
     public static final String ACTION_DEBUG_SEND = "shminterop.shmbridge.DEBUG_SEND";
     public static final String ACTION_DEBUG_RECV = "shminterop.shmbridge.DEBUG_RECV";
+    /** Logs the health collector state (mode, pending batches, last seal); counts only. */
+    public static final String ACTION_DEBUG_HEALTH = "shminterop.shmbridge.DEBUG_HEALTH";
 
     static final String EXTRA_ID = "br_id";
     static final String EXTRA_INDEX = "br_i";
@@ -104,6 +109,9 @@ public class BridgeActionReceiver extends BroadcastReceiver {
                 hub.inject(path, json);
                 break;
             }
+            case ACTION_DEBUG_HEALTH:
+                Log.i(BridgeHub.TAG, HealthCollectorService.dump(c));
+                break;
             default:
                 Log.i(BridgeHub.TAG, "unknown action: " + action);
         }
