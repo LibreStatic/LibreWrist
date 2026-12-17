@@ -30,6 +30,16 @@ public final class GreenProbeDriverTest {
         eq(false, GreenProbeDriver.fresh("1000000", 1000000 + 120_001L), "an older request is stale");
         eq(true, GreenProbeDriver.fresh("1000000", 1000000 - 60_000L), "small clock skew is tolerated");
         eq(false, GreenProbeDriver.fresh("abc", 0L), "a non-numeric nonce never runs");
+        try {
+            java.io.File dir = java.nio.file.Files.createTempDirectory(
+                    java.nio.file.Paths.get(System.getProperty("test.tmp", ".")), "greenprobe").toFile();
+            eq(true, GreenProbeDriver.claim(dir, "111"), "first claim of a nonce runs");
+            eq(false, GreenProbeDriver.claim(dir, "111"), "the same nonce in a new process does not run again");
+            eq(true, GreenProbeDriver.claim(dir, "222"), "a new nonce runs");
+            eq(true, GreenProbeDriver.claim(new java.io.File(dir, "missing"), "333"), "an unwritable dir never blocks a run");
+        } catch (java.io.IOException e) {
+            throw new AssertionError(e);
+        }
         eq(null, t.onValue(null), "null is empty");
 
         GreenProbeDriver.Tracker first = new GreenProbeDriver.Tracker();

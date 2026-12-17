@@ -3,6 +3,10 @@ package shminterop.bp;
 import android.content.Context;
 import android.util.Log;
 
+import java.io.File;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -33,6 +37,8 @@ public final class GreenProbeDriver {
     static final long RUN_MS = 20_000L;
     static final long MAX_AGE_MS = 120_000L;
     static final String EXPIRED = "expired";
+    static final String ALREADY_RUN = "already run";
+    static final String LAST_RUN_FILE = "shminterop-green-probe-last";
     static final String SKIPPED_BP = "skipped: blood pressure measurement running";
 
     private static final AtomicBoolean started = new AtomicBoolean(false);
@@ -109,8 +115,13 @@ public final class GreenProbeDriver {
 
     /** One standalone run; logs the start line and exactly one end line. */
     static void runOnce(String nonce) {
-        Log.i(TAG, startLine(nonce));
         Context ctx = BpAdapter.appContext();
+        if (ctx != null && !claim(ctx.getFilesDir(), nonce)) {
+            // A new SHM process re-reads a nonce an earlier process already ran (the clear did not arrive).
+            Log.i(TAG, failedLine(nonce, ALREADY_RUN));
+            return;
+        }
+        Log.i(TAG, startLine(nonce));
         if (ctx == null) {
             Log.i(TAG, failedLine(nonce, "no context"));
             return;
@@ -131,6 +142,28 @@ public final class GreenProbeDriver {
         // Only this run's probe: a BP measurement may have replaced it meanwhile.
         GreenProbe.stop(run);
         Log.i(TAG, endLine(nonce, run));
+    }
+
+    /**
+     * Records [nonce] as run in [dir] and returns true, or returns false when it was the last nonce
+     * run, also by an earlier SHM process. An unreadable or unwritable file never blocks a run.
+     */
+    static boolean claim(File dir, String nonce) {
+        File f = new File(dir, LAST_RUN_FILE);
+        try {
+            if (f.isFile()) {
+                byte[] b = Files.readAllBytes(f.toPath());
+                if (nonce.equals(new String(b, StandardCharsets.UTF_8).trim())) return false;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "could not read " + f + ": " + t);
+        }
+        try {
+            Files.write(f.toPath(), nonce.getBytes(StandardCharsets.UTF_8));
+        } catch (Throwable t) {
+            Log.w(TAG, "could not write " + f + ": " + t);
+        }
+        return true;
     }
 
     static String endLine(String nonce, GreenProbe.Run run) {

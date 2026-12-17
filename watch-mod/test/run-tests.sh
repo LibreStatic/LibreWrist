@@ -43,7 +43,7 @@ java -Xmx256m -cp "$OUT/classes" shminterop.watch.OffBodySensorTest || FAILED=1
 java -Xmx256m -cp "$OUT/classes" shminterop.watch.UnregisterMethodTest || FAILED=1
 java -Xmx256m -cp "$OUT/classes" shminterop.watch.HrSensorAttributeFactoryTest || FAILED=1
 java -Xmx256m -cp "$OUT/classes" shminterop.bp.BpAdapterTest || FAILED=1
-java -Xmx256m -cp "$OUT/classes" shminterop.bp.GreenProbeDriverTest || FAILED=1
+java -Xmx256m -Dtest.tmp="$OUT" -cp "$OUT/classes" shminterop.bp.GreenProbeDriverTest || FAILED=1
 java -Xmx256m -cp "$OUT/classes" shminterop.spo2.Spo2EstimatorTest || FAILED=1
 java -Xmx256m -cp "$OUT/classes" shminterop.spo2.SyntheticNightTest || FAILED=1
 java -Xmx256m -Dtest.tmp="$OUT" -cp "$OUT/classes" shminterop.spo2.Spo2AnswerTest || FAILED=1
