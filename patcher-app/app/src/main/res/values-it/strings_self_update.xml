@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">Resta nel registro di sistema dell’orologio. Gli strumenti di debug (adb) collegati all’orologio possono leggerlo.</string>
     <string name="settings_ppg_dump_how_head">Per quanto tempo</string>
     <string name="settings_ppg_dump_how_body">Finché non riavvii l’orologio o lo disattivi. I log esportati lo includono solo se scegli Includi dati sulla salute.</string>
+    <string name="settings_green_test">Prova la luce verde</string>
+    <string name="settings_green_test_summary">Legge la luce verde del sensore del polso per 20 secondi</string>
+    <string name="settings_green_test_running">Test in corso. Resta fermo per circa 20 secondi.</string>
+    <string name="settings_green_test_works">La luce verde funziona (%1$d letture)</string>
+    <string name="settings_green_test_no_signal">La luce verde non dà segnale: %1$d letture segnate come inutilizzabili</string>
+    <string name="settings_green_test_no_readings">Nessuna lettura ricevuta</string>
+    <string name="settings_green_test_dev_mode">Attiva la modalità sviluppatore in Health Platform sullo smartwatch</string>
+    <string name="settings_green_test_busy">È in corso una misurazione della pressione</string>
+    <string name="settings_green_test_failed_reason">Lo smartwatch non è riuscito a leggere la luce verde (%1$s)</string>
+    <string name="settings_green_test_unavailable">Impossibile eseguire il test. Controlla la connessione e riprova.</string>
+    <string name="settings_green_test_confirm_title">Provare la luce verde?</string>
+    <string name="settings_green_test_confirm_lead">Lo smartwatch legge da solo la sua luce verde del polso per circa 20 secondi, senza misurare la pressione.</string>
+    <string name="settings_green_test_confirm">Avvia test</string>
+    <string name="settings_green_test_restart_head">App dello smartwatch</string>
+    <string name="settings_green_test_restart_body">Se serve, chiude e riapre Samsung Health Monitor sullo smartwatch.</string>
+    <string name="settings_green_test_apnea_head">Non durante una registrazione del sonno</string>
+    <string name="settings_green_test_apnea_body">Non eseguirlo durante una registrazione dell’apnea notturna.</string>
+    <string name="settings_green_test_still_head">Indossalo aderente</string>
+    <string name="settings_green_test_still_body">Indossa lo smartwatch ben aderente e resta fermo per circa 20 secondi.</string>
+    <string name="settings_green_test_devmode_head">Modalità sviluppatore</string>
+    <string name="settings_green_test_devmode_body">La modalità sviluppatore di Health Platform deve essere attiva.</string>
 </resources>

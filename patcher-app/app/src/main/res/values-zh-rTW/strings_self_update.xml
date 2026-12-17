@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">它保留在手錶的系統記錄中。連接到手錶的偵錯工具 (adb) 可以讀取。</string>
     <string name="settings_ppg_dump_how_head">保留多久</string>
     <string name="settings_ppg_dump_how_body">直到你重新啟動手錶或關閉此選項。只有選擇「包含健康資料」時，匯出的記錄檔才包含它。</string>
+    <string name="settings_green_test">測試綠光</string>
+    <string name="settings_green_test_summary">讀取脈搏感測器的綠光20秒</string>
+    <string name="settings_green_test_running">測試中。請保持不動約20秒。</string>
+    <string name="settings_green_test_works">綠光正常（%1$d筆讀數）</string>
+    <string name="settings_green_test_no_signal">綠光沒有訊號：%1$d筆讀數被標記為無法使用</string>
+    <string name="settings_green_test_no_readings">沒有收到讀數</string>
+    <string name="settings_green_test_dev_mode">請在手錶的 Health Platform 中開啟開發人員模式</string>
+    <string name="settings_green_test_busy">正在進行血壓測量</string>
+    <string name="settings_green_test_failed_reason">手錶無法讀取綠光（%1$s）</string>
+    <string name="settings_green_test_unavailable">無法執行測試。請檢查連線後再試一次。</string>
+    <string name="settings_green_test_confirm_title">測試綠光？</string>
+    <string name="settings_green_test_confirm_lead">手錶會在不測量血壓的情況下，獨立讀取綠色脈搏光約20秒。</string>
+    <string name="settings_green_test_confirm">開始測試</string>
+    <string name="settings_green_test_restart_head">手錶應用程式</string>
+    <string name="settings_green_test_restart_body">必要時會關閉並重新開啟手錶上的 Samsung Health Monitor。</string>
+    <string name="settings_green_test_apnea_head">睡眠記錄期間請勿執行</string>
+    <string name="settings_green_test_apnea_body">請勿在睡眠呼吸中止記錄期間執行。</string>
+    <string name="settings_green_test_still_head">請戴緊</string>
+    <string name="settings_green_test_still_body">請將手錶戴緊並保持不動約20秒。</string>
+    <string name="settings_green_test_devmode_head">開發人員模式</string>
+    <string name="settings_green_test_devmode_body">Health Platform 的開發人員模式必須開啟。</string>
 </resources>

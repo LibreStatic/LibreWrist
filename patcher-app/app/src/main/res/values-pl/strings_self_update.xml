@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">Zostaje w dzienniku systemowym zegarka. Narzędzia do debugowania (adb) połączone z zegarkiem mogą go odczytać.</string>
     <string name="settings_ppg_dump_how_head">Jak długo</string>
     <string name="settings_ppg_dump_how_body">Do restartu zegarka lub wyłączenia tej opcji. Wyeksportowane logi zawierają go tylko po wybraniu opcji Uwzględnij dane o zdrowiu.</string>
+    <string name="settings_green_test">Test zielonego światła</string>
+    <string name="settings_green_test_summary">Odczytuje zielone światło czujnika tętna przez 20 sekund</string>
+    <string name="settings_green_test_running">Trwa test. Nie ruszaj się przez około 20 sekund.</string>
+    <string name="settings_green_test_works">Zielone światło działa (odczyty: %1$d)</string>
+    <string name="settings_green_test_no_signal">Zielone światło nie daje sygnału: %1$d odczytów oznaczono jako bezużyteczne</string>
+    <string name="settings_green_test_no_readings">Nie nadeszły żadne odczyty</string>
+    <string name="settings_green_test_dev_mode">Włącz tryb programisty w Health Platform na zegarku</string>
+    <string name="settings_green_test_busy">Trwa pomiar ciśnienia krwi</string>
+    <string name="settings_green_test_failed_reason">Zegarek nie mógł odczytać zielonego światła (%1$s)</string>
+    <string name="settings_green_test_unavailable">Nie udało się uruchomić testu. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="settings_green_test_confirm_title">Przetestować zielone światło?</string>
+    <string name="settings_green_test_confirm_lead">Zegarek samodzielnie odczytuje swoje zielone światło tętna przez około 20 sekund, bez pomiaru ciśnienia.</string>
+    <string name="settings_green_test_confirm">Rozpocznij test</string>
+    <string name="settings_green_test_restart_head">Aplikacja na zegarku</string>
+    <string name="settings_green_test_restart_body">W razie potrzeby zamyka i ponownie otwiera Samsung Health Monitor na zegarku.</string>
+    <string name="settings_green_test_apnea_head">Nie podczas zapisu snu</string>
+    <string name="settings_green_test_apnea_body">Nie uruchamiaj podczas zapisu bezdechu sennego.</string>
+    <string name="settings_green_test_still_head">Noś ciasno</string>
+    <string name="settings_green_test_still_body">Załóż zegarek ciasno i nie ruszaj się przez około 20 sekund.</string>
+    <string name="settings_green_test_devmode_head">Tryb programisty</string>
+    <string name="settings_green_test_devmode_body">Tryb programisty Health Platform musi być włączony.</string>
 </resources>

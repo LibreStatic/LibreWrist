@@ -185,12 +185,17 @@ public final class BpAdapter {
         synchronized (RETRY_LOCK) {
             gen = measurement.incrementAndGet();
             stopTracker();
+            // A standalone green-light test must not keep PPG_CONTINUOUS open beside this measurement;
+            // its run ends as superseded (the BP-side probe below replaces it either way).
+            GreenProbe.stop();
+            // Set here, under the lock startStandaloneGreenProbe checks, so no standalone test can be
+            // admitted between the stop above and this measurement taking the sensor.
+            running.set(true);
         }
         // The apnea recording (SpO2Adapter) drives the same optical sensor with RED/IR selected, and
         // on its PPG_ON_DEMAND fallback even the same tracker of this app (the service keeps one
         // per appId and tracker type), so it steps aside while BP measures.
         yieldSpo2();
-        running.set(true);
         everReal.set(false);
         synchronized (DELIVERY_LOCK) { resetStats(); }
         List<String> channels = channelsFor(armWireDump());
@@ -274,6 +279,18 @@ public final class BpAdapter {
                 }
             }
         }, "BpAdapter-green-retry").start();
+    }
+
+    /**
+     * Starts the standalone green-light test (GreenProbeDriver) unless a BP measurement runs; null
+     * then. Checked under RETRY_LOCK like start(), so a BP start either sees the run and supersedes
+     * it, or this sees the measurement and refuses.
+     */
+    static GreenProbe.Run startStandaloneGreenProbe(Context ctx, GreenProbe.Run.Callback callback) {
+        synchronized (RETRY_LOCK) {
+            if (running.get()) return null;
+            return GreenProbe.startStandalone(ctx, callback);
+        }
     }
 
     /** Guards the green-only retry against a concurrent stop(), which stops the tracker under it. */

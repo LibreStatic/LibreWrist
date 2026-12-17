@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">Het blijft in het systeemlogboek van het horloge. Foutopsporingstools (adb) die met het horloge zijn verbonden, kunnen het lezen.</string>
     <string name="settings_ppg_dump_how_head">Hoe lang</string>
     <string name="settings_ppg_dump_how_body">Tot je het horloge opnieuw opstart of dit uitzet. Geëxporteerde logs bevatten het alleen als je Gezondheidsgegevens meenemen kiest.</string>
+    <string name="settings_green_test">Groen licht testen</string>
+    <string name="settings_green_test_summary">Leest 20 seconden het groene licht van de polssensor</string>
+    <string name="settings_green_test_running">Bezig met testen. Houd je ongeveer 20 seconden stil.</string>
+    <string name="settings_green_test_works">Groen licht werkt (%1$d metingen)</string>
+    <string name="settings_green_test_no_signal">Groen licht geeft geen signaal: %1$d metingen als onbruikbaar gemarkeerd</string>
+    <string name="settings_green_test_no_readings">Er zijn geen metingen binnengekomen</string>
+    <string name="settings_green_test_dev_mode">Zet de ontwikkelaarsmodus van Health Platform aan op het horloge</string>
+    <string name="settings_green_test_busy">Er loopt een bloeddrukmeting</string>
+    <string name="settings_green_test_failed_reason">Het horloge kon het groene licht niet lezen (%1$s)</string>
+    <string name="settings_green_test_unavailable">De test kon niet worden uitgevoerd. Controleer de verbinding en probeer het opnieuw.</string>
+    <string name="settings_green_test_confirm_title">Groen licht testen?</string>
+    <string name="settings_green_test_confirm_lead">Het horloge leest zijn groene polslicht ongeveer 20 seconden zelfstandig, zonder bloeddrukmeting.</string>
+    <string name="settings_green_test_confirm">Test starten</string>
+    <string name="settings_green_test_restart_head">Horloge-app</string>
+    <string name="settings_green_test_restart_body">Hiermee wordt Samsung Health Monitor op het horloge indien nodig gesloten en opnieuw geopend.</string>
+    <string name="settings_green_test_apnea_head">Niet tijdens een slaapopname</string>
+    <string name="settings_green_test_apnea_body">Voer de test niet uit tijdens een slaapapneu-opname.</string>
+    <string name="settings_green_test_still_head">Draag het strak</string>
+    <string name="settings_green_test_still_body">Draag het horloge strak om je pols en houd je ongeveer 20 seconden stil.</string>
+    <string name="settings_green_test_devmode_head">Ontwikkelaarsmodus</string>
+    <string name="settings_green_test_devmode_body">De ontwikkelaarsmodus van Health Platform moet aan staan.</string>
 </resources>

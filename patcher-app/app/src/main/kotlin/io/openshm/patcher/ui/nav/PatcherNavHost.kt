@@ -682,6 +682,9 @@ fun PatcherNavHost(
                     onPpgDumpConfirm = vm::confirmPpgDump,
                     onPpgDumpDismiss = vm::dismissPpgDump,
                     onPpgDumpCheck = vm::checkPpgDump,
+        onGreenTest = vm::requestGreenTest,
+        onGreenTestConfirm = vm::confirmGreenTest,
+        onGreenTestDismiss = vm::dismissGreenTest,
                 )
             }
             columnComposable(Route.Devices.path) {

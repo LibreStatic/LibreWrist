@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">Они остаются в системном журнале часов. Инструменты отладки (adb), подключённые к часам, могут их прочитать.</string>
     <string name="settings_ppg_dump_how_head">Как долго</string>
     <string name="settings_ppg_dump_how_body">Пока вы не перезапустите часы или не выключите это. Экспортированные журналы включают их, только если выбрать «Включать данные о здоровье».</string>
+    <string name="settings_green_test">Проверить зелёный свет</string>
+    <string name="settings_green_test_summary">Считывает зелёный свет датчика пульса 20 секунд</string>
+    <string name="settings_green_test_running">Идёт проверка. Не двигайтесь около 20 секунд.</string>
+    <string name="settings_green_test_works">Зелёный свет работает (отсчётов: %1$d)</string>
+    <string name="settings_green_test_no_signal">Зелёный свет не даёт сигнала: отсчётов, помеченных как непригодные: %1$d</string>
+    <string name="settings_green_test_no_readings">Отсчёты не поступили</string>
+    <string name="settings_green_test_dev_mode">Включите режим разработчика в Health Platform на часах</string>
+    <string name="settings_green_test_busy">Идёт измерение давления</string>
+    <string name="settings_green_test_failed_reason">Часы не смогли считать зелёный свет (%1$s)</string>
+    <string name="settings_green_test_unavailable">Не удалось выполнить проверку. Проверьте соединение и повторите попытку.</string>
+    <string name="settings_green_test_confirm_title">Проверить зелёный свет?</string>
+    <string name="settings_green_test_confirm_lead">Часы сами считывают свой зелёный свет пульса около 20 секунд, без измерения давления.</string>
+    <string name="settings_green_test_confirm">Начать проверку</string>
+    <string name="settings_green_test_restart_head">Приложение на часах</string>
+    <string name="settings_green_test_restart_body">При необходимости закрывает и снова открывает Samsung Health Monitor на часах.</string>
+    <string name="settings_green_test_apnea_head">Не во время записи сна</string>
+    <string name="settings_green_test_apnea_body">Не запускайте во время записи апноэ сна.</string>
+    <string name="settings_green_test_still_head">Наденьте плотно</string>
+    <string name="settings_green_test_still_body">Плотно наденьте часы и не двигайтесь около 20 секунд.</string>
+    <string name="settings_green_test_devmode_head">Режим разработчика</string>
+    <string name="settings_green_test_devmode_body">Режим разработчика Health Platform должен быть включён.</string>
 </resources>

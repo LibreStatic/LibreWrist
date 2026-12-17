@@ -6,6 +6,7 @@ import com.samsung.android.hardware.sensormanager.SemSensorListener;
 import shminterop.hsdk.PpgBatch;
 import shminterop.hsdk.HealthError;
 import shminterop.hsdk.PpgSample;
+import shminterop.hsdk.PpgTracker;
 import shminterop.hsdk.PpgWireDump;
 import shminterop.spo2.SysProp;
 
@@ -31,6 +32,7 @@ public final class BpAdapterTest {
         statsLineFormat();
         wireDumpOnlyWhenPropertyIsOne();
         greenProbeStats();
+        standaloneGreenProbe();
         reset();
         System.out.println(failures == 0 ? "ALL PASSED" : failures + " FAILED");
         System.exit(failures == 0 ? 0 : 1);
@@ -73,6 +75,74 @@ public final class BpAdapterTest {
         }
         eq(GreenProbe.MAX_LINES, emitted, "stats lines are capped per measurement");
 
+    }
+
+    static PpgTracker lastTracker() {
+        return PpgTracker.instances.get(PpgTracker.instances.size() - 1);
+    }
+
+    static void standaloneGreenProbe() throws Exception {
+        reset();
+        final List<String> failures1 = new CopyOnWriteArrayList<String>();
+        GreenProbe.Run.Callback cb = new GreenProbe.Run.Callback() {
+            @Override public void onFailed(String reason) { failures1.add(reason); }
+        };
+
+        // Refused while a BP measurement runs, and nothing is opened.
+        int created = PpgTracker.instances.size();
+        BpAdapter.running.set(true);
+        check(BpAdapter.startStandaloneGreenProbe(null, cb) == null, "standalone refused while BP runs");
+        eq(created, PpgTracker.instances.size(), "no tracker opened for a refused standalone run");
+        BpAdapter.running.set(false);
+
+        // Runs when idle; counts the status histogram over the run; its own stop ends it quietly.
+        GreenProbe.Run run = BpAdapter.startStandaloneGreenProbe(null, cb);
+        check(run != null, "standalone starts when idle");
+        PpgTracker first = lastTracker();
+        check(first.started && !first.stopped, "standalone tracker is open");
+        GreenProbe.Conn conn = new GreenProbe.Conn(new GreenProbe.Stats(GreenProbe.SOURCE), run);
+        conn.onBatch(new PpgBatch(new PpgSample[] {
+                new PpgSample(1L, 10, 0, 0, 0, 0, 0), new PpgSample(2L, 11, -1, 0, 0, 0, 0),
+                new PpgSample(3L, 12, 0, 0, 0, 0, 0)}));
+        eq(3, run.count(), "run counts samples");
+        eq("{0:2,-1:1}", run.histogram(), "run aggregates the status histogram");
+        eq("PPG_CONTINUOUS[GREEN] standalone n1 done: n=3 st={0:2,-1:1}", GreenProbeDriver.endLine("n1", run),
+                "end line of a finished run");
+        GreenProbe.stop(run);
+        check(first.stopped, "stop(run) stops its own probe");
+        check(run.failure() == null && failures1.isEmpty(), "own stop is not a failure");
+
+        // An HTS error ends the run with its name, once.
+        run = BpAdapter.startStandaloneGreenProbe(null, cb);
+        new GreenProbe.Conn(new GreenProbe.Stats(GreenProbe.SOURCE), run).onError(HealthError.SDK_POLICY_ERROR);
+        new GreenProbe.Conn(new GreenProbe.Stats(GreenProbe.SOURCE), run).onUnsupported();
+        eq("SDK_POLICY_ERROR", run.failure(), "first failure wins");
+        eq(1, failures1.size(), "callback fires once");
+        GreenProbe.stop(run);
+
+        // BP starting meanwhile supersedes the run (host: no app context, so only the guard runs).
+        failures1.clear();
+        run = BpAdapter.startStandaloneGreenProbe(null, cb);
+        PpgTracker standalone = lastTracker();
+        Recorder recorder = new Recorder();
+        BpAdapter.start(recorder, BpAdapter.TYPE_BP);
+        eq(GreenProbe.SUPERSEDED, run.failure(), "BP start supersedes the standalone run");
+        eq(1, failures1.size(), "superseded callback fires");
+        check(standalone.stopped, "standalone tracker stopped by BP start");
+        eq("PPG_CONTINUOUS[GREEN] standalone n2 failed: superseded by blood pressure measurement",
+                GreenProbeDriver.endLine("n2", run), "end line of a superseded run");
+        BpAdapter.stop(recorder, BpAdapter.TYPE_BP);
+
+        // The run's timer must not stop a probe BP started afterwards.
+        reset();
+        run = BpAdapter.startStandaloneGreenProbe(null, cb);
+        GreenProbe.start(null); // what BpAdapter.start does with the diagnostic channels
+        PpgTracker bpProbe = lastTracker();
+        GreenProbe.stop(run);
+        check(!bpProbe.stopped, "stop(run) leaves the BP-side probe running");
+        GreenProbe.stop();
+        check(bpProbe.stopped, "plain stop ends the BP-side probe");
+        reset();
     }
 
     static void wireDumpOnlyWhenPropertyIsOne() {

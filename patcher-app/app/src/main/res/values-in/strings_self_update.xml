@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">Tetap ada di log sistem jam tangan. Alat debugging (adb) yang terhubung ke jam tangan dapat membacanya.</string>
     <string name="settings_ppg_dump_how_head">Berapa lama</string>
     <string name="settings_ppg_dump_how_body">Sampai Anda memulai ulang jam tangan atau mematikan ini. Log yang diekspor menyertakannya hanya jika Anda memilih Sertakan data kesehatan.</string>
+    <string name="settings_green_test">Uji lampu hijau</string>
+    <string name="settings_green_test_summary">Membaca lampu hijau sensor denyut selama 20 detik</string>
+    <string name="settings_green_test_running">Sedang menguji. Diam selama sekitar 20 detik.</string>
+    <string name="settings_green_test_works">Lampu hijau berfungsi (%1$d pembacaan)</string>
+    <string name="settings_green_test_no_signal">Lampu hijau tidak memberi sinyal: %1$d pembacaan ditandai tidak dapat digunakan</string>
+    <string name="settings_green_test_no_readings">Tidak ada pembacaan yang masuk</string>
+    <string name="settings_green_test_dev_mode">Aktifkan mode pengembang di Health Platform pada jam</string>
+    <string name="settings_green_test_busy">Pengukuran tekanan darah sedang berjalan</string>
+    <string name="settings_green_test_failed_reason">Jam tidak dapat membaca lampu hijau (%1$s)</string>
+    <string name="settings_green_test_unavailable">Tidak dapat menjalankan uji. Periksa koneksi dan coba lagi.</string>
+    <string name="settings_green_test_confirm_title">Uji lampu hijau?</string>
+    <string name="settings_green_test_confirm_lead">Jam membaca sendiri lampu hijau denyutnya selama sekitar 20 detik, tanpa pengukuran tekanan darah.</string>
+    <string name="settings_green_test_confirm">Mulai uji</string>
+    <string name="settings_green_test_restart_head">Aplikasi jam</string>
+    <string name="settings_green_test_restart_body">Jika perlu, ini menutup dan membuka kembali Samsung Health Monitor di jam.</string>
+    <string name="settings_green_test_apnea_head">Bukan saat perekaman tidur</string>
+    <string name="settings_green_test_apnea_body">Jangan jalankan saat perekaman apnea tidur.</string>
+    <string name="settings_green_test_still_head">Pakai dengan pas</string>
+    <string name="settings_green_test_still_body">Pakai jam dengan pas dan diam selama sekitar 20 detik.</string>
+    <string name="settings_green_test_devmode_head">Mode pengembang</string>
+    <string name="settings_green_test_devmode_body">Mode pengembang Health Platform harus aktif.</string>
 </resources>

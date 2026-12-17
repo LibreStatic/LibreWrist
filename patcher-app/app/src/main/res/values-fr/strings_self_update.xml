@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">Il reste dans le journal système de la montre. Les outils de débogage (adb) connectés à la montre peuvent le lire.</string>
     <string name="settings_ppg_dump_how_head">Combien de temps</string>
     <string name="settings_ppg_dump_how_body">Jusqu’au redémarrage de la montre ou à la désactivation. Les journaux exportés l’incluent seulement si vous choisissez « Inclure les données de santé ».</string>
+    <string name="settings_green_test">Tester la lumière verte</string>
+    <string name="settings_green_test_summary">Lit la lumière verte du capteur de pouls pendant 20 secondes</string>
+    <string name="settings_green_test_running">Test en cours. Restez immobile pendant environ 20 secondes.</string>
+    <string name="settings_green_test_works">La lumière verte fonctionne (%1$d mesures)</string>
+    <string name="settings_green_test_no_signal">La lumière verte ne donne aucun signal : %1$d mesures marquées inutilisables</string>
+    <string name="settings_green_test_no_readings">Aucune mesure reçue</string>
+    <string name="settings_green_test_dev_mode">Activez le mode développeur de Health Platform sur la montre</string>
+    <string name="settings_green_test_busy">Une mesure de la tension artérielle est en cours</string>
+    <string name="settings_green_test_failed_reason">La montre n’a pas pu lire la lumière verte (%1$s)</string>
+    <string name="settings_green_test_unavailable">Impossible de lancer le test. Vérifiez la connexion et réessayez.</string>
+    <string name="settings_green_test_confirm_title">Tester la lumière verte ?</string>
+    <string name="settings_green_test_confirm_lead">La montre lit sa lumière verte de pouls seule pendant environ 20 secondes, sans mesure de tension.</string>
+    <string name="settings_green_test_confirm">Lancer le test</string>
+    <string name="settings_green_test_restart_head">Appli de la montre</string>
+    <string name="settings_green_test_restart_body">Cela ferme puis rouvre Samsung Health Monitor sur la montre si nécessaire.</string>
+    <string name="settings_green_test_apnea_head">Pas pendant un enregistrement du sommeil</string>
+    <string name="settings_green_test_apnea_body">Ne le lancez pas pendant un enregistrement d’apnée du sommeil.</string>
+    <string name="settings_green_test_still_head">Portez-la bien serrée</string>
+    <string name="settings_green_test_still_body">Portez la montre bien ajustée et restez immobile pendant environ 20 secondes.</string>
+    <string name="settings_green_test_devmode_head">Mode développeur</string>
+    <string name="settings_green_test_devmode_body">Le mode développeur de Health Platform doit être activé.</string>
 </resources>

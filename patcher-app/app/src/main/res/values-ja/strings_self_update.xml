@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">ウォッチのシステムログに残ります。ウォッチに接続されたデバッグツール（adb）で読み取れます。</string>
     <string name="settings_ppg_dump_how_head">保存期間</string>
     <string name="settings_ppg_dump_how_body">ウォッチを再起動するか、オフにするまで。書き出したログには、「健康データを含める」を選んだ場合にのみ含まれます。</string>
+    <string name="settings_green_test">グリーンライトをテスト</string>
+    <string name="settings_green_test_summary">脈拍センサーのグリーンライトを20秒間読み取ります</string>
+    <string name="settings_green_test_running">テスト中です。約20秒間、動かないでください。</string>
+    <string name="settings_green_test_works">グリーンライトは動作しています（%1$d件の読み取り）</string>
+    <string name="settings_green_test_no_signal">グリーンライトの信号がありません：%1$d件の読み取りが使用不可と判定されました</string>
+    <string name="settings_green_test_no_readings">読み取りが届きませんでした</string>
+    <string name="settings_green_test_dev_mode">ウォッチのHealth Platformで開発者モードをオンにしてください</string>
+    <string name="settings_green_test_busy">血圧の測定中です</string>
+    <string name="settings_green_test_failed_reason">ウォッチはグリーンライトを読み取れませんでした（%1$s）</string>
+    <string name="settings_green_test_unavailable">テストを実行できませんでした。接続を確認してもう一度お試しください。</string>
+    <string name="settings_green_test_confirm_title">グリーンライトをテストしますか？</string>
+    <string name="settings_green_test_confirm_lead">ウォッチが血圧測定なしで、約20秒間、単独でグリーンの脈拍ライトを読み取ります。</string>
+    <string name="settings_green_test_confirm">テストを開始</string>
+    <string name="settings_green_test_restart_head">ウォッチのアプリ</string>
+    <string name="settings_green_test_restart_body">必要に応じて、ウォッチのSamsung Health Monitorを閉じて開き直します。</string>
+    <string name="settings_green_test_apnea_head">睡眠の記録中は実行しない</string>
+    <string name="settings_green_test_apnea_body">睡眠時無呼吸の記録中は実行しないでください。</string>
+    <string name="settings_green_test_still_head">しっかり装着</string>
+    <string name="settings_green_test_still_body">ウォッチをしっかり装着し、約20秒間動かないでください。</string>
+    <string name="settings_green_test_devmode_head">開発者モード</string>
+    <string name="settings_green_test_devmode_body">Health Platformの開発者モードがオンである必要があります。</string>
 </resources>

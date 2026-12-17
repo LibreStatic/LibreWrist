@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">यह घड़ी के सिस्टम लॉग में रहता है। घड़ी से जुड़े डीबगिंग टूल (adb) इसे पढ़ सकते हैं।</string>
     <string name="settings_ppg_dump_how_head">कितने समय तक</string>
     <string name="settings_ppg_dump_how_body">जब तक आप घड़ी को रीस्टार्ट नहीं करते या इसे बंद नहीं करते। एक्सपोर्ट किए गए लॉग में यह तभी शामिल होता है जब आप “स्वास्थ्य डेटा शामिल करें” चुनें।</string>
+    <string name="settings_green_test">ग्रीन लाइट का परीक्षण</string>
+    <string name="settings_green_test_summary">पल्स सेंसर की ग्रीन लाइट को 20 सेकंड तक पढ़ता है</string>
+    <string name="settings_green_test_running">परीक्षण चल रहा है। लगभग 20 सेकंड स्थिर रहें।</string>
+    <string name="settings_green_test_works">ग्रीन लाइट काम करती है (%1$d रीडिंग)</string>
+    <string name="settings_green_test_no_signal">ग्रीन लाइट कोई सिग्नल नहीं देती: %1$d रीडिंग अनुपयोगी चिह्नित हुईं</string>
+    <string name="settings_green_test_no_readings">कोई रीडिंग नहीं आई</string>
+    <string name="settings_green_test_dev_mode">घड़ी पर Health Platform में डेवलपर मोड चालू करें</string>
+    <string name="settings_green_test_busy">रक्तचाप का माप चल रहा है</string>
+    <string name="settings_green_test_failed_reason">घड़ी ग्रीन लाइट नहीं पढ़ सकी (%1$s)</string>
+    <string name="settings_green_test_unavailable">परीक्षण नहीं चल सका। कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="settings_green_test_confirm_title">ग्रीन लाइट का परीक्षण करें?</string>
+    <string name="settings_green_test_confirm_lead">घड़ी रक्तचाप के माप के बिना लगभग 20 सेकंड तक अपनी ग्रीन पल्स लाइट खुद पढ़ती है।</string>
+    <string name="settings_green_test_confirm">परीक्षण शुरू करें</string>
+    <string name="settings_green_test_restart_head">घड़ी का ऐप</string>
+    <string name="settings_green_test_restart_body">ज़रूरत पड़ने पर घड़ी पर Samsung Health Monitor बंद करके फिर खोलता है।</string>
+    <string name="settings_green_test_apnea_head">नींद की रिकॉर्डिंग के दौरान नहीं</string>
+    <string name="settings_green_test_apnea_body">स्लीप एपनिया की रिकॉर्डिंग के दौरान इसे न चलाएँ।</string>
+    <string name="settings_green_test_still_head">कसकर पहनें</string>
+    <string name="settings_green_test_still_body">घड़ी को कसकर पहनें और लगभग 20 सेकंड स्थिर रहें।</string>
+    <string name="settings_green_test_devmode_head">डेवलपर मोड</string>
+    <string name="settings_green_test_devmode_body">Health Platform का डेवलपर मोड चालू होना चाहिए।</string>
 </resources>

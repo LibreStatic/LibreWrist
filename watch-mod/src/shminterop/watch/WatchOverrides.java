@@ -13,6 +13,7 @@ import com.samsung.android.hardware.sensormanager.SemSensorListener;
 
 import shminterop.bp.BpAdapter;
 import shminterop.ihrn.IhrnAdapter;
+import shminterop.bp.GreenProbeDriver;
 import shminterop.spo2.ApneaTestDriver;
 import shminterop.spo2.SpO2Adapter;
 
@@ -245,6 +246,7 @@ public final class WatchOverrides {
         // SHM checks sensor availability at start-up, before any 0x31 call reaches SpO2Adapter;
         // the test driver must already be polling then (inert unless its debug prop is set).
         ApneaTestDriver.ensureStarted();
+        GreenProbeDriver.ensureStarted();
         int bit;
         String name;
         if (type == SENSOR_TYPE_IHRN) {

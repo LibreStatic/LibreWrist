@@ -55,4 +55,25 @@
     <string name="settings_ppg_dump_who_body">워치의 시스템 로그에 남습니다. 워치에 연결된 디버깅 도구(adb)로 읽을 수 있습니다.</string>
     <string name="settings_ppg_dump_how_head">보관 기간</string>
     <string name="settings_ppg_dump_how_body">워치를 다시 시작하거나 이 옵션을 끌 때까지입니다. 내보낸 로그에는 “건강 데이터 포함”를 선택한 경우에만 포함됩니다.</string>
+    <string name="settings_green_test">녹색 조명 테스트</string>
+    <string name="settings_green_test_summary">맥박 센서의 녹색 조명을 20초 동안 읽습니다</string>
+    <string name="settings_green_test_running">테스트 중입니다. 약 20초 동안 움직이지 마세요.</string>
+    <string name="settings_green_test_works">녹색 조명이 작동합니다(측정값 %1$d개)</string>
+    <string name="settings_green_test_no_signal">녹색 조명 신호가 없습니다: 측정값 %1$d개가 사용 불가로 표시됨</string>
+    <string name="settings_green_test_no_readings">측정값이 도착하지 않았습니다</string>
+    <string name="settings_green_test_dev_mode">시계의 Health Platform에서 개발자 모드를 켜세요</string>
+    <string name="settings_green_test_busy">혈압 측정이 진행 중입니다</string>
+    <string name="settings_green_test_failed_reason">시계가 녹색 조명을 읽지 못했습니다(%1$s)</string>
+    <string name="settings_green_test_unavailable">테스트를 실행할 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="settings_green_test_confirm_title">녹색 조명을 테스트할까요?</string>
+    <string name="settings_green_test_confirm_lead">시계가 혈압 측정 없이 약 20초 동안 스스로 녹색 맥박 조명을 읽습니다.</string>
+    <string name="settings_green_test_confirm">테스트 시작</string>
+    <string name="settings_green_test_restart_head">시계 앱</string>
+    <string name="settings_green_test_restart_body">필요하면 시계의 Samsung Health Monitor를 닫았다가 다시 엽니다.</string>
+    <string name="settings_green_test_apnea_head">수면 기록 중에는 안 됨</string>
+    <string name="settings_green_test_apnea_body">수면 무호흡 기록 중에는 실행하지 마세요.</string>
+    <string name="settings_green_test_still_head">꽉 착용</string>
+    <string name="settings_green_test_still_body">시계를 꽉 착용하고 약 20초 동안 움직이지 마세요.</string>
+    <string name="settings_green_test_devmode_head">개발자 모드</string>
+    <string name="settings_green_test_devmode_body">Health Platform 개발자 모드가 켜져 있어야 합니다.</string>
 </resources>
