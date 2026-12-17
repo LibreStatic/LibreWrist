@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "serial": 72,
+  "serial": 73,
   "minAppVersion": 73,
   "inputs": [
     {
@@ -3428,7 +3428,7 @@
         {
           "op": "manifestExpect",
           "select": {
-            "path": "**",
+            "path": "permission",
             "attr": {
               "android:name": "${PKG_PREFIX}.shmbridge.permission.SHEALTH_LINK"
             }
@@ -3438,7 +3438,7 @@
         {
           "op": "manifestExpect",
           "select": {
-            "path": "**",
+            "path": "application/receiver",
             "attr": {
               "android:name": "${PKG_PREFIX}.shmbridge.shealth.LinkReceiver"
             }
