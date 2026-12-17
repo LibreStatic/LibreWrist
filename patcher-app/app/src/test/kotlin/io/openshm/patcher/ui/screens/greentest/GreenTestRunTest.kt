@@ -39,7 +39,9 @@ class GreenTestRunTest {
         run.cancel(GreenTestOutcome.Cancelled)
         assertEquals(GreenTestOutcome.Cancelled, run.state.value.outcome)
         coroutineContext.job.children.forEach { it.join() }
-        assertEquals(clear, commands.last())
+        // The nonce is cleared first, then the mode.
+        assertEquals(clear, commands.dropLast(1).last())
+        assertEquals("setprop debug.shminterop.green_probe_mode ''", commands.last())
         // The cancelled run does not overwrite the outcome afterwards.
         assertEquals(GreenTestOutcome.Cancelled, run.state.value.outcome)
     }
@@ -148,7 +150,7 @@ class GreenTestRunTest {
         assertEquals(expected, run.state.value.outcome)
         run.retry()
         coroutineContext.job.children.forEach { it.join() }
-        assertEquals(2, commands.count { it == "setprop debug.shminterop.green_probe_mode on_demand" })
+        assertEquals(2, commands.count { it == "setprop debug.shminterop.green_probe_mode on_demand@4242" })
         assertEquals(expected, run.state.value.outcome)
     }
 }

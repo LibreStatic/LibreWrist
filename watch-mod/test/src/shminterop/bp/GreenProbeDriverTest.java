@@ -73,6 +73,11 @@ public final class GreenProbeDriverTest {
                 GreenProbeDriver.sourcesFor("both"), "both opens on-demand then continuous");
         eq(null, GreenProbeDriver.sourcesFor("BOTH"), "modes are case-sensitive");
         eq(null, GreenProbeDriver.sourcesFor("fast"), "an unknown mode runs nothing");
+        eq(java.util.Collections.singletonList(GreenProbe.Source.ON_DEMAND), GreenProbeDriver.sourcesFor("on_demand@9", "9"),
+                "a mode bound to this request");
+        eq(java.util.Collections.singletonList(GreenProbe.Source.CONTINUOUS), GreenProbeDriver.sourcesFor("both@8", "9"),
+                "a mode left by another request is ignored");
+        eq(null, GreenProbeDriver.sourcesFor("fast@9", "9"), "an unknown bound mode runs nothing");
         eq("PPG_ON_DEMAND[GREEN] standalone 9 start", GreenProbeDriver.startLine(GreenProbe.Source.ON_DEMAND, "9"),
                 "on-demand start line");
         eq("PPG_ON_DEMAND[GREEN] standalone 9 done: n=2000 st={-1:2000}",

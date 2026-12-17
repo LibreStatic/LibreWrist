@@ -149,20 +149,20 @@ class GreenLightTest(
         // the watch app would run the probe again (the watch also ignores a nonce older than 2 minutes).
         try {
             // The mode first: the watch reads it when it sees the new nonce. Always set, so a mode a killed run
-            // left behind cannot change this run.
-            val setMode = exec("setprop ${modePropertyFor(prefix())} ${quoted(mode.property)}")
+            // left behind cannot change this run, and bound to this nonce, so the watch ignores it for any other
+            // request (one from a phone without modes included).
+            val setMode = exec("setprop ${modePropertyFor(prefix())} ${quoted(modeValue(mode, id))}")
             if (setMode == null || !setMode.isSuccess) return GreenLightReport.all(mode, GreenLightResult.Unavailable)
             val set = exec("setprop ${propertyFor(prefix())} $id")
             if (set == null || !set.isSuccess) return GreenLightReport.all(mode, GreenLightResult.Unavailable)
             onPhase(GreenLightPhase.StartingSensor)
             return await(pkg, id, mode, onPhase)
         } finally {
-            // Also when the caller is cancelled (Settings closed mid-test): the clear must still run. The mode
-            // first and the nonce last: the watch reads the mode only for a new nonce, so this order never
-            // starts a run with the wrong mode.
+            // Also when the caller is cancelled (Settings closed mid-test): the clear must still run. The nonce
+            // first: a watch that still sees it then also still sees its mode.
             withContext(NonCancellable) {
-                exec("setprop ${modePropertyFor(prefix())} ''")
                 exec("setprop ${propertyFor(prefix())} ''")
+                exec("setprop ${modePropertyFor(prefix())} ''")
             }
         }
     }
@@ -285,6 +285,10 @@ class GreenLightTest(
 
         /** The mode property (`GreenProbeDriver.MODE_PROP`, `debug.shminterop.green_probe_mode` in the source). */
         fun modePropertyFor(prefix: String): String = "debug.$prefix.green_probe_mode"
+
+        /** The mode property value of [mode] for the request [nonce]: `<mode>@<nonce>`, empty for the plain test. */
+        internal fun modeValue(mode: GreenLightMode, nonce: String): String =
+            if (mode.property.isEmpty()) "" else "${mode.property}@$nonce"
 
         /** A setprop value: the empty one as '' (mode values are plain words). */
         private fun quoted(value: String) = value.ifEmpty { "''" }
