@@ -117,9 +117,11 @@ class GreenLightTest(
 
     /** Closes and opens the watch app; false when its launcher could not be found or started. */
     private suspend fun restartWatchApp(pkg: String): Boolean {
-        exec("am force-stop $pkg") ?: return false
+        // Resolve first: without a launcher the app could not be reopened, so it must not be stopped.
         val resolved = exec("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $pkg")
         val activity = resolved?.takeIf { it.isSuccess }?.let { parseLauncher(it.stdout, pkg) } ?: return false
+        val stopped = exec("am force-stop $pkg")
+        if (stopped == null || !stopped.isSuccess) return false
         val started = exec(ReturnAfterPairing.command(pkg, activity))
         return started != null && started.isSuccess
     }

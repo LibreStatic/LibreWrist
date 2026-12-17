@@ -150,6 +150,12 @@ class GreenLightTestTest {
         assertEquals(false, gone.commands.any { it.startsWith("logcat -d --pid") })
     }
 
+    @Test fun neverStopsTheWatchAppWhenItsLauncherCannotBeResolved() = runBlocking {
+        val watch = FakeWatch(listOf(line("start"), line("done: n=1 st={0:1}")), logAfterPolls = 1, launcher = "No activity found\n")
+        assertEquals(GreenLightResult.Unavailable, watch.test.run())
+        assertEquals(false, watch.commands.any { it.startsWith("am ") })
+    }
+
     @Test fun tellsWhetherABloodPressureMeasurementRuns() {
         fun l(m: String) = "12-16 10:00:00.000  1234  1250 I BpAdapter: $m"
         assertEquals(false, GreenLightTest.bloodPressureRunning(""))
