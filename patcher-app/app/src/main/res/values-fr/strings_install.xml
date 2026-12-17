@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">Oxygène sanguin</string>
     <string name="grant_title_activity">Activité physique</string>
     <string name="grant_title_health_data">Données de santé supplémentaires</string>
+    <string name="grant_title_health_data_background">Données de santé en arrière-plan</string>
     <string name="grant_title_usage_access">Accès aux données d\'utilisation</string>
     <string name="review_undo_apps">« Annuler toutes les modifications » supprime les applis ; leurs accès partent avec elles.</string>
     <string name="review_undo_stock">Il réactive aussi les applis d\'origine que LibreWrist a désactivées.</string>

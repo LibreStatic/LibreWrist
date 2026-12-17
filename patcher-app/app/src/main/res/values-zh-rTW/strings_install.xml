@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">血氧</string>
     <string name="grant_title_activity">體能活動</string>
     <string name="grant_title_health_data">其他健康資料</string>
+    <string name="grant_title_health_data_background">在背景存取健康資料</string>
     <string name="grant_title_usage_access">使用情況存取權</string>
     <string name="review_undo_apps">「復原所有變更」會移除這些應用程式，它們的存取權隨之消失。</string>
     <string name="review_undo_stock">它也會重新開啟 LibreWrist 關閉的內建應用程式。</string>

@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">Bloedzuurstof</string>
     <string name="grant_title_activity">Lichamelijke activiteit</string>
     <string name="grant_title_health_data">Extra gezondheidsgegevens</string>
+    <string name="grant_title_health_data_background">Gezondheidsgegevens op de achtergrond</string>
     <string name="grant_title_usage_access">Toegang tot gebruiksgegevens</string>
     <string name="review_undo_apps">‘Alle wijzigingen ongedaan maken’ verwijdert de apps; hun toegang verdwijnt mee.</string>
     <string name="review_undo_stock">Het zet ook de standaardapps weer aan die LibreWrist heeft uitgezet.</string>

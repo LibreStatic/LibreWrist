@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">Oxígeno en sangre</string>
     <string name="grant_title_activity">Actividad física</string>
     <string name="grant_title_health_data">Datos de salud adicionales</string>
+    <string name="grant_title_health_data_background">Datos de salud en segundo plano</string>
     <string name="grant_title_usage_access">Acceso a datos de uso</string>
     <string name="review_undo_apps">«Deshacer todos los cambios» quita las apps; su acceso se va con ellas.</string>
     <string name="review_undo_stock">También vuelve a activar las apps de fábrica que LibreWrist desactivó.</string>

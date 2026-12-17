@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">Кисень у крові</string>
     <string name="grant_title_activity">Фізична активність</string>
     <string name="grant_title_health_data">Додаткові дані про здоров’я</string>
+    <string name="grant_title_health_data_background">Дані про здоров’я у фоні</string>
     <string name="grant_title_usage_access">Доступ до історії використання</string>
     <string name="review_undo_apps">«Скасувати всі зміни» видаляє застосунки; їхній доступ зникає разом із ними.</string>
     <string name="review_undo_stock">Також знову вмикаються стандартні застосунки, які вимкнув LibreWrist.</string>

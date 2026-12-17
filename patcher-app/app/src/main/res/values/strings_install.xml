@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">Blood oxygen</string>
     <string name="grant_title_activity">Physical activity</string>
     <string name="grant_title_health_data">Additional health data</string>
+    <string name="grant_title_health_data_background">Health data in the background</string>
     <string name="grant_title_usage_access">Usage access</string>
     <string name="review_undo_apps">“Undo all changes” removes the apps; their access goes with them.</string>
     <string name="review_undo_stock">It also turns back on the stock apps LibreWrist turned off.</string>

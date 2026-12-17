@@ -5,6 +5,7 @@ exported receiver shminterop.shmbridge.phone.CommsBootReceiver permission=- acti
 exported receiver shminterop.shmbridge.phone.CommsDebugReceiver permission=android.permission.DUMP actions=shminterop.shmbridge.DEBUG_SEND
 exported service shminterop.shmbridge.phone.BridgeNotificationListener permission=android.permission.BIND_NOTIFICATION_LISTENER_SERVICE actions=android.service.notification.NotificationListenerService
 exported service shminterop.shmbridge.phone.CommsService permission=android.permission.DUMP
+permission shminterop.shmbridge.permission.SHEALTH_LINK protection=signature
 permission shminterop.shmbridge.permission.STATUS protection=signature
 uses-permission android.permission.ANSWER_PHONE_CALLS
 uses-permission android.permission.BLUETOOTH
@@ -17,3 +18,4 @@ uses-permission android.permission.READ_PHONE_STATE
 uses-permission android.permission.RECEIVE_BOOT_COMPLETED
 uses-permission android.permission.SYSTEM_ALERT_WINDOW
 uses-permission com.android.alarm.permission.SET_ALARM
+uses-permission shminterop.shmbridge.permission.SHEALTH_LINK

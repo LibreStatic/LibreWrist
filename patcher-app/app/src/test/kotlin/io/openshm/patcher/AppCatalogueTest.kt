@@ -15,7 +15,7 @@ class AppCatalogueTest {
 
     @Test
     fun serialAndInputs() {
-        assertEquals(71L, c.serial)
+        assertEquals(72L, c.serial)
         assertEquals("grants[].forApp needs CI run 73", 73L, c.engine.minAppVersion)
         assertEquals(
             listOf(
@@ -95,6 +95,12 @@ class AppCatalogueTest {
         assertEquals(18, alarm.size)
         assertEquals("alarm-fork", alarm.last().id)
         assertEquals("Alarm link module", alarm.last().title)
+        val shealth = c.patches("shealth-phone")
+        assertEquals(17, shealth.size)
+        assertEquals("shealth-link", shealth.last().id)
+        assertEquals("Watch data link module", shealth.last().title)
+        assertTrue(shealth.last().injection)
+        assertEquals("Adds the module that writes watch steps, heart rate and sleep into Samsung Health+ without the Samsung cloud.", shealth.last().description)
         assertEquals(20 + 22 + 17, c.patternCount(listOf("shm-phone", "shm-watch", "alarm-watch")))
         assertTrue(c.patchSets.flatMap { it.patches }.all { it.description.isNotBlank() })
     }
@@ -113,7 +119,9 @@ class AppCatalogueTest {
             names("shm-watch"),
         )
         assertEquals(
-            listOf("Permission:POST_NOTIFICATIONS:false", "Permission:BLUETOOTH_CONNECT:false", "Permission:READ_PHONE_STATE:false",
+            listOf("Permission:POST_NOTIFICATIONS:false", "Permission:BLUETOOTH_CONNECT:false", "Permission:ACTIVITY_RECOGNITION:false",
+                "Permission:READ_HEART_RATE:true", "Permission:READ_HEALTH_DATA_IN_BACKGROUND:true", "Permission:BODY_SENSORS:true",
+                "Permission:BODY_SENSORS_BACKGROUND:true", "Permission:READ_PHONE_STATE:false",
                 "Permission:ANSWER_PHONE_CALLS:false", "AppOp:SCHEDULE_EXACT_ALARM:false", "AppOp:USE_FULL_SCREEN_INTENT:false",
                 "AppOp:SYSTEM_ALERT_WINDOW:false", "AppOp:GET_USAGE_STATS:false", "AppOp:MANAGE_ONGOING_CALLS:false",
                 "NotificationListener:.SamsungAlarmListener:false", "BatteryExemption:deviceIdleWhitelist:false"),

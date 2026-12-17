@@ -74,7 +74,7 @@ class OracleTest {
         Target("alarm", "alarm-watch-1.3.05.5.apk", "alarm-watch", "alarm", "alarm-fork"),
         Target("watch", "shm-watch-1.5.2.009.apk", "shm-watch", "gms", "watch-mod"),
         Target("phone", "shm-phone-1.5.3.011.apk", "shm-phone", "gms", null),
-        Target("shealth", "shealth-7.2.0.045.apk", "shealth-phone", "shealth", null, relaxed = true),
+        Target("shealth", "shealth-7.2.0.045.apk", "shealth-phone", "shealth", "shealth-link", relaxed = true),
         Target("shealth-cn", "shealth-7.1.4.004-cn.apk", "shealth-phone-cn", "shealth-cn", null, relaxed = true),
         Target("bridge-watch", "", "bridge-watch", "", null),
         Target("bridge-phone", "", "bridge-phone", "", null),
@@ -146,6 +146,7 @@ class OracleTest {
             "alarm-fork" -> sh(repo, env, File(dir, "inject.log"), "bash", "-c",
                 "source \"\$0/scripts/lib/common.sh\"; require_tools; java_to_smali \"\$0/shm-bridge/alarm-fork/src\" \"\$1\" 11 34", repo.path, injectDir.path)
             "watch-mod" -> sh(repo, env, File(dir, "inject.log"), "bash", File(repo, "watch-mod/build-watch-mod.sh").path, injectDir.path)
+            "shealth-link" -> sh(repo, env, File(dir, "inject.log"), "bash", File(repo, "shm-bridge/shealth-link/build-shealth-link.sh").path, injectDir.path)
         }
         if (t.inject != null) {
             injections[t.inject] = ownCode?.let { DexInjection(File(it, "injections/${t.inject}.dex").readBytes(), prefix) }

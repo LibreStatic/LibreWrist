@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">血中酸素</string>
     <string name="grant_title_activity">身体活動</string>
     <string name="grant_title_health_data">追加の健康データ</string>
+    <string name="grant_title_health_data_background">バックグラウンドでの健康データ</string>
     <string name="grant_title_usage_access">使用状況へのアクセス</string>
     <string name="review_undo_apps">「すべての変更を元に戻す」はアプリを削除します。アクセスも一緒に消えます。</string>
     <string name="review_undo_stock">LibreWrist がオフにした標準アプリも再びオンにします。</string>

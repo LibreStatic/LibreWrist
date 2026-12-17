@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">血氧</string>
     <string name="grant_title_activity">身体活动</string>
     <string name="grant_title_health_data">其他健康数据</string>
+    <string name="grant_title_health_data_background">在后台访问健康数据</string>
     <string name="grant_title_usage_access">使用情况访问权限</string>
     <string name="review_undo_apps">“撤销所有更改”会删除这些应用，它们的权限随之消失。</string>
     <string name="review_undo_stock">它还会重新开启 LibreWrist 关闭的系统自带应用。</string>

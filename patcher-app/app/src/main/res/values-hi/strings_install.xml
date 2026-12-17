@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">रक्त ऑक्सीजन</string>
     <string name="grant_title_activity">शारीरिक गतिविधि</string>
     <string name="grant_title_health_data">अतिरिक्त स्वास्थ्य डेटा</string>
+    <string name="grant_title_health_data_background">बैकग्राउंड में स्वास्थ्य डेटा</string>
     <string name="grant_title_usage_access">उपयोग की जानकारी का एक्सेस</string>
     <string name="review_undo_apps">“सभी बदलाव वापस करें” ऐप हटाता है; उनका एक्सेस भी साथ चला जाता है।</string>
     <string name="review_undo_stock">यह उन स्टॉक ऐप को भी फिर से चालू करता है जिन्हें LibreWrist ने बंद किया था।</string>

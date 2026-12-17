@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">혈중 산소</string>
     <string name="grant_title_activity">신체 활동</string>
     <string name="grant_title_health_data">추가 건강 데이터</string>
+    <string name="grant_title_health_data_background">백그라운드 건강 데이터</string>
     <string name="grant_title_usage_access">사용 정보 접근</string>
     <string name="review_undo_apps">\'모든 변경 사항 되돌리기\'는 앱을 삭제하며, 권한도 함께 사라집니다.</string>
     <string name="review_undo_stock">LibreWrist가 끈 기본 앱도 다시 켭니다.</string>

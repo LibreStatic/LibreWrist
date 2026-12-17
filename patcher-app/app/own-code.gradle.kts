@@ -6,7 +6,7 @@
 // build.gradle.kts passes the AGP SDK directory in and registers the assets task for every variant.
 //
 // Output (merged into every variant's assets):
-//   owncode/injections/{watch-mod,alarm-fork}.dex    one classes.dex each
+//   owncode/injections/{watch-mod,alarm-fork,shealth-link}.dex    one classes.dex each
 //   owncode/tools/keep-awake.dex                     helper the patcher runs on the watch during installs
 //   owncode/apps/shm-bridge-{watch,phone}.apk      unsigned (the catalogue `ownApp` path with "/" as "-")
 //   catalogue/{catalogue.json,catalogue.json.sig,catalogue.pub}
@@ -38,7 +38,7 @@ abstract class BuildOwnCode @Inject constructor(private val exec: ExecOperations
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val sources: DirectoryProperty
     /** A second source tree compiled into the same classes (the bridges' shm-bridge/common/src). */
     @get:InputDirectory @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val extraSources: DirectoryProperty
-    /** Signature-only stubs on the javac classpath that stay out of the dex (watch-mod). */
+    /** Signature-only stubs on the javac classpath that stay out of the dex (watch-mod, shealth-link). */
     @get:InputDirectory @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val stubs: DirectoryProperty
     @get:InputDirectory @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val resources: DirectoryProperty
     @get:InputFile @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val manifest: RegularFileProperty
@@ -163,6 +163,11 @@ val alarmFork = registerBuild("buildAlarmForkDex", "owncode/injections/alarm-for
     sources.set(repoRoot.resolve("shm-bridge/alarm-fork/src"))
     javaRelease.set(11); minSdk.set(34)
 }
+val shealthLink = registerBuild("buildShealthLinkDex", "owncode/injections/shealth-link.dex", false) {
+    sources.set(repoRoot.resolve("shm-bridge/shealth-link/src"))
+    stubs.set(repoRoot.resolve("shm-bridge/shealth-link/stubs"))
+    javaRelease.set(11); minSdk.set(29); jarOnly.set("shminterop")
+}
 fun bridge(dir: String, minSdk: Int, targetSdk: Int) =
     registerBuild("buildBridge${dir.replaceFirstChar { it.uppercase() }}Apk", "owncode/apps/shm-bridge-$dir.apk", true) {
         val root = repoRoot.resolve("shm-bridge/$dir")
@@ -200,7 +205,7 @@ abstract class AssembleOwnCodeAssets @Inject constructor(private val fs: FileSys
 val ownCodeAssets = tasks.register<AssembleOwnCodeAssets>("ownCodeAssets") {
     group = "build"
     description = "Builds the placeholder-form own-code assets and copies the signed catalogue."
-    dependsOn(watchMod, alarmFork, keepAwake, bridgeWatch, bridgePhone)
+    dependsOn(watchMod, alarmFork, shealthLink, keepAwake, bridgeWatch, bridgePhone)
     built.set(stagingDir)
     catalogue.from(
         repoRoot.resolve("catalogue/catalogue.json"), repoRoot.resolve("catalogue/catalogue.json.sig"),

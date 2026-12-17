@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">أكسجين الدم</string>
     <string name="grant_title_activity">النشاط البدني</string>
     <string name="grant_title_health_data">بيانات صحية إضافية</string>
+    <string name="grant_title_health_data_background">بيانات الصحة في الخلفية</string>
     <string name="grant_title_usage_access">الوصول إلى بيانات الاستخدام</string>
     <string name="review_undo_apps">«التراجع عن كل التغييرات» يزيل التطبيقات، ويزول وصولها معها.</string>
     <string name="review_undo_stock">ويعيد أيضًا تشغيل التطبيقات الأصلية التي أوقفها LibreWrist.</string>

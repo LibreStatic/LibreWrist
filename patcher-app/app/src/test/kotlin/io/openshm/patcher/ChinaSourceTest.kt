@@ -85,13 +85,15 @@ class ChinaSourceTest {
         // 7.2.0.045 no longer refreshes the Settings AI menu from onCreate: the provider-start
         // workaround is China-only, right after the WebP rename as before.
         assertTrue("shealth-ai-provider-start" !in global && china.indexOf("shealth-ai-provider-start") == 1)
+        // The watch data link injection and its two patterns belong to the international profile only.
+        assertTrue(listOf("shealth-link", "shealth-link-components", "shealth-link-symbols").all { it in global && it !in china })
         // The China build keeps its own ids for three patterns (same edits on both builds).
         val legacy = mapOf(
             "shealth-res-webp-v72" to "shealth-res-webp",
             "shealth-rename-authorities-v72" to "shealth-rename-account-xml",
             "shealth-capability-gates-v72" to "shealth-capability-gates",
         )
-        assertEquals((global - setOf("shealth-oobe-local", "shealth-china-account-gate", "shealth-fitness-cn-sim")).map { legacy[it] ?: it },
+        assertEquals((global - setOf("shealth-oobe-local", "shealth-china-account-gate", "shealth-fitness-cn-sim", "shealth-link", "shealth-link-components", "shealth-link-symbols")).map { legacy[it] ?: it },
             china - "shealth-ai-provider-start")
         assertTrue(catalogue.patternCount(listOf("shealth-phone-cn")) < catalogue.patternCount(listOf("shealth-phone")))
     }

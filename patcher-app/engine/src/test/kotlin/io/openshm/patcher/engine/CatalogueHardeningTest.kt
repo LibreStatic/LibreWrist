@@ -100,7 +100,7 @@ class CatalogueHardeningTest {
     }
 
     @Test fun injectionNamesMatchTheBundledAssets() {
-        assertEquals(listOf("watch-mod", "alarm-fork"), Catalogue.INJECTIONS)
+        assertEquals(listOf("watch-mod", "alarm-fork", "shealth-link"), Catalogue.INJECTIONS)
         val used = Catalogue.parse(original).profiles.values.flatMap { it.inject.values.flatten() }.toSet()
         assertTrue(Catalogue.INJECTIONS.containsAll(used))
     }

@@ -32,6 +32,7 @@ internal fun grantTitle(grant: Grant): Int = when (grant.name) {
     "READ_OXYGEN_SATURATION" -> R.string.grant_title_blood_oxygen
     "ACTIVITY_RECOGNITION" -> R.string.grant_title_activity
     "READ_ADDITIONAL_HEALTH_DATA" -> R.string.grant_title_health_data
+    "READ_HEALTH_DATA_IN_BACKGROUND" -> R.string.grant_title_health_data_background
     "GET_USAGE_STATS" -> R.string.grant_title_usage_access
     else -> when (grant.kind) {
         GrantKind.NotificationListener -> R.string.grant_title_listener

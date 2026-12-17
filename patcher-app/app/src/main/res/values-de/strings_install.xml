@@ -61,6 +61,7 @@
     <string name="grant_title_blood_oxygen">Blutsauerstoff</string>
     <string name="grant_title_activity">Körperliche Aktivität</string>
     <string name="grant_title_health_data">Weitere Gesundheitsdaten</string>
+    <string name="grant_title_health_data_background">Gesundheitsdaten im Hintergrund</string>
     <string name="grant_title_usage_access">Zugriff auf Nutzungsdaten</string>
     <string name="review_undo_apps">„Alle Änderungen rückgängig machen“ entfernt die Apps; ihr Zugriff verschwindet mit ihnen.</string>
     <string name="review_undo_stock">Außerdem werden die Standard-Apps wieder eingeschaltet, die LibreWrist ausgeschaltet hat.</string>

@@ -739,7 +739,7 @@ class Catalogue private constructor(
          * Code a profile can inject (`profiles[].inject`): the own-code trees the app bundles as
          * `owncode/injections/<name>.dex`. A closed set, like the op names; mirrors `patterns.INJECTIONS`.
          */
-        val INJECTIONS = listOf("watch-mod", "alarm-fork")
+        val INJECTIONS = listOf("watch-mod", "alarm-fork", "shealth-link")
 
         private fun validateObtain(where: String, ob: Any?): List<String> {
             if (ob !is Map<*, *>) return listOf("$where: obtain must be an object")

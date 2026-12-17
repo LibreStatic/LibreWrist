@@ -45,7 +45,7 @@ data class PatchInfo(
     val id: String,
     val title: String,
     val description: String,
-    /** Injected code (`watch-mod`, `alarm-fork`) rather than a smali pattern. */
+    /** Injected code (`watch-mod`, `alarm-fork`, `shealth-link`) rather than a smali pattern. */
     val injection: Boolean = false,
     /** The user may switch this pattern off (`optional` in the catalogue). Injections are always required. */
     val optional: Boolean = false,
