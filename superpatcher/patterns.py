@@ -47,8 +47,8 @@ _SETTINGS_COMPONENT_RE = re.compile(r'^[A-Za-z]\w*(\.[A-Za-z]\w*)+/(\.[A-Za-z]\w
 _VIEW_ID_RE = re.compile(r'^[a-z]+:id/[a-z_][a-z0-9_]*$', re.ASCII)
 _INSTALL_STEPS = ('userOnboarding',)   # values allowed in installOrder[].then
 # Code injected by a profile (`profiles[].inject`): the own-code trees the builds ship
-# (watch-mod/, the alarm fork's injection), a closed set like the op names.
-INJECTIONS = ('watch-mod', 'alarm-fork')
+# (watch-mod/, the alarm fork's injection, the Health+ link), a closed set like the op names.
+INJECTIONS = ('watch-mod', 'alarm-fork', 'shealth-link')
 # inputs[] (the vendor APK pins, a copy of apks/inputs.json): closed key set and types.
 _INPUT_REQUIRED = ('id', 'file', 'sha256', 'package', 'versionName', 'versionCode', 'minSdk',
                    'abis', 'dpi', 'format', 'target', 'role', 'obtain')

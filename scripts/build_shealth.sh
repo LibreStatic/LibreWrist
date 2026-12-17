@@ -74,8 +74,14 @@ for pid in sorted({p for ids in cat['profiles'][sys.argv[2]]['families'].values(
 EOF
 )
 
+INJECT_ARGS=()
+if [ "$PROFILE" = shealth ]; then
+  "$SHM_ROOT/shm-bridge/shealth-link/build-shealth-link.sh" "$W/shealth-link-smali" >/dev/null
+  INJECT_ARGS+=(--inject shealth-link="$W/shealth-link-smali")
+fi
+
 python3 "$SHM_ROOT/scripts/superpatcher.py" patch "$OFFICIAL" --profile "$PROFILE" \
-  "${SKIP_ARGS[@]}" -o "$W" --name shealth-"$INPUT_VERSION"-"$PROFILE"
+  "${SKIP_ARGS[@]}" "${INJECT_ARGS[@]}" -o "$W" --name shealth-"$INPUT_VERSION"-"$PROFILE"
 
 OUT="$DIST_DIR/shealth-$INPUT_VERSION-$PROFILE.apk"
 sign_apk "$W/shealth-$INPUT_VERSION-$PROFILE-unsigned.apk" "$OUT"

@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "serial": 71,
+  "serial": 72,
   "minAppVersion": 73,
   "inputs": [
     {
@@ -237,13 +237,19 @@
           "shealth-knox-absent",
           "shealth-capability-gates-v72",
           "shealth-fitness-cn-sim",
+          "shealth-link-components",
+          "shealth-link-symbols",
           "shealth-shm-providers",
           "shealth-launcher-badge",
           "shealth-oobe-local",
           "shealth-china-account-gate"
         ]
       },
-      "inject": {}
+      "inject": {
+        "shealth-phone": [
+          "shealth-link"
+        ]
+      }
     },
     "shealth-cn": {
       "description": "Samsung Health+ built from the Samsung Health build for mainland China (7.1.4.004 from 应用宝), for Samsung accounts registered in China: same package and patches as the international build, but it talks to Samsung's China servers. The account sign-in is already optional on this build, so the Local-only and China account patterns are not part of it.",
@@ -3411,6 +3417,117 @@
         }
       ]
     },
+    "shealth-link-components": {
+      "families": [
+        "shealth-phone"
+      ],
+      "title": "Watch data link",
+      "description": "Manifest: SHEALTH_LINK signature permission and the injected link receiver (shm-bridge/shealth-link, action IN) that writes watch records from the phone bridge into the Samsung Health store through the bundled Samsung Health SDK classes, attributed to a registered companion device",
+      "optional": false,
+      "ops": [
+        {
+          "op": "manifestExpect",
+          "select": {
+            "path": "**",
+            "attr": {
+              "android:name": "${PKG_PREFIX}.shmbridge.permission.SHEALTH_LINK"
+            }
+          },
+          "expect": 0
+        },
+        {
+          "op": "manifestExpect",
+          "select": {
+            "path": "**",
+            "attr": {
+              "android:name": "${PKG_PREFIX}.shmbridge.shealth.LinkReceiver"
+            }
+          },
+          "expect": 0
+        },
+        {
+          "op": "manifestAddChild",
+          "parent": {
+            "path": "."
+          },
+          "tag": "permission",
+          "attrs": {
+            "android:name": "${PKG_PREFIX}.shmbridge.permission.SHEALTH_LINK",
+            "android:protectionLevel": "signature"
+          }
+        },
+        {
+          "op": "manifestAddChild",
+          "parent": {
+            "path": "."
+          },
+          "tag": "uses-permission",
+          "attrs": {
+            "android:name": "${PKG_PREFIX}.shmbridge.permission.SHEALTH_LINK"
+          }
+        },
+        {
+          "op": "manifestAddChild",
+          "parent": {
+            "path": "application"
+          },
+          "tag": "receiver",
+          "attrs": {
+            "android:name": "${PKG_PREFIX}.shmbridge.shealth.LinkReceiver",
+            "android:exported": "true",
+            "android:permission": "${PKG_PREFIX}.shmbridge.permission.SHEALTH_LINK"
+          },
+          "children": [
+            {
+              "tag": "intent-filter",
+              "children": [
+                {
+                  "tag": "action",
+                  "attrs": {
+                    "android:name": "${PKG_PREFIX}.shmbridge.shealth.IN"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shealth-link-symbols": {
+      "families": [
+        "shealth-phone"
+      ],
+      "title": "Watch data link dependencies",
+      "description": "Link dependencies exist: ne10.e(Context, String) enqueues SleepAnalysisWorker for a wearable uuid (sleep score), PedometerCombinedDataIntentService handles UPDATE_EDITABLE_COMBINED_DATA and the PedometerService receiver manager ygq listens for WEBSYNC_DATA_UPDATED (Steps day summaries), and HealthData keeps its datauuid in mUuid",
+      "optional": false,
+      "ops": [
+        {
+          "op": "verifyClassContains",
+          "checks": [
+            {
+              "className": "ne10",
+              "contains": ".method public static e(Landroid/content/Context;Ljava/lang/String;)V\n    .locals 4\n\n    const-string v0, \"enqueue startStageDataAnalysis\""
+            },
+            {
+              "className": "ne10",
+              "contains": "\"extra_data_key_wearable_id\""
+            },
+            {
+              "className": "com/samsung/android/app/shealth/tracker/pedometer/service/PedometerCombinedDataIntentService",
+              "contains": "\"com.samsung.android.app.shealth.tracker.pedometer.action.UPDATE_EDITABLE_COMBINED_DATA\""
+            },
+            {
+              "className": "ygq",
+              "contains": "\"com.samsung.android.app.shealth.intent.action.WEBSYNC_DATA_UPDATED\""
+            },
+            {
+              "className": "com/samsung/android/sdk/healthdata/HealthData",
+              "contains": ".field private mUuid:Ljava/lang/String;"
+            }
+          ]
+        }
+      ]
+    },
     "shealth-shm-providers": {
       "families": [
         "shealth-phone"
@@ -4139,6 +4256,39 @@
       },
       {
         "kind": "permission",
+        "name": "android.permission.ACTIVITY_RECOGNITION",
+        "why": "grant.why.health_watch"
+      },
+      {
+        "kind": "permission",
+        "name": "android.permission.health.READ_HEART_RATE",
+        "optional": true,
+        "note": "Defined on SDK 36+ watches (split from BODY_SENSORS); older watches use BODY_SENSORS.",
+        "why": "grant.why.health_watch"
+      },
+      {
+        "kind": "permission",
+        "name": "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND",
+        "optional": true,
+        "note": "Defined on SDK 36+ watches; lets the health collector read heart rate while the bridge is in the background.",
+        "why": "grant.why.health_watch"
+      },
+      {
+        "kind": "permission",
+        "name": "android.permission.BODY_SENSORS",
+        "optional": true,
+        "note": "Heart rate on watches below SDK 36; on SDK 36+ the system maps it to the health.READ_* permissions.",
+        "why": "grant.why.health_watch"
+      },
+      {
+        "kind": "permission",
+        "name": "android.permission.BODY_SENSORS_BACKGROUND",
+        "optional": true,
+        "note": "Needs BODY_SENSORS first; below SDK 36 only.",
+        "why": "grant.why.health_watch"
+      },
+      {
+        "kind": "permission",
         "name": "android.permission.READ_PHONE_STATE",
         "why": "grant.why.phone_state"
       },
@@ -4382,6 +4532,8 @@
       "inject.watch-mod.description": "Adds the module that talks to the Health Tracking service.",
       "inject.alarm-fork.title": "Alarm link module",
       "inject.alarm-fork.description": "Adds the module that links alarms to the phone.",
+      "inject.shealth-link.description": "Adds the module that writes watch steps, heart rate and sleep into Samsung Health+ without the Samsung cloud.",
+      "inject.shealth-link.title": "Watch data link module",
       "pattern.generic-manufacturer-check.description": "Accepts a phone that is not made by Samsung.",
       "pattern.generic-vendor-check.description": "Accepts a phone that does not report Samsung as its vendor (vendor override).",
       "pattern.shm-min-age-22-to-16.description": "Lowers the minimum age from 22 to 16.",
@@ -4449,6 +4601,8 @@
       "pattern.shealth-capability-gates.description": "Turns on Vitals, Training load and the fitness index, which otherwise require a Galaxy Watch8 or Ultra. They are computed on the phone from your synced history.",
       "pattern.shealth-capability-gates-v72.description": "Turns on Vitals, Training load and the fitness index, which otherwise require a Galaxy Watch8 or Ultra. They are computed on the phone from your synced history.",
       "pattern.shealth-shm-providers.description": "Connects Samsung Health+ to the patched Health Monitor so the sleep apnea card and the blood pressure status reach it.",
+      "pattern.shealth-link-components.description": "Adds the receiver that writes watch data from the phone bridge into Samsung Health+.",
+      "pattern.shealth-link-symbols.description": "Checks that Samsung Health+ has the parts the watch data link needs.",
       "pattern.shealth-launcher-badge.description": "Adds a small LibreWrist badge to the app icon so you can tell it apart from the original.",
       "pattern.shm-home-tabs-fallback.description": "Shows blood pressure and ECG on the home screen when the country is on no feature list, instead of closing.",
       "pattern.shm-launcher-badge.description": "Adds a small LibreWrist badge to the app icon so you can tell it apart from the original.",
@@ -4483,6 +4637,7 @@
       "pattern.shm-bp-worldwide.description": "Shows blood pressure in every country, including those where Samsung doesn't offer it.",
       "pattern.shm-provider-callers.description": "Shares the sleep apnea and blood pressure status with Samsung Health+, not only with the original Samsung Health.",
       "grant.why.battery_shm_watch": "Run the irregular rhythm checks in the background without a permanent notification.",
+      "grant.why.health_watch": "Collect steps, heart rate and sleep on the watch for Samsung Health+.",
       "grant.why.bluetooth_scan_phone": "Find the watch nearby over Bluetooth.",
       "grant.why.body_sensors": "Read the watch's heart and health sensors to take measurements.",
       "grant.why.body_sensors_background": "Keep reading the sensors in the background for the irregular rhythm checks.",
@@ -4515,6 +4670,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "يستمر تطبيق الساعة الأصلي في عرض خطأ المنطقة ولم تعد هناك حاجة إليه. تحلّ النسخة المُصحَّحة محلّه.",
       "inject.watch-mod.description": "يضيف الوحدة التي تتحدث مع خدمة Health Tracking.",
       "inject.alarm-fork.description": "يضيف الوحدة التي تربط المنبّهات بالهاتف.",
+      "inject.shealth-link.description": "يضيف الوحدة التي تكتب خطوات الساعة ونبض القلب والنوم في Samsung Health+ دون سحابة Samsung.",
+      "inject.shealth-link.title": "وحدة ربط بيانات الساعة",
       "pattern.generic-manufacturer-check.description": "يقبل هاتفًا ليس من صنع Samsung.",
       "pattern.generic-vendor-check.description": "يقبل هاتفًا لا يُبلغ عن Samsung بوصفها الجهة المصنِّعة (استبدال الجهة المصنِّعة).",
       "pattern.shm-min-age-22-to-16.description": "يخفض الحد الأدنى للعمر من 22 إلى 16.",
@@ -4582,6 +4739,8 @@
       "pattern.shealth-capability-gates.description": "يفعّل المؤشرات الحيوية وحمل التدريب ومؤشر اللياقة، التي تتطلب بخلاف ذلك Galaxy Watch8 أو Ultra. تُحسب على الهاتف من سجلّك المتزامن.",
       "pattern.shealth-capability-gates-v72.description": "يفعّل المؤشرات الحيوية وحمل التدريب ومؤشر اللياقة، التي تتطلب بخلاف ذلك Galaxy Watch8 أو Ultra. تُحسب على الهاتف من سجلّك المتزامن.",
       "pattern.shealth-shm-providers.description": "يربط Samsung Health+ بتطبيق Health Monitor المعدّل حتى تصل إليه بطاقة انقطاع النفس أثناء النوم وحالة ضغط الدم.",
+      "pattern.shealth-link-components.description": "يضيف المستقبِل الذي يكتب بيانات الساعة الواردة عبر جسر الهاتف في Samsung Health+.",
+      "pattern.shealth-link-symbols.description": "يتحقق من أن Samsung Health+ يحتوي على الأجزاء التي يحتاجها ربط بيانات الساعة.",
       "pattern.shealth-launcher-badge.description": "يضيف شارة LibreWrist صغيرة إلى أيقونة التطبيق لتتمكن من تمييزه عن الأصلي.",
       "pattern.shm-home-tabs-fallback.description": "يعرض ضغط الدم وتخطيط القلب في الشاشة الرئيسية عندما لا تكون الدولة في أي قائمة ميزات، بدلًا من إغلاق التطبيق.",
       "pattern.shm-launcher-badge.description": "يضيف شارة LibreWrist صغيرة إلى أيقونة التطبيق لتتمكن من تمييزه عن الأصلي.",
@@ -4616,6 +4775,7 @@
       "pattern.shm-bp-worldwide.description": "يعرض ضغط الدم في كل الدول، بما فيها الدول التي لا تقدّمه فيها Samsung.",
       "pattern.shm-provider-callers.description": "يشارك حالة انقطاع النفس أثناء النوم وضغط الدم مع Samsung Health+، وليس مع تطبيق Samsung Health الأصلي فقط.",
       "grant.why.battery_shm_watch": "تشغيل فحوصات النظم غير المنتظم في الخلفية دون إشعار دائم.",
+      "grant.why.health_watch": "تسجيل الخطوات ونبض القلب والنوم على الساعة لـ Samsung Health+.",
       "grant.why.bluetooth_scan_phone": "العثور على الساعة القريبة عبر البلوتوث.",
       "grant.why.body_sensors": "قراءة مستشعرات القلب والصحة في الساعة لإجراء القياسات.",
       "grant.why.body_sensors_background": "مواصلة قراءة المستشعرات في الخلفية لفحوصات النظم غير المنتظم.",
@@ -4648,6 +4808,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Die Original-App der Uhr zeigt weiterhin ihren regionalen Fehler an und wird nicht mehr gebraucht. Die gepatchte Kopie ersetzt sie.",
       "inject.watch-mod.description": "Fügt das Modul hinzu, das mit dem Health-Tracking-Dienst kommuniziert.",
       "inject.alarm-fork.description": "Fügt das Modul hinzu, das Wecker mit dem Smartphone verbindet.",
+      "inject.shealth-link.description": "Fügt das Modul hinzu, das Schritte, Herzfrequenz und Schlaf der Uhr ohne die Samsung Cloud in Samsung Health+ schreibt.",
+      "inject.shealth-link.title": "Modul für die Uhrdaten-Verbindung",
       "pattern.generic-manufacturer-check.description": "Akzeptiert ein Smartphone, das nicht von Samsung stammt.",
       "pattern.generic-vendor-check.description": "Akzeptiert ein Smartphone, das nicht Samsung als Hersteller meldet (Hersteller-Override).",
       "pattern.shm-min-age-22-to-16.description": "Senkt das Mindestalter von 22 auf 16.",
@@ -4715,6 +4877,8 @@
       "pattern.shealth-capability-gates.description": "Schaltet Vitalwerte, Trainingsbelastung und den Fitnessindex ein, die sonst eine Galaxy Watch8 oder Ultra erfordern. Sie werden auf dem Smartphone aus deinem synchronisierten Verlauf berechnet.",
       "pattern.shealth-capability-gates-v72.description": "Schaltet Vitalwerte, Trainingsbelastung und den Fitnessindex ein, die sonst eine Galaxy Watch8 oder Ultra erfordern. Sie werden auf dem Smartphone aus deinem synchronisierten Verlauf berechnet.",
       "pattern.shealth-shm-providers.description": "Verbindet Samsung Health+ mit dem angepassten Health Monitor, damit die Schlafapnoe-Karte und der Blutdruckstatus dort ankommen.",
+      "pattern.shealth-link-components.description": "Fügt den Empfänger hinzu, der Uhrdaten von der Telefon-Brücke in Samsung Health+ schreibt.",
+      "pattern.shealth-link-symbols.description": "Prüft, ob Samsung Health+ die Teile hat, die die Uhrdaten-Verbindung braucht.",
       "pattern.shealth-launcher-badge.description": "Fügt dem App-Symbol ein kleines LibreWrist-Abzeichen hinzu, damit du es vom Original unterscheiden kannst.",
       "pattern.shm-home-tabs-fallback.description": "Zeigt Blutdruck und EKG auf dem Startbildschirm, wenn das Land auf keiner Funktionsliste steht, statt die App zu schließen.",
       "pattern.shm-launcher-badge.description": "Fügt dem App-Symbol ein kleines LibreWrist-Abzeichen hinzu, damit du es vom Original unterscheiden kannst.",
@@ -4749,6 +4913,7 @@
       "pattern.shm-bp-worldwide.description": "Zeigt den Blutdruck in jedem Land an, auch dort, wo Samsung ihn nicht anbietet.",
       "pattern.shm-provider-callers.description": "Teilt den Schlafapnoe- und Blutdruckstatus mit Samsung Health+, nicht nur mit dem originalen Samsung Health.",
       "grant.why.battery_shm_watch": "Die Prüfungen auf unregelmäßigen Herzrhythmus im Hintergrund ohne dauerhafte Benachrichtigung ausführen.",
+      "grant.why.health_watch": "Schritte, Herzfrequenz und Schlaf auf der Uhr für Samsung Health+ erfassen.",
       "grant.why.bluetooth_scan_phone": "Die Uhr in der Nähe per Bluetooth finden.",
       "grant.why.body_sensors": "Die Herz- und Gesundheitssensoren der Uhr für Messungen auslesen.",
       "grant.why.body_sensors_background": "Die Sensoren im Hintergrund weiter auslesen, für die Prüfungen auf unregelmäßigen Herzrhythmus.",
@@ -4781,6 +4946,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "La app original del reloj sigue mostrando su error regional y ya no hace falta. La copia parcheada la reemplaza.",
       "inject.watch-mod.description": "Agrega el módulo que se comunica con el servicio Health Tracking.",
       "inject.alarm-fork.description": "Agrega el módulo que enlaza las alarmas con el teléfono.",
+      "inject.shealth-link.description": "Agrega el módulo que escribe en Samsung Health+ los pasos, la frecuencia cardíaca y el sueño del reloj, sin la nube de Samsung.",
+      "inject.shealth-link.title": "Módulo de enlace de datos del reloj",
       "pattern.generic-manufacturer-check.description": "Acepta un teléfono que no es de Samsung.",
       "pattern.generic-vendor-check.description": "Acepta un teléfono que no informa a Samsung como fabricante (anulación del fabricante).",
       "pattern.shm-min-age-22-to-16.description": "Reduce la edad mínima de 22 a 16.",
@@ -4848,6 +5015,8 @@
       "pattern.shealth-capability-gates.description": "Activa Signos vitales, Carga de entrenamiento y el índice de forma física, que de otro modo requieren un Galaxy Watch8 o Ultra. Se calculan en el teléfono a partir de tu historial sincronizado.",
       "pattern.shealth-capability-gates-v72.description": "Activa Signos vitales, Carga de entrenamiento y el índice de forma física, que de otro modo requieren un Galaxy Watch8 o Ultra. Se calculan en el teléfono a partir de tu historial sincronizado.",
       "pattern.shealth-shm-providers.description": "Conecta Samsung Health+ con el Health Monitor parcheado para que le lleguen la tarjeta de apnea del sueño y el estado de la presión arterial.",
+      "pattern.shealth-link-components.description": "Agrega el receptor que escribe en Samsung Health+ los datos del reloj que llegan por el puente del teléfono.",
+      "pattern.shealth-link-symbols.description": "Comprueba que Samsung Health+ tenga las partes que necesita el enlace de datos del reloj.",
       "pattern.shealth-launcher-badge.description": "Agrega una pequeña insignia de LibreWrist al ícono de la app para distinguirla de la original.",
       "pattern.shm-home-tabs-fallback.description": "Muestra la presión arterial y el ECG en la pantalla principal cuando el país no figura en ninguna lista de funciones, en lugar de cerrarse.",
       "pattern.shm-launcher-badge.description": "Agrega una pequeña insignia de LibreWrist al ícono de la app para distinguirla de la original.",
@@ -4882,6 +5051,7 @@
       "pattern.shm-bp-worldwide.description": "Muestra la presión arterial en todos los países, incluidos aquellos donde Samsung no la ofrece.",
       "pattern.shm-provider-callers.description": "Comparte el estado de la apnea del sueño y de la presión arterial con Samsung Health+, no solo con el Samsung Health original.",
       "grant.why.battery_shm_watch": "Ejecutar las comprobaciones de ritmo irregular en segundo plano sin una notificación permanente.",
+      "grant.why.health_watch": "Registrar pasos, frecuencia cardíaca y sueño en el reloj para Samsung Health+.",
       "grant.why.bluetooth_scan_phone": "Encontrar el reloj cercano por Bluetooth.",
       "grant.why.body_sensors": "Leer los sensores cardíacos y de salud del reloj para hacer mediciones.",
       "grant.why.body_sensors_background": "Seguir leyendo los sensores en segundo plano para las comprobaciones de ritmo irregular.",
@@ -4914,6 +5084,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "L'app d'origine de la montre continue d'afficher son erreur régionale et n'est plus nécessaire. La copie modifiée la remplace.",
       "inject.watch-mod.description": "Ajoute le module qui communique avec le service Health Tracking.",
       "inject.alarm-fork.description": "Ajoute le module qui relie les alarmes au téléphone.",
+      "inject.shealth-link.description": "Ajoute le module qui écrit dans Samsung Health+ les pas, la fréquence cardiaque et le sommeil de la montre, sans le cloud Samsung.",
+      "inject.shealth-link.title": "Module de liaison des données de la montre",
       "pattern.generic-manufacturer-check.description": "Accepte un téléphone qui n'est pas fabriqué par Samsung.",
       "pattern.generic-vendor-check.description": "Accepte un téléphone qui n'indique pas Samsung comme fabricant (remplacement du fabricant).",
       "pattern.shm-min-age-22-to-16.description": "Abaisse l'âge minimum de 22 à 16 ans.",
@@ -4981,6 +5153,8 @@
       "pattern.shealth-capability-gates.description": "Active Signes vitaux, Charge d'entraînement et l'indice de forme, qui nécessitent sinon une Galaxy Watch8 ou Ultra. Ils sont calculés sur le téléphone à partir de votre historique synchronisé.",
       "pattern.shealth-capability-gates-v72.description": "Active Signes vitaux, Charge d'entraînement et l'indice de forme, qui nécessitent sinon une Galaxy Watch8 ou Ultra. Ils sont calculés sur le téléphone à partir de votre historique synchronisé.",
       "pattern.shealth-shm-providers.description": "Relie Samsung Health+ au Health Monitor modifié pour qu'il reçoive la carte d'apnée du sommeil et l'état de la tension artérielle.",
+      "pattern.shealth-link-components.description": "Ajoute le récepteur qui écrit dans Samsung Health+ les données de la montre reçues par le pont du téléphone.",
+      "pattern.shealth-link-symbols.description": "Vérifie que Samsung Health+ contient les éléments dont la liaison des données de la montre a besoin.",
       "pattern.shealth-launcher-badge.description": "Ajoute un petit badge LibreWrist à l'icône de l'app pour la distinguer de l'originale.",
       "pattern.shm-home-tabs-fallback.description": "Affiche la tension artérielle et l'ECG sur l'écran d'accueil quand le pays ne figure dans aucune liste de fonctions, au lieu de se fermer.",
       "pattern.shm-launcher-badge.description": "Ajoute un petit badge LibreWrist à l'icône de l'app pour la distinguer de l'originale.",
@@ -5015,6 +5189,7 @@
       "pattern.shm-bp-worldwide.description": "Affiche la tension artérielle dans tous les pays, y compris ceux où Samsung ne la propose pas.",
       "pattern.shm-provider-callers.description": "Partage l'état de l'apnée du sommeil et de la tension artérielle avec Samsung Health+, pas seulement avec le Samsung Health d'origine.",
       "grant.why.battery_shm_watch": "Exécuter les contrôles du rythme irrégulier en arrière-plan sans notification permanente.",
+      "grant.why.health_watch": "Enregistrer les pas, la fréquence cardiaque et le sommeil sur la montre pour Samsung Health+.",
       "grant.why.bluetooth_scan_phone": "Trouver la montre à proximité par Bluetooth.",
       "grant.why.body_sensors": "Lire les capteurs cardiaques et de santé de la montre pour faire les mesures.",
       "grant.why.body_sensors_background": "Continuer à lire les capteurs en arrière-plan pour les contrôles du rythme irrégulier.",
@@ -5047,6 +5222,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "स्टॉक घड़ी ऐप लगातार क्षेत्र वाली त्रुटि दिखाता है और अब उसकी ज़रूरत नहीं है। पैच की गई कॉपी उसकी जगह लेती है।",
       "inject.watch-mod.description": "Health Tracking सेवा से बात करने वाला मॉड्यूल जोड़ता है।",
       "inject.alarm-fork.description": "अलार्म को फ़ोन से जोड़ने वाला मॉड्यूल जोड़ता है।",
+      "inject.shealth-link.description": "वह मॉड्यूल जोड़ता है जो घड़ी के कदम, हृदय गति और नींद को Samsung क्लाउड के बिना Samsung Health+ में लिखता है।",
+      "inject.shealth-link.title": "घड़ी डेटा लिंक मॉड्यूल",
       "pattern.generic-manufacturer-check.description": "Samsung के न बने फ़ोन को स्वीकार करता है।",
       "pattern.generic-vendor-check.description": "ऐसे फ़ोन को स्वीकार करता है जो अपना निर्माता Samsung नहीं बताता (निर्माता ओवरराइड)।",
       "pattern.shm-min-age-22-to-16.description": "न्यूनतम आयु 22 से घटाकर 16 करता है।",
@@ -5114,6 +5291,8 @@
       "pattern.shealth-capability-gates.description": "वाइटल्स, ट्रेनिंग लोड और फ़िटनेस इंडेक्स चालू करता है, जिनके लिए वरना Galaxy Watch8 या Ultra चाहिए। इनकी गणना फ़ोन पर आपके सिंक किए गए इतिहास से होती है।",
       "pattern.shealth-capability-gates-v72.description": "वाइटल्स, ट्रेनिंग लोड और फ़िटनेस इंडेक्स चालू करता है, जिनके लिए वरना Galaxy Watch8 या Ultra चाहिए। इनकी गणना फ़ोन पर आपके सिंक किए गए इतिहास से होती है।",
       "pattern.shealth-shm-providers.description": "Samsung Health+ को पैच किए गए Health Monitor से जोड़ता है ताकि स्लीप एप्निया कार्ड और ब्लड प्रेशर की स्थिति उस तक पहुँचे।",
+      "pattern.shealth-link-components.description": "वह रिसीवर जोड़ता है जो फ़ोन ब्रिज से आए घड़ी के डेटा को Samsung Health+ में लिखता है।",
+      "pattern.shealth-link-symbols.description": "जाँचता है कि Samsung Health+ में वे हिस्से हैं जिनकी घड़ी डेटा लिंक को ज़रूरत है।",
       "pattern.shealth-launcher-badge.description": "ऐप आइकन में एक छोटा LibreWrist बैज जोड़ता है, ताकि आप इसे मूल ऐप से अलग पहचान सकें।",
       "pattern.shm-home-tabs-fallback.description": "जब देश किसी भी फ़ीचर सूची में नहीं होता, तो ऐप बंद होने के बजाय होम स्क्रीन पर ब्लड प्रेशर और ईसीजी दिखाता है।",
       "pattern.shm-launcher-badge.description": "ऐप आइकन में एक छोटा LibreWrist बैज जोड़ता है, ताकि आप इसे मूल ऐप से अलग पहचान सकें।",
@@ -5148,6 +5327,7 @@
       "pattern.shm-bp-worldwide.description": "हर देश में ब्लड प्रेशर दिखाता है, उन देशों में भी जहाँ Samsung इसे नहीं देता।",
       "pattern.shm-provider-callers.description": "स्लीप एप्निया और ब्लड प्रेशर की स्थिति Samsung Health+ के साथ साझा करता है, सिर्फ़ मूल Samsung Health के साथ नहीं।",
       "grant.why.battery_shm_watch": "अनियमित लय की जाँच बिना स्थायी सूचना के बैकग्राउंड में चलाएँ।",
+      "grant.why.health_watch": "Samsung Health+ के लिए घड़ी पर कदम, हृदय गति और नींद दर्ज करें।",
       "grant.why.bluetooth_scan_phone": "ब्लूटूथ से पास की घड़ी ढूँढें।",
       "grant.why.body_sensors": "माप लेने के लिए घड़ी के हृदय और स्वास्थ्य सेंसर पढ़ें।",
       "grant.why.body_sensors_background": "अनियमित लय की जाँच के लिए बैकग्राउंड में सेंसर पढ़ते रहें।",
@@ -5180,6 +5360,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Aplikasi jam asli tetap menampilkan kesalahan wilayah dan tidak dibutuhkan lagi. Salinan yang dipatch menggantikannya.",
       "inject.watch-mod.description": "Menambahkan modul yang berkomunikasi dengan layanan Health Tracking.",
       "inject.alarm-fork.description": "Menambahkan modul yang menautkan alarm ke ponsel.",
+      "inject.shealth-link.description": "Menambahkan modul yang menulis langkah, detak jantung, dan tidur dari jam ke Samsung Health+ tanpa cloud Samsung.",
+      "inject.shealth-link.title": "Modul tautan data jam",
       "pattern.generic-manufacturer-check.description": "Menerima ponsel yang bukan buatan Samsung.",
       "pattern.generic-vendor-check.description": "Menerima ponsel yang tidak melaporkan Samsung sebagai vendornya (penggantian vendor).",
       "pattern.shm-min-age-22-to-16.description": "Menurunkan usia minimum dari 22 menjadi 16.",
@@ -5247,6 +5429,8 @@
       "pattern.shealth-capability-gates.description": "Mengaktifkan Vital, Beban latihan, dan indeks kebugaran, yang biasanya membutuhkan Galaxy Watch8 atau Ultra. Semuanya dihitung di ponsel dari riwayat Anda yang tersinkron.",
       "pattern.shealth-capability-gates-v72.description": "Mengaktifkan Vital, Beban latihan, dan indeks kebugaran, yang biasanya membutuhkan Galaxy Watch8 atau Ultra. Semuanya dihitung di ponsel dari riwayat Anda yang tersinkron.",
       "pattern.shealth-shm-providers.description": "Menghubungkan Samsung Health+ ke Health Monitor yang sudah di-patch agar kartu apnea tidur dan status tekanan darah sampai ke sana.",
+      "pattern.shealth-link-components.description": "Menambahkan penerima yang menulis data jam dari jembatan ponsel ke Samsung Health+.",
+      "pattern.shealth-link-symbols.description": "Memeriksa bahwa Samsung Health+ memiliki bagian yang dibutuhkan tautan data jam.",
       "pattern.shealth-launcher-badge.description": "Menambahkan lencana LibreWrist kecil pada ikon aplikasi agar mudah dibedakan dari aslinya.",
       "pattern.shm-home-tabs-fallback.description": "Menampilkan tekanan darah dan EKG di layar utama saat negara tidak ada di daftar fitur mana pun, alih-alih menutup aplikasi.",
       "pattern.shm-launcher-badge.description": "Menambahkan lencana LibreWrist kecil pada ikon aplikasi agar mudah dibedakan dari aslinya.",
@@ -5281,6 +5465,7 @@
       "pattern.shm-bp-worldwide.description": "Menampilkan tekanan darah di semua negara, termasuk negara tempat Samsung tidak menyediakannya.",
       "pattern.shm-provider-callers.description": "Membagikan status apnea tidur dan tekanan darah ke Samsung Health+, tidak hanya ke Samsung Health asli.",
       "grant.why.battery_shm_watch": "Jalankan pemeriksaan ritme tidak teratur di latar belakang tanpa notifikasi permanen.",
+      "grant.why.health_watch": "Catat langkah, detak jantung, dan tidur di jam untuk Samsung Health+.",
       "grant.why.bluetooth_scan_phone": "Menemukan jam di dekat Anda lewat Bluetooth.",
       "grant.why.body_sensors": "Membaca sensor jantung dan kesehatan jam untuk melakukan pengukuran.",
       "grant.why.body_sensors_background": "Terus membaca sensor di latar belakang untuk pemeriksaan ritme tidak teratur.",
@@ -5313,6 +5498,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "L'app originale dell'orologio continua a mostrare il suo errore regionale e non serve più. La copia modificata la sostituisce.",
       "inject.watch-mod.description": "Aggiunge il modulo che comunica con il servizio Health Tracking.",
       "inject.alarm-fork.description": "Aggiunge il modulo che collega le sveglie al telefono.",
+      "inject.shealth-link.description": "Aggiunge il modulo che scrive in Samsung Health+ passi, frequenza cardiaca e sonno dell’orologio, senza il cloud Samsung.",
+      "inject.shealth-link.title": "Modulo di collegamento dei dati dell’orologio",
       "pattern.generic-manufacturer-check.description": "Accetta un telefono non prodotto da Samsung.",
       "pattern.generic-vendor-check.description": "Accetta un telefono che non indica Samsung come produttore (override del produttore).",
       "pattern.shm-min-age-22-to-16.description": "Abbassa l'età minima da 22 a 16 anni.",
@@ -5380,6 +5567,8 @@
       "pattern.shealth-capability-gates.description": "Attiva Parametri vitali, Carico di allenamento e l'indice di forma fisica, che altrimenti richiedono un Galaxy Watch8 o Ultra. Vengono calcolati sul telefono dalla tua cronologia sincronizzata.",
       "pattern.shealth-capability-gates-v72.description": "Attiva Parametri vitali, Carico di allenamento e l'indice di forma fisica, che altrimenti richiedono un Galaxy Watch8 o Ultra. Vengono calcolati sul telefono dalla tua cronologia sincronizzata.",
       "pattern.shealth-shm-providers.description": "Collega Samsung Health+ all'Health Monitor modificato in modo che riceva la scheda dell'apnea notturna e lo stato della pressione arteriosa.",
+      "pattern.shealth-link-components.description": "Aggiunge il ricevitore che scrive in Samsung Health+ i dati dell’orologio ricevuti dal ponte del telefono.",
+      "pattern.shealth-link-symbols.description": "Verifica che Samsung Health+ abbia le parti necessarie al collegamento dei dati dell’orologio.",
       "pattern.shealth-launcher-badge.description": "Aggiunge un piccolo badge LibreWrist all'icona dell'app per distinguerla dall'originale.",
       "pattern.shm-home-tabs-fallback.description": "Mostra la pressione sanguigna e l'ECG nella schermata principale quando il paese non è in nessun elenco di funzioni, invece di chiudersi.",
       "pattern.shm-launcher-badge.description": "Aggiunge un piccolo badge LibreWrist all'icona dell'app per distinguerla dall'originale.",
@@ -5414,6 +5603,7 @@
       "pattern.shm-bp-worldwide.description": "Mostra la pressione sanguigna in tutti i paesi, compresi quelli in cui Samsung non la offre.",
       "pattern.shm-provider-callers.description": "Condivide lo stato dell'apnea notturna e della pressione arteriosa con Samsung Health+, non solo con il Samsung Health originale.",
       "grant.why.battery_shm_watch": "Eseguire i controlli del ritmo irregolare in background senza una notifica permanente.",
+      "grant.why.health_watch": "Registrare passi, frequenza cardiaca e sonno sull’orologio per Samsung Health+.",
       "grant.why.bluetooth_scan_phone": "Trovare l'orologio nelle vicinanze tramite Bluetooth.",
       "grant.why.body_sensors": "Leggere i sensori cardiaci e di salute dell'orologio per eseguire le misurazioni.",
       "grant.why.body_sensors_background": "Continuare a leggere i sensori in background per i controlli del ritmo irregolare.",
@@ -5446,6 +5636,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "標準のウォッチアプリは地域エラーを表示し続けるため、もう必要ありません。パッチ適用済みのコピーがその代わりになります。",
       "inject.watch-mod.description": "Health Trackingサービスと通信するモジュールを追加します。",
       "inject.alarm-fork.description": "アラームをスマートフォンに連携させるモジュールを追加します。",
+      "inject.shealth-link.description": "ウォッチの歩数、心拍数、睡眠を Samsung クラウドを使わずに Samsung Health+ に書き込むモジュールを追加します。",
+      "inject.shealth-link.title": "ウォッチデータ連携モジュール",
       "pattern.generic-manufacturer-check.description": "Samsung製ではないスマートフォンを受け入れます。",
       "pattern.generic-vendor-check.description": "ベンダーとしてSamsungを報告しないスマートフォンを受け入れます（ベンダーオーバーライド）。",
       "pattern.shm-min-age-22-to-16.description": "最低年齢を22歳から16歳に引き下げます。",
@@ -5513,6 +5705,8 @@
       "pattern.shealth-capability-gates.description": "通常は Galaxy Watch8 または Ultra が必要な「バイタル」「トレーニング負荷」と体力指数を有効にします。同期済みの履歴からスマートフォン上で計算されます。",
       "pattern.shealth-capability-gates-v72.description": "通常は Galaxy Watch8 または Ultra が必要な「バイタル」「トレーニング負荷」と体力指数を有効にします。同期済みの履歴からスマートフォン上で計算されます。",
       "pattern.shealth-shm-providers.description": "Samsung Health+ をパッチ済みの Health Monitor に接続し、睡眠時無呼吸カードと血圧の状態が届くようにします。",
+      "pattern.shealth-link-components.description": "スマートフォンのブリッジから届いたウォッチのデータを Samsung Health+ に書き込むレシーバーを追加します。",
+      "pattern.shealth-link-symbols.description": "ウォッチデータ連携に必要な部分が Samsung Health+ にあるか確認します。",
       "pattern.shealth-launcher-badge.description": "アプリのアイコンに小さな LibreWrist バッジを追加し、元のアプリと見分けられるようにします。",
       "pattern.shm-home-tabs-fallback.description": "国がどの機能リストにも含まれない場合、アプリを終了せずにホーム画面に血圧と心電図を表示します。",
       "pattern.shm-launcher-badge.description": "アプリのアイコンに小さな LibreWrist バッジを追加し、元のアプリと見分けられるようにします。",
@@ -5547,6 +5741,7 @@
       "pattern.shm-bp-worldwide.description": "Samsung が提供していない国も含め、すべての国で血圧を表示します。",
       "pattern.shm-provider-callers.description": "睡眠時無呼吸と血圧の状態を、元の Samsung Health だけでなく Samsung Health+ とも共有します。",
       "grant.why.battery_shm_watch": "不規則な心拍リズムのチェックを、常時表示の通知なしでバックグラウンドで実行します。",
+      "grant.why.health_watch": "Samsung Health+ のためにウォッチで歩数、心拍数、睡眠を記録します。",
       "grant.why.bluetooth_scan_phone": "Bluetoothで近くのウォッチを見つけます。",
       "grant.why.body_sensors": "測定のために、ウォッチの心拍・健康センサーを読み取ります。",
       "grant.why.body_sensors_background": "不規則な心拍リズムのチェックのため、バックグラウンドでもセンサーを読み取ります。",
@@ -5579,6 +5774,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "기본 워치 앱은 계속 지역 오류를 표시하며 더 이상 필요하지 않습니다. 패치된 사본이 이를 대신합니다.",
       "inject.watch-mod.description": "Health Tracking 서비스와 통신하는 모듈을 추가합니다.",
       "inject.alarm-fork.description": "알람을 휴대전화와 연결하는 모듈을 추가합니다.",
+      "inject.shealth-link.description": "워치의 걸음 수, 심박수, 수면을 Samsung 클라우드 없이 Samsung Health+에 기록하는 모듈을 추가합니다.",
+      "inject.shealth-link.title": "워치 데이터 연결 모듈",
       "pattern.generic-manufacturer-check.description": "삼성이 만들지 않은 휴대전화를 허용합니다.",
       "pattern.generic-vendor-check.description": "제조사를 삼성으로 보고하지 않는 휴대전화도 허용합니다(제조사 재정의).",
       "pattern.shm-min-age-22-to-16.description": "최소 연령을 22세에서 16세로 낮춥니다.",
@@ -5646,6 +5843,8 @@
       "pattern.shealth-capability-gates.description": "원래 Galaxy Watch8 또는 Ultra가 필요한 바이탈, 트레이닝 부하, 체력 지수를 켭니다. 동기화된 기록을 바탕으로 휴대전화에서 계산됩니다.",
       "pattern.shealth-capability-gates-v72.description": "원래 Galaxy Watch8 또는 Ultra가 필요한 바이탈, 트레이닝 부하, 체력 지수를 켭니다. 동기화된 기록을 바탕으로 휴대전화에서 계산됩니다.",
       "pattern.shealth-shm-providers.description": "Samsung Health+를 패치된 Health Monitor에 연결하여 수면 무호흡 카드와 혈압 상태가 전달되도록 합니다.",
+      "pattern.shealth-link-components.description": "휴대전화 브리지에서 받은 워치 데이터를 Samsung Health+에 기록하는 수신기를 추가합니다.",
+      "pattern.shealth-link-symbols.description": "워치 데이터 연결에 필요한 부분이 Samsung Health+에 있는지 확인합니다.",
       "pattern.shealth-launcher-badge.description": "앱 아이콘에 작은 LibreWrist 배지를 추가하여 원본 앱과 구별할 수 있게 합니다.",
       "pattern.shm-home-tabs-fallback.description": "국가가 어떤 기능 목록에도 없을 때 앱을 종료하는 대신 홈 화면에 혈압과 심전도를 표시합니다.",
       "pattern.shm-launcher-badge.description": "앱 아이콘에 작은 LibreWrist 배지를 추가하여 원본 앱과 구별할 수 있게 합니다.",
@@ -5680,6 +5879,7 @@
       "pattern.shm-bp-worldwide.description": "Samsung이 제공하지 않는 국가를 포함해 모든 국가에서 혈압을 표시합니다.",
       "pattern.shm-provider-callers.description": "수면 무호흡과 혈압 상태를 원래 Samsung Health뿐 아니라 Samsung Health+와도 공유합니다.",
       "grant.why.battery_shm_watch": "불규칙 리듬 검사를 상시 알림 없이 백그라운드에서 실행합니다.",
+      "grant.why.health_watch": "Samsung Health+를 위해 워치에서 걸음 수, 심박수, 수면을 기록합니다.",
       "grant.why.bluetooth_scan_phone": "블루투스로 가까이 있는 워치를 찾습니다.",
       "grant.why.body_sensors": "측정을 위해 워치의 심장 및 건강 센서를 읽습니다.",
       "grant.why.body_sensors_background": "불규칙 리듬 검사를 위해 백그라운드에서도 센서를 계속 읽습니다.",
@@ -5712,6 +5912,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "De originele horloge-app blijft zijn regiofout tonen en is niet meer nodig. De gepatchte kopie vervangt hem.",
       "inject.watch-mod.description": "Voegt de module toe die met de Health Tracking-service praat.",
       "inject.alarm-fork.description": "Voegt de module toe die wekkers aan de telefoon koppelt.",
+      "inject.shealth-link.description": "Voegt de module toe die stappen, hartslag en slaap van het horloge in Samsung Health+ schrijft, zonder de Samsung-cloud.",
+      "inject.shealth-link.title": "Module voor de horlogegegevenskoppeling",
       "pattern.generic-manufacturer-check.description": "Accepteert een telefoon die niet door Samsung is gemaakt.",
       "pattern.generic-vendor-check.description": "Accepteert een telefoon die Samsung niet als fabrikant meldt (fabrikantoverschrijving).",
       "pattern.shm-min-age-22-to-16.description": "Verlaagt de minimumleeftijd van 22 naar 16.",
@@ -5779,6 +5981,8 @@
       "pattern.shealth-capability-gates.description": "Zet Vitale waarden, Trainingsbelasting en de fitnessindex aan, die anders een Galaxy Watch8 of Ultra vereisen. Ze worden op de telefoon berekend uit je gesynchroniseerde geschiedenis.",
       "pattern.shealth-capability-gates-v72.description": "Zet Vitale waarden, Trainingsbelasting en de fitnessindex aan, die anders een Galaxy Watch8 of Ultra vereisen. Ze worden op de telefoon berekend uit je gesynchroniseerde geschiedenis.",
       "pattern.shealth-shm-providers.description": "Verbindt Samsung Health+ met de aangepaste Health Monitor zodat de slaapapneukaart en de bloeddrukstatus er aankomen.",
+      "pattern.shealth-link-components.description": "Voegt de ontvanger toe die horlogegegevens van de telefoonbrug in Samsung Health+ schrijft.",
+      "pattern.shealth-link-symbols.description": "Controleert of Samsung Health+ de onderdelen heeft die de horlogegegevenskoppeling nodig heeft.",
       "pattern.shealth-launcher-badge.description": "Voegt een kleine LibreWrist-badge toe aan het app-pictogram, zodat je het van het origineel kunt onderscheiden.",
       "pattern.shm-home-tabs-fallback.description": "Toont bloeddruk en ECG op het startscherm als het land op geen enkele functielijst staat, in plaats van te sluiten.",
       "pattern.shm-launcher-badge.description": "Voegt een kleine LibreWrist-badge toe aan het app-pictogram, zodat je het van het origineel kunt onderscheiden.",
@@ -5813,6 +6017,7 @@
       "pattern.shm-bp-worldwide.description": "Toont bloeddruk in elk land, ook waar Samsung het niet aanbiedt.",
       "pattern.shm-provider-callers.description": "Deelt de status van slaapapneu en bloeddruk met Samsung Health+, niet alleen met de originele Samsung Health.",
       "grant.why.battery_shm_watch": "De controles op onregelmatig hartritme op de achtergrond uitvoeren zonder permanente melding.",
+      "grant.why.health_watch": "Stappen, hartslag en slaap op het horloge registreren voor Samsung Health+.",
       "grant.why.bluetooth_scan_phone": "Het horloge in de buurt vinden via Bluetooth.",
       "grant.why.body_sensors": "De hart- en gezondheidssensoren van het horloge uitlezen voor metingen.",
       "grant.why.body_sensors_background": "De sensoren op de achtergrond blijven uitlezen voor de controles op onregelmatig hartritme.",
@@ -5845,6 +6050,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Standardowa aplikacja na zegarku nadal pokazuje błąd regionu i nie jest już potrzebna. Zastępuje ją zmodyfikowana kopia.",
       "inject.watch-mod.description": "Dodaje moduł komunikujący się z usługą Health Tracking.",
       "inject.alarm-fork.description": "Dodaje moduł łączący alarmy z telefonem.",
+      "inject.shealth-link.description": "Dodaje moduł, który zapisuje w Samsung Health+ kroki, tętno i sen z zegarka, bez chmury Samsung.",
+      "inject.shealth-link.title": "Moduł łącza danych zegarka",
       "pattern.generic-manufacturer-check.description": "Akceptuje telefon, który nie jest marki Samsung.",
       "pattern.generic-vendor-check.description": "Akceptuje telefon, który nie zgłasza Samsunga jako producenta (zastąpienie producenta).",
       "pattern.shm-min-age-22-to-16.description": "Obniża minimalny wiek z 22 do 16 lat.",
@@ -5912,6 +6119,8 @@
       "pattern.shealth-capability-gates.description": "Włącza Parametry życiowe, Obciążenie treningowe i wskaźnik sprawności, które inaczej wymagają Galaxy Watch8 lub Ultra. Są obliczane na telefonie na podstawie Twojej zsynchronizowanej historii.",
       "pattern.shealth-capability-gates-v72.description": "Włącza Parametry życiowe, Obciążenie treningowe i wskaźnik sprawności, które inaczej wymagają Galaxy Watch8 lub Ultra. Są obliczane na telefonie na podstawie Twojej zsynchronizowanej historii.",
       "pattern.shealth-shm-providers.description": "Łączy Samsung Health+ ze zmodyfikowanym Health Monitor, aby trafiały do niego karta bezdechu sennego i stan ciśnienia krwi.",
+      "pattern.shealth-link-components.description": "Dodaje odbiornik, który zapisuje w Samsung Health+ dane zegarka przesłane przez mostek telefonu.",
+      "pattern.shealth-link-symbols.description": "Sprawdza, czy Samsung Health+ ma elementy potrzebne łączu danych zegarka.",
       "pattern.shealth-launcher-badge.description": "Dodaje małą odznakę LibreWrist do ikony aplikacji, aby można ją było odróżnić od oryginału.",
       "pattern.shm-home-tabs-fallback.description": "Pokazuje ciśnienie krwi i EKG na ekranie głównym, gdy kraju nie ma na żadnej liście funkcji, zamiast zamykać aplikację.",
       "pattern.shm-launcher-badge.description": "Dodaje małą odznakę LibreWrist do ikony aplikacji, aby można ją było odróżnić od oryginału.",
@@ -5946,6 +6155,7 @@
       "pattern.shm-bp-worldwide.description": "Pokazuje ciśnienie krwi w każdym kraju, także tam, gdzie Samsung go nie oferuje.",
       "pattern.shm-provider-callers.description": "Udostępnia stan bezdechu sennego i ciśnienia krwi aplikacji Samsung Health+, a nie tylko oryginalnej Samsung Health.",
       "grant.why.battery_shm_watch": "Uruchamiać kontrole nieregularnego rytmu w tle bez stałego powiadomienia.",
+      "grant.why.health_watch": "Rejestruj kroki, tętno i sen na zegarku dla Samsung Health+.",
       "grant.why.bluetooth_scan_phone": "Znajdować zegarek w pobliżu przez Bluetooth.",
       "grant.why.body_sensors": "Odczytywać czujniki serca i zdrowia zegarka, aby wykonywać pomiary.",
       "grant.why.body_sensors_background": "Odczytywać czujniki także w tle na potrzeby kontroli nieregularnego rytmu.",
@@ -5978,6 +6188,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "O app original do relógio continua mostrando o erro regional e não é mais necessário. A cópia modificada o substitui.",
       "inject.watch-mod.description": "Adiciona o módulo que se comunica com o serviço Health Tracking.",
       "inject.alarm-fork.description": "Adiciona o módulo que liga os alarmes ao celular.",
+      "inject.shealth-link.description": "Adiciona o módulo que grava no Samsung Health+ os passos, a frequência cardíaca e o sono do relógio, sem a nuvem da Samsung.",
+      "inject.shealth-link.title": "Módulo de ligação de dados do relógio",
       "pattern.generic-manufacturer-check.description": "Aceita um celular que não é da Samsung.",
       "pattern.generic-vendor-check.description": "Aceita um celular que não informa a Samsung como fabricante (substituição do fabricante).",
       "pattern.shm-min-age-22-to-16.description": "Reduz a idade mínima de 22 para 16 anos.",
@@ -6045,6 +6257,8 @@
       "pattern.shealth-capability-gates.description": "Ativa Sinais vitais, Carga de treino e o índice de condicionamento físico, que de outro modo exigem um Galaxy Watch8 ou Ultra. Eles são calculados no celular a partir do seu histórico sincronizado.",
       "pattern.shealth-capability-gates-v72.description": "Ativa Sinais vitais, Carga de treino e o índice de condicionamento físico, que de outro modo exigem um Galaxy Watch8 ou Ultra. Eles são calculados no celular a partir do seu histórico sincronizado.",
       "pattern.shealth-shm-providers.description": "Conecta o Samsung Health+ ao Health Monitor modificado para que o cartão de apneia do sono e o status da pressão arterial cheguem até ele.",
+      "pattern.shealth-link-components.description": "Adiciona o receptor que grava no Samsung Health+ os dados do relógio vindos da ponte do telefone.",
+      "pattern.shealth-link-symbols.description": "Verifica se o Samsung Health+ tem as partes de que a ligação de dados do relógio precisa.",
       "pattern.shealth-launcher-badge.description": "Adiciona um pequeno emblema do LibreWrist ao ícone do app para você distingui-lo do original.",
       "pattern.shm-home-tabs-fallback.description": "Mostra a pressão arterial e o ECG na tela inicial quando o país não está em nenhuma lista de recursos, em vez de fechar.",
       "pattern.shm-launcher-badge.description": "Adiciona um pequeno emblema do LibreWrist ao ícone do app para você distingui-lo do original.",
@@ -6079,6 +6293,7 @@
       "pattern.shm-bp-worldwide.description": "Mostra a pressão arterial em todos os países, inclusive onde a Samsung não a oferece.",
       "pattern.shm-provider-callers.description": "Compartilha o status da apneia do sono e da pressão arterial com o Samsung Health+, não só com o Samsung Health original.",
       "grant.why.battery_shm_watch": "Executar as verificações de ritmo irregular em segundo plano sem uma notificação permanente.",
+      "grant.why.health_watch": "Registrar passos, frequência cardíaca e sono no relógio para o Samsung Health+.",
       "grant.why.bluetooth_scan_phone": "Encontrar o relógio próximo por Bluetooth.",
       "grant.why.body_sensors": "Ler os sensores cardíacos e de saúde do relógio para fazer medições.",
       "grant.why.body_sensors_background": "Continuar lendo os sensores em segundo plano para as verificações de ritmo irregular.",
@@ -6111,6 +6326,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Оригинальное приложение на часах продолжает показывать ошибку региона и больше не нужно. Его заменяет пропатченная копия.",
       "inject.watch-mod.description": "Добавляет модуль для связи со службой Health Tracking.",
       "inject.alarm-fork.description": "Добавляет модуль, связывающий будильники с телефоном.",
+      "inject.shealth-link.description": "Добавляет модуль, который записывает в Samsung Health+ шаги, пульс и сон с часов без облака Samsung.",
+      "inject.shealth-link.title": "Модуль связи данных часов",
       "pattern.generic-manufacturer-check.description": "Принимает телефон не от Samsung.",
       "pattern.generic-vendor-check.description": "Принимает телефон, который не указывает Samsung в качестве производителя (замена производителя).",
       "pattern.shm-min-age-22-to-16.description": "Снижает минимальный возраст с 22 до 16 лет.",
@@ -6178,6 +6395,8 @@
       "pattern.shealth-capability-gates.description": "Включает «Жизненные показатели», «Тренировочную нагрузку» и индекс физической формы, для которых иначе нужны Galaxy Watch8 или Ultra. Они вычисляются на телефоне по синхронизированной истории.",
       "pattern.shealth-capability-gates-v72.description": "Включает «Жизненные показатели», «Тренировочную нагрузку» и индекс физической формы, для которых иначе нужны Galaxy Watch8 или Ultra. Они вычисляются на телефоне по синхронизированной истории.",
       "pattern.shealth-shm-providers.description": "Связывает Samsung Health+ с изменённым Health Monitor, чтобы до него доходили карточка апноэ во сне и состояние давления.",
+      "pattern.shealth-link-components.description": "Добавляет приёмник, который записывает в Samsung Health+ данные часов, полученные через мост телефона.",
+      "pattern.shealth-link-symbols.description": "Проверяет, что в Samsung Health+ есть всё, что нужно для связи данных часов.",
       "pattern.shealth-launcher-badge.description": "Добавляет на значок приложения небольшой бейдж LibreWrist, чтобы его можно было отличить от оригинала.",
       "pattern.shm-home-tabs-fallback.description": "Показывает давление и ЭКГ на главном экране, если страны нет ни в одном списке функций, вместо закрытия приложения.",
       "pattern.shm-launcher-badge.description": "Добавляет на значок приложения небольшой бейдж LibreWrist, чтобы его можно было отличить от оригинала.",
@@ -6212,6 +6431,7 @@
       "pattern.shm-bp-worldwide.description": "Показывает давление во всех странах, включая те, где Samsung его не предлагает.",
       "pattern.shm-provider-callers.description": "Передаёт состояние апноэ во сне и давления в Samsung Health+, а не только в оригинальный Samsung Health.",
       "grant.why.battery_shm_watch": "Выполнять проверки нерегулярного ритма в фоне без постоянного уведомления.",
+      "grant.why.health_watch": "Записывать шаги, пульс и сон на часах для Samsung Health+.",
       "grant.why.bluetooth_scan_phone": "Находить часы поблизости по Bluetooth.",
       "grant.why.body_sensors": "Считывать датчики сердца и здоровья часов для измерений.",
       "grant.why.body_sensors_background": "Продолжать считывать датчики в фоне для проверок нерегулярного ритма.",
@@ -6244,6 +6464,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Orijinal saat uygulaması bölge hatasını göstermeye devam eder ve artık gerekli değildir. Yamalı kopya onun yerini alır.",
       "inject.watch-mod.description": "Health Tracking hizmetiyle konuşan modülü ekler.",
       "inject.alarm-fork.description": "Alarmları telefona bağlayan modülü ekler.",
+      "inject.shealth-link.description": "Saatin adım, nabız ve uyku verilerini Samsung bulutu olmadan Samsung Health+'a yazan modülü ekler.",
+      "inject.shealth-link.title": "Saat verisi bağlantı modülü",
       "pattern.generic-manufacturer-check.description": "Samsung üretimi olmayan telefonu kabul eder.",
       "pattern.generic-vendor-check.description": "Üretici olarak Samsung bildirmeyen bir telefonu kabul eder (üretici geçersiz kılma).",
       "pattern.shm-min-age-22-to-16.description": "Asgari yaşı 22'den 16'ya düşürür.",
@@ -6311,6 +6533,8 @@
       "pattern.shealth-capability-gates.description": "Aksi halde Galaxy Watch8 veya Ultra gerektiren Hayati Değerler, Antrenman Yükü ve kondisyon endeksini açar. Bunlar telefonda, eşitlenmiş geçmişinizden hesaplanır.",
       "pattern.shealth-capability-gates-v72.description": "Aksi halde Galaxy Watch8 veya Ultra gerektiren Hayati Değerler, Antrenman Yükü ve kondisyon endeksini açar. Bunlar telefonda, eşitlenmiş geçmişinizden hesaplanır.",
       "pattern.shealth-shm-providers.description": "Uyku apnesi kartının ve tansiyon durumunun ulaşması için Samsung Health+ uygulamasını yamalı Health Monitor'a bağlar.",
+      "pattern.shealth-link-components.description": "Telefon köprüsünden gelen saat verilerini Samsung Health+'a yazan alıcıyı ekler.",
+      "pattern.shealth-link-symbols.description": "Samsung Health+'ta saat verisi bağlantısının ihtiyaç duyduğu parçaların olduğunu denetler.",
       "pattern.shealth-launcher-badge.description": "Orijinalinden ayırt edebilmeniz için uygulama simgesine küçük bir LibreWrist rozeti ekler.",
       "pattern.shm-home-tabs-fallback.description": "Ülke hiçbir özellik listesinde yoksa uygulamayı kapatmak yerine ana ekranda tansiyon ve EKG'yi gösterir.",
       "pattern.shm-launcher-badge.description": "Orijinalinden ayırt edebilmeniz için uygulama simgesine küçük bir LibreWrist rozeti ekler.",
@@ -6345,6 +6569,7 @@
       "pattern.shm-bp-worldwide.description": "Samsung'un sunmadığı ülkeler de dahil olmak üzere her ülkede tansiyonu gösterir.",
       "pattern.shm-provider-callers.description": "Uyku apnesi ve tansiyon durumunu yalnızca orijinal Samsung Health ile değil, Samsung Health+ ile de paylaşır.",
       "grant.why.battery_shm_watch": "Düzensiz ritim kontrollerini kalıcı bildirim olmadan arka planda çalıştır.",
+      "grant.why.health_watch": "Samsung Health+ için saatte adım, nabız ve uykuyu kaydet.",
       "grant.why.bluetooth_scan_phone": "Yakındaki saati Bluetooth ile bulmak.",
       "grant.why.body_sensors": "Ölçüm yapmak için saatin kalp ve sağlık sensörlerini okumak.",
       "grant.why.body_sensors_background": "Düzensiz ritim kontrolleri için sensörleri arka planda okumaya devam etmek.",
@@ -6377,6 +6602,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Стандартний застосунок на годиннику й далі показує помилку регіону і більше не потрібен. Його замінює пропатчена копія.",
       "inject.watch-mod.description": "Додає модуль для зв'язку зі службою Health Tracking.",
       "inject.alarm-fork.description": "Додає модуль, що пов'язує будильники з телефоном.",
+      "inject.shealth-link.description": "Додає модуль, який записує в Samsung Health+ кроки, пульс і сон з годинника без хмари Samsung.",
+      "inject.shealth-link.title": "Модуль зв’язку даних годинника",
       "pattern.generic-manufacturer-check.description": "Приймає телефон не від Samsung.",
       "pattern.generic-vendor-check.description": "Приймає телефон, який не вказує Samsung як виробника (заміна виробника).",
       "pattern.shm-min-age-22-to-16.description": "Знижує мінімальний вік із 22 до 16 років.",
@@ -6444,6 +6671,8 @@
       "pattern.shealth-capability-gates.description": "Вмикає «Життєві показники», «Тренувальне навантаження» та індекс фізичної форми, яким інакше потрібен Galaxy Watch8 або Ultra. Їх обчислюють на телефоні із синхронізованої історії.",
       "pattern.shealth-capability-gates-v72.description": "Вмикає «Життєві показники», «Тренувальне навантаження» та індекс фізичної форми, яким інакше потрібен Galaxy Watch8 або Ultra. Їх обчислюють на телефоні із синхронізованої історії.",
       "pattern.shealth-shm-providers.description": "З'єднує Samsung Health+ зі зміненим Health Monitor, щоб до нього надходили картка апное уві сні та стан тиску.",
+      "pattern.shealth-link-components.description": "Додає приймач, який записує в Samsung Health+ дані годинника, отримані через міст телефона.",
+      "pattern.shealth-link-symbols.description": "Перевіряє, що в Samsung Health+ є все потрібне для зв’язку даних годинника.",
       "pattern.shealth-launcher-badge.description": "Додає на значок застосунку невеликий бейдж LibreWrist, щоб його можна було відрізнити від оригіналу.",
       "pattern.shm-home-tabs-fallback.description": "Показує тиск і ЕКГ на головному екрані, якщо країни немає в жодному списку функцій, замість закриття застосунку.",
       "pattern.shm-launcher-badge.description": "Додає на значок застосунку невеликий бейдж LibreWrist, щоб його можна було відрізнити від оригіналу.",
@@ -6478,6 +6707,7 @@
       "pattern.shm-bp-worldwide.description": "Показує тиск у всіх країнах, зокрема там, де Samsung його не пропонує.",
       "pattern.shm-provider-callers.description": "Передає стан апное уві сні та тиску в Samsung Health+, а не лише в оригінальний Samsung Health.",
       "grant.why.battery_shm_watch": "Виконувати перевірки нерегулярного ритму у фоні без постійного сповіщення.",
+      "grant.why.health_watch": "Записувати кроки, пульс і сон на годиннику для Samsung Health+.",
       "grant.why.bluetooth_scan_phone": "Знаходити годинник поблизу через Bluetooth.",
       "grant.why.body_sensors": "Зчитувати датчики серця та здоров'я годинника для вимірювань.",
       "grant.why.body_sensors_background": "Продовжувати зчитувати датчики у фоні для перевірок нерегулярного ритму.",
@@ -6510,6 +6740,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "自带的手表应用会一直显示地区错误，且已不再需要。打过补丁的副本会取代它。",
       "inject.watch-mod.description": "添加与 Health Tracking 服务通信的模块。",
       "inject.alarm-fork.description": "添加将闹钟与手机关联的模块。",
+      "inject.shealth-link.description": "添加模块，无需三星云即可将手表的步数、心率和睡眠写入 Samsung Health+。",
+      "inject.shealth-link.title": "手表数据连接模块",
       "pattern.generic-manufacturer-check.description": "接受非三星制造的手机。",
       "pattern.generic-vendor-check.description": "接受未将三星报告为厂商的手机（厂商覆盖）。",
       "pattern.shm-min-age-22-to-16.description": "将最低年龄从 22 岁降到 16 岁。",
@@ -6577,6 +6809,8 @@
       "pattern.shealth-capability-gates.description": "开启“生命体征”“训练负荷”和体能指数，否则它们需要 Galaxy Watch8 或 Ultra。它们根据你已同步的历史记录在手机上计算。",
       "pattern.shealth-capability-gates-v72.description": "开启“生命体征”“训练负荷”和体能指数，否则它们需要 Galaxy Watch8 或 Ultra。它们根据你已同步的历史记录在手机上计算。",
       "pattern.shealth-shm-providers.description": "将 Samsung Health+ 连接到已修补的 Health Monitor，使睡眠呼吸暂停卡片和血压状态能够送达。",
+      "pattern.shealth-link-components.description": "添加接收器，将经由手机桥接传来的手表数据写入 Samsung Health+。",
+      "pattern.shealth-link-symbols.description": "检查 Samsung Health+ 是否具备手表数据连接所需的部分。",
       "pattern.shealth-launcher-badge.description": "在应用图标上添加一个小的 LibreWrist 角标，方便与原版区分。",
       "pattern.shm-home-tabs-fallback.description": "当国家/地区不在任何功能列表中时，在主屏幕显示血压和心电图，而不是关闭应用。",
       "pattern.shm-launcher-badge.description": "在应用图标上添加一个小的 LibreWrist 角标，方便与原版区分。",
@@ -6611,6 +6845,7 @@
       "pattern.shm-bp-worldwide.description": "在所有国家/地区显示血压，包括三星未提供该功能的国家/地区。",
       "pattern.shm-provider-callers.description": "将睡眠呼吸暂停和血压状态共享给 Samsung Health+，而不仅仅是原版 Samsung Health。",
       "grant.why.battery_shm_watch": "在后台运行不规则心律检查，无需常驻通知。",
+      "grant.why.health_watch": "在手表上为 Samsung Health+ 记录步数、心率和睡眠。",
       "grant.why.bluetooth_scan_phone": "通过蓝牙查找附近的手表。",
       "grant.why.body_sensors": "读取手表的心脏和健康传感器以进行测量。",
       "grant.why.body_sensors_background": "在后台继续读取传感器，用于不规则心律检查。",
@@ -6643,6 +6878,8 @@
       "stock.com.samsung.android.shealthmonitor.reason": "內建的手錶應用程式會持續顯示地區錯誤，且已不再需要。修補過的副本會取代它。",
       "inject.watch-mod.description": "新增與 Health Tracking 服務通訊的模組。",
       "inject.alarm-fork.description": "新增將鬧鐘與手機連結的模組。",
+      "inject.shealth-link.description": "新增模組，無需三星雲端即可將手錶的步數、心率和睡眠寫入 Samsung Health+。",
+      "inject.shealth-link.title": "手錶資料連結模組",
       "pattern.generic-manufacturer-check.description": "接受非三星製造的手機。",
       "pattern.generic-vendor-check.description": "接受未將三星回報為廠商的手機（廠商覆寫）。",
       "pattern.shm-min-age-22-to-16.description": "將最低年齡從 22 歲降到 16 歲。",
@@ -6710,6 +6947,8 @@
       "pattern.shealth-capability-gates.description": "開啟「生命徵象」「訓練負荷」和體能指數，否則它們需要 Galaxy Watch8 或 Ultra。它們會根據你已同步的歷史記錄在手機上計算。",
       "pattern.shealth-capability-gates-v72.description": "開啟「生命徵象」「訓練負荷」和體能指數，否則它們需要 Galaxy Watch8 或 Ultra。它們會根據你已同步的歷史記錄在手機上計算。",
       "pattern.shealth-shm-providers.description": "將 Samsung Health+ 連接到已修補的 Health Monitor，讓睡眠呼吸中止卡片和血壓狀態能夠送達。",
+      "pattern.shealth-link-components.description": "新增接收器，將經由手機橋接傳來的手錶資料寫入 Samsung Health+。",
+      "pattern.shealth-link-symbols.description": "檢查 Samsung Health+ 是否具備手錶資料連結所需的部分。",
       "pattern.shealth-launcher-badge.description": "在應用程式圖示上加入一個小的 LibreWrist 角標，方便與原版區分。",
       "pattern.shm-home-tabs-fallback.description": "當國家/地區不在任何功能清單中時，在主畫面顯示血壓與心電圖，而不是關閉應用程式。",
       "pattern.shm-launcher-badge.description": "在應用程式圖示上加入一個小的 LibreWrist 角標，方便與原版區分。",
@@ -6744,6 +6983,7 @@
       "pattern.shm-bp-worldwide.description": "在所有國家/地區顯示血壓，包括三星未提供此功能的國家/地區。",
       "pattern.shm-provider-callers.description": "將睡眠呼吸中止和血壓狀態分享給 Samsung Health+，而不只是原版 Samsung Health。",
       "grant.why.battery_shm_watch": "在背景執行不規則心律檢查，無需常駐通知。",
+      "grant.why.health_watch": "在手錶上為 Samsung Health+ 記錄步數、心率和睡眠。",
       "grant.why.bluetooth_scan_phone": "透過藍牙尋找附近的手錶。",
       "grant.why.body_sensors": "讀取手錶的心臟與健康感應器以進行測量。",
       "grant.why.body_sensors_background": "在背景持續讀取感應器，用於不規則心律檢查。",
