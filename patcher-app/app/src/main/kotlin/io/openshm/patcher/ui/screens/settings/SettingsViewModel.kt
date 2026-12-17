@@ -137,12 +137,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             _state.update { state ->
                 // A PPG change finished after this check read the option: keep what that change left, even when the
                 // screen showed Checking meanwhile (a forced check over a running change).
-                val result = if (ppgChanges != changesBefore && checked is WatchCheck.Connected) {
-                    checked.copy(ppgDump = lastPpgWrite)
-                } else {
-                    checked
-                }
-                state.copy(watch = WatchUi.Result(result))
+                state.copy(watch = WatchUi.Result(mergePpgWrite(checked, ppgChanges != changesBefore, lastPpgWrite)))
             }
         }
     }
@@ -195,3 +190,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         const val FRESH_MS = 60_000L
     }
 }
+
+/**
+ * The result a watch check publishes. A PPG write that finished after the check started wins over the value
+ * the check read, whatever the screen showed meanwhile: [lastWrite] is its verified state, or null when unverified.
+ */
+internal fun mergePpgWrite(checked: WatchCheck, writtenSinceStart: Boolean, lastWrite: Boolean?): WatchCheck =
+    if (writtenSinceStart && checked is WatchCheck.Connected) checked.copy(ppgDump = lastWrite) else checked
