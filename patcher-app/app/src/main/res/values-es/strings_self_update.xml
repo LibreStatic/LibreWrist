@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">La prueba se detuvo porque saliste de la app. Mantén esta pantalla abierta durante la prueba.</string>
     <string name="green_cancelled_user">Cancelaste la prueba</string>
     <string name="green_cancelled_watch_note">El teléfono dejó de seguir la prueba. El reloj puede seguir leyendo su sensor hasta 20 segundos más y luego se detiene solo.</string>
+    <string name="green_label_continuous">25 Hz (continuo)</string>
+    <string name="green_label_on_demand">100 Hz (a demanda)</string>
+    <string name="green_label_both">100 Hz y 25 Hz a la vez</string>
+    <string name="green_more_title">Más pruebas</string>
+    <string name="green_more_note">Ayudan a averiguar por qué la calibración de la presión arterial no recibe señal verde.</string>
+    <string name="green_more_on_demand">Probar el verde a 100 Hz</string>
+    <string name="green_more_both">Probar ambos a la vez</string>
+    <string name="green_result_compare_title">Resultados por frecuencia</string>
+    <string name="green_result_needs_rebuild_title">Hay que recompilar las apps del reloj</string>
+    <string name="green_result_needs_rebuild_detail">El reloj hizo la prueba normal de 25 Hz en su lugar. Recompila e instala las apps del reloj con esta versión, y vuelve a intentarlo.</string>
 </resources>

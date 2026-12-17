@@ -2,7 +2,9 @@ package io.openshm.patcher.ui.screens.greentest
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
+import io.openshm.patcher.device.GreenLightMode
 import io.openshm.patcher.device.GreenLightPhase
+import io.openshm.patcher.device.GreenLightReport
 import io.openshm.patcher.device.GreenLightResult
 import io.openshm.patcher.device.GreenLightTest
 import io.openshm.patcher.device.WatchLink
@@ -17,7 +19,10 @@ import androidx.lifecycle.viewModelScope
 
 /** How a green light test ended. */
 sealed interface GreenTestOutcome {
-    data class Finished(val result: GreenLightResult) : GreenTestOutcome
+    data class Finished(val report: GreenLightReport) : GreenTestOutcome {
+        /** A plain (25 Hz) test that found [result]. */
+        constructor(result: GreenLightResult) : this(GreenLightReport.all(GreenLightMode.Continuous, result))
+    }
 
     /** The app went to the background mid-test; Android freezes a cached process, so the test was stopped. */
     data object LeftApp : GreenTestOutcome
@@ -27,6 +32,8 @@ sealed interface GreenTestOutcome {
 }
 
 data class GreenTestUiState(
+    /** The green paths the current or last test opens. */
+    val mode: GreenLightMode = GreenLightMode.Continuous,
     val phase: GreenLightPhase = GreenLightPhase.Preparing,
     /** Null while the test is running. */
     val outcome: GreenTestOutcome? = null,
@@ -44,18 +51,21 @@ internal class GreenTestRun(private val scope: CoroutineScope, private val test:
     private var generation = 0
 
     /**
-     * Starts a run; ignored while one is running. A cancelled run may still be clearing the property: [GreenLightTest.run]
-     * serializes runs, cleanup included, so this one waits for it.
+     * Starts a run on [mode]; ignored while one is running. A cancelled run may still be clearing the property:
+     * [GreenLightTest.run] serializes runs, cleanup included, so this one waits for it.
      */
-    fun start() {
+    fun start(mode: GreenLightMode = GreenLightMode.Continuous) {
         if (_state.value.running && job?.isActive == true) return
         val run = ++generation
-        _state.value = GreenTestUiState()
+        _state.value = GreenTestUiState(mode = mode)
         job = scope.launch {
-            val result = test.run { phase -> if (run == generation) _state.update { it.copy(phase = phase) } }
-            if (run == generation) _state.update { if (it.running) it.copy(outcome = GreenTestOutcome.Finished(result)) else it }
+            val report = test.run(mode) { phase -> if (run == generation) _state.update { it.copy(phase = phase) } }
+            if (run == generation) _state.update { if (it.running) it.copy(outcome = GreenTestOutcome.Finished(report)) else it }
         }
     }
+
+    /** Runs the last mode again. */
+    fun retry() = start(_state.value.mode)
 
     /** Stops the running test with [outcome]; ignored when none runs. */
     fun cancel(outcome: GreenTestOutcome) {
@@ -73,7 +83,10 @@ class GreenTestViewModel internal constructor(application: Application, test: Gr
     private val run = GreenTestRun(viewModelScope, test).also { it.start() }
     val state: StateFlow<GreenTestUiState> = run.state
 
-    fun retry() = run.start()
+    fun retry() = run.retry()
+
+    /** Starts another test on [mode] (the extra tests of the result screen). */
+    fun start(mode: GreenLightMode) = run.start(mode)
 
     fun cancel() = run.cancel(GreenTestOutcome.Cancelled)
 

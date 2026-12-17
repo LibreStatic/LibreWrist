@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">Le test s’est arrêté car vous avez quitté l’appli. Gardez cet écran ouvert pendant le test.</string>
     <string name="green_cancelled_user">Vous avez annulé le test</string>
     <string name="green_cancelled_watch_note">Le téléphone ne suit plus le test. La montre peut encore lire son capteur pendant 20 secondes au plus, puis elle s’arrête d’elle-même.</string>
+    <string name="green_label_continuous">25 Hz (continu)</string>
+    <string name="green_label_on_demand">100 Hz (à la demande)</string>
+    <string name="green_label_both">100 Hz et 25 Hz en même temps</string>
+    <string name="green_more_title">Autres tests</string>
+    <string name="green_more_note">Ils aident à comprendre pourquoi l\'étalonnage de la tension artérielle ne reçoit aucun signal vert.</string>
+    <string name="green_more_on_demand">Tester le vert à 100 Hz</string>
+    <string name="green_more_both">Tester les deux en même temps</string>
+    <string name="green_result_compare_title">Résultats par fréquence</string>
+    <string name="green_result_needs_rebuild_title">Les applis de la montre doivent être recompilées</string>
+    <string name="green_result_needs_rebuild_detail">La montre a lancé le test normal à 25 Hz à la place. Recompilez et installez les applis de la montre avec cette version, puis réessayez.</string>
 </resources>

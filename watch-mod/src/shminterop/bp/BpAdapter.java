@@ -293,6 +293,15 @@ public final class BpAdapter {
         }
     }
 
+    /** The same for a run on several green paths at once (one run per source); null while BP runs. */
+    static List<GreenProbe.Run> startStandaloneGreenProbe(Context ctx, List<GreenProbe.Source> sources,
+            GreenProbe.Run.Callback callback) {
+        synchronized (RETRY_LOCK) {
+            if (running.get()) return null;
+            return GreenProbe.startStandalone(ctx, sources, callback);
+        }
+    }
+
     /** Guards the green-only retry against a concurrent stop(), which stops the tracker under it. */
     private static final Object RETRY_LOCK = new Object();
     /** Incremented by every start(), so a retry scheduled for an earlier measurement does nothing. */

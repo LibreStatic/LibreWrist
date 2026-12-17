@@ -1,7 +1,10 @@
 package io.openshm.patcher.ui.screens.greentest
 
 import io.openshm.patcher.adb.ShellResult
+import io.openshm.patcher.device.GreenLightMode
 import io.openshm.patcher.device.GreenLightPhase
+import io.openshm.patcher.device.GreenLightReport
+import io.openshm.patcher.device.GreenLightSource
 import io.openshm.patcher.device.GreenLightResult
 import io.openshm.patcher.device.GreenLightTest
 import kotlinx.coroutines.awaitCancellation
@@ -129,5 +132,23 @@ class GreenTestRunTest {
         coroutineContext.job.children.forEach { it.join() }
         // Only the retry's own result is shown, never the first run's Works.
         assertEquals(GreenTestOutcome.Finished(GreenLightResult.NoSignal(10, mapOf(0 to 1, -1 to 9))), run.state.value.outcome)
+    }
+
+    @Test fun anExtraTestKeepsItsModeForTheRetry() = runBlocking {
+        val log = "I GreenProbe: PPG_ON_DEMAND[GREEN] standalone 4242 start\n" +
+            "I GreenProbe: PPG_ON_DEMAND[GREEN] standalone 4242 done: n=10 st={-1:10}"
+        val commands = mutableListOf<String>()
+        val run = GreenTestRun(this, test(commands, {}, log))
+        run.start(GreenLightMode.OnDemand)
+        assertEquals(GreenLightMode.OnDemand, run.state.value.mode)
+        coroutineContext.job.children.forEach { it.join() }
+        val expected = GreenTestOutcome.Finished(
+            GreenLightReport(GreenLightMode.OnDemand, mapOf(GreenLightSource.OnDemand to GreenLightResult.NoSignal(10, mapOf(-1 to 10)))),
+        )
+        assertEquals(expected, run.state.value.outcome)
+        run.retry()
+        coroutineContext.job.children.forEach { it.join() }
+        assertEquals(2, commands.count { it == "setprop debug.shminterop.green_probe_mode on_demand" })
+        assertEquals(expected, run.state.value.outcome)
     }
 }

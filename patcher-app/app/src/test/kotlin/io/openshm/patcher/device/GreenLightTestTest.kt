@@ -102,6 +102,76 @@ class GreenLightTestTest {
     @Test fun propertyNameFollowsThePackagePrefix() {
         assertEquals("debug.shminterop.green_probe", GreenLightTest.propertyFor("shminterop"))
         assertEquals("debug.io.example.green_probe", GreenLightTest.propertyFor("io.example"))
+        assertEquals("debug.io.example.green_probe_mode", GreenLightTest.modePropertyFor("io.example"))
+    }
+
+    private fun od(text: String) = "PPG_ON_DEMAND[GREEN] standalone 4242 $text"
+
+    @Test fun parsesTheLinesOfEachGreenPath() {
+        assertEquals(GreenLightLine.Start, GreenLightTest.parseLine(od("start"), "4242", GreenLightSource.OnDemand))
+        assertNull(GreenLightTest.parseLine(od("start"), "4242"))
+        assertNull(GreenLightTest.parseLine(line("start"), "4242", GreenLightSource.OnDemand))
+        assertEquals(
+            SourcedLine(GreenLightSource.OnDemand, GreenLightLine.Done(2000, mapOf(-1 to 2000))),
+            GreenLightTest.parseSourcedLine("I GreenProbe: ${od("done: n=2000 st={-1:2000}")}", "4242"),
+        )
+        assertEquals(
+            SourcedLine(GreenLightSource.Continuous, GreenLightLine.Start),
+            GreenLightTest.parseSourcedLine(line("start"), "4242"),
+        )
+    }
+
+    @Test fun theOnDemandTestSetsItsModeAndReadsItsOwnLines() = runBlocking {
+        val watch = FakeWatch(listOf(od("start"), od("done: n=2000 st={-1:2000}")))
+        val report = watch.test.run(GreenLightMode.OnDemand)
+        assertEquals(GreenLightReport(GreenLightMode.OnDemand, mapOf(GreenLightSource.OnDemand to GreenLightResult.NoSignal(2000, mapOf(-1 to 2000)))), report)
+        assertEquals(listOf("setprop debug.$prefix.green_probe_mode on_demand", "setprop debug.$prefix.green_probe 4242"), watch.commands.take(2))
+        // Both properties are cleared, the nonce last.
+        assertEquals(listOf("setprop debug.$prefix.green_probe_mode ''", "setprop debug.$prefix.green_probe ''"), watch.commands.takeLast(2))
+    }
+
+    @Test fun theBothTestWaitsForEveryPath() = runBlocking {
+        // The on-demand end comes first; the run goes on until the continuous one arrives too.
+        val partial = FakeWatch(listOf(od("start"), line("start"), od("done: n=2000 st={-1:2000}")))
+        val timedOut = partial.test.run(GreenLightMode.Both)
+        assertEquals(GreenLightResult.NoSignal(2000, mapOf(-1 to 2000)), timedOut[GreenLightSource.OnDemand])
+        assertEquals(GreenLightResult.Unavailable, timedOut[GreenLightSource.Continuous])
+        assertEquals(4_000L + 14 * 3_000L, partial.pauses.sum())
+
+        val watch = FakeWatch(listOf(od("start"), line("start"), od("done: n=2000 st={-1:2000}"), line("done: n=500 st={-1:500}")))
+        val report = watch.test.run(GreenLightMode.Both)
+        assertEquals(GreenLightResult.NoSignal(2000, mapOf(-1 to 2000)), report[GreenLightSource.OnDemand])
+        assertEquals(GreenLightResult.NoSignal(500, mapOf(-1 to 500)), report[GreenLightSource.Continuous])
+        assertEquals(GreenLightResult.NoSignal(500, mapOf(-1 to 500)), report.results.values.last())
+        assertNull(report.shared)
+        assertEquals("setprop debug.$prefix.green_probe_mode both", watch.commands.first())
+
+        // A BP start supersedes both: one shared result.
+        val busy = FakeWatch(listOf(od("start"), line("start"), od("failed: superseded by blood pressure measurement"),
+            line("failed: superseded by blood pressure measurement")))
+        assertEquals(GreenLightResult.Busy, busy.test.run(GreenLightMode.Both).shared)
+    }
+
+    @Test fun oldWatchAppsThatIgnoreTheModeAskForARebuild() = runBlocking {
+        // Watch apps without modes run the plain test whatever the phone asks.
+        val plain = listOf(line("start"), line("done: n=500 st={0:500}"))
+        assertEquals(GreenLightResult.NeedsRebuild, FakeWatch(plain).test.run(GreenLightMode.OnDemand).shared)
+        assertEquals(GreenLightResult.NeedsRebuild, FakeWatch(plain).test.run(GreenLightMode.Both).shared)
+        // Already at the plain start line for the on-demand test: no need to wait for the end.
+        val started = FakeWatch(listOf(line("start")))
+        assertEquals(GreenLightResult.NeedsRebuild, started.test.run(GreenLightMode.OnDemand).shared)
+        assertEquals(listOf(4_000L), started.pauses)
+        // The plain test is unchanged.
+        assertEquals(GreenLightResult.Works(500), FakeWatch(plain).test.run())
+        // For both, a continuous start alone is not enough to tell: the new driver logs both start lines together.
+        assertNull(GreenLightTest.outcome(GreenLightMode.Both, listOf(SourcedLine(GreenLightSource.Continuous, GreenLightLine.Start))))
+    }
+
+    @Test fun aFailedModeSetNeverSendsTheNonce() = runBlocking {
+        val watch = FakeWatch(emptyList(), failSet = true)
+        assertEquals(GreenLightResult.Unavailable, watch.test.run(GreenLightMode.OnDemand).shared)
+        assertEquals(false, watch.commands.any { it == "setprop debug.$prefix.green_probe 4242" })
+        assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.last())
     }
 
     @Test fun worksWithoutRestartWhenTheDriverIsPolling() = runBlocking {
@@ -109,7 +179,8 @@ class GreenLightTestTest {
         // Start line already there at 4 s; the done line shows up two polls later.
         val withDone = FakeWatch(listOf(line("start"), line("done: n=500 st={0:490,-1:10}")), logAfterPolls = 0)
         assertEquals(GreenLightResult.Works(500, 490), withDone.test.run())
-        assertEquals("setprop debug.$prefix.green_probe 4242", withDone.commands.first())
+        // The mode first (empty for the plain test), then the nonce.
+        assertEquals(listOf("setprop debug.$prefix.green_probe_mode ''", "setprop debug.$prefix.green_probe 4242"), withDone.commands.take(2))
         assertEquals(false, withDone.commands.any { it.startsWith("am ") })
         assertEquals(listOf(4_000L), withDone.pauses)
 
@@ -135,7 +206,15 @@ class GreenLightTestTest {
         val job = launch { test.run() }
         while (!waiting) yield()
         job.cancelAndJoin()
-        assertEquals(listOf("setprop debug.$prefix.green_probe 4242", "setprop debug.$prefix.green_probe ''"), commands)
+        assertEquals(
+            listOf(
+                "setprop debug.$prefix.green_probe_mode ''",
+                "setprop debug.$prefix.green_probe 4242",
+                "setprop debug.$prefix.green_probe_mode ''",
+                "setprop debug.$prefix.green_probe ''",
+            ),
+            commands,
+        )
     }
 
     @Test fun aCancellationDuringTheRestartStillReopensTheWatchApp() = runBlocking {

@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">Тест остановлен, потому что вы вышли из приложения. Не закрывайте этот экран во время теста.</string>
     <string name="green_cancelled_user">Вы отменили тест</string>
     <string name="green_cancelled_watch_note">Телефон перестал отслеживать тест. Часы могут читать датчик ещё до 20 секунд, затем остановятся сами.</string>
+    <string name="green_label_continuous">25 Гц (непрерывно)</string>
+    <string name="green_label_on_demand">100 Гц (по запросу)</string>
+    <string name="green_label_both">100 Гц и 25 Гц одновременно</string>
+    <string name="green_more_title">Другие тесты</string>
+    <string name="green_more_note">Помогают понять, почему калибровка давления не получает зелёного сигнала.</string>
+    <string name="green_more_on_demand">Проверить зелёный на 100 Гц</string>
+    <string name="green_more_both">Проверить оба сразу</string>
+    <string name="green_result_compare_title">Результаты по частоте</string>
+    <string name="green_result_needs_rebuild_title">Приложения на часах нужно пересобрать</string>
+    <string name="green_result_needs_rebuild_detail">Вместо этого часы выполнили обычный тест на 25 Гц. Пересоберите и установите приложения на часах этой версией, затем повторите.</string>
 </resources>

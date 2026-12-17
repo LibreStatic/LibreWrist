@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">Il test si è interrotto perché hai lasciato l\'app. Tieni aperta questa schermata durante il test.</string>
     <string name="green_cancelled_user">Hai annullato il test</string>
     <string name="green_cancelled_watch_note">Il telefono ha smesso di seguire il test. L’orologio può continuare a leggere il sensore per altri 20 secondi al massimo, poi si ferma da solo.</string>
+    <string name="green_label_continuous">25 Hz (continuo)</string>
+    <string name="green_label_on_demand">100 Hz (su richiesta)</string>
+    <string name="green_label_both">100 Hz e 25 Hz insieme</string>
+    <string name="green_more_title">Altri test</string>
+    <string name="green_more_note">Aiutano a capire perché la calibrazione della pressione sanguigna non riceve segnale verde.</string>
+    <string name="green_more_on_demand">Prova il verde a 100 Hz</string>
+    <string name="green_more_both">Prova entrambi insieme</string>
+    <string name="green_result_compare_title">Risultati per frequenza</string>
+    <string name="green_result_needs_rebuild_title">Le app dello smartwatch vanno ricreate</string>
+    <string name="green_result_needs_rebuild_detail">Lo smartwatch ha eseguito invece il test normale a 25 Hz. Ricrea e installa le app dello smartwatch con questa versione, poi riprova.</string>
 </resources>

@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">The test stopped because you left the app. Keep this screen open during the test.</string>
     <string name="green_cancelled_user">You cancelled the test</string>
     <string name="green_cancelled_watch_note">The phone stopped following the test. The watch may keep reading its sensor for up to 20 more seconds, then it stops on its own.</string>
+    <string name="green_label_continuous">25 Hz (continuous)</string>
+    <string name="green_label_on_demand">100 Hz (on demand)</string>
+    <string name="green_label_both">100 Hz and 25 Hz at once</string>
+    <string name="green_more_title">More tests</string>
+    <string name="green_more_note">These help find out why blood pressure calibration gets no green signal.</string>
+    <string name="green_more_on_demand">Test 100 Hz green</string>
+    <string name="green_more_both">Test both at once</string>
+    <string name="green_result_compare_title">Results for each rate</string>
+    <string name="green_result_needs_rebuild_title">The watch apps need a rebuild</string>
+    <string name="green_result_needs_rebuild_detail">The watch ran the plain 25 Hz test instead. Rebuild and install the watch apps with this version, then try again.</string>
 </resources>

@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">Test se zastavil, protože jste opustili aplikaci. Během testu nechte tuto obrazovku otevřenou.</string>
     <string name="green_cancelled_user">Test jste zrušili</string>
     <string name="green_cancelled_watch_note">Telefon přestal test sledovat. Hodinky mohou snímač číst ještě až 20 sekund, pak se zastaví samy.</string>
+    <string name="green_label_continuous">25 Hz (nepřetržitě)</string>
+    <string name="green_label_on_demand">100 Hz (na vyžádání)</string>
+    <string name="green_label_both">100 Hz a 25 Hz současně</string>
+    <string name="green_more_title">Další testy</string>
+    <string name="green_more_note">Pomáhají zjistit, proč kalibrace krevního tlaku nedostává zelený signál.</string>
+    <string name="green_more_on_demand">Otestovat zelenou 100 Hz</string>
+    <string name="green_more_both">Otestovat obojí současně</string>
+    <string name="green_result_compare_title">Výsledky podle frekvence</string>
+    <string name="green_result_needs_rebuild_title">Aplikace v hodinkách je třeba znovu sestavit</string>
+    <string name="green_result_needs_rebuild_detail">Hodinky místo toho spustily běžný test 25 Hz. Znovu sestavte a nainstalujte aplikace v hodinkách s touto verzí a zkuste to znovu.</string>
 </resources>

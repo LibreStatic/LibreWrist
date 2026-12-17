@@ -143,6 +143,50 @@ public final class BpAdapterTest {
         GreenProbe.stop();
         check(bpProbe.stopped, "plain stop ends the BP-side probe");
         reset();
+
+        // Both green paths at once: one run per source, one tracker per source type, stopped together.
+        failures1.clear();
+        int before = PpgTracker.instances.size();
+        List<GreenProbe.Run> runs = BpAdapter.startStandaloneGreenProbe(null,
+                java.util.Arrays.asList(GreenProbe.Source.ON_DEMAND, GreenProbe.Source.CONTINUOUS), cb);
+        check(runs != null && runs.size() == 2, "one run per source");
+        eq(before + 2, PpgTracker.instances.size(), "one tracker per source");
+        PpgTracker onDemand = PpgTracker.instances.get(before);
+        PpgTracker continuous = PpgTracker.instances.get(before + 1);
+        eq(GreenProbe.Source.ON_DEMAND, runs.get(0).source, "first run is on-demand");
+        eq(java.util.Collections.singletonList(shminterop.hsdk.ServiceProtocol.TRACKER_PPG_CONTINUOUS), PpgTracker.lastPreferred,
+                "second tracker asks for PPG_CONTINUOUS");
+        new GreenProbe.Conn(new GreenProbe.Stats(GreenProbe.Source.ON_DEMAND.label), runs.get(0)).onBatch(
+                new PpgBatch(new PpgSample[] {new PpgSample(1L, 10, -1, 0, 0, 0, 0)}));
+        eq("PPG_ON_DEMAND[GREEN] standalone n3 done: n=1 st={-1:1}", GreenProbeDriver.endLine("n3", runs.get(0)),
+                "on-demand end line carries its own label");
+        eq("PPG_CONTINUOUS[GREEN] standalone n3 done: n=0 st={}", GreenProbeDriver.endLine("n3", runs.get(1)),
+                "continuous end line of the same run");
+        GreenProbe.stop(runs.get(1));
+        check(onDemand.stopped && continuous.stopped, "stop with any run of the group stops every tracker");
+        check(failures1.isEmpty(), "own stop is not a failure");
+
+        // A BP start supersedes both, the on-demand one included, before taking PPG_ON_DEMAND itself.
+        runs = BpAdapter.startStandaloneGreenProbe(null,
+                java.util.Arrays.asList(GreenProbe.Source.ON_DEMAND, GreenProbe.Source.CONTINUOUS), cb);
+        onDemand = PpgTracker.instances.get(PpgTracker.instances.size() - 2);
+        continuous = lastTracker();
+        BpAdapter.start(recorder, BpAdapter.TYPE_BP);
+        eq(GreenProbe.SUPERSEDED, runs.get(0).failure(), "BP start supersedes the on-demand run");
+        eq(GreenProbe.SUPERSEDED, runs.get(1).failure(), "BP start supersedes the continuous run");
+        eq(2, failures1.size(), "superseded callback fires once per run");
+        check(onDemand.stopped && continuous.stopped, "both standalone trackers stopped by BP start");
+        check(BpAdapter.startStandaloneGreenProbe(null,
+                java.util.Collections.singletonList(GreenProbe.Source.ON_DEMAND), cb) == null,
+                "no on-demand run while BP measures");
+        BpAdapter.stop(recorder, BpAdapter.TYPE_BP);
+
+        // The apnea release path stops the standalone trackers too.
+        runs = BpAdapter.startStandaloneGreenProbe(null, java.util.Collections.singletonList(GreenProbe.Source.ON_DEMAND), cb);
+        onDemand = lastTracker();
+        BpAdapter.RELEASE_FOR_SPO2.run();
+        check(onDemand.stopped, "release for the apnea recording stops the on-demand probe");
+        reset();
     }
 
     static void wireDumpOnlyWhenPropertyIsOne() {

@@ -645,6 +645,27 @@ fun GreenTestNoResponseDriver() = GreenTestWith(
 fun GreenTestLeftAppDriver() = GreenTestWith(greenFinished(io.openshm.patcher.ui.screens.greentest.GreenTestOutcome.LeftApp))
 
 @Composable
+fun GreenTestBothDriver() = GreenTestWith(
+    greenFinished(
+        io.openshm.patcher.ui.screens.greentest.GreenTestOutcome.Finished(
+            io.openshm.patcher.device.GreenLightReport(
+                io.openshm.patcher.device.GreenLightMode.Both,
+                mapOf(
+                    io.openshm.patcher.device.GreenLightSource.OnDemand to
+                        io.openshm.patcher.device.GreenLightResult.NoSignal(2000, mapOf(-1 to 2000)),
+                    io.openshm.patcher.device.GreenLightSource.Continuous to io.openshm.patcher.device.GreenLightResult.Works(500, 500),
+                ),
+            ),
+        ),
+    ).copy(mode = io.openshm.patcher.device.GreenLightMode.Both),
+)
+
+@Composable
+fun GreenTestOnDemandRunningDriver() = GreenTestWith(
+    greenRunning(io.openshm.patcher.device.GreenLightPhase.Measuring(8_000)).copy(mode = io.openshm.patcher.device.GreenLightMode.OnDemand),
+)
+
+@Composable
 fun SettingsNoRepoDriver() = PreviewHost(ColorMode.Fallback) {
     io.openshm.patcher.ui.screens.settings.SettingsScreen(
         io.openshm.patcher.ui.screens.settings.SettingsUiState(updatesAvailable = false, versionName = "0.1.0", versionCode = 6),

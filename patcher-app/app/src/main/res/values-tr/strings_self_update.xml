@@ -123,4 +123,14 @@
     <string name="green_cancelled_left">Uygulamadan ayrıldığınız için test durdu. Test sırasında bu ekranı açık tutun.</string>
     <string name="green_cancelled_user">Testi iptal ettiniz</string>
     <string name="green_cancelled_watch_note">Telefon testi izlemeyi bıraktı. Saat sensörünü 20 saniyeye kadar daha okuyabilir, ardından kendiliğinden durur.</string>
+    <string name="green_label_continuous">25 Hz (sürekli)</string>
+    <string name="green_label_on_demand">100 Hz (isteğe bağlı)</string>
+    <string name="green_label_both">Aynı anda 100 Hz ve 25 Hz</string>
+    <string name="green_more_title">Diğer testler</string>
+    <string name="green_more_note">Tansiyon kalibrasyonunun neden yeşil sinyal almadığını bulmaya yardımcı olur.</string>
+    <string name="green_more_on_demand">100 Hz yeşili test et</string>
+    <string name="green_more_both">İkisini aynı anda test et</string>
+    <string name="green_result_compare_title">Frekansa göre sonuçlar</string>
+    <string name="green_result_needs_rebuild_title">Saat uygulamalarının yeniden derlenmesi gerekiyor</string>
+    <string name="green_result_needs_rebuild_detail">Saat bunun yerine normal 25 Hz testini çalıştırdı. Saat uygulamalarını bu sürümle yeniden derleyip yükleyin, sonra tekrar deneyin.</string>
 </resources>

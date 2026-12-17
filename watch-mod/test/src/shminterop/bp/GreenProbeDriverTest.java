@@ -7,6 +7,8 @@ public final class GreenProbeDriverTest {
     public static void main(String[] args) {
         nonceChanges();
         lines();
+        modes();
+        wakeLock();
         System.out.println(failures == 0 ? "ALL PASSED" : failures + " FAILED");
         System.exit(failures == 0 ? 0 : 1);
     }
@@ -56,5 +58,46 @@ public final class GreenProbeDriverTest {
                 GreenProbeDriver.failedLine("9", "SDK_POLICY_ERROR"), "failed line");
         eq("PPG_CONTINUOUS[GREEN] standalone 9 failed: skipped: blood pressure measurement running",
                 GreenProbeDriver.failedLine("9", GreenProbeDriver.SKIPPED_BP), "skipped line");
+    }
+
+    static void modes() {
+        eq(java.util.Collections.singletonList(GreenProbe.Source.CONTINUOUS), GreenProbeDriver.sourcesFor(""),
+                "no mode is the continuous test (old phones)");
+        eq(java.util.Collections.singletonList(GreenProbe.Source.CONTINUOUS), GreenProbeDriver.sourcesFor(null),
+                "null mode is the continuous test");
+        eq(java.util.Collections.singletonList(GreenProbe.Source.CONTINUOUS), GreenProbeDriver.sourcesFor(" continuous "),
+                "continuous mode, trimmed");
+        eq(java.util.Collections.singletonList(GreenProbe.Source.ON_DEMAND), GreenProbeDriver.sourcesFor("on_demand"),
+                "on-demand mode");
+        eq(java.util.Arrays.asList(GreenProbe.Source.ON_DEMAND, GreenProbe.Source.CONTINUOUS),
+                GreenProbeDriver.sourcesFor("both"), "both opens on-demand then continuous");
+        eq(null, GreenProbeDriver.sourcesFor("BOTH"), "modes are case-sensitive");
+        eq(null, GreenProbeDriver.sourcesFor("fast"), "an unknown mode runs nothing");
+        eq("PPG_ON_DEMAND[GREEN] standalone 9 start", GreenProbeDriver.startLine(GreenProbe.Source.ON_DEMAND, "9"),
+                "on-demand start line");
+        eq("PPG_ON_DEMAND[GREEN] standalone 9 done: n=2000 st={-1:2000}",
+                GreenProbeDriver.doneLine(GreenProbe.Source.ON_DEMAND, "9", 2000, "{-1:2000}"), "on-demand done line");
+        eq("PPG_ON_DEMAND[GREEN] standalone 9 failed: SDK_POLICY_ERROR",
+                GreenProbeDriver.failedLine(GreenProbe.Source.ON_DEMAND, "9", "SDK_POLICY_ERROR"), "on-demand failed line");
+        eq("PPG_CONTINUOUS[GREEN] standalone 9 failed: unknown mode fast",
+                GreenProbeDriver.failedLine("9", GreenProbeDriver.UNKNOWN_MODE + "fast"), "unknown mode line");
+    }
+
+    static void wakeLock() {
+        final android.os.PowerManager pm = new android.os.PowerManager();
+        android.content.Context ctx = new android.content.Context() {
+            @Override public Object getSystemService(String name) {
+                return android.content.Context.POWER_SERVICE.equals(name) ? pm : null;
+            }
+        };
+        android.os.PowerManager.WakeLock wl = GreenProbeDriver.holdWakeLock(ctx, 35_000L);
+        eq(true, wl != null && wl.isHeld(), "the run holds a wake lock");
+        eq(android.os.PowerManager.PARTIAL_WAKE_LOCK, wl.level, "a partial wake lock (the screen may turn off)");
+        eq(false, wl.referenceCounted, "not reference-counted");
+        eq(35_000L, wl.timeoutMs, "with a timeout as a safety net");
+        GreenProbeDriver.release(wl);
+        eq(false, wl.isHeld(), "released after the run");
+        GreenProbeDriver.release(null); // no lock: nothing to do, no throw
+        eq(null, GreenProbeDriver.holdWakeLock(new android.content.Context(), 1000L), "no PowerManager: no lock, no throw");
     }
 }
