@@ -8,17 +8,24 @@ import io.openshm.patcher.data.ADVANCE_SECONDS_DEFAULT
 import io.openshm.patcher.data.AppUpdatePrefs
 import io.openshm.patcher.data.Automation
 import io.openshm.patcher.data.CatalogueCheckPrefs
-import io.openshm.patcher.device.GreenLightResult
-import io.openshm.patcher.device.GreenLightTest
 import io.openshm.patcher.device.PpgDumpOption
 import io.openshm.patcher.device.PpgDumpStatus
+import io.openshm.patcher.device.WatchCheck
+import io.openshm.patcher.device.WatchChecker
 import io.openshm.patcher.device.WatchLink
 import io.openshm.patcher.update.AppUpdateScheduler
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+
+/** The watch status block of the developer options: looking, or what the look found. */
+sealed interface WatchUi {
+    data object Checking : WatchUi
+    data class Result(val check: WatchCheck) : WatchUi
+}
 
 data class SettingsUiState(
     val autoCheck: Boolean = true,
@@ -32,20 +39,16 @@ data class SettingsUiState(
     val advanceSeconds: Int = ADVANCE_SECONDS_DEFAULT,
     /** The daily patch catalogue check on Home. */
     val catalogueAutoCheck: Boolean = true,
-    /** The raw PPG dump developer option as the watch reports it; never stored on the phone. */
-    val ppgDump: PpgDumpStatus = PpgDumpStatus.Unknown,
-    /** A read or change of the option is running. */
+    /** What the last look at the watch found; gates the whole developer section. */
+    val watch: WatchUi = WatchUi.Checking,
+    /** A change of the PPG option is running. */
     val ppgDumpBusy: Boolean = false,
     /** The privacy confirmation before turning the option on is showing. */
     val ppgDumpConfirm: Boolean = false,
     /** The last change did not go through. */
     val ppgDumpFailed: Boolean = false,
-    /** The confirmation before the green light test is showing. */
-    val greenTestConfirm: Boolean = false,
-    /** The green light test is running (about 20 seconds, longer when the watch app restarts). */
-    val greenTestRunning: Boolean = false,
-    /** The result of the last green light test; null before the first one. */
-    val greenTestResult: GreenLightResult? = null,
+    /** One-shot: the option was just turned on (true) or off (false) and the snackbar has not shown yet. */
+    val ppgSnackbar: Boolean? = null,
 )
 
 /** The values behind the Settings screen; the update checks themselves are in the activity-scoped update view model. */
@@ -64,7 +67,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     val state: StateFlow<SettingsUiState> = _state.asStateFlow()
 
     private val ppgDump = PpgDumpOption.over(WatchLink.get(application))
-    private val greenTest = GreenLightTest.over(WatchLink.get(application))
+    private val checker = WatchChecker.over(WatchLink.get(application), application)
+    private var checkJob: Job? = null
+    private var connectedAt: Long? = null
 
     init {
         viewModelScope.launch {
@@ -86,27 +91,25 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Passive read over the existing connection, run on every resume of the screen: the property is lost when the
-     * watch restarts, so a cached On would be stale. Without a connection the state becomes [PpgDumpStatus.Unknown]
-     * and "Check the watch" shows again. Skipped while a check or change is running.
+     * Looks at the watch. Run on every resume of the screen (the PPG option is lost when the watch restarts, so a
+     * cached On would be stale), but skipped while a check runs or a Connected result is under [FRESH_MS] old;
+     * [force] (Retry, Check again) always looks again. A refresh over a Connected result keeps showing it until the
+     * new one is in; anything else shows [WatchUi.Checking].
      */
-    fun refreshPpgDump() {
-        if (_state.value.ppgDumpBusy) return
-        viewModelScope.launch {
-            _state.update { it.copy(ppgDumpBusy = true) }
-            val status = ppgDump.read()
-            _state.update { it.copy(ppgDump = status, ppgDumpBusy = false) }
+    fun checkWatch(force: Boolean = false) {
+        if (checkJob?.isActive == true) return
+        val shown = (_state.value.watch as? WatchUi.Result)?.check
+        val since = connectedAt
+        if (!force && shown is WatchCheck.Connected && since != null && elapsedMs() - since < FRESH_MS) return
+        if (force || shown !is WatchCheck.Connected) _state.update { it.copy(watch = WatchUi.Checking) }
+        checkJob = viewModelScope.launch {
+            val result = checker.check()
+            connectedAt = if (result is WatchCheck.Connected) elapsedMs() else null
+            _state.update { it.copy(watch = WatchUi.Result(result)) }
         }
     }
 
-    /** The "Check the watch" action: connects to the remembered watch and reads the option. */
-    fun checkPpgDump() {
-        viewModelScope.launch {
-            _state.update { it.copy(ppgDumpBusy = true, ppgDumpFailed = false) }
-            val status = ppgDump.read(connect = true)
-            _state.update { it.copy(ppgDump = status, ppgDumpBusy = false, ppgDumpFailed = status == PpgDumpStatus.Unavailable) }
-        }
-    }
+    private fun elapsedMs() = System.nanoTime() / 1_000_000L
 
     /** Turning on asks for confirmation first; turning off applies at once. */
     fun requestPpgDump(on: Boolean) {
@@ -124,23 +127,28 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             _state.update { it.copy(ppgDumpBusy = true, ppgDumpFailed = false) }
             val status = ppgDump.set(on)
-            _state.update {
-                it.copy(ppgDump = status, ppgDumpBusy = false, ppgDumpFailed = status == PpgDumpStatus.Unavailable)
+            val changed = status == PpgDumpStatus.On || status == PpgDumpStatus.Off
+            _state.update { state ->
+                val shown = (state.watch as? WatchUi.Result)?.check
+                state.copy(
+                    watch = if (changed && shown is WatchCheck.Connected) {
+                        WatchUi.Result(shown.copy(ppgDump = status == PpgDumpStatus.On))
+                    } else {
+                        state.watch
+                    },
+                    ppgDumpBusy = false,
+                    ppgDumpFailed = !changed,
+                    ppgSnackbar = if (changed) status == PpgDumpStatus.On else null,
+                )
             }
         }
     }
 
-    fun requestGreenTest() = _state.update { it.copy(greenTestConfirm = true) }
+    /** The snackbar for the last change was taken. */
+    fun snackbarShown() = _state.update { it.copy(ppgSnackbar = null) }
 
-    fun dismissGreenTest() = _state.update { it.copy(greenTestConfirm = false) }
-
-    /** Runs the standalone green light test once; ignored while one is running. */
-    fun confirmGreenTest() {
-        if (_state.value.greenTestRunning) return
-        _state.update { it.copy(greenTestConfirm = false, greenTestRunning = true, greenTestResult = null) }
-        viewModelScope.launch {
-            val result = greenTest.run()
-            _state.update { it.copy(greenTestRunning = false, greenTestResult = result) }
-        }
+    private companion object {
+        /** A Connected result younger than this is not looked up again on resume. */
+        const val FRESH_MS = 60_000L
     }
 }

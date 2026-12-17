@@ -1,0 +1,148 @@
+package io.openshm.patcher.device
+
+import io.openshm.patcher.adb.AdbException
+import io.openshm.patcher.adb.ShellResult
+import io.openshm.patcher.adb.WrongDeviceReason
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+
+class WatchCheckerTest {
+    private val pkg = "com.samsung.android.shealthmonitors"
+    private val apk = "/data/app/~~x/$pkg-y/base.apk"
+
+    private class MapCache(val map: MutableMap<String, Boolean> = mutableMapOf()) : SupportCache {
+        override fun get(key: String) = map[key]
+        override fun put(key: String, value: Boolean) { map[key] = value }
+    }
+
+    private class Watch(
+        val installed: Boolean = true,
+        val unzipOut: String = "1\n",
+        val unzipExit: Int = 0,
+        val model: String = "SM-R920\n",
+        val ppg: String = "0\n",
+        val dumpsys: String = "    lastUpdateTime=2026-12-01 10:00:00\n",
+        val pkgApk: String = "/data/app/~~x/com.samsung.android.shealthmonitors-y/base.apk",
+    ) {
+        val commands = mutableListOf<String>()
+
+        fun shell(command: String): ShellResult {
+            commands += command
+            return when {
+                command == "getprop ro.product.model" -> ShellResult(0, model, "")
+                command == "getprop debug.shminterop.ppg_dump" -> ShellResult(0, ppg, "")
+                command.startsWith("pm path ") -> if (installed) ShellResult(0, "package:$pkgApk\n", "") else ShellResult(1, "", "")
+                command.startsWith("dumpsys package ") -> ShellResult(0, dumpsys, "")
+                command.startsWith("unzip ") -> ShellResult(unzipExit, unzipOut, "")
+                else -> error(command)
+            }
+        }
+    }
+
+    private fun checker(
+        watch: Watch,
+        cache: SupportCache = MapCache(),
+        paired: Boolean = true,
+        pkgName: String? = "com.samsung.android.shealthmonitors",
+    ) = WatchChecker(
+        paired = { paired },
+        watchPackage = { pkgName },
+        cache = cache,
+        session = { block -> block { watch.shell(it) } },
+    )
+
+    private fun failing(e: Exception) = WatchChecker(
+        paired = { true },
+        watchPackage = { pkg },
+        cache = MapCache(),
+        session = { throw e },
+    )
+
+    @Test fun notPairedNeverRunsACommand() = runBlocking {
+        val watch = Watch()
+        assertEquals(WatchCheck.NotPaired, checker(watch, paired = false).check())
+        assertEquals(emptyList<String>(), watch.commands)
+    }
+
+    @Test fun mapsEveryConnectionFailure() = runBlocking {
+        suspend fun reason(e: Exception) = (failing(e).check() as WatchCheck.Unreachable).reason
+        assertEquals(UnreachableReason.NeedsPairing, reason(AdbException.PairingRequired()))
+        assertEquals(UnreachableReason.NeedsPairing, reason(AdbException.AuthenticationRejected()))
+        assertEquals(UnreachableReason.WrongDevice, reason(AdbException.WrongDevice(WrongDeviceReason.NOT_A_WATCH)))
+        assertEquals(UnreachableReason.KeyUnreadable, reason(AdbException.IdentityUnreadable()))
+        assertEquals(UnreachableReason.NotFound, reason(AdbException.Discovery("none")))
+        assertEquals(UnreachableReason.NotFound, reason(ConnectException()))
+        assertEquals(UnreachableReason.NotFound, reason(SocketTimeoutException()))
+        assertEquals(UnreachableReason.NotFound, reason(UnknownHostException()))
+        assertEquals(UnreachableReason.NotFound, reason(NoRouteToHostException()))
+        assertEquals(UnreachableReason.NotFound, reason(IOException("boom")))
+        assertEquals(UnreachableReason.Other, reason(IllegalStateException("boom")))
+    }
+
+    @Test fun cancellationPropagates() {
+        assertThrows(CancellationException::class.java) { runBlocking { failing(CancellationException("stop")).check() } }
+    }
+
+    @Test fun reportsAWatchWithoutTheWatchApps() = runBlocking {
+        val watch = Watch(installed = false)
+        assertEquals(WatchCheck.Connected("SM-R920", appsInstalled = false, greenTestSupported = null, ppgDump = false), checker(watch).check())
+        assertFalse(watch.commands.any { it.startsWith("unzip") })
+        // No known package at all: same answer without even asking the watch for it.
+        val unknown = Watch()
+        assertEquals(false, (checker(unknown, pkgName = null).check() as WatchCheck.Connected).appsInstalled)
+        assertFalse(unknown.commands.any { it.startsWith("pm path") })
+    }
+
+    @Test fun readsTheDriverMarker() = runBlocking {
+        assertEquals(WatchCheck.Connected("SM-R920", true, true, false), checker(Watch(unzipOut = "2\n")).check())
+        // grep -c exits 1 with a 0 count when nothing matches.
+        assertEquals(WatchCheck.Connected("SM-R920", true, false, false), checker(Watch(unzipOut = "0\n", unzipExit = 1)).check())
+        assertEquals(WatchCheck.Connected("SM-R920", true, null, false), checker(Watch(unzipOut = "", unzipExit = 127)).check())
+        assertEquals(null, (checker(Watch(unzipOut = "unzip: not found")).check() as WatchCheck.Connected).greenTestSupported)
+    }
+
+    @Test fun readsModelAndPpgDump() = runBlocking {
+        val result = checker(Watch(model = "\n", ppg = "1\n")).check() as WatchCheck.Connected
+        assertNull(result.model)
+        assertEquals(true, result.ppgDump)
+    }
+
+    @Test fun aCachedAnswerSkipsTheSlowLookup() = runBlocking {
+        val cache = MapCache()
+        val first = Watch(unzipOut = "0\n", unzipExit = 1)
+        checker(first, cache).check()
+        assertEquals(mapOf("$pkg|shminterop|2026-12-01 10:00:00" to false), cache.map)
+        val second = Watch(unzipOut = "5\n")
+        assertEquals(false, (checker(second, cache).check() as WatchCheck.Connected).greenTestSupported)
+        assertFalse(second.commands.any { it.startsWith("unzip") })
+        // A new update time is another build: looked up again.
+        val updated = Watch(unzipOut = "5\n", dumpsys = "lastUpdateTime=2026-12-02 09:00:00")
+        assertEquals(true, (checker(updated, cache).check() as WatchCheck.Connected).greenTestSupported)
+    }
+
+    @Test fun anUnknownAnswerIsNotCached() = runBlocking {
+        val cache = MapCache()
+        checker(Watch(unzipOut = "", unzipExit = 127), cache).check()
+        assertEquals(emptyMap<String, Boolean>(), cache.map)
+    }
+
+    @Test fun theLookupCommandNamesTheApkAndProperty() = runBlocking {
+        val watch = Watch()
+        checker(watch).check()
+        assertEquals(
+            "unzip -l '${watch.pkgApk}' 'classes*.dex' >/dev/null 2>&1 || { echo unknown; exit 0; }; " +
+                "unzip -p '${watch.pkgApk}' 'classes*.dex' | grep -c -a -F 'debug.shminterop.green_probe'",
+            watch.commands.single { it.startsWith("unzip") },
+        )
+    }
+}

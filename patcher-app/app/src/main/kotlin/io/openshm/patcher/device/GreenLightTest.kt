@@ -11,8 +11,8 @@ import kotlinx.coroutines.withContext
 
 /** What the standalone green light test found. */
 sealed interface GreenLightResult {
-    /** Most of the [readings] were usable (status 0). */
-    data class Works(val readings: Int) : GreenLightResult
+    /** Most of the [readings] were usable (status 0): [valid] of them. */
+    data class Works(val readings: Int, val valid: Int = readings) : GreenLightResult
 
     /** Readings arrived but most were marked unusable; [statuses] maps each status to its count. */
     data class NoSignal(val readings: Int, val statuses: Map<Int, Int>) : GreenLightResult
@@ -31,8 +31,26 @@ sealed interface GreenLightResult {
 
     data object NotPaired : GreenLightResult
 
-    /** The commands could not run, or no result line arrived in time. */
+    /** The commands could not run, or the run started but no result line arrived in time. */
     data object Unavailable : GreenLightResult
+
+    /** Nothing on the watch ever answered the request: its apps most likely lack the green probe driver. */
+    data object NoResponse : GreenLightResult
+}
+
+/** Where a running green light test is, for the progress screen. */
+sealed interface GreenLightPhase {
+    /** Before the request is sent to the watch. */
+    data object Preparing : GreenLightPhase
+
+    /** The request is set; the watch starts the sensor (this also covers a restart of the watch app). */
+    data object StartingSensor : GreenLightPhase
+
+    /** The watch reads the sensor: [elapsedMs] of [totalMs]. */
+    data class Measuring(val elapsedMs: Long, val totalMs: Long = GreenLightTest.RUN_MS) : GreenLightPhase
+
+    /** The measuring time is over; the result line has not arrived yet. */
+    data object Analyzing : GreenLightPhase
 }
 
 /** One line of the watch's `GreenProbe` log about a standalone run. */
@@ -64,29 +82,43 @@ class GreenLightTest(
     private val watchPackage: (prefix: String) -> String?,
     private val nonce: () -> Long = { System.currentTimeMillis() },
     private val pause: suspend (millis: Long) -> Unit = { delay(it) },
+    /** Milliseconds on a monotonic clock; only differences are used. */
+    private val now: () -> Long = { System.nanoTime() / 1_000_000L },
     private val shell: suspend (command: String) -> ShellResult?,
 ) {
-    suspend fun run(): GreenLightResult {
+    suspend fun run(onPhase: (GreenLightPhase) -> Unit = {}): GreenLightResult {
         if (!paired()) return GreenLightResult.NotPaired
         val pkg = watchPackage(prefix()) ?: return GreenLightResult.Unavailable
         val id = nonce().toString()
+        onPhase(GreenLightPhase.Preparing)
         // Clear the nonce afterwards, once the set may have reached the watch: left set, a later start of
         // the watch app would run the probe again (the watch also ignores a nonce older than 2 minutes).
         try {
             val set = exec("setprop ${propertyFor(prefix())} $id")
             if (set == null || !set.isSuccess) return GreenLightResult.Unavailable
-            return await(pkg, id)
+            onPhase(GreenLightPhase.StartingSensor)
+            return await(pkg, id, onPhase)
         } finally {
             // Also when the caller is cancelled (Settings closed mid-test): the clear must still run.
             withContext(NonCancellable) { exec("setprop ${propertyFor(prefix())} ''") }
         }
     }
 
-    private suspend fun await(pkg: String, id: String): GreenLightResult {
+    private suspend fun await(pkg: String, id: String, onPhase: (GreenLightPhase) -> Unit): GreenLightResult {
         var waited = 0L
+        var startedAt: Long? = null
+        // Reports the phase for the lines just read; the first Start line fixes the measuring start time.
+        fun report(lines: List<GreenLightLine>) {
+            if (startedAt == null && lines.any { it is GreenLightLine.Start }) startedAt = now()
+            val from = startedAt ?: return
+            if (lines.any { it !is GreenLightLine.Start }) return
+            val elapsed = now() - from
+            onPhase(if (elapsed >= RUN_MS) GreenLightPhase.Analyzing else GreenLightPhase.Measuring(elapsed))
+        }
         pause(START_WAIT_MS)
         waited += START_WAIT_MS
         var lines = readLines(id) ?: return GreenLightResult.Unavailable
+        report(lines)
         if (lines.isEmpty()) {
             // Restarting the app would end a blood pressure measurement the inert driver cannot refuse.
             // Only the running SHM process counts: a killed one may have left a start line without a stop.
@@ -102,10 +134,11 @@ class GreenLightTest(
         }
         while (true) {
             lines.firstOrNull { it !is GreenLightLine.Start }?.let { return resultOf(it) }
-            if (waited >= TOTAL_WAIT_MS) return GreenLightResult.Unavailable
+            if (waited >= TOTAL_WAIT_MS) return if (startedAt == null) GreenLightResult.NoResponse else GreenLightResult.Unavailable
             pause(POLL_MS)
             waited += POLL_MS
             lines = readLines(id) ?: return GreenLightResult.Unavailable
+            report(lines)
         }
     }
 
@@ -142,6 +175,9 @@ class GreenLightTest(
         /** The watch run lasts 20 seconds; this leaves room for a restarted app and the log. */
         const val TOTAL_WAIT_MS = 45_000L
 
+        /** How long the watch reads the sensor. */
+        const val RUN_MS = 20_000L
+
         private const val SOURCE = "PPG_CONTINUOUS[GREEN] standalone "
         private val DONE = Regex("""^done: n=(\d+) st=\{([^}]*)\}""")
 
@@ -167,7 +203,7 @@ class GreenLightTest(
             GreenLightLine.Start -> GreenLightResult.Unavailable
             is GreenLightLine.Done -> when {
                 line.readings == 0 -> GreenLightResult.NoReadings
-                (line.statuses[0] ?: 0) * 2 > line.readings -> GreenLightResult.Works(line.readings)
+                (line.statuses[0] ?: 0) * 2 > line.readings -> GreenLightResult.Works(line.readings, line.statuses[0] ?: 0)
                 else -> GreenLightResult.NoSignal(line.readings, line.statuses)
             }
             is GreenLightLine.Failed -> when {

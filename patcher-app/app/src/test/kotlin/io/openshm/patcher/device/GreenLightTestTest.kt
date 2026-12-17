@@ -66,7 +66,7 @@ class GreenLightTestTest {
     }
 
     @Test fun mapsLinesToResults() {
-        assertEquals(GreenLightResult.Works(500), GreenLightTest.resultOf(GreenLightLine.Done(500, mapOf(0 to 480, -1 to 20))))
+        assertEquals(GreenLightResult.Works(500, 480), GreenLightTest.resultOf(GreenLightLine.Done(500, mapOf(0 to 480, -1 to 20))))
         assertEquals(
             GreenLightResult.NoSignal(500, mapOf(-1 to 500)),
             GreenLightTest.resultOf(GreenLightLine.Done(500, mapOf(-1 to 500))),
@@ -105,7 +105,7 @@ class GreenLightTestTest {
         val watch = FakeWatch(listOf(line("start")))
         // Start line already there at 4 s; the done line shows up two polls later.
         val withDone = FakeWatch(listOf(line("start"), line("done: n=500 st={0:490,-1:10}")), logAfterPolls = 0)
-        assertEquals(GreenLightResult.Works(500), withDone.test.run())
+        assertEquals(GreenLightResult.Works(500, 490), withDone.test.run())
         assertEquals("setprop debug.$prefix.green_probe 4242", withDone.commands.first())
         assertEquals(false, withDone.commands.any { it.startsWith("am ") })
         assertEquals(listOf(4_000L), withDone.pauses)
@@ -174,6 +174,50 @@ class GreenLightTestTest {
                 "$pkg/com.samsung.android.shealthmonitor.main.MainActivity",
             am[1],
         )
+    }
+
+    @Test fun reportsThePhasesInOrder() = runBlocking {
+        var clock = 0L
+        val phases = mutableListOf<GreenLightPhase>()
+        val commands = mutableListOf<String>()
+        var polls = 0
+        val done = "PPG_CONTINUOUS[GREEN] standalone 4242 done: n=10 st={0:10}"
+        val start = "PPG_CONTINUOUS[GREEN] standalone 4242 start"
+        val test = GreenLightTest(
+            paired = { true },
+            watchPackage = { pkg },
+            nonce = { 4242L },
+            pause = { clock += it },
+            now = { clock },
+        ) { command ->
+            commands += command
+            if (command == "logcat -d -s GreenProbe:I") {
+                // Start at the first read (4 s), nothing new for 21 s, then the result.
+                val text = when {
+                    polls++ < 8 -> start
+                    else -> "$start\n$done"
+                }
+                ShellResult(0, text.lines().joinToString("\n") { "I GreenProbe: $it" }, "")
+            } else {
+                ShellResult(0, "", "")
+            }
+        }
+        assertEquals(GreenLightResult.Works(10), test.run { phases += it })
+        assertEquals(GreenLightPhase.Preparing, phases[0])
+        assertEquals(GreenLightPhase.StartingSensor, phases[1])
+        assertEquals(GreenLightPhase.Measuring(0), phases[2])
+        assertEquals(GreenLightPhase.Measuring(3_000), phases[3])
+        // 21 s after the first start line and still no result line.
+        assertEquals(GreenLightPhase.Analyzing, phases.last())
+        assertEquals(true, phases.drop(2).dropLast(1).all { it is GreenLightPhase.Measuring })
+    }
+
+    @Test fun reportsNoResponseWhenTheWatchNeverStarts() = runBlocking {
+        val watch = FakeWatch(emptyList())
+        val phases = mutableListOf<GreenLightPhase>()
+        assertEquals(GreenLightResult.NoResponse, watch.test.run { phases += it })
+        assertEquals(listOf(GreenLightPhase.Preparing, GreenLightPhase.StartingSensor), phases)
+        assertEquals("setprop debug.$prefix.green_probe ''", watch.commands.last())
     }
 
     @Test fun reportsEachOutcome() = runBlocking {

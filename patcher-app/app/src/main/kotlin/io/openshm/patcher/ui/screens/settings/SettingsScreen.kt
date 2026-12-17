@@ -26,16 +26,24 @@ import androidx.compose.material.icons.rounded.MonitorHeart
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.Update
-import androidx.compose.material.icons.rounded.Watch
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -51,14 +59,14 @@ import androidx.compose.ui.unit.dp
 import io.openshm.patcher.R
 import io.openshm.patcher.data.ADVANCE_SECONDS_MAX
 import io.openshm.patcher.data.ADVANCE_SECONDS_MIN
-import io.openshm.patcher.device.GreenLightResult
-import io.openshm.patcher.device.PpgDumpStatus
+import io.openshm.patcher.device.WatchCheck
 import io.openshm.patcher.ui.components.ConsentDialog
 import io.openshm.patcher.ui.components.ConsentSection
 import io.openshm.patcher.ui.components.OutlinedAction
 import io.openshm.patcher.ui.components.TopActions
 import io.openshm.patcher.ui.update.UpdateNotice
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /** App settings: the unattended-mode wait between steps, the update check, the signing key, the developer options and the installed version. */
 @Composable
@@ -77,10 +85,11 @@ fun SettingsScreen(
     onPpgDump: (Boolean) -> Unit = {},
     onPpgDumpConfirm: () -> Unit = {},
     onPpgDumpDismiss: () -> Unit = {},
-    onPpgDumpCheck: () -> Unit = {},
-    onGreenTest: () -> Unit = {},
-    onGreenTestConfirm: () -> Unit = {},
-    onGreenTestDismiss: () -> Unit = {},
+    onSnackbarShown: () -> Unit = {},
+    onWatchCheck: () -> Unit = {},
+    onPairWatch: () -> Unit = {},
+    onRebuildWatchApps: () -> Unit = {},
+    onGreenTestStart: () -> Unit = {},
 ) {
     val colors = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -96,6 +105,21 @@ fun SettingsScreen(
         Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
         onNoticeShown()
     }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val ppgOnText = stringResource(R.string.dev_ppg_snackbar_on)
+    val ppgOffText = stringResource(R.string.dev_ppg_snackbar_off)
+    // Taking the message clears it, which restarts this effect: the snackbar runs in its own scope so that does not cancel it.
+    LaunchedEffect(state.ppgSnackbar) {
+        val on = state.ppgSnackbar ?: return@LaunchedEffect
+        onSnackbarShown()
+        scope.launch { snackbar.showSnackbar(if (on) ppgOnText else ppgOffText) }
+    }
+    var howTo by rememberSaveable { mutableStateOf(false) }
+    var updateDialog by rememberSaveable { mutableStateOf(false) }
+    var greenSheet by rememberSaveable { mutableStateOf(false) }
+    val watchCheck = (state.watch as? WatchUi.Result)?.check
+    val connected = watchCheck as? WatchCheck.Connected
     Box(modifier.fillMaxSize().background(colors.surface).windowInsetsPadding(WindowInsets.safeDrawing)) {
         Column(Modifier.fillMaxSize()) {
             TopActions(onBack = onBack)
@@ -230,14 +254,25 @@ fun SettingsScreen(
                         )
                     }
                 }
-                val ppgOn = state.ppgDump == PpgDumpStatus.On
-                val ppgEnabled = (state.ppgDump == PpgDumpStatus.On || state.ppgDump == PpgDumpStatus.Off) && !state.ppgDumpBusy
+                WatchStatusCard(
+                    state.watch,
+                    WatchActions(
+                        onRetry = onWatchCheck,
+                        onHowTo = { howTo = true },
+                        onPair = onPairWatch,
+                        onDevices = onDevices,
+                    ),
+                    Modifier.padding(top = 8.dp),
+                )
+                if (connected != null) WatchAppsWarning(connected, onAction = { updateDialog = true })
                 Text(
                     stringResource(R.string.settings_developer_heading),
                     style = MaterialTheme.typography.titleSmall,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp).semantics { heading() },
+                    color = colors.primary,
+                    modifier = Modifier.semantics { heading() },
                 )
+                val ppgOn = connected?.ppgDump == true
+                val ppgEnabled = connected != null && !state.ppgDumpBusy
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -250,40 +285,15 @@ fun SettingsScreen(
                         Text(
                             stringResource(R.string.settings_ppg_dump),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = if (ppgEnabled || ppgOn) colors.onSurface else colors.onSurfaceVariant,
+                            color = if (ppgEnabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
                         )
                         Text(
                             stringResource(if (ppgOn) R.string.settings_ppg_dump_on else R.string.settings_ppg_dump_summary),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSurfaceVariant,
+                            color = if (ppgEnabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = 0.38f),
                         )
                     }
                     Switch(ppgOn, onCheckedChange = null, enabled = ppgEnabled)
-                }
-                if (state.ppgDump == PpgDumpStatus.NotPaired) {
-                    Text(
-                        stringResource(R.string.settings_ppg_dump_pair),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
-                } else {
-                    if (state.ppgDump == PpgDumpStatus.Unknown || state.ppgDump == PpgDumpStatus.Unavailable) {
-                        Text(
-                            stringResource(R.string.settings_ppg_dump_connect),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = colors.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 8.dp),
-                        )
-                    }
-                    // Always offered with a paired watch: a watch restart clears the option without any event
-                    // on this screen, so a shown On or Off can be stale.
-                    OutlinedAction(
-                        stringResource(R.string.settings_ppg_dump_check),
-                        onPpgDumpCheck,
-                        Icons.Rounded.Watch,
-                        enabled = !state.ppgDumpBusy,
-                    )
                 }
                 if (state.ppgDumpFailed) {
                     Text(
@@ -293,38 +303,41 @@ fun SettingsScreen(
                         modifier = Modifier.padding(horizontal = 8.dp),
                     )
                 }
-                val greenEnabled = state.ppgDump != PpgDumpStatus.NotPaired && !state.greenTestRunning
+                val greenEnabled = connected != null && connected.appsInstalled && connected.greenTestSupported != false
                 Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .clickable(enabled = greenEnabled, role = Role.Button, onClick = onGreenTest)
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             stringResource(R.string.settings_green_test),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = if (greenEnabled) colors.onSurface else colors.onSurfaceVariant,
+                            color = if (greenEnabled) colors.onSurface else colors.onSurface.copy(alpha = 0.38f),
                         )
                         Text(
-                            stringResource(
-                                if (state.greenTestRunning) R.string.settings_green_test_running else R.string.settings_green_test_summary,
-                            ),
+                            stringResource(R.string.settings_green_test_summary),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = if (greenEnabled) colors.onSurfaceVariant else colors.onSurfaceVariant.copy(alpha = 0.38f),
+                        )
+                    }
+                    FilledTonalButton(onClick = { greenSheet = true }, enabled = greenEnabled) {
+                        Text(stringResource(R.string.dev_green_test_button))
+                    }
+                }
+                if (connected == null) {
+                    Row(
+                        Modifier.padding(horizontal = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Icon(Icons.Rounded.Info, contentDescription = null, tint = colors.onSurfaceVariant, modifier = Modifier.size(20.dp))
+                        Text(
+                            stringResource(R.string.dev_options_need_watch),
                             style = MaterialTheme.typography.bodyMedium,
                             color = colors.onSurfaceVariant,
                         )
                     }
-                    if (state.greenTestRunning) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
-                }
-                state.greenTestResult?.let { result ->
-                    Text(
-                        greenTestResultText(result),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (result is GreenLightResult.Works) colors.primary else colors.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp),
-                    )
                 }
                 Text(
                     stringResource(R.string.settings_version_label),
@@ -339,15 +352,19 @@ fun SettingsScreen(
                 )
             }
         }
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(16.dp))
     }
-    if (state.greenTestConfirm) {
-        ConsentDialog(
-            title = stringResource(R.string.settings_green_test_confirm_title),
-            lead = stringResource(R.string.settings_green_test_confirm_lead),
-            sections = greenTestConsentSections(),
-            confirmText = stringResource(R.string.settings_green_test_confirm),
-            onConfirm = onGreenTestConfirm,
-            onDismiss = onGreenTestDismiss,
+    if (howTo) {
+        HowToConnectSheet(onRetry = { howTo = false; onWatchCheck() }, onDismiss = { howTo = false })
+    }
+    if (greenSheet) {
+        GreenTestSheet(onStart = { greenSheet = false; onGreenTestStart() }, onDismiss = { greenSheet = false })
+    }
+    if (updateDialog) {
+        UpdateWatchAppsDialog(
+            missing = connected?.appsInstalled == false,
+            onRebuild = { updateDialog = false; onRebuildWatchApps() },
+            onDismiss = { updateDialog = false },
         )
     }
     if (state.ppgDumpConfirm) {
@@ -361,26 +378,6 @@ fun SettingsScreen(
         )
     }
 }
-
-@Composable
-private fun greenTestResultText(result: GreenLightResult): String = when (result) {
-    is GreenLightResult.Works -> stringResource(R.string.settings_green_test_works, result.readings)
-    is GreenLightResult.NoSignal -> stringResource(R.string.settings_green_test_no_signal, result.readings - (result.statuses[0] ?: 0))
-    GreenLightResult.NoReadings -> stringResource(R.string.settings_green_test_no_readings)
-    GreenLightResult.DevModeOff -> stringResource(R.string.settings_green_test_dev_mode)
-    GreenLightResult.Busy -> stringResource(R.string.settings_green_test_busy)
-    is GreenLightResult.Failed -> stringResource(R.string.settings_green_test_failed_reason, result.reason)
-    GreenLightResult.NotPaired -> stringResource(R.string.settings_ppg_dump_pair)
-    GreenLightResult.Unavailable -> stringResource(R.string.settings_green_test_unavailable)
-}
-
-@Composable
-private fun greenTestConsentSections() = listOf(
-    ConsentSection(Icons.Rounded.Watch, stringResource(R.string.settings_green_test_restart_head), stringResource(R.string.settings_green_test_restart_body)),
-    ConsentSection(Icons.Rounded.MonitorHeart, stringResource(R.string.settings_green_test_apnea_head), stringResource(R.string.settings_green_test_apnea_body)),
-    ConsentSection(Icons.Rounded.Schedule, stringResource(R.string.settings_green_test_still_head), stringResource(R.string.settings_green_test_still_body)),
-    ConsentSection(Icons.Rounded.HealthAndSafety, stringResource(R.string.settings_green_test_devmode_head), stringResource(R.string.settings_green_test_devmode_body)),
-)
 
 @Composable
 internal fun ppgDumpConsentSections() = listOf(
