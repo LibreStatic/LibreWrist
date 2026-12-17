@@ -117,7 +117,8 @@ public final class GreenProbeDriver {
     static void runOnce(String nonce) {
         Context ctx = BpAdapter.appContext();
         if (ctx != null && !claim(ctx.getFilesDir(), nonce)) {
-            // A new SHM process re-reads a nonce an earlier process already ran (the clear did not arrive).
+            // A new SHM process re-reads a nonce an earlier process already ran (the clear did not arrive),
+            // or the record of runs is unusable (logged above).
             Log.i(TAG, failedLine(nonce, ALREADY_RUN));
             return;
         }
@@ -146,7 +147,8 @@ public final class GreenProbeDriver {
 
     /**
      * Records [nonce] as run in [dir] and returns true, or returns false when it was the last nonce
-     * run, also by an earlier SHM process. An unreadable or unwritable file never blocks a run.
+     * run, also by an earlier SHM process. Fails closed: when the file cannot be read or written the
+     * run is refused too, since it could not be told apart from a repeat or kept from becoming one.
      */
     static boolean claim(File dir, String nonce) {
         File f = new File(dir, LAST_RUN_FILE);
@@ -157,11 +159,13 @@ public final class GreenProbeDriver {
             }
         } catch (Throwable t) {
             Log.w(TAG, "could not read " + f + ": " + t);
+            return false;
         }
         try {
             Files.write(f.toPath(), nonce.getBytes(StandardCharsets.UTF_8));
         } catch (Throwable t) {
             Log.w(TAG, "could not write " + f + ": " + t);
+            return false;
         }
         return true;
     }

@@ -36,7 +36,7 @@ public final class GreenProbeDriverTest {
             eq(true, GreenProbeDriver.claim(dir, "111"), "first claim of a nonce runs");
             eq(false, GreenProbeDriver.claim(dir, "111"), "the same nonce in a new process does not run again");
             eq(true, GreenProbeDriver.claim(dir, "222"), "a new nonce runs");
-            eq(true, GreenProbeDriver.claim(new java.io.File(dir, "missing"), "333"), "an unwritable dir never blocks a run");
+            eq(false, GreenProbeDriver.claim(new java.io.File(dir, "missing"), "333"), "an unwritable record refuses the run");
         } catch (java.io.IOException e) {
             throw new AssertionError(e);
         }
