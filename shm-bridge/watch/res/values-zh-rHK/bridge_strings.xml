@@ -17,4 +17,6 @@
     <string name="call_decline">拒絕</string>
     <string name="call_answer">接聽</string>
     <string name="notif_channel_urgent">%1$s（緊急）</string>
+    <string name="health_channel">健康資料收集</string>
+    <string name="health_text">正在為 Health+ 收集資料</string>
 </resources>

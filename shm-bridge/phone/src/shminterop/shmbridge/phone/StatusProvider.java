@@ -55,7 +55,8 @@ public class StatusProvider extends ContentProvider {
     static final String PATCHER_CERT_KEY = "shminterop.shmbridge.PATCHER_CERT";
     static final String[] COLUMNS = {
             "service_running", "link_up", "hello", "peer_caps", "caps", "last_rx_age_ms", "version_code",
-            "proto", "link_proto", "auth", "update", "peer_app", "id_spki", "id_fp", "peer_fp", "transport"};
+            "proto", "link_proto", "auth", "update", "peer_app", "id_spki", "id_fp", "peer_fp", "transport",
+            "health"};
 
     @Override public boolean onCreate() { return true; }
 
@@ -84,7 +85,8 @@ public class StatusProvider extends ContentProvider {
                 own == null ? "" : PeerKeys.encode(own),
                 own == null ? "" : PeerKeys.fingerprint(own),
                 store.peerFp(),
-                ls.transport()});
+                ls.transport(),
+                hub == null ? "" : hub.healthStatus()});
         return c;
     }
 

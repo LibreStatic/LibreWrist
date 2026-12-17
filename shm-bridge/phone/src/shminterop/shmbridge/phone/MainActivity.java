@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
                 + "\nWatch hello: " + (hub != null && hub.hasPeerHello() ? "received" : "no")
                 + "\nWatch capabilities: " + (peerCaps.isEmpty() ? "-" : peerCaps)
                 + "\nOwn capabilities: " + (caps.isEmpty() ? "-" : caps)
+                + "\nHealth: " + (hub == null ? "-" : hub.healthStatus())
                 + "\nLast frame: " + (age < 0 ? "never" : age + " ms ago"));
     }
 }

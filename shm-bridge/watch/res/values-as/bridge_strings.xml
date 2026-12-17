@@ -17,4 +17,6 @@
     <string name="call_decline">প্ৰত্যাখ্যান কৰক</string>
     <string name="call_answer">উত্তৰ দিয়ক</string>
     <string name="notif_channel_urgent">%1$s (জৰুৰী)</string>
+    <string name="health_channel">Health collection</string>
+    <string name="health_text">Collecting sensor data for Health+</string>
 </resources>

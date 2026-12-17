@@ -17,4 +17,6 @@
     <string name="call_decline">Afvis</string>
     <string name="call_answer">Besvar</string>
     <string name="notif_channel_urgent">%1$s (hastende)</string>
+    <string name="health_channel">Sundhedsdata</string>
+    <string name="health_text">Indsamler data til Health+</string>
 </resources>

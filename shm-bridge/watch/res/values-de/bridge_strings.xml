@@ -17,4 +17,6 @@
     <string name="call_decline">Ablehnen</string>
     <string name="call_answer">Annehmen</string>
     <string name="notif_channel_urgent">%1$s (dringend)</string>
+    <string name="health_channel">Gesundheitsdaten</string>
+    <string name="health_text">Sammelt Sensordaten für Health+</string>
 </resources>

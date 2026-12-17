@@ -17,4 +17,6 @@
     <string name="call_decline">ውድቅ አድርግ</string>
     <string name="call_answer">መልስ</string>
     <string name="notif_channel_urgent">%1$s (አስቸኳይ)</string>
+    <string name="health_channel">Health collection</string>
+    <string name="health_text">Collecting sensor data for Health+</string>
 </resources>

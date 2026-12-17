@@ -17,4 +17,6 @@
     <string name="call_decline">Tolak</string>
     <string name="call_answer">Jawab</string>
     <string name="notif_channel_urgent">%1$s (mendesak)</string>
+    <string name="health_channel">Pengumpulan data kesehatan</string>
+    <string name="health_text">Mengumpulkan data untuk Health+</string>
 </resources>

@@ -224,7 +224,7 @@ KEYS = ("call_notice_channel", "call_pulled_title", "call_pulled_text")
 WATCH_KEYS = ("link_channel", "link_text", "alarm_channel", "alarm_channel_desc", "alarm_title",
               "alarm_from_phone", "alarm_local", "alarm_snooze", "alarm_dismiss", "call_channel",
               "call_channel_desc", "call_on_phone", "call_incoming", "call_decline", "call_answer",
-              "notif_channel_urgent")
+              "notif_channel_urgent", "health_channel", "health_text")
 PHONE_KEYS = ("comms_channel", "comms_text", "listener_label")
 
 

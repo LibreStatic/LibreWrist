@@ -17,4 +17,6 @@
     <string name="call_decline">Reddet</string>
     <string name="call_answer">Yanıtla</string>
     <string name="notif_channel_urgent">%1$s (acil)</string>
+    <string name="health_channel">Sağlık verisi toplama</string>
+    <string name="health_text">Health+ için veri toplanıyor</string>
 </resources>

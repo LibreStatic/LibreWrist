@@ -17,4 +17,6 @@
     <string name="call_decline">Hylkää</string>
     <string name="call_answer">Vastaa</string>
     <string name="notif_channel_urgent">%1$s (kiireellinen)</string>
+    <string name="health_channel">Terveystiedot</string>
+    <string name="health_text">Kerää tietoja Health+:lle</string>
 </resources>

@@ -17,4 +17,6 @@
     <string name="call_decline">Odrzuć</string>
     <string name="call_answer">Odbierz</string>
     <string name="notif_channel_urgent">%1$s (pilne)</string>
+    <string name="health_channel">Dane zdrowotne</string>
+    <string name="health_text">Zbieranie danych dla Health+</string>
 </resources>

@@ -17,4 +17,6 @@
     <string name="call_decline">رد</string>
     <string name="call_answer">پاسخ</string>
     <string name="notif_channel_urgent">%1$s (فوری)</string>
+    <string name="health_channel">Health collection</string>
+    <string name="health_text">Collecting sensor data for Health+</string>
 </resources>

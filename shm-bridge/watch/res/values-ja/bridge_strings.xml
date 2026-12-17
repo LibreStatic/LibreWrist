@@ -17,4 +17,6 @@
     <string name="call_decline">拒否</string>
     <string name="call_answer">応答</string>
     <string name="notif_channel_urgent">%1$s（緊急）</string>
+    <string name="health_channel">ヘルスデータ収集</string>
+    <string name="health_text">Health+ 用にデータを収集中</string>
 </resources>

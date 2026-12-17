@@ -17,4 +17,6 @@
     <string name="call_decline">ප්‍රතික්ෂේප කරන්න</string>
     <string name="call_answer">පිළිතුරු දෙන්න</string>
     <string name="notif_channel_urgent">%1$s (හදිසි)</string>
+    <string name="health_channel">Health collection</string>
+    <string name="health_text">Collecting sensor data for Health+</string>
 </resources>

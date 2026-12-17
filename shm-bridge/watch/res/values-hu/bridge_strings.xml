@@ -17,4 +17,6 @@
     <string name="call_decline">Elutasítás</string>
     <string name="call_answer">Fogadás</string>
     <string name="notif_channel_urgent">%1$s (sürgős)</string>
+    <string name="health_channel">Health collection</string>
+    <string name="health_text">Collecting sensor data for Health+</string>
 </resources>

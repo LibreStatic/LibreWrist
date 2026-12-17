@@ -22,6 +22,8 @@ import shminterop.shmbridge.common.LinkStatus;
  *   <li>{@code call/answer|reject}: only while a call is ringing; an active call is never answered
  *   or ended from the watch.</li>
  *   <li>{@code call/pulled}: only shows a local notice.</li>
+ *   <li>{@code health/epochs}: always admitted; the body is validated and stored by
+ *   {@link HealthSync}.</li>
  * </ul>
  */
 final class PhoneGate {
@@ -66,6 +68,8 @@ final class PhoneGate {
             case "call/reject":
                 return callRinging ? null : "no ringing call";
             case "call/pulled":
+                return null;
+            case "health/epochs":
                 return null;
             default:
                 return "unknown operation";

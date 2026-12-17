@@ -17,4 +17,6 @@
     <string name="call_decline">Weigeren</string>
     <string name="call_answer">Beantwoorden</string>
     <string name="notif_channel_urgent">%1$s (dringend)</string>
+    <string name="health_channel">Gezondheidsgegevens</string>
+    <string name="health_text">Verzamelt gegevens voor Health+</string>
 </resources>

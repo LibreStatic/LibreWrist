@@ -51,6 +51,13 @@ import shminterop.shmbridge.common.LinkStatus;
  *   <li>{@code caps}: capabilities that are mirrored, comma-separated. Default {@code alarm}:
  *   with the watch paired through Galaxy Wearable, notifications and calls already arrive
  *   natively, and mirroring them again would duplicate them. {@code notif,alarm,call} = everything.</li>
+ *   <li>{@code health}: the local watch to Health+ health channel (docs/shealth-local-sync.md,
+ *   handled by {@link HealthSync}). Unlike the others it is ON by default and is not part of the
+ *   {@code caps} csv: the {@code health} capability is always in the phone's own caps (the
+ *   on/off decision travels in {@code health/config {"on":bool}}). It stays enabled unless it
+ *   was explicitly disabled ({@code CommsDebugReceiver} path {@code config}, {@code --ez health
+ *   false}, stored as {@code health_off}), and is only announced as on while Health+ with the
+ *   link receiver is installed; the watch never starts the collection by itself.</li>
  * </ul>
  */
 final class CommsHub implements BridgeLink.Listener {
@@ -94,6 +101,10 @@ final class CommsHub implements BridgeLink.Listener {
     private final Map<String, Long> earlyPosts = new ConcurrentHashMap<>();
     private volatile String callState = "idle";
     private String clockPkg;
+    private final HealthSync health;
+    /** Health enabled on the phone (prefs {@code health_off} = false); a separate switch from the
+     *  {@code health} capability, which is always offered. */
+    private volatile boolean healthEnabled;
     /** Prefs: trigger history per Clock package ({@code clockAlarmHist:<pkg>}) and the packages. */
     private static final String K_CLOCK_HIST = "clockAlarmHist:";
     private static final String K_CLOCK_OWNERS = "clockAlarmOwners";
@@ -118,8 +129,11 @@ final class CommsHub implements BridgeLink.Listener {
         SharedPreferences sp = prefs(app);
         NotifCodec.initSalt(app);
         this.link = new BridgeLink(this, BridgeLink.rfcomm(app));
-        policy.setOwnCaps(parseCaps(sp.getString("caps", DEFAULT_CAPS)));
-        Log.i(TAG, "config: " + link.describe() + ", caps " + policy.ownCaps());
+        this.health = new HealthSync(app, handler);
+        this.healthEnabled = !sp.getBoolean("health_off", false);
+        policy.setOwnCaps(withHealth(parseCaps(sp.getString("caps", DEFAULT_CAPS))));
+        Log.i(TAG, "config: " + link.describe() + ", caps " + policy.ownCaps()
+                + ", health " + (healthEnabled ? "on" : "off"));
     }
 
     static SharedPreferences prefs(Context c) {
@@ -130,16 +144,30 @@ final class CommsHub implements BridgeLink.Listener {
         return LinkPolicy.parseCsv(csv);
     }
 
-    /** CommsDebugReceiver path=config: stores caps; takes effect immediately. The watch gets a new
-     *  hello (so both sides agree on the effective caps) and a fresh notif/sync. */
-    void configure(String capsCsv) {
-        SharedPreferences.Editor e = prefs(ctx).edit();
-        if (capsCsv != null) {
-            e.putString("caps", capsCsv);
-            policy.setOwnCaps(parseCaps(capsCsv));
+    /** The health capability is always offered by this build; the on/off switch is
+     *  {@code health/config}. */
+    private static Set<String> withHealth(Set<String> set) {
+        set.add(LinkPolicy.HEALTH);
+        return set;
+    }
+
+    /** CommsDebugReceiver path=config: stores caps and/or the health switch; takes effect
+     *  immediately. A caps change sends a new hello (so both sides agree on the effective caps)
+     *  and a fresh notif/sync; a health change is announced to the watch at once. */
+    void configure(String capsCsv, Boolean healthOn) {
+        SharedPreferences sp = prefs(ctx);
+        SharedPreferences.Editor e = sp.edit();
+        boolean on = healthEnabled;
+        if (healthOn != null) {
+            on = healthOn;
+            e.putBoolean("health_off", !on);
         }
+        if (capsCsv != null) e.putString("caps", capsCsv);
         e.apply();
-        Log.i(TAG, "config: saved (caps " + policy.ownCaps() + ")");
+        healthEnabled = on;
+        if (capsCsv != null) policy.setOwnCaps(withHealth(parseCaps(capsCsv)));
+        Log.i(TAG, "config: saved (caps " + policy.ownCaps() + ")"
+                + (healthOn != null ? ", health " + (on ? "on" : "off") : ""));
         if (capsCsv != null) {
             handler.post(() -> {
                 if (!link.isUp()) return;
@@ -147,6 +175,7 @@ final class CommsHub implements BridgeLink.Listener {
                 if (policy.isReady()) sendNotifSync();
             });
         }
+        if (healthOn != null) handler.post(this::sendHealthConfig);
     }
 
     /** Own capabilities as csv, in the canonical order. */
@@ -277,6 +306,26 @@ final class CommsHub implements BridgeLink.Listener {
         sendNotifSync();
         sendAlarmNext();
         sendCallState(callState);
+        sendHealthConfig();
+        health.schedule();
+    }
+
+    /** Health is enabled on the phone and Health+ with the link receiver is installed. */
+    private boolean healthOn() {
+        return healthEnabled && health.isAvailable();
+    }
+
+    /** {@code health/config {"on":bool}}; sent even when off, so the watch stops collecting. */
+    private void sendHealthConfig() {
+        try {
+            JSONObject o = new JSONObject();
+            boolean on = healthOn();
+            o.put("on", on);
+            send(P + "health/config", o);
+            Log.i(TAG, "health/config on=" + on);
+        } catch (Exception e) {
+            Log.w(TAG, "health/config: " + e.getClass().getSimpleName());
+        }
     }
 
     // ---------------------------------------------------------------- watch → phone
@@ -317,6 +366,7 @@ final class CommsHub implements BridgeLink.Listener {
                 if (System.currentTimeMillis() - lastHelloSent > HELLO_MIN_MS) sendHello();
                 sendState();
                 break;
+            case P + "health/epochs": healthEpochs(data); break;
             case P + "notif/dismiss": notifDismiss(o.optString("id")); break;
             case P + "notif/action": notifAction(o.optString("id"), o.optInt("i", -1), null); break;
             case P + "notif/reply": notifAction(o.optString("id"), o.optInt("i", -1), o.optString("text", "")); break;
@@ -328,6 +378,29 @@ final class CommsHub implements BridgeLink.Listener {
             case P + "call/pulled": CallNotice.show(ctx); break;
             default: Log.i(TAG, "rx " + path + ": no handler");
         }
+    }
+
+    private void healthEpochs(byte[] data) {
+        if (!healthOn()) {
+            Log.i(TAG, "health/epochs ignored: health off or Health+ not installed");
+            return;
+        }
+        long seq = health.onEpochs(new String(data, StandardCharsets.UTF_8));
+        if (seq < 0) return;  // invalid or not stored: no ack, the watch resends
+        try {
+            JSONObject o = new JSONObject();
+            o.put("seq", seq);
+            send(P + "health/ack", o);
+        } catch (Exception e) {
+            Log.w(TAG, "health/ack: " + e.getClass().getSimpleName());
+        }
+        health.schedule();
+    }
+
+    /** Short health status line for the status screen, StatusProvider and the debug log. */
+    String healthStatus() {
+        return (!healthEnabled ? "off" : health.isAvailable() ? "on" : "enabled, Health+ missing")
+                + ", " + health.status();
     }
 
     /** A call is ringing right now ({@code TelephonyManager.getCallState()}, which works on every
@@ -851,6 +924,7 @@ final class CommsHub implements BridgeLink.Listener {
                 + "; hello " + (policy.isReady() ? "yes" : "no") + " peer caps [" + peerCapsCsv() + "]"
                 + "; caps " + capsCsv() + " effective [" + LinkPolicy.csv(policy.effectiveCaps()) + "]"
                 + "; listener " + (BridgeNotificationListener.instance != null ? "connected" : "not connected")
-                + "; mirrored " + keys.size() + "; call " + callState;
+                + "; mirrored " + keys.size() + "; call " + callState
+                + "; health " + healthStatus();
     }
 }

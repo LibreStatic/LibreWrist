@@ -17,4 +17,6 @@
     <string name="call_decline">Отклонить</string>
     <string name="call_answer">Ответить</string>
     <string name="notif_channel_urgent">%1$s (срочно)</string>
+    <string name="health_channel">Сбор данных о здоровье</string>
+    <string name="health_text">Сбор данных для Health+</string>
 </resources>

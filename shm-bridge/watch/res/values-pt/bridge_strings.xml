@@ -17,4 +17,6 @@
     <string name="call_decline">Recusar</string>
     <string name="call_answer">Atender</string>
     <string name="notif_channel_urgent">%1$s (urgente)</string>
+    <string name="health_channel">Coleta de saúde</string>
+    <string name="health_text">Coletando dados para o Health+</string>
 </resources>

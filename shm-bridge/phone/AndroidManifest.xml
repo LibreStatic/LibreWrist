@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="shminterop.shmbridge.phone"
-    android:versionCode="14" android:versionName="1.13">
+    android:versionCode="15" android:versionName="1.13">
 
     <uses-permission android:name="android.permission.BLUETOOTH"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
@@ -22,6 +22,19 @@
          patcher app is signed with a different key; knownSigner is ignored below API 31). -->
     <permission android:name="shminterop.shmbridge.permission.STATUS"
         android:protectionLevel="signature"/>
+
+    <!-- Local health sync (docs/shealth-local-sync.md): signature permission that protects the
+         ordered broadcast to the Health+ LinkReceiver. Declared by both apps (Health+ through the
+         catalogue), so the install order does not matter. -->
+    <permission android:name="shminterop.shmbridge.permission.SHEALTH_LINK"
+        android:protectionLevel="signature"/>
+    <uses-permission android:name="shminterop.shmbridge.permission.SHEALTH_LINK"/>
+
+    <!-- Package visibility (API 30+): lets HealthSync check that Health+ with the link receiver
+         is installed. -->
+    <queries>
+        <package android:name="shminterop.shealth"/>
+    </queries>
 
     <application android:label="SHM Bridge" android:allowBackup="false"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">

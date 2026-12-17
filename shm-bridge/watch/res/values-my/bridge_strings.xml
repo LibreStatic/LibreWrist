@@ -17,4 +17,6 @@
     <string name="call_decline">ငြင်းပယ်ရန်</string>
     <string name="call_answer">ဖြေရန်</string>
     <string name="notif_channel_urgent">%1$s (အရေးပေါ်)</string>
+    <string name="health_channel">Health collection</string>
+    <string name="health_text">Collecting sensor data for Health+</string>
 </resources>
