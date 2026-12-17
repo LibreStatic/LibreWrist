@@ -134,12 +134,10 @@ class GreenLightTest(
             // Restarting the app would end a blood pressure measurement the inert driver cannot refuse.
             // Only the running SHM process counts: a killed one may have left a start line without a stop.
             // pidof exits 1 with no output when the app is not running; null means the shell itself failed.
-            val pidof = exec("pidof $pkg") ?: return GreenLightResult.Unavailable
-            val pid = pidof.stdout.trim().split(Regex("\\s+")).firstOrNull()?.toIntOrNull()
-            if (pid != null) {
-                val bp = exec("logcat -d --pid=$pid -s BpAdapter:I")
-                if (bp == null || !bp.isSuccess) return GreenLightResult.Unavailable
-                if (bloodPressureRunning(bp.stdout)) return GreenLightResult.Busy
+            when (bloodPressureActive(pkg)) {
+                null -> return GreenLightResult.Unavailable
+                true -> return GreenLightResult.Busy
+                false -> Unit
             }
             if (!restartWatchApp(pkg)) return GreenLightResult.Unavailable
         }
@@ -157,6 +155,18 @@ class GreenLightTest(
         val result = exec("logcat -d -s GreenProbe:I")
         if (result == null || !result.isSuccess) return null
         return result.stdout.lineSequence().mapNotNull { parseLine(it, id) }.toList()
+    }
+
+    /**
+     * Whether the running watch app process holds a blood pressure measurement; null when the shell failed.
+     * pidof exits 1 with no output when the app is not running: no process, no measurement.
+     */
+    private suspend fun bloodPressureActive(pkg: String): Boolean? {
+        val pidof = exec("pidof $pkg") ?: return null
+        val pid = pidof.stdout.trim().split(Regex("\\s+")).firstOrNull()?.toIntOrNull() ?: return false
+        val bp = exec("logcat -d --pid=$pid -s BpAdapter:I")
+        if (bp == null || !bp.isSuccess) return null
+        return bloodPressureRunning(bp.stdout)
     }
 
     /** Closes and opens the watch app; false when its launcher could not be found or started. */
@@ -178,8 +188,11 @@ class GreenLightTest(
                 // Cancelled during the launch: the new app may already have read the nonce. Withdraw it, then
                 // close and reopen once more, which also ends a probe that has already started.
                 exec("setprop ${propertyFor(prefix())} ''")
-                exec("am force-stop $pkg")
-                started = exec(start)
+                // The reopened process is checked on its own: a measurement it started is never stopped.
+                if (bloodPressureActive(pkg) == false) {
+                    exec("am force-stop $pkg")
+                    started = exec(start)
+                }
             }
             started != null && started.isSuccess
         }

@@ -114,7 +114,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val samePairing = host == checkedHost
         val fresh = !force && samePairing && shown is WatchCheck.Connected && since != null && elapsedMs() - since < FRESH_MS
         if (!fresh && (force || !samePairing || shown !is WatchCheck.Connected)) _state.update { it.copy(watch = WatchUi.Checking) }
-        val changesBefore = ppgChanges
+        // Changes counted from the PPG read each step relies on: a write that finished before a read is in it.
+        var changesBefore = ppgChanges
         checkJob = viewModelScope.launch {
             if (fresh) {
                 // Only the privacy option is read again; the rest of a fresh result stands.
@@ -128,8 +129,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     }
                     return@launch
                 }
-                // The option could not be read: look at the whole watch again.
+                // The option could not be read: look at the whole watch again. That check reads the option anew,
+                // so only a write finishing after this point may replace its value.
                 _state.update { it.copy(watch = WatchUi.Checking) }
+                changesBefore = ppgChanges
             }
             val checked = checker.check()
             connectedAt = if (checked is WatchCheck.Connected) elapsedMs() else null

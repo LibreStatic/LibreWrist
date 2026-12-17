@@ -203,6 +203,38 @@ class GreenLightTestTest {
         assertEquals(clear, commands.last())
     }
 
+    @Test fun theLaunchRecoveryNeverStopsAMeasurementOfTheReopenedApp() = runBlocking {
+        val commands = mutableListOf<String>()
+        var launching = false
+        var cancelled = false
+        val launcher = "$pkg/com.samsung.android.shealthmonitor.main.MainActivity\n"
+        val bp = "12-16 10:00:00.000  4321  4330 I BpAdapter: start: sink=wl@1 ctx=app\n"
+        val test = GreenLightTest(paired = { true }, watchPackage = { pkg }, nonce = { 4242L }, pause = {}) { command ->
+            yield()
+            commands += command
+            if (command.startsWith("am start") && !launching) {
+                launching = true
+                while (!cancelled) yield()
+            }
+            when {
+                // Before the launch no app runs; the reopened one (pid 4321) has started a measurement.
+                command.startsWith("pidof ") -> if (launching) ShellResult(0, "4321\n", "") else ShellResult(1, "", "")
+                command.startsWith("logcat -d --pid=4321") -> ShellResult(0, bp, "")
+                command.startsWith("cmd package resolve-activity") -> ShellResult(0, launcher, "")
+                else -> ShellResult(0, "", "")
+            }
+        }
+        val job = launch { test.run() }
+        while (!launching) yield()
+        job.cancel()
+        cancelled = true
+        job.join()
+        // One stop and one start only: the request is withdrawn, the measurement left alone.
+        assertEquals(1, commands.count { it.startsWith("am force-stop") })
+        assertEquals(1, commands.count { it.startsWith("am start") })
+        assertEquals("setprop debug.$prefix.green_probe ''", commands.last())
+    }
+
     @Test fun neverRestartsTheWatchAppDuringABloodPressureMeasurement() = runBlocking {
         val bp = "12-16 10:00:00.000  1234  1250 I BpAdapter: start: sink=wl@1 ctx=app\n" +
             "12-16 10:00:01.000  1234  1251 I BpAdapter: tracker armed: PPG_ON_DEMAND [GREEN]\n"
