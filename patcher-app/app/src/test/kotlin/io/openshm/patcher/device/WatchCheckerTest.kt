@@ -41,6 +41,8 @@ class WatchCheckerTest {
         val ppgExit: Int = 0,
         val pmFails: Boolean = false,
         val modelFails: Boolean = false,
+        val pmPathExit: Int? = null,
+        val listExit: Int = 0,
     ) {
         val commands = mutableListOf<String>()
 
@@ -52,7 +54,10 @@ class WatchCheckerTest {
                 command == "getprop debug.shminterop.ppg_dump" -> ShellResult(ppgExit, ppg, "")
                 command == "getprop ro.serialno" -> ShellResult(0, serial, "")
                 command.startsWith("pm path ") && pmFails -> throw java.io.IOException("timed out")
+                command.startsWith("pm path ") && pmPathExit != null -> ShellResult(pmPathExit, "", "Error: binder failure")
                 command.startsWith("pm path ") -> if (installed) ShellResult(0, "package:$pkgApk\n", "") else ShellResult(1, "", "")
+                command.startsWith("pm list packages ") ->
+                    ShellResult(listExit, if (installed) "package:com.samsung.android.shealthmonitors\n" else "package:com.samsung.android.shealthmonitors.extra\n", "")
                 command.startsWith("dumpsys package ") -> ShellResult(0, dumpsys, "")
                 command.startsWith("unzip ") -> ShellResult(unzipExit, unzipOut, "")
                 else -> error(command)
@@ -185,5 +190,16 @@ class WatchCheckerTest {
         assertEquals(true, result.ppgDump)
         assertNull(result.model)
         assertEquals("getprop debug.shminterop.ppg_dump", watch.commands.first())
+    }
+
+    @Test fun onlyAConfirmedAbsenceAsksForARebuild() = runBlocking {
+        // pm path failed for another reason while the package list still names the app: installed, unknown driver.
+        val failed = checker(Watch(pmPathExit = 1)).check() as WatchCheck.Connected
+        assertEquals(true, failed.appsInstalled)
+        assertNull(failed.greenTestSupported)
+        // Neither command answered: still no rebuild prompt.
+        assertEquals(true, (checker(Watch(installed = false, listExit = 1)).check() as WatchCheck.Connected).appsInstalled)
+        // A list that only names a longer package is not the app.
+        assertEquals(false, (checker(Watch(installed = false)).check() as WatchCheck.Connected).appsInstalled)
     }
 }
