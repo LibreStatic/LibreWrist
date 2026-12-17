@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Тест остановлен</string>
     <string name="green_cancelled_left">Тест остановлен, потому что вы вышли из приложения. Не закрывайте этот экран во время теста.</string>
     <string name="green_cancelled_user">Вы отменили тест</string>
+    <string name="green_cancelled_watch_note">Телефон перестал отслеживать тест. Часы могут читать датчик ещё до 20 секунд, затем остановятся сами.</string>
 </resources>

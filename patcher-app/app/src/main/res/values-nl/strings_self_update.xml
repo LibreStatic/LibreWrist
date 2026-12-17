@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Test gestopt</string>
     <string name="green_cancelled_left">De test is gestopt omdat je de app hebt verlaten. Houd dit scherm open tijdens de test.</string>
     <string name="green_cancelled_user">Je hebt de test geannuleerd</string>
+    <string name="green_cancelled_watch_note">De telefoon volgt de test niet meer. Het horloge kan zijn sensor nog tot 20 seconden uitlezen en stopt dan vanzelf.</string>
 </resources>

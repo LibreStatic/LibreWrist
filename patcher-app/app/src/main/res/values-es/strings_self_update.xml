@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Prueba detenida</string>
     <string name="green_cancelled_left">La prueba se detuvo porque saliste de la app. Mantén esta pantalla abierta durante la prueba.</string>
     <string name="green_cancelled_user">Cancelaste la prueba</string>
+    <string name="green_cancelled_watch_note">El teléfono dejó de seguir la prueba. El reloj puede seguir leyendo su sensor hasta 20 segundos más y luego se detiene solo.</string>
 </resources>

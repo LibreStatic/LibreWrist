@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">توقف الاختبار</string>
     <string name="green_cancelled_left">توقف الاختبار لأنك غادرت التطبيق. أبقِ هذه الشاشة مفتوحة أثناء الاختبار.</string>
     <string name="green_cancelled_user">ألغيت الاختبار</string>
+    <string name="green_cancelled_watch_note">توقف الهاتف عن متابعة الاختبار. قد تستمر الساعة في قراءة المستشعر لمدة تصل إلى 20 ثانية أخرى، ثم تتوقف من تلقاء نفسها.</string>
 </resources>

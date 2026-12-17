@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">測試已停止</string>
     <string name="green_cancelled_left">測試已停止，因為你離開了應用程式。測試期間請保持此畫面開啟。</string>
     <string name="green_cancelled_user">你已取消測試</string>
+    <string name="green_cancelled_watch_note">手機已停止追蹤測試。手錶可能會繼續讀取感測器最多 20 秒，然後自動停止。</string>
 </resources>

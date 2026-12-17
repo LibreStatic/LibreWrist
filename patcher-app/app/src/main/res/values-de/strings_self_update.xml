@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Test abgebrochen</string>
     <string name="green_cancelled_left">Der Test wurde abgebrochen, weil du die App verlassen hast. Lass diesen Bildschirm während des Tests geöffnet.</string>
     <string name="green_cancelled_user">Du hast den Test abgebrochen</string>
+    <string name="green_cancelled_watch_note">Das Telefon verfolgt den Test nicht mehr. Die Uhr kann ihren Sensor noch bis zu 20 Sekunden lesen und hört dann von selbst auf.</string>
 </resources>

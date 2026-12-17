@@ -148,12 +148,15 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             _state.update { it.copy(ppgDumpBusy = true, ppgDumpFailed = false) }
             val status = ppgDump.set(on)
             val changed = status == PpgDumpStatus.On || status == PpgDumpStatus.Off
-            if (changed) ppgChanges++
+            // Every attempt counts: an unverified one may have changed the option too.
+            ppgChanges++
             _state.update { state ->
                 val shown = (state.watch as? WatchUi.Result)?.check
                 state.copy(
-                    watch = if (changed && shown is WatchCheck.Connected) {
-                        WatchUi.Result(shown.copy(ppgDump = status == PpgDumpStatus.On))
+                    // The write may have gone through even when the read-back failed: the state is unknown then (the
+                    // switch stays disabled until the watch is checked again), never the old value shown as current.
+                    watch = if (shown is WatchCheck.Connected) {
+                        WatchUi.Result(shown.copy(ppgDump = if (changed) status == PpgDumpStatus.On else null))
                     } else {
                         state.watch
                     },

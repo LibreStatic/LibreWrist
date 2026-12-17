@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Test zastaven</string>
     <string name="green_cancelled_left">Test se zastavil, protože jste opustili aplikaci. Během testu nechte tuto obrazovku otevřenou.</string>
     <string name="green_cancelled_user">Test jste zrušili</string>
+    <string name="green_cancelled_watch_note">Telefon přestal test sledovat. Hodinky mohou snímač číst ještě až 20 sekund, pak se zastaví samy.</string>
 </resources>

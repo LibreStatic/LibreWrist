@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Test zatrzymany</string>
     <string name="green_cancelled_left">Test zatrzymał się, bo opuszczono aplikację. Podczas testu zostaw ten ekran otwarty.</string>
     <string name="green_cancelled_user">Anulowano test</string>
+    <string name="green_cancelled_watch_note">Telefon przestał śledzić test. Zegarek może odczytywać czujnik jeszcze do 20 sekund, a potem zatrzyma się sam.</string>
 </resources>

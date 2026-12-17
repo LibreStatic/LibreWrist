@@ -33,7 +33,7 @@ sealed interface WatchCheck {
     data class Connected(
         /** `ro.product.model`, for example `SM-R920`; null when blank. */
         val model: String?,
-        /** The watch Samsung Health Monitor package for the build prefix is installed. */
+        /** The watch Samsung Health Monitor package for the build prefix is installed; false only when the watch said it is not. */
         val appsInstalled: Boolean,
         /** The installed watch apps carry the green probe driver; null when it could not be told. */
         val greenTestSupported: Boolean?,
@@ -84,14 +84,38 @@ class WatchChecker(
 
     private suspend fun inspect(shell: suspend (String) -> ShellResult): WatchCheck.Connected {
         val prefix = prefix()
+        // The first command proves the connection: a failure here is the watch being unreachable.
         val model = shell("getprop ro.product.model").takeIf { it.isSuccess }?.stdout?.trim()?.ifEmpty { null }
+        // The privacy control comes before the slow app diagnostics, which must never keep it out of reach.
+        val ppg = readPpg(shell, prefix)
         val pkg = watchPackage(prefix)
-        val apk = pkg?.let { installedApk(shell, it) }
+        val apps = try {
+            diagnose(shell, pkg, prefix)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // A diagnostic that fails or times out tells nothing: it does not hide the options nor ask for a rebuild.
+            AppsState(installed = true, supported = null)
+        }
+        return WatchCheck.Connected(model, appsInstalled = apps.installed, greenTestSupported = apps.supported, ppgDump = ppg)
+    }
+
+    private suspend fun readPpg(shell: suspend (String) -> ShellResult, prefix: String): Boolean? = try {
+        shell("getprop ${PpgDumpOption.propertyFor(prefix)}").takeIf { it.isSuccess }?.stdout?.trim()?.let { it == "1" }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    private data class AppsState(val installed: Boolean, val supported: Boolean?)
+
+    private suspend fun diagnose(shell: suspend (String) -> ShellResult, pkg: String?, prefix: String): AppsState {
+        pkg ?: return AppsState(installed = false, supported = null)
+        val apk = installedApk(shell, pkg) ?: return AppsState(installed = false, supported = null)
         // The serial keys the driver cache, so a cached answer never carries over to another watch.
         val serial = shell("getprop ro.serialno").takeIf { it.isSuccess }?.stdout?.trim().orEmpty()
-        val supported = if (pkg != null && apk != null) greenTestSupported(shell, pkg, apk, prefix, serial) else null
-        val ppg = shell("getprop ${PpgDumpOption.propertyFor(prefix)}").takeIf { it.isSuccess }?.stdout?.trim()?.let { it == "1" }
-        return WatchCheck.Connected(model, appsInstalled = apk != null, greenTestSupported = supported, ppgDump = ppg)
+        return AppsState(installed = true, supported = greenTestSupported(shell, pkg, apk, prefix, serial))
     }
 
     /** The APK path of [pkg] on the watch, or null when it is not installed. */
@@ -116,14 +140,15 @@ class WatchChecker(
         val key = updated?.takeIf { serial.isNotEmpty() }?.let { "$serial|$pkg|$prefix|$it" }
         key?.let { cache.get(it) }?.let { return it }
         val property = GreenLightTest.propertyFor(prefix)
-        // The pipeline's status is grep's: a missing unzip or an unreadable APK would still print 0, so list the
-        // dex entries first and answer something that is not a count when that fails (unknown, never cached).
+        // The pipeline's status is grep's, so a failed extraction would look like "no driver". Every dex names
+        // java.lang.Object: without that marker in the stream the extraction failed and the answer is unknown.
         val result = shell(
-            "unzip -l '$apk' 'classes*.dex' >/dev/null 2>&1 || { echo unknown; exit 0; }; " +
-                "unzip -p '$apk' 'classes*.dex' | grep -c -a -F '$property'",
+            "unzip -p '$apk' 'classes*.dex' 2>/dev/null | grep -a -o -F -e '$property' -e '$DEX_MARKER' | sort | uniq -c",
         )
-        val count = result.stdout.trim().takeIf { COUNT.matches(it) }?.toBigInteger() ?: return null
-        val found = count.signum() > 0
+        val counts = result.stdout.lineSequence().mapNotNull { COUNT_LINE.matchEntire(it.trim()) }
+            .associate { it.groupValues[2] to it.groupValues[1].toBigInteger() }
+        if ((counts[DEX_MARKER]?.signum() ?: 0) <= 0) return null
+        val found = (counts[property]?.signum() ?: 0) > 0
         key?.let { cache.put(it, found) }
         return found
     }
@@ -131,7 +156,10 @@ class WatchChecker(
     companion object {
         private val SAFE_PATH = Regex("""[A-Za-z0-9._/=+@~-]+""")
         private val LAST_UPDATE = Regex("""\blastUpdateTime=([^\r\n]+)""")
-        private val COUNT = Regex("""\d+""")
+        private val COUNT_LINE = Regex("""(\d+)\s+(.+)""")
+
+        /** A string every dex file carries (the root class), proving the extraction produced dex bytes. */
+        private const val DEX_MARKER = "Ljava/lang/Object;"
 
         internal fun classify(e: Exception): UnreachableReason = when (e) {
             is AdbException.PairingRequired, is AdbException.AuthenticationRejected -> UnreachableReason.NeedsPairing

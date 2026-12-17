@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">テストを停止しました</string>
     <string name="green_cancelled_left">アプリを離れたため、テストが停止しました。テスト中はこの画面を開いたままにしてください。</string>
     <string name="green_cancelled_user">テストをキャンセルしました</string>
+    <string name="green_cancelled_watch_note">スマートフォンはテストの追跡を停止しました。ウォッチはさらに最大 20 秒間センサーを読み取り、その後自動的に停止します。</string>
 </resources>

@@ -122,4 +122,5 @@
     <string name="green_result_cancelled_title">Test interrotto</string>
     <string name="green_cancelled_left">Il test si è interrotto perché hai lasciato l\'app. Tieni aperta questa schermata durante il test.</string>
     <string name="green_cancelled_user">Hai annullato il test</string>
+    <string name="green_cancelled_watch_note">Il telefono ha smesso di seguire il test. L’orologio può continuare a leggere il sensore per altri 20 secondi al massimo, poi si ferma da solo.</string>
 </resources>
