@@ -161,7 +161,10 @@ class GreenLightTestTest {
         val am = commands.filter { it.startsWith("am ") }
         assertEquals("am force-stop $pkg", am[0])
         assertEquals(true, am.getOrNull(1)?.startsWith("am start") == true)
-        assertEquals("setprop debug.$prefix.green_probe ''", commands.last())
+        // The request is withdrawn before the app reopens, so the reopened app cannot start a probe.
+        val clear = "setprop debug.$prefix.green_probe ''"
+        assertEquals(true, commands.indexOf(clear) in 0 until commands.indexOfFirst { it.startsWith("am start") })
+        assertEquals(clear, commands.last())
     }
 
     @Test fun neverRestartsTheWatchAppDuringABloodPressureMeasurement() = runBlocking {

@@ -6,6 +6,8 @@ import io.openshm.patcher.data.Device
 import io.openshm.patcher.data.SetupSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -163,9 +165,12 @@ class GreenLightTest(
         val resolved = exec("cmd package resolve-activity --brief -c android.intent.category.LAUNCHER $pkg")
         val activity = resolved?.takeIf { it.isSuccess }?.let { parseLauncher(it.stdout, pkg) } ?: return false
         // Stop and start as one step: a cancellation between them would leave the watch app closed.
+        val caller = currentCoroutineContext()
         return withContext(NonCancellable) {
             val stopped = exec("am force-stop $pkg")
             if (stopped == null || !stopped.isSuccess) return@withContext false
+            // Cancelled meanwhile: withdraw the request first, so the reopened app finds no nonce and starts no probe.
+            if (!caller.isActive) exec("setprop ${propertyFor(prefix())} ''")
             val started = exec(ReturnAfterPairing.command(pkg, activity))
             started != null && started.isSuccess
         }

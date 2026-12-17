@@ -78,6 +78,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     /** Bumped by every PPG change: a check that read the option before a change must not undo it on screen. */
     private var ppgChanges = 0
 
+    /** What the last PPG change left on the watch (null when it could not be verified), kept apart from what is shown. */
+    private var lastPpgWrite: Boolean? = null
+
     init {
         viewModelScope.launch {
             Automation.state.collect { automation -> _state.update { it.copy(advanceSeconds = automation.advanceSeconds) } }
@@ -98,10 +101,10 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     }
 
     /**
-     * Looks at the watch. Run on every resume of the screen (the PPG option is lost when the watch restarts, so a
-     * cached On would be stale), but skipped while a check runs or a Connected result is under [FRESH_MS] old;
-     * [force] (Retry, Check again) always looks again. A refresh over a Connected result keeps showing it until the
-     * new one is in; anything else shows [WatchUi.Checking].
+     * Looks at the watch. Run on every resume of the screen, skipped while a check runs. A Connected result under
+     * [FRESH_MS] old is kept, but the PPG option (a privacy control, lost when the watch restarts or set over ADB
+     * meanwhile) is still read again; [force] (Retry, Check again) always looks again. A refresh over a Connected
+     * result keeps showing it until the new one is in; anything else shows [WatchUi.Checking].
      */
     fun checkWatch(force: Boolean = false) {
         if (checkJob?.isActive == true) return
@@ -109,18 +112,33 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         val since = connectedAt
         val host = link.rememberedHost
         val samePairing = host == checkedHost
-        if (!force && samePairing && shown is WatchCheck.Connected && since != null && elapsedMs() - since < FRESH_MS) return
-        if (force || !samePairing || shown !is WatchCheck.Connected) _state.update { it.copy(watch = WatchUi.Checking) }
+        val fresh = !force && samePairing && shown is WatchCheck.Connected && since != null && elapsedMs() - since < FRESH_MS
+        if (!fresh && (force || !samePairing || shown !is WatchCheck.Connected)) _state.update { it.copy(watch = WatchUi.Checking) }
         val changesBefore = ppgChanges
         checkJob = viewModelScope.launch {
+            if (fresh) {
+                // Only the privacy option is read again; the rest of a fresh result stands.
+                val status = ppgDump.read(connect = true)
+                if (status == PpgDumpStatus.On || status == PpgDumpStatus.Off) {
+                    if (ppgChanges == changesBefore) {
+                        _state.update { state ->
+                            val now = (state.watch as? WatchUi.Result)?.check
+                            if (now is WatchCheck.Connected) state.copy(watch = WatchUi.Result(now.copy(ppgDump = status == PpgDumpStatus.On))) else state
+                        }
+                    }
+                    return@launch
+                }
+                // The option could not be read: look at the whole watch again.
+                _state.update { it.copy(watch = WatchUi.Checking) }
+            }
             val checked = checker.check()
             connectedAt = if (checked is WatchCheck.Connected) elapsedMs() else null
             checkedHost = host
             _state.update { state ->
-                val shownNow = (state.watch as? WatchUi.Result)?.check
-                // A PPG change finished after this check read the option: keep the newer value.
-                val result = if (ppgChanges != changesBefore && checked is WatchCheck.Connected && shownNow is WatchCheck.Connected) {
-                    checked.copy(ppgDump = shownNow.ppgDump)
+                // A PPG change finished after this check read the option: keep what that change left, even when the
+                // screen showed Checking meanwhile (a forced check over a running change).
+                val result = if (ppgChanges != changesBefore && checked is WatchCheck.Connected) {
+                    checked.copy(ppgDump = lastPpgWrite)
                 } else {
                     checked
                 }
@@ -149,6 +167,7 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
             val status = ppgDump.set(on)
             val changed = status == PpgDumpStatus.On || status == PpgDumpStatus.Off
             // Every attempt counts: an unverified one may have changed the option too.
+            lastPpgWrite = if (changed) status == PpgDumpStatus.On else null
             ppgChanges++
             _state.update { state ->
                 val shown = (state.watch as? WatchUi.Result)?.check

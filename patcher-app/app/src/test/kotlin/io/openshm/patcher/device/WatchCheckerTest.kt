@@ -40,12 +40,14 @@ class WatchCheckerTest {
         val serial: String = "RFATC068KTT\n",
         val ppgExit: Int = 0,
         val pmFails: Boolean = false,
+        val modelFails: Boolean = false,
     ) {
         val commands = mutableListOf<String>()
 
         fun shell(command: String): ShellResult {
             commands += command
             return when {
+                command == "getprop ro.product.model" && modelFails -> throw java.io.IOException("timed out")
                 command == "getprop ro.product.model" -> ShellResult(0, model, "")
                 command == "getprop debug.shminterop.ppg_dump" -> ShellResult(ppgExit, ppg, "")
                 command == "getprop ro.serialno" -> ShellResult(0, serial, "")
@@ -174,5 +176,14 @@ class WatchCheckerTest {
         // A diagnostic that failed tells nothing: no rebuild prompt, the test stays allowed.
         assertEquals(true, result.appsInstalled)
         assertNull(result.greenTestSupported)
+    }
+
+    @Test fun thePpgOptionComesFirstAndTheModelIsOptional() = runBlocking {
+        val watch = Watch(ppg = "1\n", modelFails = true)
+        val result = checker(watch).check() as WatchCheck.Connected
+        // The display-only model failing must not cost the option its state.
+        assertEquals(true, result.ppgDump)
+        assertNull(result.model)
+        assertEquals("getprop debug.shminterop.ppg_dump", watch.commands.first())
     }
 }
