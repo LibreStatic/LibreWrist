@@ -206,14 +206,14 @@ am broadcast --user 0 -n shminterop.shmbridge.phone/.CommsDebugReceiver \
 `RunningCoachHandler` is registered for the receiver `com.samsung.tizengear.app.shealth.sport`
 (the watch app's name; the package rename patches match exact strings and do not touch it). Health+
 sends from `com.samsung.mobile.app.shealth.sport`; the body is JSON with `command` and
-`message_type`.
+`message_type` (Gson writes the enum name, upper case; the handler compares case-insensitively).
 
-- `command=update`, `message_type=skip_level_test`: Health+ waits for a RESPONSE (same envelope
+- `command=update`, `message_type=SKIP_LEVEL_TEST`: Health+ waits for a RESPONSE (same envelope
   `type` as the request) whose body is the JSON text
   `{"coachId":<echoed>,"message":"skip_level_test","result":"success"}`. Health+ parses it into a
   map and, on `SUCCESS_REQUEST` with these values, skips the level test. The handler sends
   exactly this.
-- `command=start`, `message_type=remote_control` (body also has `exercise_type`, `coachId`,
+- `command=start`, `message_type=REMOTE_CONTROL` (body also has `exercise_type`, `coachId`,
   `level`, `sessionNum`, `survey_record`): fire-and-forget, Health+ passes no callback. The handler
   consumes it, logs the command and sequence number only, and sends nothing.
 - Any other command or message type is declined and dropped as before.

@@ -36,7 +36,9 @@ final class RunningCoachHandler implements WatchMessageHandler {
         if (o == null) return false;
         String command = str(o.get("command"));
         String messageType = str(o.get("message_type"));
-        if ("update".equals(command) && "skip_level_test".equals(messageType)) {
+        // Health+ serialises the message type with Gson's default enum naming (SKIP_LEVEL_TEST,
+        // REMOTE_CONTROL), while the reply it checks uses the lower-case value.
+        if ("update".equals(command) && "skip_level_test".equalsIgnoreCase(messageType)) {
             Map<String, Object> r = new LinkedHashMap<>();
             r.put("coachId", o.get("coachId") instanceof String ? o.get("coachId") : "");
             r.put("message", "skip_level_test");
@@ -44,10 +46,12 @@ final class RunningCoachHandler implements WatchMessageHandler {
             log.accept("running coach: skip_level_test seq=" + request.sequence + ": answered");
             return replier.reply(WatchJson.write(r));
         }
-        if ("start".equals(command) && "remote_control".equals(messageType)) {
+        if ("start".equals(command) && "remote_control".equalsIgnoreCase(messageType)) {
             log.accept("running coach: start seq=" + request.sequence + ": no workout runner, no reply");
             return true;
         }
+        log.accept("running coach: command=" + command + " type=" + messageType + " seq="
+                + request.sequence + ": not handled");
         return false;
     }
 

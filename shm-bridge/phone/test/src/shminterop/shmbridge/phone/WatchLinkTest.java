@@ -213,7 +213,7 @@ public final class WatchLinkTest {
         k.run("running coach: skip_level_test is answered", () -> {
             Rig rig = new Rig();
             rig.d.register(RunningCoachHandler.RECEIVER, new RunningCoachHandler(rig.logs::add));
-            String body = "{\"command\":\"update\",\"message_type\":\"skip_level_test\",\"coachId\":\"c-123\"}";
+            String body = "{\"command\":\"update\",\"message_type\":\"SKIP_LEVEL_TEST\",\"coachId\":\"c-123\"}";
             eq(WatchDispatcher.Outcome.HANDLED, rig.d.dispatch(WatchDispatcher.PATH_MESSAGE, request(RunningCoachHandler.RECEIVER, 9, body), 9), "handled");
             eq(1, rig.sent.size(), "one reply");
             Map<String, Object> r = obj(WatchJson.parse(rig.sent.get(0).substring(WatchDispatcher.PATH_MESSAGE.length() + 1)));
@@ -229,7 +229,7 @@ public final class WatchLinkTest {
         k.run("running coach: start is consumed without a reply", () -> {
             Rig rig = new Rig();
             rig.d.register(RunningCoachHandler.RECEIVER, new RunningCoachHandler(rig.logs::add));
-            String body = "{\"command\":\"start\",\"exercise_type\":1002,\"coachId\":\"c-123\",\"level\":3,\"sessionNum\":2,\"message_type\":\"remote_control\"}";
+            String body = "{\"command\":\"start\",\"exercise_type\":1002,\"coachId\":\"c-123\",\"level\":3,\"sessionNum\":2,\"message_type\":\"REMOTE_CONTROL\"}";
             eq(WatchDispatcher.Outcome.HANDLED, rig.d.dispatch(WatchDispatcher.PATH_MESSAGE, request(RunningCoachHandler.RECEIVER, 10, body), 10), "handled");
             check(rig.sent.isEmpty(), "no reply");
             check(!String.join("\n", rig.logs).contains("c-123"), "log has no values");
