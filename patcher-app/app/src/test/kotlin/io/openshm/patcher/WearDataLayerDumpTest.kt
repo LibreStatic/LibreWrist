@@ -161,6 +161,14 @@ class WearDataLayerDumpTest {
     }
 
     @Test
+    fun `a stale unreachable watch in Google Play services does not stop the China host`() {
+        val stale = wearDump(watchInTable = false).replace("(1 hops, isWatch: true)", "(unreachable, isWatch: true)")
+        assertTrue(stale.contains("(unreachable, isWatch: true)"))
+        val china = wearDump()
+        assertEquals(china, fallback(WEAR_DUMP_COMMAND to stale, WEAR_DUMP_COMMAND_CN to china).first)
+    }
+
+    @Test
     fun `two empty answers keep the raw output, and no shell gives null`() {
         assertEquals("Can't find service\n", fallback(WEAR_DUMP_COMMAND to "Can't find service\n", WEAR_DUMP_COMMAND_CN to "nothing").first)
         assertEquals("", fallback(WEAR_DUMP_COMMAND to "", WEAR_DUMP_COMMAND_CN to null).first)

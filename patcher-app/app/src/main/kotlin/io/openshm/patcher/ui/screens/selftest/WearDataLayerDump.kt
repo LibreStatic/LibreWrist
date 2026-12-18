@@ -199,9 +199,9 @@ internal suspend fun readWearDumpWithFallback(shell: suspend (String) -> String?
     }
 }
 
-/** True when a remote watch node appears in the reachable table or in an app's capability block. */
+/** True when a remote watch node is reachable, by the same rule [classifyWearDataLayer] uses for its watch ids. */
 private fun WearDataLayerDump.showsWatch(): Boolean =
-    reachable.any { it.isWatch } || apps.flatMap { it.nodes }.any { it.isWatch && !it.local }
+    reachable.any { it.isWatch } || apps.flatMap { it.nodes }.any { it.isWatch && !it.unreachable && !it.local }
 
 /** What the self-test makes of the two dumps for one package. */
 internal enum class WearDataLayerVerdict {
