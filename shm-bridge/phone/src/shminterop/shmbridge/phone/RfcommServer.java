@@ -118,8 +118,10 @@ final class RfcommServer implements BridgeLink.Transport {
             if (store.gen() != gen) throw new IOException("association changed during the handshake");
             Log.i(TAG, "link: watch authenticated (" + a.transport + " RFCOMM, key " + PeerKeys.shortFp(PeerKeys.fingerprint(pin)) + ")");
             final String who = name(s);
+            final String addr = address(s);
             final String transport = a.transport;
             return new BridgeLink.Conn() {
+                @Override public String peerAddress() { return addr; }
                 @Override public InputStream in() { return tls.in(); }
                 @Override public OutputStream out() { return tls.out(); }
                 @Override public void close() { tls.close(); }
@@ -251,13 +253,19 @@ final class RfcommServer implements BridgeLink.Transport {
         }
     }
 
+    private static String address(BluetoothSocket s) {
+        try { return s.getRemoteDevice().getAddress(); } catch (SecurityException e) { return null; }
+    }
+
     private static String name(BluetoothSocket s) {
         try { return String.valueOf(s.getRemoteDevice().getName()); } catch (SecurityException e) { return "?"; }
     }
 
     private static BridgeLink.Conn plain(final BluetoothSocket s) {
         final String who = name(s);
+        final String addr = address(s);
         return new BridgeLink.Conn() {
+            @Override public String peerAddress() { return addr; }
             @Override public InputStream in() throws IOException { return s.getInputStream(); }
             @Override public OutputStream out() throws IOException { return s.getOutputStream(); }
             @Override public void close() throws IOException { s.close(); }

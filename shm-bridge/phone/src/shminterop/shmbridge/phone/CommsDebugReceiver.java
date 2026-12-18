@@ -33,6 +33,15 @@ import android.util.Log;
  *     -a shminterop.shmbridge.DEBUG_SEND --es path health-epochs \
  *     --es body '{"v":1,"seq":1,"e":[[29600000,0,550,3,55,55,0,1]]}'
  * </pre>
+ * <p>Watch link (docs/shealth-watch-link.md; logs under tag {@code ShmBridgeWatch}):</p>
+ * <pre>
+ * # send the capability to Health+ now (needs a known watch MAC and Health+ installed)
+ * am broadcast --user 0 -n shminterop.shmbridge.phone/.CommsDebugReceiver \
+ *     -a shminterop.shmbridge.DEBUG_SEND --es path watch-register
+ * # log the emulator state: ids, MAC known or not, Health+ available, last send
+ * am broadcast --user 0 -n shminterop.shmbridge.phone/.CommsDebugReceiver \
+ *     -a shminterop.shmbridge.DEBUG_SEND --es path watch-status
+ * </pre>
  */
 public class CommsDebugReceiver extends BroadcastReceiver {
 
@@ -56,6 +65,14 @@ public class CommsDebugReceiver extends BroadcastReceiver {
         }
         if ("bt-sdp".equals(path) || "bt-uuids".equals(path)) {
             btWatch(ctx, "bt-sdp".equals(path), intent.getStringExtra("addr"));
+            return;
+        }
+        if ("watch-register".equals(path)) {
+            hub.debugWatchRegister();
+            return;
+        }
+        if ("watch-status".equals(path)) {
+            hub.debugWatchStatus();
             return;
         }
         if ("health-sync".equals(path)) {

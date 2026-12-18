@@ -102,6 +102,8 @@ final class CommsHub implements BridgeLink.Listener {
     private volatile String callState = "idle";
     private String clockPkg;
     private final HealthSync health;
+    /** Watch link: the emulated watch registered with Health+ (docs/shealth-watch-link.md). */
+    private final ShealthWatch watch;
     /** Health enabled on the phone (prefs {@code health_off} = false); a separate switch from the
      *  {@code health} capability, which is always offered. */
     private volatile boolean healthEnabled;
@@ -130,11 +132,14 @@ final class CommsHub implements BridgeLink.Listener {
         NotifCodec.initSalt(app);
         this.link = new BridgeLink(this, BridgeLink.rfcomm(app));
         this.health = new HealthSync(app, handler);
+        this.watch = new ShealthWatch(app, handler);
         this.healthEnabled = !sp.getBoolean("health_off", false);
         policy.setOwnCaps(withHealth(parseCaps(sp.getString("caps", DEFAULT_CAPS))));
         Log.i(TAG, "config: " + link.describe() + ", caps " + policy.ownCaps()
                 + ", health " + (healthEnabled ? "on" : "off"));
     }
+
+    ShealthWatch watch() { return watch; }
 
     static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -209,6 +214,7 @@ final class CommsHub implements BridgeLink.Listener {
     @Override public void onLinkUp() {
         policy.reset();
         LINK.sessionUp(link.sessionProto(), link.sessionTransport());
+        watch.onLinkUp(link.sessionPeerAddress());
         handler.post(() -> {
             linkUpAt = System.currentTimeMillis();
             sendHello();
@@ -907,6 +913,16 @@ final class CommsHub implements BridgeLink.Listener {
     /** CommsDebugReceiver: runs the health pipeline now (bypassing the 1-minute debounce). */
     void debugHealthSync() {
         handler.post(() -> health.runNow());
+    }
+
+    /** CommsDebugReceiver: sends the watch link capability now (needs a known watch MAC). */
+    void debugWatchRegister() {
+        handler.post(() -> watch.sendCapability("debug"));
+    }
+
+    /** CommsDebugReceiver: logs the watch link state (ids, MAC known or not, last send). */
+    void debugWatchStatus() {
+        handler.post(() -> Log.i(ShealthWatch.TAG, "debug watch-status: " + watch.dump()));
     }
 
     /** CommsDebugReceiver: logs the health store counts (epochs, minute range, sent keys per kind). */

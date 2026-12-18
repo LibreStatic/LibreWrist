@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="shminterop.shmbridge.phone"
-    android:versionCode="15" android:versionName="1.13">
+    android:versionCode="16" android:versionName="1.13">
 
     <uses-permission android:name="android.permission.BLUETOOTH"/>
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT"/>
@@ -75,6 +75,14 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED"/>
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
                 <action android:name="shminterop.shmbridge.START"/>
+            </intent-filter>
+        </receiver>
+        <!-- Watch link (docs/shealth-watch-link.md): messages Health+ sends to the emulated watch.
+             Exported, but only callers holding the SHEALTH_LINK signature permission get in. -->
+        <receiver android:name=".WatchOutReceiver" android:exported="true"
+            android:permission="shminterop.shmbridge.permission.SHEALTH_LINK">
+            <intent-filter>
+                <action android:name="shminterop.shmbridge.phone.WATCH_OUT"/>
             </intent-filter>
         </receiver>
         <receiver android:name=".CommsDebugReceiver" android:exported="true"

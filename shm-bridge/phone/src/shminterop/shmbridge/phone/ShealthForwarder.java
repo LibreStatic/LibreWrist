@@ -42,8 +42,13 @@ final class ShealthForwarder implements HealthForwarder {
     ShealthForwarder(Context ctx, Handler handler) {
         this.ctx = ctx;
         this.handler = handler;
+        this.prefix = prefixOf(ctx);
+    }
+
+    /** Package prefix of this build: the app package without {@code .shmbridge.phone}. */
+    static String prefixOf(Context ctx) {
         String pkg = ctx.getPackageName();
-        this.prefix = pkg.endsWith(OWN_SUFFIX) ? pkg.substring(0, pkg.length() - OWN_SUFFIX.length()) : pkg;
+        return pkg.endsWith(OWN_SUFFIX) ? pkg.substring(0, pkg.length() - OWN_SUFFIX.length()) : pkg;
     }
 
     String healthPackage() { return prefix + ".shealth"; }

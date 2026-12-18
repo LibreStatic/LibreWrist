@@ -5,9 +5,10 @@ Health+ (7.2.0.045) normally talks to a Galaxy Watch through the Google Play ser
 the watch's Samsung Health Monitor over that API, so the features that need a *connected* watch
 (for example the Running coach test) found no device. This link replaces the transport: Health+
 sends to and receives from our phone bridge by broadcasts, and the bridge answers as if it were a
-registered watch. This document is the Health+ side only (patches `shealth-link-components` row
-11 and `shealth-watch-link` row 13 in [patches.md](patches.md), the injected `WatchLink` and
-`WatchLinkReceiver` in `shm-bridge/shealth-link`). The data route of
+registered watch. The Health+ side is patches `shealth-link-components` row 11 and `shealth-watch-link` row 13 in
+[patches.md](patches.md), with the injected `WatchLink` and `WatchLinkReceiver` in
+`shm-bridge/shealth-link`; the phone bridge side is described under
+[Phone bridge side](#phone-bridge-side). The data route of
 [shealth-local-sync.md](shealth-local-sync.md) (steps, heart rate, sleep) is separate and unchanged.
 
 ## Broadcast contract
@@ -121,17 +122,93 @@ bytes are dropped by Health+.
 - `WatchLink` has its own application context from the receiver; when a send happens first, it
   falls back to the app's `ContextHolder`, which `Application.onCreate` sets in every process.
 
+## Phone bridge side
+
+Code in `shm-bridge/phone` (package `<prefix>.shmbridge.phone`):
+
+| Class | Role |
+| --- | --- |
+| `ShealthWatch` | Android glue: sends `WATCH_IN` broadcasts, preferences (`watch_link`), timers, debug state. Owned by `CommsHub` (`CommsHub.watch()`) |
+| `WatchState` | Pure: persisted `device_id`, `connection_id` and the watch MAC; builds the capability JSON |
+| `WatchOutReceiver` | Exported receiver for `WATCH_OUT`, guarded by the `SHEALTH_LINK` signature permission; returns at once (`goAsync`) and hands the message to one worker thread |
+| `WatchDispatcher` | Pure: routes by path; wearable messages go to the handlers registered for the envelope `receiver` |
+| `WatchEnvelope` | Pure: parses the envelope (plain or gzip + Base64 body) and builds the RESPONSE |
+| `WatchMessageHandler`, `WatchReplier` | The plug-in interface (below) |
+| `WatchJson` | Pure: small JSON reader and writer, so the logic runs on the host JVM (`shm-bridge/phone/test`) |
+
+Identity. `device_id` and `connection_id` are random UUIDs made once and kept in the bridge's
+preferences; the capability's `node` is the `connection_id`. `bluetooth_address` is the upper-case
+MAC of the watch on the RFCOMM link (`BridgeLink.Conn.peerAddress()`, the bonded remote device
+`RfcommServer` already requires), remembered from the last link so registration works while the
+link is down. A MAC is never made up: without one nothing is registered
+(`WatchState.capabilityJson` returns null). `model_name` is fixed (`Galaxy Watch`,
+`SM-R000`), because this document does not say whether Health+ checks a model allowlist on the
+registration path; the watch's real Bluetooth name goes into `bluetooth_name` only. The keys the
+capability section lists as "may be empty strings" (`shealth_version`, `compression`,
+`binning`, `config`) are sent as empty strings.
+
+When the capability is sent (always to Health+'s `WatchLinkReceiver`, path
+`/samsung_health/capability`, only when Health+ with that receiver is installed):
+
+- when the RFCOMM link comes up (`CommsHub.onLinkUp`), which also records the MAC;
+- when the link service starts (`CommsService.onCreate`), if a MAC is known;
+- every 30 minutes while the service runs (`ShealthWatch.PERIOD_MS`), because the `:remote`
+  process loses its in-memory connected list when it restarts. Health+ stores the capability and
+  rebuilds the list, so a repeat should be harmless, but that a repeated capability is idempotent
+  on a live device is not yet verified on a device;
+- when Health+ sends a capability message whose `capability_type` contains `REQUEST`.
+
+Outbound messages (`WATCH_OUT`). Path `/samsung_health/wearable_message`: the envelope is parsed
+(keys `message`, `sequence_num`, `sender`, `receiver`, `version`, `source_node`,
+`destination_node`, `device`, `type`, `body`; a gzip + Base64 body is inflated, a plain one
+kept) and passed to the handlers registered for its `receiver`. With no handler, or if every
+handler declines, the bridge logs the receiver, type, sequence number and body size (tag
+`ShmBridgeWatch`, never values) and drops it, so Health+ times out as before. Other paths are
+logged and dropped.
+
+Plugging a feature in. Register one `WatchMessageHandler` per envelope `receiver` in
+`ShealthWatch.registerHandlers()`:
+
+```java
+dispatcher.register("<receiver>", (WatchEnvelope request, WatchReplier replier) -> {
+    // request.type, request.sequence, request.body (decoded text)
+    return replier.reply("{\"result\":\"success\"}");  // true = handled
+});
+```
+
+`replier.reply(body)` sends a RESPONSE with the request's `sequence_num` and `type`, sender and
+receiver swapped, `source_node` = our `device_id` and `destination_node` = the Health+ package,
+through `WATCH_IN` on `/samsung_health/wearable_message`; `reply(type, body)` overrides the type.
+Handlers run on the link worker thread: keep them short. The `destination_node` follows this
+document's example and the request's `source_node` is not echoed; both are unverified on a device.
+
+### Debug commands
+
+Shell only (`DUMP` permission); logs under tag `ShmBridgeWatch`:
+
+```
+am broadcast --user 0 -n shminterop.shmbridge.phone/.CommsDebugReceiver \
+    -a shminterop.shmbridge.DEBUG_SEND --es path watch-register   # send the capability now
+am broadcast --user 0 -n shminterop.shmbridge.phone/.CommsDebugReceiver \
+    -a shminterop.shmbridge.DEBUG_SEND --es path watch-status     # ids, MAC known or not, last send
+```
+
+`watch-status` never prints the MAC. Host tests: `shm-bridge/phone/test/run-tests.sh`
+(`WatchLinkTest`).
+
 ## Known limits
 
-- Features where the watch must run something (the Running coach test, workouts, anything that
-  starts an activity or reads a sensor on the watch) need the bridge to answer. Health+ only sends the
-  request; without a reply it times out, and the bridge side is a separate slice.
+- Not handled yet: the Running coach test replies and every other request/response feature (every
+  message is logged and dropped), and disconnect reporting (the bridge never tells Health+ that
+  the watch went away; the registered device stays connected until Health+ restarts or the
+  capability is not repeated).
 - The watch must be bonded (paired) to the phone over Bluetooth in Android, and
   `bluetooth_address` must be its real MAC: the bonded-device filters in Health+ drop a device whose
-  address is not bonded.
+  address is not bonded. The bridge learns the MAC from the first RFCOMM link, so the watch must
+  have linked at least once before anything registers.
 - The Health+ setup (OOBE) must be completed: before that Health+ answers every message with an
   initialisation error.
 - The emulated node is not a Wear OS node, so Health+ cannot discover it: the bridge has to send the
-  capability itself. Whether it must resend it after every Health+ restart (the stored capability
-  survives, the in-memory connected list is rebuilt) is to be checked on a device.
+  capability itself (triggers above). Whether the periodic repeat is needed, and whether it is
+  harmless on a live device, is to be checked on a device.
 - Health+ may keep the real stock Health app next to it; this link does not touch that app.

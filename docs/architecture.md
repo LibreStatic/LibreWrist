@@ -151,6 +151,11 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   Samsung Health+ (`<prefix>.shealth`) through a receiver injected by the catalogue
   (`shealth-link-*`). No Health Connect and no stock Samsung Health. See
   [shealth-local-sync.md](shealth-local-sync.md) for the protocol, the store and the Health+ writer.
+- Watch link (separate from the data route): the phone bridge also emulates a registered Galaxy
+  Watch toward Health+. `ShealthWatch` sends the capability to Health+'s `WatchLinkReceiver` and
+  `WatchOutReceiver` (exported, guarded by the `SHEALTH_LINK` signature permission) takes the
+  messages Health+ sends to the watch and routes them to `WatchMessageHandler`s. See
+  [shealth-watch-link.md](shealth-watch-link.md).
 
 ### Privacy
 Notification bodies, names and numbers are never logged: only id, package, path and lengths.

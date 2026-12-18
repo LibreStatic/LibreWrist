@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Host-side (JVM) tests for the phone bridge's pure-Java logic (operation checks, notification
 # ids, the secure session as the phone sees it: TLS server, hello, status; health pipeline:
-# EpochCodec, SleepStager, HealthRecords, ShealthMapping) on top of the shared classes
+# EpochCodec, SleepStager, HealthRecords, ShealthMapping; watch link: WatchState, WatchEnvelope,
+# WatchDispatcher) on top of the shared classes
 # (shm-bridge/common/src except the Android* classes). Software P-256 keys from keytool.
 # Runs against the sources with the `shminterop` marker (the prefix is irrelevant here).
 #   MUX_TEST_VERBOSE=1 shm-bridge/phone/test/run-tests.sh   -> stack traces
@@ -31,6 +32,12 @@ javac --release 11 -nowarn -encoding UTF-8 -d "$OUT/classes" \
   ../src/shminterop/shmbridge/phone/HealthRecords.java \
   ../src/shminterop/shmbridge/phone/HealthForwarder.java \
   ../src/shminterop/shmbridge/phone/ShealthMapping.java \
+  ../src/shminterop/shmbridge/phone/WatchJson.java \
+  ../src/shminterop/shmbridge/phone/WatchEnvelope.java \
+  ../src/shminterop/shmbridge/phone/WatchMessageHandler.java \
+  ../src/shminterop/shmbridge/phone/WatchReplier.java \
+  ../src/shminterop/shmbridge/phone/WatchDispatcher.java \
+  ../src/shminterop/shmbridge/phone/WatchState.java \
   ../../watch/src/shminterop/shmbridge/watch/EpochAggregator.java \
   ../../watch/src/shminterop/shmbridge/watch/SyntheticEpochs.java \
   $(find "$COMMON/src" -name '*.java' ! -name 'Android*.java') \
@@ -44,4 +51,5 @@ for t in shminterop.shmbridge.phone.PhoneGateTest \
   java -Xmx512m -Dtest.work="$OUT/keys" -cp "$OUT/classes" "$t" || FAILED=1
 done
 java -Xmx256m -cp "$OUT/classes" shminterop.shmbridge.phone.HealthTest || FAILED=1
+java -Xmx256m -cp "$OUT/classes" shminterop.shmbridge.phone.WatchLinkTest || FAILED=1
 exit "$FAILED"

@@ -64,6 +64,8 @@ final class BridgeLink {
         int proto();
         /** Transport name for the status ({@code legacy} | {@code secure} | {@code insecure}). */
         String transport();
+        /** Bluetooth address of the peer (watch) of this connection; null when not known. */
+        default String peerAddress() { return null; }
     }
 
     /** Opens (or waits for) the next connection; blocks. */
@@ -87,6 +89,7 @@ final class BridgeLink {
     /** Protocol and transport of the current connection. */
     private volatile int sessionProto = 1;
     private volatile String sessionTransport = "";
+    private volatile String sessionPeerAddress;
     private Thread worker;
     private final LinkedBlockingQueue<byte[]> outq = new LinkedBlockingQueue<>(512);
 
@@ -100,6 +103,9 @@ final class BridgeLink {
     int sessionProto() { return sessionProto; }
 
     String sessionTransport() { return sessionTransport; }
+
+    /** Bluetooth address of the watch on the current (or last) connection; null when unknown. */
+    String sessionPeerAddress() { return sessionPeerAddress; }
 
     /** RFCOMM server: the watch connects directly to the phone (see {@link RfcommServer}). */
     static Transport rfcomm(final Context ctx) {
@@ -181,6 +187,7 @@ final class BridgeLink {
                 Conn c = transport.open();
                 sessionProto = c.proto();
                 sessionTransport = c.transport();
+                sessionPeerAddress = c.peerAddress();
                 socket = c;
                 if (!running) break;
                 served = serve(c);

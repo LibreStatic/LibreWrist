@@ -45,6 +45,7 @@ public class CommsService extends Service {
         hub.start();
         registerAlarmWatcher(hub);
         registerCallWatcher(hub);
+        hub.watch().start();
         Log.i(CommsHub.TAG, "CommsService up (" + hub.status() + ")");
     }
 
@@ -121,6 +122,7 @@ public class CommsService extends Service {
                 getSystemService(TelephonyManager.class).unregisterTelephonyCallback(callCb);
             }
         } catch (Exception ignored) {}
+        CommsHub.get(this).watch().stop();
         running = false;
         Log.i(CommsHub.TAG, "CommsService detenido");
         super.onDestroy();
