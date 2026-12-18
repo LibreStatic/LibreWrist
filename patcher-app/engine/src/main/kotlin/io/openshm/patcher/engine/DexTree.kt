@@ -19,6 +19,7 @@ import java.util.TreeMap
 import org.antlr.runtime.CommonTokenStream
 import org.antlr.runtime.tree.CommonTreeNodeStream
 
+
 /** A rebuilt dex file: the APK entry name (`classes3.dex`) and its bytes. */
 class DexOutput(val entryName: String, val bytes: ByteArray)
 
@@ -44,6 +45,11 @@ class DexTree(
     private val indexCache: DexIndexCache? = null,
     /** Optional timing sink: one line when the index finishes and one per [rebuild]. */
     private val onTiming: ((String) -> Unit)? = null,
+    /**
+     * The index of the tree this one was rebuilt from (see [indexCarry]): classes the earlier tree did not
+     * modify keep their bitsets instead of being disassembled again. Checked on a sample, see [index].
+     */
+    private val carry: IndexCarry? = null,
 ) : SmaliTree {
     private class Entry(val dex: Int, val type: String, val path: String, val def: DexBackedClassDef)
 
@@ -95,6 +101,9 @@ class DexTree(
     }
 
     val dexNames: List<String> get() = names
+
+    // The class table, the edits and the cache are only written by write/removeDir, which no scan runs with.
+    override val concurrentReads: Boolean get() = true
 
     override fun classPath(name: String): String? {
         val dirs = entries.keys.map { it.substringBefore('/') }.toSortedSet()
@@ -179,6 +188,8 @@ class DexTree(
         var classes = 0
         var hits = 0
         var built = 0
+        var reused = 0
+        var reuse = carry?.get()
         for (d in dexes.indices) {
             val key = indexCache?.let {
                 try { sha256Hex(dexData[d]) } catch (e: Exception) { cacheFailed("hash", e); null }
@@ -190,25 +201,80 @@ class DexTree(
                 classes += cached.size
                 continue
             }
-            val map = HashMap<String, LongArray>(dexes[d].classes.size * 2)
-            for (def in dexes[d].classes) {
-                val text = disassemble(def)
-                chars += text.length
-                map[def.type] = bitsOf(text)
+            val defs = dexes[d].classes.toList()
+            var kept = if (reuse != null) defs.indices.filter { reuse!![defs[it].type] != null } else emptyList()
+            var reusedHere = 0
+            val sizes = IntArray(defs.size)
+            fun compute(useReuse: Boolean): List<LongArray> = Parallel.map(defs.indices.toList()) { i ->
+                // Classes are independent: disassemble and index them on several threads.
+                val old = if (useReuse) reuse?.get(defs[i].type) else null
+                if (old != null) {
+                    sizes[i] = 0
+                    old
+                } else {
+                    val text = disassemble(defs[i])
+                    sizes[i] = text.length
+                    bitsOf(text)
+                }
+            }
+            var bits = compute(kept.isNotEmpty())
+            if (kept.isNotEmpty()) {
+                // Trust, but check a sample: a class kept from the earlier tree must index like its own text.
+                val sample = kept.filterIndexed { n, _ -> n % REUSE_SAMPLE == 0 }
+                val current = bits
+                val agree = Parallel.map(sample) { i -> bitsOf(disassemble(defs[i])).contentEquals(current[i]) }
+                if (agree.all { it }) {
+                    reusedHere = kept.size
+                } else {
+                    onTiming?.invoke("index: classes kept from the input tree do not match ${names[d]}, disassembling all")
+                    reuse = null
+                    kept = emptyList()
+                    bits = compute(false)
+                }
+            }
+            val map = HashMap<String, LongArray>(defs.size * 2)
+            for (i in defs.indices) {
+                chars += sizes[i]
+                map[defs[i].type] = bits[i]
             }
             dexIndexes[d] = map
             built++
+            reused += reusedHere
             classes += map.size
-            if (key != null) {
+            // an index with classes kept from another tree is not stored under this dex's hash
+            if (key != null && reusedHere == 0) {
                 try { indexCache!!.put(key, map) } catch (e: Exception) { cacheFailed("put", e) }
             }
         }
         indexed = true
         onTiming?.invoke(
             "index: $classes classes, $chars smali chars, ${(System.nanoTime() - t0) / 1_000_000} ms " +
-                "(dex cache: $hits hit, $built built)",
+                "(dex cache: $hits hit, $built built)" + (if (reused > 0) ", $reused classes kept from the input tree" else ""),
         )
         return dexIndexes
+    }
+
+    /**
+     * What a tree built over the output of this one can take over: the bitsets of the classes this
+     * tree did not modify or remove (their smali is the same in the rebuilt dex files, dexlib2 writes
+     * the same class again). Null when the index was never built. Held softly: if it is dropped the
+     * next tree indexes everything itself.
+     */
+    fun indexCarry(): IndexCarry? {
+        if (!indexed) return null
+        val touched = HashSet<String>()
+        for (p in edited.keys) touched.add(entries.getValue(p).type)
+        for (p in removed) touched.add(entries.getValue(p).type)
+        val map = HashMap<String, LongArray>(entries.size * 2)
+        for (index in dexIndexes) {
+            for ((type, bits) in index ?: return null) if (type !in touched) map[type] = bits
+        }
+        return IndexCarry(java.lang.ref.SoftReference(map))
+    }
+
+    /** See [DexTree.indexCarry]. */
+    class IndexCarry internal constructor(private val bits: java.lang.ref.SoftReference<Map<String, LongArray>>) {
+        internal fun get(): Map<String, LongArray>? = bits.get()
     }
 
     private fun cacheGet(key: String, expectedClasses: Int): Map<String, LongArray>? {
@@ -373,6 +439,9 @@ class DexTree(
             java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
         private const val CACHE_CHARS = 48L * 1024 * 1024
+
+        /** One in this many kept classes is disassembled again to check the bitset it keeps. */
+        private const val REUSE_SAMPLE = 40
 
         /** `classes.dex` -> `smali`, `classes3.dex` -> `smali_classes3`. */
         fun smaliDirOf(entryName: String): String {

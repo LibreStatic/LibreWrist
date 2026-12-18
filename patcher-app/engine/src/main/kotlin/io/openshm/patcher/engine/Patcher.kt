@@ -217,7 +217,7 @@ class Patcher(private val catalogue: Catalogue) {
                 val manifest = BinaryManifest(state.manifestBytes) { tableProvider().table }
                 val minSdk = manifest.minSdk ?: 21
                 val dexBytes = state.dexEntries.map { it.name to zip.read(it) }
-                val tree = DexTree(dexBytes, minSdk, indexes) { currentDetails?.add("input $it") }
+                val tree = DexTree(dexBytes, minSdk, indexes, onTiming = { currentDetails?.add("input $it") })
 
                 val allIds = phase("detect-family") { d ->
                     val pkg = manifest.packageName ?: throw PatchFailure("the manifest has no package")
@@ -299,11 +299,11 @@ class Patcher(private val catalogue: Catalogue) {
                 } finally {
                     unsigned.delete()
                 }
-                Built(family, ids, wanted)
+                Built(family, ids, wanted, tree.indexCarry())
             } }
             val built = build() ?: return report
             try {
-                selfCheck(req, profile, built.family, built.ids, built.wanted, req.injections, runner, report, indexes, ::phase) { currentDetails?.add("output $it") }
+                selfCheck(req, profile, built.family, built.ids, built.wanted, req.injections, runner, report, indexes, built.carry, ::phase) { currentDetails?.add("output $it") }
             } catch (e: Throwable) {
                 // never leave a signed APK behind that failed its own checks
                 req.outputApk!!.delete()
@@ -317,7 +317,7 @@ class Patcher(private val catalogue: Catalogue) {
         return report
     }
 
-    private class Built(val family: String, val ids: List<String>, val wanted: List<String>)
+    private class Built(val family: String, val ids: List<String>, val wanted: List<String>, val carry: DexTree.IndexCarry?)
 
     private class Loaded(val zip: ZipReader, val manifestBytes: ByteArray, val dexEntries: List<ZipEntryInfo>)
 
@@ -331,6 +331,7 @@ class Patcher(private val catalogue: Catalogue) {
         runner: ProfileRunner,
         report: PatchReport,
         indexes: DexIndexCache,
+        carry: DexTree.IndexCarry?,
         phase: (String, (MutableList<String>) -> Unit) -> Unit,
         onTiming: (String) -> Unit,
     ) {
@@ -346,7 +347,7 @@ class Patcher(private val catalogue: Catalogue) {
             }
             val manifest = BinaryManifest(zip.read("AndroidManifest.xml")) { resources.table }
             val dexes = zip.entries.filter { DEX_RE.matches(it.name) }.sortedBy { dexNumber(it.name) }
-            val tree = DexTree(dexes.map { it.name to zip.read(it) }, manifest.minSdk ?: 21, indexes, onTiming)
+            val tree = DexTree(dexes.map { it.name to zip.read(it) }, manifest.minSdk ?: 21, indexes, onTiming, carry)
             phase("verify-package") { d ->
                 val expected = catalogue.outputs.firstOrNull {
                     val from = it.from

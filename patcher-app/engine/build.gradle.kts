@@ -61,6 +61,8 @@ tasks.named("check") { dependsOn(androidApiCheck.compileTaskProvider) }
 // Environment variables of the opt-in equivalence oracle (see OracleTest); forwarded to the test
 // JVM through Gradle so that the daemon's own environment does not matter.
 val oracleVariables = listOf("SHM_ORACLE_APKS", "SHM_ORACLE_WORK", "SHM_ORACLE_ONLY", "SHM_ORACLE_KEEP")
+// Variables of the opt-in real-APK run (see RealApkPatchTest).
+val realApkVariables = listOf("SHM_REAL_APK", "SHM_REAL_OUT", "SHM_REAL_CATALOGUE", "SHM_REAL_INPUT", "SHM_REAL_PROFILE", "SHM_REAL_INJECT", "SHM_REAL_KEYS", "OPENSHM_KEYS_DIR")
 
 tasks.test {
     // CI runs :engine:test, not check: keep the API guard on that path.
@@ -73,9 +75,10 @@ tasks.test {
     mustRunAfter(":app:buildBridgePhoneApk", ":app:buildBridgeWatchApk")
     // The tests read the committed catalogue and its signature: re-run them when it changes.
     inputs.dir(rootProject.projectDir.parentFile.resolve("catalogue")).withPropertyName("catalogue")
-    for (name in oracleVariables) {
+    for (name in oracleVariables + realApkVariables) {
         providers.environmentVariable(name).orNull?.let { environment(name, it) }
     }
     // An oracle run depends on files outside the build; never skip it as up to date.
     if (providers.environmentVariable("SHM_ORACLE_APKS").isPresent) outputs.upToDateWhen { false }
+    if (providers.environmentVariable("SHM_REAL_APK").isPresent) outputs.upToDateWhen { false }
 }

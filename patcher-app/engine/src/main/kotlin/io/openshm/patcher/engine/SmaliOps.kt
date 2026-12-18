@@ -23,17 +23,20 @@ internal class MethodSelector(a: Args) {
     val bodyAll = a.strsOrNull("bodyAll") ?: emptyList()
     val bodyNone = a.strsOrNull("bodyNone") ?: emptyList()
 
+    /** Texts every matching signature contains, so every class with a selected method does too. */
+    private val sigNeedles = PyRegex.requiredLiterals(sigRegexText)
+
     class Hit(val path: String, val sigs: List<String>)
 
     /** Files with at least one selected method, and those methods' signatures. */
     fun select(tree: SmaliTree, ignoreBodyNone: Boolean = false, ignoreBodyAll: Boolean = false): List<Hit> {
-        val out = ArrayList<Hit>()
         val filter = ClassFilter(pathRegex = fileRegex,
-            requireAll = fileAll + (if (ignoreBodyAll) emptyList() else bodyAll), requireAny = fileAny)
-        for (path in tree.candidates(filter)) {
+            requireAll = fileAll + (if (ignoreBodyAll) emptyList() else bodyAll) + sigNeedles, requireAny = fileAny)
+        val paths = tree.candidates(filter)
+        fun scan(path: String): Hit? {
             val src = tree.read(path)
-            if (fileAll.any { it !in src }) continue
-            if (fileAny.isNotEmpty() && fileAny.none { it in src }) continue
+            if (fileAll.any { it !in src }) return null
+            if (fileAny.isNotEmpty() && fileAny.none { it in src }) return null
             val sigs = ArrayList<String>()
             for ((sig, body) in SmaliText.iterMethods(src)) {
                 if (!sigRegex.matcher(sig).matches()) continue
@@ -42,9 +45,12 @@ internal class MethodSelector(a: Args) {
                 if (!ignoreBodyNone && bodyNone.any { it in body }) continue
                 sigs.add(sig)
             }
-            if (sigs.isNotEmpty()) out.add(Hit(path, sigs))
+            return if (sigs.isNotEmpty()) Hit(path, sigs) else null
         }
-        return out
+        // Classes are independent: a scan over many of them (a verify without body anchors reads
+        // every class) runs on several threads, with the results in candidate order.
+        val hits = if (tree.concurrentReads) Parallel.map(paths, ::scan) else paths.map(::scan)
+        return hits.filterNotNull()
     }
 }
 

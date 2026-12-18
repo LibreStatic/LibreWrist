@@ -19,6 +19,12 @@ class ClassFilter(
  */
 interface SmaliTree {
     /**
+     * True if [read] and [candidates] may be called from several threads at once while nobody
+     * writes (an op's scan then reads classes in parallel). Off unless an implementation says so.
+     */
+    val concurrentReads: Boolean get() = false
+
+    /**
      * Relative paths (sorted) of the classes passing [filter]. The result is a SUPERSET of the
      * classes whose text satisfies the filter's needles (it may contain false positives, never
      * misses one); the path regexes are exact.
@@ -47,6 +53,8 @@ interface SmaliTree {
 /** In-memory [SmaliTree] over synthetic smali (unit tests, dry runs). */
 class MemorySmaliTree(files: Map<String, String> = emptyMap()) : SmaliTree {
     private val files = java.util.TreeMap<String, String>(files)
+
+    override val concurrentReads: Boolean get() = true
 
     fun put(path: String, text: String) { files[path] = text }
     fun get(path: String): String? = files[path]
@@ -95,6 +103,7 @@ internal fun isSmaliDir(d: String) = d == "smali" || d.startsWith("smali_classes
  * renumbers the labels, so the patched text can only be compared label-insensitively.
  */
 class CanonicalLabelsTree(private val inner: SmaliTree) : SmaliTree {
+    override val concurrentReads: Boolean get() = inner.concurrentReads
     override fun candidates(filter: ClassFilter) = inner.candidates(filter)
     override fun read(path: String) = SmaliText.canonLabels(inner.read(path))
     override fun write(path: String, text: String) = throw PatchFailure("the self-check view is read-only")

@@ -168,6 +168,90 @@ class DexTreeTest {
         }
     }
 
+    private fun smali(cls: String, mark: String) = """.class public L$cls;
+.super Ljava/lang/Object;
+
+.method public static m(I)V
+    .locals 1
+
+    const-string v0, "$mark"
+
+    return-void
+.end method
+"""
+
+    private val keptFilters = listOf("alpha-mark", "beta-mark", "gamma-mark", "delta-mark", "patched-mark").map { ClassFilter(requireAll = listOf(it)) }
+
+    private fun input() = DexTree(listOf("classes.dex" to DexTree.buildDex(mapOf(
+        "a/First.smali" to smali("a/First", "alpha-mark"),
+        "a/Second.smali" to smali("a/Second", "beta-mark"),
+        "a/Third.smali" to smali("a/Third", "gamma-mark"),
+    ), api)), api)
+
+    @Test fun aTreeOverTheRebuiltDexKeepsTheIndexOfTheClassesNobodyTouched() {
+        val before = input()
+        before.candidates(keptFilters[0]) // builds the index
+        before.write("smali/a/Third.smali", before.read("smali/a/Third.smali").replace("gamma-mark", "patched-mark"))
+        val rebuilt = before.rebuild().changed.single().bytes
+        val lines = ArrayList<String>()
+        val after = DexTree(listOf("classes.dex" to rebuilt), api, onTiming = { lines.add(it) }, carry = before.indexCarry())
+        val fresh = DexTree(listOf("classes.dex" to rebuilt), api)
+        for (f in keptFilters) assertEquals(fresh.candidates(f), after.candidates(f))
+        assertEquals(listOf("smali/a/Third.smali"), after.candidates(keptFilters[4]))
+        assertTrue(lines.single(), "2 classes kept from the input tree" in lines.single())
+    }
+
+    @Test fun keptIndexEntriesThatDoNotMatchTheirClassAreDroppedNotTrusted() {
+        val before = input()
+        before.candidates(keptFilters[0])
+        // the second tree's dex has another text for a class the first tree never touched
+        val other = DexTree.buildDex(mapOf(
+            "a/First.smali" to smali("a/First", "delta-mark"),
+            "a/Second.smali" to smali("a/Second", "beta-mark"),
+            "a/Third.smali" to smali("a/Third", "gamma-mark"),
+        ), api)
+        val lines = ArrayList<String>()
+        val after = DexTree(listOf("classes.dex" to other), api, onTiming = { lines.add(it) }, carry = before.indexCarry())
+        val fresh = DexTree(listOf("classes.dex" to other), api)
+        for (f in keptFilters) assertEquals(fresh.candidates(f), after.candidates(f))
+        assertEquals(listOf("smali/a/First.smali"), after.candidates(keptFilters[3]))
+        assertTrue(lines.toString(), lines.any { "do not match" in it })
+        assertTrue(lines.toString(), lines.last().startsWith("index: 3 classes") && "kept" !in lines.last())
+    }
+
+    @Test fun noIndexNoCarry() {
+        assertNull(input().indexCarry())
+    }
+
+    @Test fun parallelSelectionGivesTheSequentialResult() {
+        val files = (0 until 300).associate { i ->
+            "p/C$i.smali" to """.class public Lp/C$i;
+.super Ljava/lang/Object;
+
+.method public static m$i(Ljava/lang/String;)Z
+    .locals 1
+
+    const/4 v0, 0x${i % 2}
+
+    return v0
+.end method
+"""
+        }
+        val dex = DexTree.buildDex(files, api)
+        val sel = MethodSelector(Args(j("""{"sigRegex": "public static m\\d*7\\(Ljava/lang/String;\\)Z"}""")))
+        val saved = Parallel.workers
+        try {
+            Parallel.workers = 1
+            val sequential = sel.select(DexTree(listOf("classes.dex" to dex), api)).map { it.path to it.sigs }
+            Parallel.workers = 4
+            val parallel = sel.select(DexTree(listOf("classes.dex" to dex), api)).map { it.path to it.sigs }
+            assertEquals(30, sequential.size)
+            assertEquals(sequential, parallel)
+        } finally {
+            Parallel.workers = saved
+        }
+    }
+
     @Test fun anUnassemblablePatchFails() {
         val t = tree()
         t.write("smali_classes2/w2/k.smali", "not smali at all")
