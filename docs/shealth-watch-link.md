@@ -301,6 +301,13 @@ What the bridge does:
   `is_last_chunk=true`: the pending rows whose ids are known and that are not already waiting for an
   answer, or only the two header objects (the "nothing to deliver" close) when there are none. A
   row without ids stays queued and goes out on a later phone `SYNC_DATA` that brings them.
+  The close goes out only in a two-way sync (a `REQUEST_DATA` followed by its `SYNC_DATA`). A
+  bare `SYNC_DATA` is a one-way sync (`SYNC_DATA_FOR_ONE_WAY` inside Health+, for example the
+  `WEIGHT_MANAGEMENT` sync that `CalorieDataSyncReceiver` asks for after each calorie refresh). It
+  gets pending rows when there are any, but never the empty close. Health+ ends a watch-initiated
+  `SYNC_DATA` with a plain `DATA_UPDATED` broadcast. That broadcast refreshes the thermic effect
+  of food, the refresh asks for another one-way sync, and the close then ran a loop of about three
+  syncs per second.
   Sequence numbers come from the bridge's own counter, starting at 1,000,000 and kept in the
   preferences (`sync_seq`), so they never collide with the phone's small counter.
 - The phone's RESPONSE to that REQUEST arrives at the same receiver with `message=RESPONSE`; the

@@ -28,7 +28,12 @@ import java.util.function.Supplier;
  *   <li>After acking a {@code SYNC_DATA} the watch answers with its own {@code SYNC_DATA} REQUEST
  *       (sequence numbers from {@link #FIRST_SEQ} up, never colliding with the phone's counter):
  *       the pending Running coach result rows whose ids are known, or an empty "nothing to
- *       deliver" close, always {@code is_last_chunk=true}.</li>
+ *       deliver" close, always {@code is_last_chunk=true}. A two-way sync is a {@code REQUEST_DATA}
+ *       followed by a {@code SYNC_DATA}; a bare {@code SYNC_DATA} is a one-way sync
+ *       ({@code SYNC_DATA_FOR_ONE_WAY}, e.g. the weight-management sync Health+ asks for after
+ *       every calorie refresh). A one-way sync gets rows only, never the empty close: Health+
+ *       answers our close with a plain {@code DATA_UPDATED} broadcast, which refreshes calories
+ *       and requests the next one-way sync, an endless loop.</li>
  *   <li>The phone's RESPONSE to that REQUEST arrives at the same receiver; delivered rows are
  *       dropped from the queue on {@code SUCCESS} only.</li>
  * </ul>
@@ -117,6 +122,8 @@ final class WatchSyncHandler implements WatchMessageHandler, RunningCoachHandler
     private final List<Pending> pending = new ArrayList<>();
     private final Map<Long, InFlight> inFlight = new HashMap<>();
     private String lastAction = "none";
+    /** A {@code REQUEST_DATA} arrived and its {@code SYNC_DATA} has not yet: a two-way sync. */
+    private boolean twoWay;
     private String lastResult = "none";
     private String lastError = "none";
 
@@ -158,6 +165,11 @@ final class WatchSyncHandler implements WatchMessageHandler, RunningCoachHandler
             if (!acked) lastError = "ack not sent";
         }
         log.accept("sync: phone " + action + " seq=" + request.sequence + ": " + (acked ? "acked" : "ack failed"));
+        boolean close;
+        synchronized (this) {
+            close = twoWay && "SYNC_DATA".equals(action);
+            twoWay = "REQUEST_DATA".equals(action);
+        }
         if ("SYNC_DATA".equals(action)) {
             try {
                 ingest(arr);
@@ -165,7 +177,7 @@ final class WatchSyncHandler implements WatchMessageHandler, RunningCoachHandler
                 synchronized (this) { lastError = "ingest " + e.getClass().getSimpleName(); }
                 log.accept("sync: rows unreadable (" + e.getClass().getSimpleName() + ")");
             }
-            sendSync();
+            sendSync(close);
         }
         return true;
     }
@@ -225,8 +237,11 @@ final class WatchSyncHandler implements WatchMessageHandler, RunningCoachHandler
 
     // ---------------------------------------------------------------- our SYNC_DATA
 
-    /** Sends our SYNC_DATA REQUEST: the deliverable pending rows, or the empty close. */
-    private void sendSync() {
+    /**
+     * Sends our SYNC_DATA REQUEST: the deliverable pending rows, or the empty close when
+     * {@code closeIfEmpty} (two-way syncs only); with nothing to send and no close, sends nothing.
+     */
+    private void sendSync(boolean closeIfEmpty) {
         String body;
         long seq;
         List<String> sent = new ArrayList<>();
@@ -242,12 +257,21 @@ final class WatchSyncHandler implements WatchMessageHandler, RunningCoachHandler
                 rows.add(resultRow(p, ids));
                 sent.add(p.datauuid);
             }
-            List<Object> arr = new ArrayList<>();
-            arr.add(single("device_info", list(deviceInfo(now, true))));
-            arr.add(single("message_info", list(single("action", "SYNC_DATA"))));
-            if (!rows.isEmpty()) arr.add(single(T_RESULT, rows));
-            body = WatchJson.write(single("SYNC_REQUEST", arr));
-            seq = nextSeq();
+            if (rows.isEmpty() && !closeIfEmpty) {
+                body = null;
+                seq = 0L;
+            } else {
+                List<Object> arr = new ArrayList<>();
+                arr.add(single("device_info", list(deviceInfo(now, true))));
+                arr.add(single("message_info", list(single("action", "SYNC_DATA"))));
+                if (!rows.isEmpty()) arr.add(single(T_RESULT, rows));
+                body = WatchJson.write(single("SYNC_REQUEST", arr));
+                seq = nextSeq();
+            }
+        }
+        if (body == null) {
+            log.accept("sync: one-way SYNC_DATA: nothing to deliver, no close");
+            return;
         }
         boolean ok = requester.send("DATA", RECEIVER, PHONE_SYNC, DEVICE, seq, body);
         synchronized (this) {

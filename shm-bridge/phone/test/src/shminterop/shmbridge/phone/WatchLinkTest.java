@@ -392,8 +392,10 @@ public final class WatchLinkTest {
             eq("SUCCESS", mi.get("result"), "result");
         });
 
-        k.run("sync: SYNC_DATA is acked, then the watch closes with an empty SYNC_DATA", () -> {
+        k.run("sync: two-way SYNC_DATA is acked, then the watch closes with an empty SYNC_DATA", () -> {
             SyncRig s = new SyncRig(new MemStore());
+            s.phone(4, "REQUEST_DATA");
+            s.rig.sent.clear();
             s.phone(5, "SYNC_DATA");
             eq(2, s.rig.sent.size(), "ack and request");
             Map<String, Object> ack = s.sentEnv(0);
@@ -416,6 +418,16 @@ public final class WatchLinkTest {
             eq(s.now[0], di.get("end_time"), "end_time");
             eq(s.now[0], di.get("last_sync_time"), "last_sync_time");
             eq("SYNC_DATA", obj(asList(obj(arr.get(1)).get("message_info")).get(0)).get("action"), "action");
+        });
+
+        k.run("sync: one-way SYNC_DATA (no REQUEST_DATA before it) is acked, no empty close", () -> {
+            SyncRig s = new SyncRig(new MemStore());
+            s.phone(5, "SYNC_DATA");
+            eq(1, s.rig.sent.size(), "ack only");
+            s.phone(6, "REQUEST_DATA");
+            s.phone(7, "SYNC_DATA");
+            s.phone(8, "SYNC_DATA");
+            eq(5, s.rig.sent.size(), "three acks, one close for the two-way sync, nothing for the one-way");
         });
 
         k.run("sync: other actions and bodies are declined", () -> {
@@ -497,7 +509,7 @@ public final class WatchLinkTest {
             eq("{}", r.get("additional"), "additional is a string");
             // retried before the answer: the row is in flight, not sent twice
             s.phone(13, "SYNC_DATA");
-            eq(0, rowCount(s, 3), "row in flight is not repeated");
+            eq(3, s.rig.sent.size(), "ack only: the row in flight is not repeated, no close");
             eq(1, s.h.pendingCount(), "still pending until the answer");
         });
 
@@ -524,7 +536,7 @@ public final class WatchLinkTest {
             eq(0, new SyncRig(st).h.pendingCount(), "cleared in the preferences too");
             s.rig.sent.clear();
             s.phone(4, "SYNC_DATA");
-            eq(0, rowCount(s, 1), "nothing left to send");
+            eq(1, s.rig.sent.size(), "ack only: nothing left to send");
         });
 
         k.run("sync: pending rows survive a restart", () -> {
@@ -547,11 +559,13 @@ public final class WatchLinkTest {
         k.run("sync: our seq counter starts at 1,000,000, grows and survives restarts", () -> {
             MemStore st = new MemStore();
             SyncRig s = new SyncRig(st);
+            s.phone(2, "REQUEST_DATA");
             s.phone(3, "SYNC_DATA");
-            s.phone(4, "SYNC_DATA");
-            eq(1_000_000L, s.sentEnv(1).get("sequence_num"), "first");
-            eq(1_000_001L, s.sentEnv(3).get("sequence_num"), "second");
-            eq(3L, s.sentEnv(0).get("sequence_num"), "acks keep the phone's seq");
+            s.phone(4, "REQUEST_DATA");
+            s.phone(5, "SYNC_DATA");
+            eq(1_000_000L, s.sentEnv(2).get("sequence_num"), "first");
+            eq(1_000_001L, s.sentEnv(5).get("sequence_num"), "second");
+            eq(3L, s.sentEnv(1).get("sequence_num"), "acks keep the phone's seq");
             check(s.make().nextSeq() == 1_000_002L, "counter persisted");
         });
 
