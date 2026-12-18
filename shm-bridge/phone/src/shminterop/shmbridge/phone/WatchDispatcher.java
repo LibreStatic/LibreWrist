@@ -59,6 +59,16 @@ final class WatchDispatcher {
         return l != null && !l.isEmpty();
     }
 
+    /**
+     * Sends a watch-initiated REQUEST (see {@link WatchEnvelope#request}); {@code source_node} is
+     * our {@code device_id}, {@code destination_node} the Health+ package. False when the sink
+     * could not send it.
+     */
+    boolean sendRequest(String type, String sender, String receiver, String device, long seq, String body) {
+        return sink.send(PATH_MESSAGE, WatchEnvelope.request(type, sender, receiver, device, seq, body,
+                identity.deviceId(), identity.healthPackage()));
+    }
+
     /** Handles one outbound message of Health+. Never throws. */
     Outcome dispatch(String path, String json, int seq) {
         try {

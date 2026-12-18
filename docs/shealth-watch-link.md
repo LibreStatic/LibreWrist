@@ -139,6 +139,7 @@ Code in `shm-bridge/phone` (package `<prefix>.shmbridge.phone`):
 | `WatchEnvelope` | Pure: parses the envelope (plain or gzip + Base64 body) and builds the RESPONSE |
 | `WatchMessageHandler`, `WatchReplier` | The plug-in interface (below) |
 | `RunningCoachHandler` | Pure: the Running coach handler (below) |
+| `WatchSyncHandler` | Pure: the data sync handler: acks, schedule cache, pending result rows, our SYNC_DATA (see "Data sync") |
 | `WatchJson` | Pure: small JSON reader and writer, so the logic runs on the host JVM (`shm-bridge/phone/test`) |
 
 Identity. `device_id` and `connection_id` are random UUIDs made once and kept in the bridge's
@@ -195,10 +196,12 @@ Shell only (`DUMP` permission); logs under tag `ShmBridgeWatch`:
 am broadcast --user 0 -n shminterop.shmbridge.phone/.CommsDebugReceiver \
     -a shminterop.shmbridge.DEBUG_SEND --es path watch-register   # send the capability now
 am broadcast --user 0 -n shminterop.shmbridge.phone/.CommsDebugReceiver \
-    -a shminterop.shmbridge.DEBUG_SEND --es path watch-status     # ids, MAC known or not, last send
+    -a shminterop.shmbridge.DEBUG_SEND --es path watch-status     # ids, MAC known or not, last send, sync state
 ```
 
-`watch-status` never prints the MAC. Host tests: `shm-bridge/phone/test/run-tests.sh`
+`watch-status` never prints the MAC. It ends with the sync state: `sync pending=<rows waiting>
+cached_coaches=<coaches with known ids> last_action=<...> last_result=<result token of the phone's
+last answer> last_error=<...>` (counts and tokens only, no ids or values). Host tests: `shm-bridge/phone/test/run-tests.sh`
 (`WatchLinkTest`).
 
 ### Running coach
@@ -221,8 +224,94 @@ sends from `com.samsung.mobile.app.shealth.sport`; the body is JSON with `comman
 After a session the watch pushes a `PeriodizationTrainingResponseMessage` (`refresh` or `update`)
 as a new REQUEST to the phone; the bridge does not send it.
 
+### Data sync
+
+Health+ keeps the watch's data in step with a "2-way common sync". After the Running coach skip it
+starts one (`ota.g()`, an EXERCISE sync); without answers the log shows
+`[ERROR | SYNC_DATA] ... Error : 1` and the "Plan de entrenamiento" screen spins forever, because
+it waits for a `periodization_training_result` row of the init-test schedule. `WatchSyncHandler` is
+registered for the receiver `com.samsung.tizengear.app.shealth.wearable.syncmanager` (type `DATA`).
+
+Protocol (read from Health+ 7.2.0.045, bodies are wrapped objects `{"SYNC_REQUEST":[...]}` /
+`{"SYNC_RESPONSE":[...]}`, plain text because `message_version` is 5.03):
+
+1. The phone sends two REQUESTs, each with its own sequence number and a 120 s timer: action
+   `REQUEST_DATA` ("send me your data") and action `SYNC_DATA` (its own two-way tables).
+2. Each needs a RESPONSE with the same sequence number and the body
+   `{"SYNC_RESPONSE":[{"device_info":[{"device":"Galaxy Watch","device_type":10032,"version":4.51,"last_sync_time":<ms>}]},{"message_info":[{"action":"<same>","result":"SUCCESS"}]}]}`.
+3. The phone only finishes the sync when the watch's own `SYNC_DATA` has arrived too. The watch
+   sends it as a REQUEST (`message=REQUEST`, `type=DATA`, sender the tizengear sync manager,
+   receiver `com.samsung.android.app.shealth.wearable.syncmanager`, `device="10032"`,
+   `source_node` = our `device_id`). Its body is the two header objects (`device_info` with
+   `start_time`, `end_time`, `last_sync_time` and `is_last_chunk:true`; `message_info` with
+   action `SYNC_DATA`) followed by one object per data type with the rows. The phone answers with
+   a RESPONSE (same sequence number) whose `result` is `SUCCESS`, `VALIDATION_ERROR`,
+   `UNKNOWN_ERROR`, `OOBE_ERROR` or `PARSING_ERROR`, and may list `unknown_data`.
+
+What the bridge does:
+
+- Acks every phone REQUEST whose action is `REQUEST_DATA` or `SYNC_DATA` (any other action, and
+  any body it cannot read, is declined and dropped as before).
+- The capability lists the two schedule tables in `request_data_manifest` and `2way_data` (below)
+  so the phone's `SYNC_DATA` carries them. From each schedule row the bridge reads
+  `coach_id` and the `schedule` blob (plain JSON text) `initLevelTest.{programId,scheduleId}` and
+  keeps them per coach (the newest `update_time` wins) in the bridge preferences (`sync_cache`),
+  so they survive restarts. Program rows are only counted.
+- When the Running coach skip is answered, `RunningCoachHandler` tells the sync handler, which queues
+  one `periodization_training_result` row for that `coachId` (kept in the preferences as
+  `sync_pending`; at most 20 rows, one per coach). Columns and types: `datauuid`,
+  `deviceuuid` (first 10 characters of Base64(MD5(`device_id`))), `pkg_name`, `create_time`,
+  `update_time`, `start_time`, `end_time` (all the skip time, ms), `create_sh_ver` and
+  `modify_sh_ver` (long, 1), `time_offset` (the device's zone offset, ms), `coach_id`,
+  `program_id`, `schedule_id`, `exercise_result_uuid` (fresh UUID), `status` (integer 2 = SKIP,
+  the app's enum ordinal), `level_test_result` (string `{"currentLevel":L,"nextLevel":L}`, L = the
+  skip request's `level`) and `additional` (string `{}`). Numbers are JSON numbers and the two JSON
+  columns are strings, because a wrong type aborts the whole batch on the phone.
+- After acking a phone `SYNC_DATA` it sends its own `SYNC_DATA` REQUEST, always with
+  `is_last_chunk=true`: the pending rows whose ids are known and that are not already waiting for an
+  answer, or only the two header objects (the "nothing to deliver" close) when there are none. A
+  row without ids stays queued and goes out on a later phone `SYNC_DATA` that brings them.
+  Sequence numbers come from the bridge's own counter, starting at 1,000,000 and kept in the
+  preferences (`sync_seq`), so they never collide with the phone's small counter.
+- The phone's RESPONSE to that REQUEST arrives at the same receiver with `message=RESPONSE`; the
+  handler branches on it. On `SUCCESS` the delivered rows are removed; on any other result they
+  stay queued and the result token and the `unknown_data` count are logged (and shown by
+  `watch-status`). A request with no answer stops blocking its rows after 120 s.
+- Logs carry sequence numbers, actions, result tokens and counts only; ids, coach ids and row values
+  are never logged.
+
+Capability additions (top-level keys next to `protocol_version`; `protocol_version` 4.51,
+`device_type` 10032, `message_version` 5.03 and `data_sync_support` stay as they were):
+
+```json
+"request_data_manifest": {"com.samsung.shealth.exercise.periodization_training_schedule": "1",
+                          "com.samsung.shealth.exercise.periodization_training_program": "1"},
+"2way_data": {"com.samsung.shealth.exercise.periodization_training_schedule": "1",
+              "com.samsung.shealth.exercise.periodization_training_program": "1"}
+```
+
+Inferred, not yet confirmed on a device:
+
+- The top-level placement of `request_data_manifest` and `2way_data`, and the value `"1"` (the
+  smali shows the keys are data type ids; the meaning of the values 0/1/2 is not traced). Check the
+  size of the phone's `SYNC_DATA` request: with the tables it should now carry rows.
+- The exact shape of the phone's pushed schedule row (the `schedule` column as plain JSON text with
+  `initLevelTest`), and that the `schedule` blob arrives uncompressed.
+- `pkg_name`: `WatchSyncHandler.PKG_NAME` is `com.sec.android.app.shealth` (the owner named in the
+  manifests); the renamed Health+ may expect its own package. One constant to change.
+- `create_sh_ver` / `modify_sh_ver` = 1, `start_time` = `end_time` = the skip time, a level of 1
+  when the skip carried none, `additional` = `{}` (whether the planner dereferences it for a SKIP row).
+- That the empty close ends the sync without any data object, that the phone's inserts notify the
+  planner's observers, and a re-send with the same `datauuid` after an error (behaviour not traced).
+- The phone's throttle (`UNKNOWN_ERROR`) and "blocked just after boot" checks can refuse the rows;
+  the row then stays queued and goes out with the next sync.
+
 ## Known limits
 
+- The data sync only delivers the Running coach SKIP result row; the bridge has no other watch data
+  to push through it (health records go over the existing health forwarder). Whether the skip then
+  completes the "Plan de entrenamiento" screen depends on the inferred values listed under
+  "Data sync".
 - The Running coach test passes the watch gate and skipping the level test works, but starting a
   session does nothing on the watch: the bridge has no workout runner, and it never pushes the
   post-session message. Every other request/response feature is not handled yet (every message

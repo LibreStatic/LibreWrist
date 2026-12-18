@@ -27,9 +27,20 @@ final class RunningCoachHandler implements WatchMessageHandler {
     /** The watch app's name as Health+ addresses it (not rewritten by the package rename). */
     static final String RECEIVER = "com.samsung.tizengear.app.shealth.sport";
 
-    private final Consumer<String> log;
+    /** Told when a level test was skipped (answered), so a result row can follow. */
+    interface SkipListener {
+        void onSkip(String coachId, long level);
+    }
 
-    RunningCoachHandler(Consumer<String> log) { this.log = log; }
+    private final Consumer<String> log;
+    private final SkipListener skipListener;
+
+    RunningCoachHandler(Consumer<String> log) { this(log, null); }
+
+    RunningCoachHandler(Consumer<String> log, SkipListener skipListener) {
+        this.log = log;
+        this.skipListener = skipListener;
+    }
 
     @Override public boolean handle(WatchEnvelope request, WatchReplier replier) {
         Map<String, Object> o = WatchJson.parseObject(request.body);
@@ -44,6 +55,10 @@ final class RunningCoachHandler implements WatchMessageHandler {
             r.put("message", "skip_level_test");
             r.put("result", "success");
             log.accept("running coach: skip_level_test seq=" + request.sequence + ": answered");
+            if (skipListener != null) {
+                Object level = o.get("level");
+                skipListener.onSkip(str(o.get("coachId")), level instanceof Number ? ((Number) level).longValue() : 0L);
+            }
             return replier.reply(WatchJson.write(r));
         }
         if ("start".equals(command) && "remote_control".equalsIgnoreCase(messageType)) {

@@ -84,6 +84,14 @@ final class WatchState {
         return m;
     }
 
+    /** Data types the phone pushes to the watch: the periodization schedule and program. */
+    private static Map<String, Object> syncTables() {
+        Map<String, Object> t = new LinkedHashMap<>();
+        t.put("com.samsung.shealth.exercise.periodization_training_schedule", "1");
+        t.put("com.samsung.shealth.exercise.periodization_training_program", "1");
+        return t;
+    }
+
     /**
      * The capability JSON, or null when no watch MAC is known (nothing is registered then).
      *
@@ -125,6 +133,10 @@ final class WatchState {
         c.put("wearable_message", wm);
         c.put("tracker_feature", tracker);
         c.put("data_sync_support", Boolean.TRUE);
+        // The phone's SYNC_DATA carries these tables only when they are listed here; the bridge
+        // reads the init-test ids from them. INFERRED placement and values (docs/shealth-watch-link.md).
+        c.put("request_data_manifest", syncTables());
+        c.put("2way_data", syncTables());
         // Keys the doc lists as "may be empty strings".
         c.put("shealth_version", "");
         c.put("compression", "");

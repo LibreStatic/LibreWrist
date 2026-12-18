@@ -38,6 +38,7 @@ javac --release 11 -nowarn -encoding UTF-8 -d "$OUT/classes" \
   ../src/shminterop/shmbridge/phone/WatchReplier.java \
   ../src/shminterop/shmbridge/phone/WatchDispatcher.java \
   ../src/shminterop/shmbridge/phone/RunningCoachHandler.java \
+  ../src/shminterop/shmbridge/phone/WatchSyncHandler.java \
   ../src/shminterop/shmbridge/phone/WatchState.java \
   ../../watch/src/shminterop/shmbridge/watch/EpochAggregator.java \
   ../../watch/src/shminterop/shmbridge/watch/SyntheticEpochs.java \

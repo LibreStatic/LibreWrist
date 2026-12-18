@@ -28,11 +28,18 @@ final class WatchEnvelope {
     final long sequence;
     final String sourceNode;
     final String destinationNode;
+    /** The {@code device} key (the device type as a decimal string); empty when absent. */
+    final String device;
     /** Decoded body text (never null). */
     final String body;
 
     WatchEnvelope(String message, String type, String sender, String receiver, long sequence,
                   String sourceNode, String destinationNode, String body) {
+        this(message, type, sender, receiver, sequence, sourceNode, destinationNode, "", body);
+    }
+
+    WatchEnvelope(String message, String type, String sender, String receiver, long sequence,
+                  String sourceNode, String destinationNode, String device, String body) {
         this.message = nz(message);
         this.type = nz(type);
         this.sender = nz(sender);
@@ -40,6 +47,7 @@ final class WatchEnvelope {
         this.sequence = sequence;
         this.sourceNode = nz(sourceNode);
         this.destinationNode = nz(destinationNode);
+        this.device = nz(device);
         this.body = nz(body);
     }
 
@@ -63,7 +71,7 @@ final class WatchEnvelope {
         else body = WatchJson.write(b);  // a nested JSON value instead of a string
         return new WatchEnvelope(str(o.get("message")), str(o.get("type")), str(o.get("sender")),
                 str(o.get("receiver")), sequence, str(o.get("source_node")),
-                str(o.get("destination_node")), body);
+                str(o.get("destination_node")), str(o.get("device")), body);
     }
 
     private static String str(Object o) { return o instanceof String ? (String) o : ""; }
@@ -91,6 +99,30 @@ final class WatchEnvelope {
         } catch (Exception e) {
             return body;
         }
+    }
+
+    /**
+     * A watch-initiated REQUEST (the watch sends, Health+ answers with a RESPONSE carrying the
+     * same {@code sequence_num}).
+     *
+     * @param device          device type as a decimal string (the receiving side looks it up)
+     * @param sourceNode      our {@code device_id}
+     * @param destinationNode Health+ package name (or empty)
+     */
+    static String request(String type, String sender, String receiver, String device, long sequence,
+                          String body, String sourceNode, String destinationNode) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("message", "REQUEST");
+        m.put("type", type);
+        m.put("sender", nz(sender));
+        m.put("receiver", nz(receiver));
+        m.put("device", nz(device));
+        m.put("sequence_num", sequence);
+        m.put("version", VERSION);
+        m.put("source_node", nz(sourceNode));
+        m.put("destination_node", nz(destinationNode));
+        m.put("body", nz(body));
+        return WatchJson.write(m);
     }
 
     /**

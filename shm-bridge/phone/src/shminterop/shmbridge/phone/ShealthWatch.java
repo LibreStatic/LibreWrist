@@ -39,6 +39,7 @@ final class ShealthWatch implements WatchDispatcher.Sink, WatchDispatcher.Identi
     private final String prefix;
     private final WatchState state;
     private final WatchDispatcher dispatcher;
+    private final WatchSyncHandler sync;
     private volatile boolean running;
     private volatile long lastSendAt;
     /** Short text of the last capability attempt, for the status (no values). */
@@ -56,22 +57,28 @@ final class ShealthWatch implements WatchDispatcher.Sink, WatchDispatcher.Identi
         this.handler = handler;
         this.prefix = ShealthForwarder.prefixOf(ctx);
         final SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-        this.state = new WatchState(new WatchState.Store() {
+        WatchState.Store store = new WatchState.Store() {
             @Override public String get(String key) { return sp.getString(key, null); }
             @Override public void put(String key, String value) { sp.edit().putString(key, value).apply(); }
-        });
+        };
+        this.state = new WatchState(store);
         this.dispatcher = new WatchDispatcher(this, this, s -> Log.i(TAG, s));
+        this.sync = new WatchSyncHandler(store, s -> Log.i(TAG, s), dispatcher::sendRequest,
+                state::deviceId, System::currentTimeMillis,
+                t -> java.util.TimeZone.getDefault().getOffset(t),
+                () -> java.util.UUID.randomUUID().toString());
         registerHandlers();
     }
 
     /**
      * The place to plug features in: one {@link WatchMessageHandler} per envelope {@code receiver},
      * for example {@code dispatcher.register("<receiver of the Running coach>", new ...Handler())}.
-     * Registered: the Running coach ({@link RunningCoachHandler}); every other message is logged
-     * and dropped.
+     * Registered: the Running coach ({@link RunningCoachHandler}) and the data sync
+     * ({@link WatchSyncHandler}); every other message is logged and dropped.
      */
     private void registerHandlers() {
-        dispatcher.register(RunningCoachHandler.RECEIVER, new RunningCoachHandler(s -> Log.i(TAG, s)));
+        dispatcher.register(RunningCoachHandler.RECEIVER, new RunningCoachHandler(s -> Log.i(TAG, s), sync));
+        dispatcher.register(WatchSyncHandler.RECEIVER, sync);
     }
 
     WatchDispatcher dispatcher() { return dispatcher; }
@@ -190,7 +197,7 @@ final class ShealthWatch implements WatchDispatcher.Sink, WatchDispatcher.Identi
 
     // ---------------------------------------------------------------- debugging
 
-    /** Ids, whether a MAC is known, and the last send (no MAC, no values). */
+    /** Ids, whether a MAC is known, the last send and the sync state (no MAC, no values). */
     String dump() {
         long at = lastSendAt;
         return "device_id=" + state.deviceId() + " connection_id=" + state.connectionId()
@@ -198,6 +205,7 @@ final class ShealthWatch implements WatchDispatcher.Sink, WatchDispatcher.Identi
                 + "; health+ link " + (isAvailable() ? "available" : "missing")
                 + "; service " + (running ? "running" : "stopped")
                 + "; last send " + (at == 0 ? "never" : ((System.currentTimeMillis() - at) / 1000) + " s ago")
-                + " (" + lastResult + ")";
+                + " (" + lastResult + ")"
+                + "; " + sync.status();
     }
 }
