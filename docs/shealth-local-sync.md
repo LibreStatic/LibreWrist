@@ -11,6 +11,9 @@ watch bridge (HealthCollector: own sensors) --RFCOMM /__bridge__/health/*--> pho
   --bundled Samsung Health SDK (in-process)--> Health+ internal store
 ```
 
+The features that need a *connected* watch (as opposed to this data route) use a second link, where the
+bridge emulates a registered watch: [shealth-watch-link.md](shealth-watch-link.md).
+
 Background and the route comparison are in `docs/shealth-local-sync-survey.md`. The in-process
 insert was proven on the owner's Razr (a `com.samsung.health.heart_rate` row attributed to a
 registered companion device shows in the Vitals tab).

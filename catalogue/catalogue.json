@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "serial": 76,
+  "serial": 77,
   "minAppVersion": 73,
   "inputs": [
     {
@@ -239,6 +239,7 @@
           "shealth-fitness-cn-sim",
           "shealth-link-components",
           "shealth-link-symbols",
+          "shealth-watch-link",
           "shealth-shm-providers",
           "shealth-launcher-badge",
           "shealth-signin-continue",
@@ -3424,7 +3425,7 @@
         "shealth-phone"
       ],
       "title": "Watch data link",
-      "description": "Manifest: SHEALTH_LINK signature permission and the injected link receiver (shm-bridge/shealth-link, action IN) that writes watch records from the phone bridge into the Samsung Health store through the bundled Samsung Health SDK classes, attributed to a registered companion device",
+      "description": "Manifest: SHEALTH_LINK signature permission and the injected link receiver (shm-bridge/shealth-link, action IN) that writes watch records from the phone bridge into the Samsung Health store through the bundled Samsung Health SDK classes, attributed to a registered companion device; also the exported receiver ${PKG_PREFIX}.shmbridge.shealth.WatchLinkReceiver (action ${PKG_PREFIX}.shmbridge.shealth.WATCH_IN, same permission, process :remote) that hands the emulated watch's messages from the phone bridge to the Health+ wearable layer (patch shealth-watch-link, docs/shealth-watch-link.md)",
       "optional": false,
       "ops": [
         {
@@ -3443,6 +3444,16 @@
             "path": "application/receiver",
             "attr": {
               "android:name": "${PKG_PREFIX}.shmbridge.shealth.LinkReceiver"
+            }
+          },
+          "expect": 0
+        },
+        {
+          "op": "manifestExpect",
+          "select": {
+            "path": "application/receiver",
+            "attr": {
+              "android:name": "${PKG_PREFIX}.shmbridge.shealth.WatchLinkReceiver"
             }
           },
           "expect": 0
@@ -3492,6 +3503,32 @@
               ]
             }
           ]
+        },
+        {
+          "op": "manifestAddChild",
+          "parent": {
+            "path": "application"
+          },
+          "tag": "receiver",
+          "attrs": {
+            "android:name": "${PKG_PREFIX}.shmbridge.shealth.WatchLinkReceiver",
+            "android:exported": "true",
+            "android:process": ":remote",
+            "android:permission": "${PKG_PREFIX}.shmbridge.permission.SHEALTH_LINK"
+          },
+          "children": [
+            {
+              "tag": "intent-filter",
+              "children": [
+                {
+                  "tag": "action",
+                  "attrs": {
+                    "android:name": "${PKG_PREFIX}.shmbridge.shealth.WATCH_IN"
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     },
@@ -3526,6 +3563,137 @@
               "className": "com/samsung/android/sdk/healthdata/HealthData",
               "contains": ".field private mUuid:Ljava/lang/String;"
             }
+          ]
+        }
+      ]
+    },
+    "shealth-watch-link": {
+      "families": [
+        "shealth-phone"
+      ],
+      "title": "Watch link transport",
+      "description": "Health+ talks to the phone bridge instead of Google Play services Wearable, and the bridge emulates a registered Galaxy Watch (7.2.0.045; docs/shealth-watch-link.md). Four insertInClassMethod ops: (1) nlb0.handleMessage, the send handler that every outbound wearable message passes (mlb0: a body, b path, c node id, d sequence number), starts with a call to the injected WatchLink.send(node, path, json, seq); it returns true only for the node registered through the bridge capability, and then the handler returns at once (the bridge gets the message as a broadcast), otherwise the stock GMS send runs unchanged (the insert only uses v0-v3, which the method does not read before it assigns them, and p1 is left as it was); (2) rlb0.j(CapabilityInfo), the GMS capability callback, returns at once, because with no GMS node it would disconnect every connected device; (3) rlb0.c(), the GMS getAllCapabilities refresh (run by the device registry constructor and the Wear OS listener), returns at once; (4) rlb0.n(String, boolean), the GMS capability exchange (getLocalNode, a 2-minute watchdog, a send through MessageClient) returns at once, so a late retry for the emulated node cannot start a GMS lookup that fails and disconnects it. Each return-void is the first instruction after .locals; the original body stays behind it as unreachable code. Real Wear OS watches stop registering through Google Play services in this profile (the renamed copy was never known to GMS as the Samsung Health app). Then verifyClassContains anchors for every vendor symbol the injected code or the hook calls or reads by name: the mlb0 fields, the handler header, connectivity.b (the singleton i, the inbound a(String, String, String) and the two path literals), device.e.h(), message.a.c(), ContextHolder.getContext() and rlb0.g() plus its REQUEST_CAPABILITY literal (the capability must say RESPONSE_CAPABILITY, otherwise Health+ runs the GMS exchange), so a new app version fails the build instead of crashing on the device",
+      "optional": false,
+      "ops": [
+        {
+          "op": "verifyClassContains",
+          "checks": [
+            {
+              "className": "mlb0",
+              "contains": ".field public a:Ljava/lang/String;"
+            },
+            {
+              "className": "mlb0",
+              "contains": ".field public b:Ljava/lang/String;"
+            },
+            {
+              "className": "mlb0",
+              "contains": ".field public c:Ljava/lang/String;"
+            },
+            {
+              "className": "mlb0",
+              "contains": ".field public d:I"
+            },
+            {
+              "className": "nlb0",
+              "contains": ".method public final handleMessage(Landroid/os/Message;)V"
+            },
+            {
+              "className": "com/samsung/android/app/shealth/wearable/connectivity/b",
+              "contains": ".field public static final i:Lcom/samsung/android/app/shealth/wearable/connectivity/b;"
+            },
+            {
+              "className": "com/samsung/android/app/shealth/wearable/connectivity/b",
+              "contains": ".method public final a(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"
+            },
+            {
+              "className": "com/samsung/android/app/shealth/wearable/connectivity/b",
+              "contains": "\"/samsung_health/capability\""
+            },
+            {
+              "className": "com/samsung/android/app/shealth/wearable/connectivity/b",
+              "contains": "\"/samsung_health/wearable_message\""
+            },
+            {
+              "className": "com/samsung/android/app/shealth/wearable/device/e",
+              "contains": ".method public static declared-synchronized h()Lcom/samsung/android/app/shealth/wearable/device/e;"
+            },
+            {
+              "className": "com/samsung/android/app/shealth/wearable/message/a",
+              "contains": ".method public static c()Lcom/samsung/android/app/shealth/wearable/message/a;"
+            },
+            {
+              "className": "com/samsung/android/app/shealth/app/helper/ContextHolder",
+              "contains": ".method public static getContext()Landroid/content/Context;"
+            },
+            {
+              "className": "rlb0",
+              "contains": ".method public static declared-synchronized g()Lrlb0;"
+            },
+            {
+              "className": "rlb0",
+              "contains": "\"com.samsung.shealth.REQUEST_CAPABILITY\""
+            }
+          ]
+        },
+        {
+          "op": "insertInClassMethod",
+          "className": "nlb0",
+          "header": "public final handleMessage(Landroid/os/Message;)V",
+          "insert": [
+            "",
+            "    iget-object v0, p1, Landroid/os/Message;->obj:Ljava/lang/Object;",
+            "",
+            "    check-cast v0, Lmlb0;",
+            "",
+            "    iget-object v1, v0, Lmlb0;->c:Ljava/lang/String;",
+            "",
+            "    iget-object v2, v0, Lmlb0;->b:Ljava/lang/String;",
+            "",
+            "    iget-object v3, v0, Lmlb0;->a:Ljava/lang/String;",
+            "",
+            "    iget v0, v0, Lmlb0;->d:I",
+            "",
+            "    invoke-static {v1, v2, v3, v0}, L${PKG_PATH}/shmbridge/shealth/WatchLink;->send(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;I)Z",
+            "",
+            "    move-result v0",
+            "",
+            "    if-eqz v0, :cond_shl",
+            "",
+            "    return-void",
+            "",
+            "    :cond_shl",
+            ""
+          ]
+        },
+        {
+          "op": "insertInClassMethod",
+          "className": "rlb0",
+          "header": "public final j(Lcom/google/android/gms/wearable/CapabilityInfo;)V",
+          "insert": [
+            "",
+            "    return-void",
+            ""
+          ]
+        },
+        {
+          "op": "insertInClassMethod",
+          "className": "rlb0",
+          "header": "public final c()V",
+          "insert": [
+            "",
+            "    return-void",
+            ""
+          ]
+        },
+        {
+          "op": "insertInClassMethod",
+          "className": "rlb0",
+          "header": "public final n(Ljava/lang/String;Z)V",
+          "insert": [
+            "",
+            "    return-void",
+            ""
           ]
         }
       ]
@@ -4783,6 +4951,7 @@
       "pattern.shealth-shm-providers.description": "Connects Samsung Health+ to the patched Health Monitor so the sleep apnea card and the blood pressure status reach it.",
       "pattern.shealth-link-components.description": "Adds the receiver that writes watch data from the phone bridge into Samsung Health+.",
       "pattern.shealth-link-symbols.description": "Checks that Samsung Health+ has the parts the watch data link needs.",
+      "pattern.shealth-watch-link.description": "Lets Samsung Health+ talk to your watch through the phone bridge instead of Google Play services, so features that need a connected watch can work.",
       "pattern.shealth-launcher-badge.description": "Adds a small LibreWrist badge to the app icon so you can tell it apart from the original.",
       "pattern.shealth-signin-continue.description": "After you sign in to your Samsung account, opens the next setup step (terms or first-run setup) instead of closing the app.",
       "pattern.shm-home-tabs-fallback.description": "Shows blood pressure and ECG on the home screen when the country is on no feature list, instead of closing.",
@@ -4923,6 +5092,7 @@
       "pattern.shealth-shm-providers.description": "يربط Samsung Health+ بتطبيق Health Monitor المعدّل حتى تصل إليه بطاقة انقطاع النفس أثناء النوم وحالة ضغط الدم.",
       "pattern.shealth-link-components.description": "يضيف المستقبِل الذي يكتب بيانات الساعة الواردة عبر جسر الهاتف في Samsung Health+.",
       "pattern.shealth-link-symbols.description": "يتحقق من أن Samsung Health+ يحتوي على الأجزاء التي يحتاجها ربط بيانات الساعة.",
+      "pattern.shealth-watch-link.description": "يتيح لتطبيق Samsung Health+ التواصل مع ساعتك عبر جسر الهاتف بدلًا من خدمات Google Play، لتعمل الميزات التي تتطلب ساعة متصلة.",
       "pattern.shealth-launcher-badge.description": "يضيف شارة LibreWrist صغيرة إلى أيقونة التطبيق لتتمكن من تمييزه عن الأصلي.",
       "pattern.shealth-signin-continue.description": "بعد تسجيل الدخول إلى حساب Samsung، يفتح خطوة الإعداد التالية (الشروط أو الإعداد الأولي) بدلاً من إغلاق التطبيق.",
       "pattern.shm-home-tabs-fallback.description": "يعرض ضغط الدم وتخطيط القلب في الشاشة الرئيسية عندما لا تكون الدولة في أي قائمة ميزات، بدلًا من إغلاق التطبيق.",
@@ -5063,6 +5233,7 @@
       "pattern.shealth-shm-providers.description": "Verbindet Samsung Health+ mit dem angepassten Health Monitor, damit die Schlafapnoe-Karte und der Blutdruckstatus dort ankommen.",
       "pattern.shealth-link-components.description": "Fügt den Empfänger hinzu, der Uhrdaten von der Telefon-Brücke in Samsung Health+ schreibt.",
       "pattern.shealth-link-symbols.description": "Prüft, ob Samsung Health+ die Teile hat, die die Uhrdaten-Verbindung braucht.",
+      "pattern.shealth-watch-link.description": "Lässt Samsung Health+ über die Telefonbrücke statt über Google Play-Dienste mit deiner Uhr sprechen, damit Funktionen funktionieren, die eine verbundene Uhr brauchen.",
       "pattern.shealth-launcher-badge.description": "Fügt dem App-Symbol ein kleines LibreWrist-Abzeichen hinzu, damit du es vom Original unterscheiden kannst.",
       "pattern.shealth-signin-continue.description": "Öffnet nach der Anmeldung beim Samsung-Konto den nächsten Einrichtungsschritt (Bedingungen oder Ersteinrichtung), statt die App zu schließen.",
       "pattern.shm-home-tabs-fallback.description": "Zeigt Blutdruck und EKG auf dem Startbildschirm, wenn das Land auf keiner Funktionsliste steht, statt die App zu schließen.",
@@ -5203,6 +5374,7 @@
       "pattern.shealth-shm-providers.description": "Conecta Samsung Health+ con el Health Monitor parcheado para que le lleguen la tarjeta de apnea del sueño y el estado de la presión arterial.",
       "pattern.shealth-link-components.description": "Agrega el receptor que escribe en Samsung Health+ los datos del reloj que llegan por el puente del teléfono.",
       "pattern.shealth-link-symbols.description": "Comprueba que Samsung Health+ tenga las partes que necesita el enlace de datos del reloj.",
+      "pattern.shealth-watch-link.description": "Permite que Samsung Health+ hable con tu reloj a través del puente del teléfono en lugar de los servicios de Google Play, para que funcionen las funciones que necesitan un reloj conectado.",
       "pattern.shealth-launcher-badge.description": "Agrega una pequeña insignia de LibreWrist al ícono de la app para distinguirla de la original.",
       "pattern.shealth-signin-continue.description": "Después de iniciar sesión en tu cuenta Samsung, abre el siguiente paso de configuración (términos o configuración inicial) en lugar de cerrar la app.",
       "pattern.shm-home-tabs-fallback.description": "Muestra la presión arterial y el ECG en la pantalla principal cuando el país no figura en ninguna lista de funciones, en lugar de cerrarse.",
@@ -5343,6 +5515,7 @@
       "pattern.shealth-shm-providers.description": "Relie Samsung Health+ au Health Monitor modifié pour qu'il reçoive la carte d'apnée du sommeil et l'état de la tension artérielle.",
       "pattern.shealth-link-components.description": "Ajoute le récepteur qui écrit dans Samsung Health+ les données de la montre reçues par le pont du téléphone.",
       "pattern.shealth-link-symbols.description": "Vérifie que Samsung Health+ contient les éléments dont la liaison des données de la montre a besoin.",
+      "pattern.shealth-watch-link.description": "Permet à Samsung Health+ de communiquer avec votre montre via le pont du téléphone plutôt que via les services Google Play, pour que les fonctions qui exigent une montre connectée marchent.",
       "pattern.shealth-launcher-badge.description": "Ajoute un petit badge LibreWrist à l'icône de l'app pour la distinguer de l'originale.",
       "pattern.shealth-signin-continue.description": "Après la connexion à votre compte Samsung, ouvre l’étape de configuration suivante (conditions ou première configuration) au lieu de fermer l’application.",
       "pattern.shm-home-tabs-fallback.description": "Affiche la tension artérielle et l'ECG sur l'écran d'accueil quand le pays ne figure dans aucune liste de fonctions, au lieu de se fermer.",
@@ -5483,6 +5656,7 @@
       "pattern.shealth-shm-providers.description": "Samsung Health+ को पैच किए गए Health Monitor से जोड़ता है ताकि स्लीप एप्निया कार्ड और ब्लड प्रेशर की स्थिति उस तक पहुँचे।",
       "pattern.shealth-link-components.description": "वह रिसीवर जोड़ता है जो फ़ोन ब्रिज से आए घड़ी के डेटा को Samsung Health+ में लिखता है।",
       "pattern.shealth-link-symbols.description": "जाँचता है कि Samsung Health+ में वे हिस्से हैं जिनकी घड़ी डेटा लिंक को ज़रूरत है।",
+      "pattern.shealth-watch-link.description": "Samsung Health+ को Google Play services की जगह फ़ोन ब्रिज के ज़रिए आपकी घड़ी से बात करने देता है, ताकि जुड़ी हुई घड़ी चाहने वाली सुविधाएँ काम कर सकें।",
       "pattern.shealth-launcher-badge.description": "ऐप आइकन में एक छोटा LibreWrist बैज जोड़ता है, ताकि आप इसे मूल ऐप से अलग पहचान सकें।",
       "pattern.shealth-signin-continue.description": "Samsung खाते में साइन इन करने के बाद, ऐप बंद करने के बजाय अगला सेटअप चरण (शर्तें या पहली बार का सेटअप) खोलता है।",
       "pattern.shm-home-tabs-fallback.description": "जब देश किसी भी फ़ीचर सूची में नहीं होता, तो ऐप बंद होने के बजाय होम स्क्रीन पर ब्लड प्रेशर और ईसीजी दिखाता है।",
@@ -5623,6 +5797,7 @@
       "pattern.shealth-shm-providers.description": "Menghubungkan Samsung Health+ ke Health Monitor yang sudah di-patch agar kartu apnea tidur dan status tekanan darah sampai ke sana.",
       "pattern.shealth-link-components.description": "Menambahkan penerima yang menulis data jam dari jembatan ponsel ke Samsung Health+.",
       "pattern.shealth-link-symbols.description": "Memeriksa bahwa Samsung Health+ memiliki bagian yang dibutuhkan tautan data jam.",
+      "pattern.shealth-watch-link.description": "Membuat Samsung Health+ berkomunikasi dengan jam Anda lewat jembatan ponsel, bukan layanan Google Play, agar fitur yang membutuhkan jam terhubung bisa berfungsi.",
       "pattern.shealth-launcher-badge.description": "Menambahkan lencana LibreWrist kecil pada ikon aplikasi agar mudah dibedakan dari aslinya.",
       "pattern.shealth-signin-continue.description": "Setelah Anda masuk ke akun Samsung, membuka langkah penyiapan berikutnya (ketentuan atau penyiapan awal) alih-alih menutup aplikasi.",
       "pattern.shm-home-tabs-fallback.description": "Menampilkan tekanan darah dan EKG di layar utama saat negara tidak ada di daftar fitur mana pun, alih-alih menutup aplikasi.",
@@ -5763,6 +5938,7 @@
       "pattern.shealth-shm-providers.description": "Collega Samsung Health+ all'Health Monitor modificato in modo che riceva la scheda dell'apnea notturna e lo stato della pressione arteriosa.",
       "pattern.shealth-link-components.description": "Aggiunge il ricevitore che scrive in Samsung Health+ i dati dell’orologio ricevuti dal ponte del telefono.",
       "pattern.shealth-link-symbols.description": "Verifica che Samsung Health+ abbia le parti necessarie al collegamento dei dati dell’orologio.",
+      "pattern.shealth-watch-link.description": "Permette a Samsung Health+ di parlare con il tuo orologio tramite il ponte del telefono invece dei servizi Google Play, così funzionano le funzioni che richiedono un orologio collegato.",
       "pattern.shealth-launcher-badge.description": "Aggiunge un piccolo badge LibreWrist all'icona dell'app per distinguerla dall'originale.",
       "pattern.shealth-signin-continue.description": "Dopo l’accesso all’account Samsung, apre il passaggio di configurazione successivo (termini o prima configurazione) invece di chiudere l’app.",
       "pattern.shm-home-tabs-fallback.description": "Mostra la pressione sanguigna e l'ECG nella schermata principale quando il paese non è in nessun elenco di funzioni, invece di chiudersi.",
@@ -5903,6 +6079,7 @@
       "pattern.shealth-shm-providers.description": "Samsung Health+ をパッチ済みの Health Monitor に接続し、睡眠時無呼吸カードと血圧の状態が届くようにします。",
       "pattern.shealth-link-components.description": "スマートフォンのブリッジから届いたウォッチのデータを Samsung Health+ に書き込むレシーバーを追加します。",
       "pattern.shealth-link-symbols.description": "ウォッチデータ連携に必要な部分が Samsung Health+ にあるか確認します。",
+      "pattern.shealth-watch-link.description": "Google Play 開発者サービスの代わりにスマートフォンのブリッジ経由で Samsung Health+ が時計と通信できるようにし、接続された時計が必要な機能を使えるようにします。",
       "pattern.shealth-launcher-badge.description": "アプリのアイコンに小さな LibreWrist バッジを追加し、元のアプリと見分けられるようにします。",
       "pattern.shealth-signin-continue.description": "Samsung アカウントにサインインした後、アプリを閉じる代わりに次の設定手順（規約または初期設定）を開きます。",
       "pattern.shm-home-tabs-fallback.description": "国がどの機能リストにも含まれない場合、アプリを終了せずにホーム画面に血圧と心電図を表示します。",
@@ -6043,6 +6220,7 @@
       "pattern.shealth-shm-providers.description": "Samsung Health+를 패치된 Health Monitor에 연결하여 수면 무호흡 카드와 혈압 상태가 전달되도록 합니다.",
       "pattern.shealth-link-components.description": "휴대전화 브리지에서 받은 워치 데이터를 Samsung Health+에 기록하는 수신기를 추가합니다.",
       "pattern.shealth-link-symbols.description": "워치 데이터 연결에 필요한 부분이 Samsung Health+에 있는지 확인합니다.",
+      "pattern.shealth-watch-link.description": "Google Play 서비스 대신 휴대전화 브리지를 통해 Samsung Health+가 시계와 통신하도록 해, 연결된 시계가 필요한 기능이 동작하게 합니다.",
       "pattern.shealth-launcher-badge.description": "앱 아이콘에 작은 LibreWrist 배지를 추가하여 원본 앱과 구별할 수 있게 합니다.",
       "pattern.shealth-signin-continue.description": "Samsung 계정에 로그인한 후 앱을 닫는 대신 다음 설정 단계(약관 또는 초기 설정)를 엽니다.",
       "pattern.shm-home-tabs-fallback.description": "국가가 어떤 기능 목록에도 없을 때 앱을 종료하는 대신 홈 화면에 혈압과 심전도를 표시합니다.",
@@ -6183,6 +6361,7 @@
       "pattern.shealth-shm-providers.description": "Verbindt Samsung Health+ met de aangepaste Health Monitor zodat de slaapapneukaart en de bloeddrukstatus er aankomen.",
       "pattern.shealth-link-components.description": "Voegt de ontvanger toe die horlogegegevens van de telefoonbrug in Samsung Health+ schrijft.",
       "pattern.shealth-link-symbols.description": "Controleert of Samsung Health+ de onderdelen heeft die de horlogegegevenskoppeling nodig heeft.",
+      "pattern.shealth-watch-link.description": "Laat Samsung Health+ met je horloge praten via de telefoonbrug in plaats van Google Play-services, zodat functies die een verbonden horloge nodig hebben kunnen werken.",
       "pattern.shealth-launcher-badge.description": "Voegt een kleine LibreWrist-badge toe aan het app-pictogram, zodat je het van het origineel kunt onderscheiden.",
       "pattern.shealth-signin-continue.description": "Opent na het aanmelden bij je Samsung-account de volgende installatiestap (voorwaarden of eerste installatie) in plaats van de app te sluiten.",
       "pattern.shm-home-tabs-fallback.description": "Toont bloeddruk en ECG op het startscherm als het land op geen enkele functielijst staat, in plaats van te sluiten.",
@@ -6323,6 +6502,7 @@
       "pattern.shealth-shm-providers.description": "Łączy Samsung Health+ ze zmodyfikowanym Health Monitor, aby trafiały do niego karta bezdechu sennego i stan ciśnienia krwi.",
       "pattern.shealth-link-components.description": "Dodaje odbiornik, który zapisuje w Samsung Health+ dane zegarka przesłane przez mostek telefonu.",
       "pattern.shealth-link-symbols.description": "Sprawdza, czy Samsung Health+ ma elementy potrzebne łączu danych zegarka.",
+      "pattern.shealth-watch-link.description": "Pozwala Samsung Health+ komunikować się z zegarkiem przez mostek w telefonie zamiast przez usługi Google Play, aby działały funkcje wymagające połączonego zegarka.",
       "pattern.shealth-launcher-badge.description": "Dodaje małą odznakę LibreWrist do ikony aplikacji, aby można ją było odróżnić od oryginału.",
       "pattern.shealth-signin-continue.description": "Po zalogowaniu się na konto Samsung otwiera następny krok konfiguracji (warunki lub pierwsza konfiguracja) zamiast zamykać aplikację.",
       "pattern.shm-home-tabs-fallback.description": "Pokazuje ciśnienie krwi i EKG na ekranie głównym, gdy kraju nie ma na żadnej liście funkcji, zamiast zamykać aplikację.",
@@ -6463,6 +6643,7 @@
       "pattern.shealth-shm-providers.description": "Conecta o Samsung Health+ ao Health Monitor modificado para que o cartão de apneia do sono e o status da pressão arterial cheguem até ele.",
       "pattern.shealth-link-components.description": "Adiciona o receptor que grava no Samsung Health+ os dados do relógio vindos da ponte do telefone.",
       "pattern.shealth-link-symbols.description": "Verifica se o Samsung Health+ tem as partes de que a ligação de dados do relógio precisa.",
+      "pattern.shealth-watch-link.description": "Permite que o Samsung Health+ fale com o seu relógio pela ponte do telefone em vez dos serviços do Google Play, para que funcionem os recursos que precisam de um relógio conectado.",
       "pattern.shealth-launcher-badge.description": "Adiciona um pequeno emblema do LibreWrist ao ícone do app para você distingui-lo do original.",
       "pattern.shealth-signin-continue.description": "Depois de entrar na sua conta Samsung, abre a próxima etapa de configuração (termos ou configuração inicial) em vez de fechar o app.",
       "pattern.shm-home-tabs-fallback.description": "Mostra a pressão arterial e o ECG na tela inicial quando o país não está em nenhuma lista de recursos, em vez de fechar.",
@@ -6603,6 +6784,7 @@
       "pattern.shealth-shm-providers.description": "Связывает Samsung Health+ с изменённым Health Monitor, чтобы до него доходили карточка апноэ во сне и состояние давления.",
       "pattern.shealth-link-components.description": "Добавляет приёмник, который записывает в Samsung Health+ данные часов, полученные через мост телефона.",
       "pattern.shealth-link-symbols.description": "Проверяет, что в Samsung Health+ есть всё, что нужно для связи данных часов.",
+      "pattern.shealth-watch-link.description": "Позволяет Samsung Health+ общаться с часами через мост на телефоне вместо сервисов Google Play, чтобы работали функции, которым нужны подключённые часы.",
       "pattern.shealth-launcher-badge.description": "Добавляет на значок приложения небольшой бейдж LibreWrist, чтобы его можно было отличить от оригинала.",
       "pattern.shealth-signin-continue.description": "После входа в аккаунт Samsung открывает следующий шаг настройки (условия или первоначальная настройка), а не закрывает приложение.",
       "pattern.shm-home-tabs-fallback.description": "Показывает давление и ЭКГ на главном экране, если страны нет ни в одном списке функций, вместо закрытия приложения.",
@@ -6743,6 +6925,7 @@
       "pattern.shealth-shm-providers.description": "Uyku apnesi kartının ve tansiyon durumunun ulaşması için Samsung Health+ uygulamasını yamalı Health Monitor'a bağlar.",
       "pattern.shealth-link-components.description": "Telefon köprüsünden gelen saat verilerini Samsung Health+'a yazan alıcıyı ekler.",
       "pattern.shealth-link-symbols.description": "Samsung Health+'ta saat verisi bağlantısının ihtiyaç duyduğu parçaların olduğunu denetler.",
+      "pattern.shealth-watch-link.description": "Samsung Health+'ın saatinizle Google Play hizmetleri yerine telefon köprüsü üzerinden konuşmasını sağlar; böylece bağlı bir saat gerektiren özellikler çalışabilir.",
       "pattern.shealth-launcher-badge.description": "Orijinalinden ayırt edebilmeniz için uygulama simgesine küçük bir LibreWrist rozeti ekler.",
       "pattern.shealth-signin-continue.description": "Samsung hesabınızda oturum açtıktan sonra uygulamayı kapatmak yerine sonraki kurulum adımını (koşullar veya ilk kurulum) açar.",
       "pattern.shm-home-tabs-fallback.description": "Ülke hiçbir özellik listesinde yoksa uygulamayı kapatmak yerine ana ekranda tansiyon ve EKG'yi gösterir.",
@@ -6883,6 +7066,7 @@
       "pattern.shealth-shm-providers.description": "З'єднує Samsung Health+ зі зміненим Health Monitor, щоб до нього надходили картка апное уві сні та стан тиску.",
       "pattern.shealth-link-components.description": "Додає приймач, який записує в Samsung Health+ дані годинника, отримані через міст телефона.",
       "pattern.shealth-link-symbols.description": "Перевіряє, що в Samsung Health+ є все потрібне для зв’язку даних годинника.",
+      "pattern.shealth-watch-link.description": "Дає змогу Samsung Health+ спілкуватися з годинником через міст на телефоні замість сервісів Google Play, щоб працювали функції, яким потрібен підключений годинник.",
       "pattern.shealth-launcher-badge.description": "Додає на значок застосунку невеликий бейдж LibreWrist, щоб його можна було відрізнити від оригіналу.",
       "pattern.shealth-signin-continue.description": "Після входу в обліковий запис Samsung відкриває наступний крок налаштування (умови або початкове налаштування), а не закриває застосунок.",
       "pattern.shm-home-tabs-fallback.description": "Показує тиск і ЕКГ на головному екрані, якщо країни немає в жодному списку функцій, замість закриття застосунку.",
@@ -7023,6 +7207,7 @@
       "pattern.shealth-shm-providers.description": "将 Samsung Health+ 连接到已修补的 Health Monitor，使睡眠呼吸暂停卡片和血压状态能够送达。",
       "pattern.shealth-link-components.description": "添加接收器，将经由手机桥接传来的手表数据写入 Samsung Health+。",
       "pattern.shealth-link-symbols.description": "检查 Samsung Health+ 是否具备手表数据连接所需的部分。",
+      "pattern.shealth-watch-link.description": "让 Samsung Health+ 通过手机桥接而不是 Google Play 服务与手表通信，使需要已连接手表的功能可以正常使用。",
       "pattern.shealth-launcher-badge.description": "在应用图标上添加一个小的 LibreWrist 角标，方便与原版区分。",
       "pattern.shealth-signin-continue.description": "登录 Samsung 账户后，打开下一个设置步骤（条款或首次设置），而不是关闭应用。",
       "pattern.shm-home-tabs-fallback.description": "当国家/地区不在任何功能列表中时，在主屏幕显示血压和心电图，而不是关闭应用。",
@@ -7163,6 +7348,7 @@
       "pattern.shealth-shm-providers.description": "將 Samsung Health+ 連接到已修補的 Health Monitor，讓睡眠呼吸中止卡片和血壓狀態能夠送達。",
       "pattern.shealth-link-components.description": "新增接收器，將經由手機橋接傳來的手錶資料寫入 Samsung Health+。",
       "pattern.shealth-link-symbols.description": "檢查 Samsung Health+ 是否具備手錶資料連結所需的部分。",
+      "pattern.shealth-watch-link.description": "讓 Samsung Health+ 透過手機橋接而非 Google Play 服務與手錶通訊，使需要已連線手錶的功能可以正常運作。",
       "pattern.shealth-launcher-badge.description": "在應用程式圖示上加入一個小的 LibreWrist 角標，方便與原版區分。",
       "pattern.shealth-signin-continue.description": "登入 Samsung 帳戶後，開啟下一個設定步驟（條款或首次設定），而不是關閉應用程式。",
       "pattern.shm-home-tabs-fallback.description": "當國家/地區不在任何功能清單中時，在主畫面顯示血壓與心電圖，而不是關閉應用程式。",
