@@ -161,6 +161,9 @@ public final class AlarmMirror {
         Log.i(BridgeHub.TAG, "alarm/ring id=" + id + " canSnooze=" + canSnooze);
         if (AlarmFork.enabled(c)) {
             AlarmFork.ring(c, id, label, canSnooze, ts);
+            // A copy of this alarm in Samsung's own Alarm app rings next to the fork and takes the
+            // audio focus, which silences the fork until the copy stops.
+            SamsungAlarm.dismissDuplicateSoon(c, now);
             return;
         }
         AlarmRinger.start(c, true, id, label, canSnooze);

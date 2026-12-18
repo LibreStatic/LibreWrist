@@ -103,9 +103,13 @@ final class AlarmFork {
             // snz == 0 or snzCount == 0 (snzCount works as "snoozes left", 1 = last ring);
             // snzDuration >= 1000 is a custom duration in minutes (1000 + min); snzRepeat is an
             // index + 2 into {3, 5, forever}. The phone's Clock app governs the real snooze.
+            // CAlarmService times the alert out at second 58 of the alert minute while snoozes
+            // are left, and at minute + 4 (about 5 min) on the last ring. snzCount = 1 takes the
+            // long timeout and keeps the snooze button, so the fork keeps ringing while the phone
+            // does (Google Clock rings for minutes, not 58 s); alarm/stop ends it earlier.
             item.put("snzDuration", 1000 + (int) (AlarmMirror.SNOOZE_MS / 60_000L));
             item.put("snzRepeat", 4);
-            item.put("snzCount", canSnooze ? 5 : 0);
+            item.put("snzCount", canSnooze ? 1 : 0);
             item.put("alarmSoundType", 0);
             item.put("dailyBr", 1);
             item.put("rep", 1);

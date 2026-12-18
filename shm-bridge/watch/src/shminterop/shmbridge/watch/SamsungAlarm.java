@@ -49,7 +49,8 @@ import java.util.Set;
  *   <li><b>Watch-only copy:</b> Samsung's app may hold its own copy of a phone alarm (e.g. left over
  *   from a Samsung phone) that rings next to the fork. Its alert posts no visible notification,
  *   so {@link SamsungAlarmListener} misses it; {@link #dismissDuplicate} reads the usage events of
- *   its alert service instead (appop {@code GET_USAGE_STATS}).</li>
+ *   its alert service instead (appop {@code GET_USAGE_STATS}). It runs a few seconds after
+ *   {@code alarm/ring} and again on {@code alarm/stop}.</li>
  * </ul>
  */
 final class SamsungAlarm {
@@ -301,8 +302,23 @@ final class SamsungAlarm {
     /** Second look, in case the start event was not recorded yet. */
     static final long COPY_RECHECK_MS = 4000;
 
+    /** First look for a copy after {@code alarm/ring}: the copy starts within a few seconds of it. */
+    static final long COPY_RING_DELAY_MS = 3000;
+
     /**
-     * {@code alarm/stop}: if Samsung's app is ringing a copy of the phone alarm (it started around
+     * {@code alarm/ring} with the fork: looks for a copy of the phone alarm in Samsung's app shortly
+     * after the ring and dismisses it (see {@link #dismissDuplicate}). Without this the copy takes
+     * the audio focus and the fork stays silent while the copy rings.
+     */
+    static void dismissDuplicateSoon(final Context c, final long ringAt) {
+        main.postDelayed(new Runnable() {
+            @Override public void run() { dismissDuplicate(c, ringAt); }
+        }, COPY_RING_DELAY_MS);
+    }
+
+    /**
+     * {@code alarm/ring} (through {@link #dismissDuplicateSoon}) and {@code alarm/stop}: if Samsung's
+     * app is ringing a copy of the phone alarm (it started around
      * the phone's ring at {@code ringAt}), it is dismissed (also when the phone snoozed: the fork
      * rings the snooze, a snoozed copy would ring twice again). {@code DISMISS_ALARM} with nothing
      * ringing opens Samsung's alarm list, so it is only sent when the alert service is running.
