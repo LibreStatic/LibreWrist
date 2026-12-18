@@ -4,6 +4,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.util.Log
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -176,7 +177,11 @@ class BuildService : Service() {
             override fun onStage(outputId: String, index: Int, count: Int, stage: BuildStage) =
                 BuildController.onStage(outputId, index, count, stage)
 
-            override fun onLog(line: String) = BuildController.onLog(line)
+            override fun onLog(line: String) {
+                // Also in logcat, so phase and index timings survive after the build screen is gone.
+                Log.i("Build", line)
+                BuildController.onLog(line)
+            }
         }
         val outcome = runner.run(
             BuildRequest(outputIds, prefix, signingKey, ownCertificateSha256(this), disabled, fingerprints, reusable, chinaMode), sink,
