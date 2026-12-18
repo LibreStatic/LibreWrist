@@ -432,11 +432,15 @@
     <string name="selftest_detail_watch_skipped">Overgeslagen, horloge niet verbonden</string>
     <string name="selftest_wear_title">Telefoon ziet de Health Monitor van het horloge</string>
     <string name="selftest_detail_wear_phone_unavailable">Controleren vanaf deze telefoon is niet gelukt. Schakel draadloze foutopsporing in op deze telefoon en voer de test opnieuw uit</string>
+    <string name="selftest_detail_wear_no_service">Controleren niet gelukt: deze telefoon heeft geen Wear OS-service van Google Play Services of Wear OS China om uit te lezen. Als de Health Monitor van het horloge op de telefoon werkt, kun je dit negeren</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services op deze telefoon ziet het horloge niet. Houd het horloge dichtbij, zet Bluetooth aan, herstart het horloge en voer de test opnieuw uit</string>
+    <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China op deze telefoon ziet het horloge niet. Houd het horloge dichtbij, zet Bluetooth aan, herstart het horloge en voer de test opnieuw uit</string>
     <string name="selftest_detail_wear_ok">Deze telefoon ziet de Health Monitor van het horloge</string>
     <string name="selftest_detail_wear_transfer_pending">De overdracht van het horloge van een andere telefoon is niet voltooid. Installeer Health Monitor opnieuw op het horloge (Oplossen); de gegevens blijven behouden. Wis als laatste redmiddel de gegevens van Google Play services via Probleemoplossing</string>
     <string name="selftest_detail_wear_watch_silent">Het horloge publiceert de mogelijkheden van Health Monitor niet. Herstart het horloge, wacht een minuut en voer de test opnieuw uit</string>
     <string name="selftest_detail_wear_not_received">Deze telefoon ontvangt de mogelijkheden van Health Monitor van het horloge nog niet. Installeer Health Monitor opnieuw op het horloge (Oplossen); de gegevens blijven behouden. Wis als laatste redmiddel de gegevens van Google Play services via Probleemoplossing</string>
+    <string name="selftest_detail_wear_not_received_cn">Deze telefoon ontvangt de mogelijkheden van Health Monitor van het horloge nog niet. Installeer Health Monitor opnieuw op het horloge (Oplossen); de gegevens blijven behouden</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">Health Monitor opnieuw installeren op het horloge was niet genoeg. Start het horloge en deze telefoon opnieuw op en voer de test opnieuw uit</string>
     <string name="selftest_reinstall_title">Health Monitor opnieuw installeren op het horloge?</string>
     <string name="selftest_reinstall_body">Health Monitor wordt op het horloge opnieuw geïnstalleerd vanuit je laatste build, zodat het horloge het opnieuw naar deze telefoon publiceert. De gegevens op het horloge blijven behouden. De app is een paar seconden uit en een lopende meting stopt. De toegangsinstellingen worden opnieuw toegepast.</string>
     <string name="selftest_reinstall_confirm">Opnieuw installeren</string>

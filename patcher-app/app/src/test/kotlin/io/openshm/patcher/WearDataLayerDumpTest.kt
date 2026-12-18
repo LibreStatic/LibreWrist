@@ -1,10 +1,16 @@
 package io.openshm.patcher
 
+import io.openshm.patcher.ui.screens.selftest.WEAR_DUMP_COMMAND
+import io.openshm.patcher.ui.screens.selftest.WEAR_DUMP_COMMAND_CN
 import io.openshm.patcher.ui.screens.selftest.WearDataLayerDump
 import io.openshm.patcher.ui.screens.selftest.WearDataLayerVerdict
 import io.openshm.patcher.ui.screens.selftest.classifyWearDataLayer
 import io.openshm.patcher.ui.screens.selftest.matchesWearPackage
 import io.openshm.patcher.ui.screens.selftest.parseWearDataLayerDump
+import io.openshm.patcher.ui.screens.selftest.readWearDumpWithFallback
+import io.openshm.patcher.ui.screens.selftest.safeWearShell
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -114,9 +120,95 @@ class WearDataLayerDumpTest {
         classifyWearDataLayer(PKG, phone?.let(::parseWearDataLayerDump), watch?.let(::parseWearDataLayerDump))
 
     @Test
-    fun `no phone dump is unavailable and an unreadable one too`() {
+    fun `no phone dump is unavailable, and a dump without the service is told apart`() {
         assertEquals(WearDataLayerVerdict.PhoneUnavailable, verdict(null))
-        assertEquals(WearDataLayerVerdict.PhoneUnavailable, verdict("Can't find service\n"))
+        assertEquals(WearDataLayerVerdict.NoWearService, verdict("Can't find service\n"))
+        assertEquals(WearDataLayerVerdict.NoWearService, verdict("No services match: $WEAR_DUMP_COMMAND_SPEC\n"))
+        assertEquals(WearDataLayerVerdict.NoWearService, verdict(""))
+    }
+
+    private val WEAR_DUMP_COMMAND_SPEC = "com.google.android.gms/.wearable.service.WearableService"
+
+    private fun fallback(vararg outputs: Pair<String, String?>): Pair<String?, List<String>> {
+        val ran = ArrayList<String>()
+        val map = outputs.toMap()
+        val result = runBlocking { readWearDumpWithFallback { cmd -> ran += cmd; map[cmd] } }
+        return result?.text to ran
+    }
+
+    private fun fromChina(vararg outputs: Pair<String, String?>): Boolean? {
+        val map = outputs.toMap()
+        return runBlocking { readWearDumpWithFallback { cmd -> map[cmd] } }?.fromWearOsChina
+    }
+
+    @Test
+    fun `the source flag follows the dump that was picked`() {
+        val idle = wearDump(watchInTable = false, watchCaps = emptyList())
+        val full = wearDump()
+        assertEquals(true, fromChina(WEAR_DUMP_COMMAND to "No services match\n", WEAR_DUMP_COMMAND_CN to full))
+        assertEquals(true, fromChina(WEAR_DUMP_COMMAND to idle, WEAR_DUMP_COMMAND_CN to full))
+        assertEquals(false, fromChina(WEAR_DUMP_COMMAND to full))
+        assertEquals(false, fromChina(WEAR_DUMP_COMMAND to idle, WEAR_DUMP_COMMAND_CN to "No services match\n"))
+        assertEquals(false, fromChina(WEAR_DUMP_COMMAND to "", WEAR_DUMP_COMMAND_CN to ""))
+        assertNull(fromChina())
+    }
+
+    @Test
+    fun `an I-O error on the China query keeps the Google Play services dump`() {
+        val idle = wearDump(watchInTable = false, watchCaps = emptyList())
+        val logged = ArrayList<String>()
+        val result = runBlocking {
+            readWearDumpWithFallback { cmd ->
+                safeWearShell(cmd, { logged += it.javaClass.simpleName }) {
+                    if (it == WEAR_DUMP_COMMAND_CN) throw java.io.IOException("secret output") else idle
+                }
+            }
+        }
+        assertEquals(idle, result?.text)
+        assertEquals(false, result?.fromWearOsChina)
+        assertEquals(listOf("IOException"), logged)
+        // A failure of the first command is still "no shell".
+        assertNull(runBlocking { readWearDumpWithFallback { cmd -> safeWearShell(cmd, {}) { throw java.io.IOException() } } })
+    }
+
+    @Test
+    fun `the China host is tried when Google Play services has no dump`() {
+        val full = wearDump()
+        val (out, ran) = fallback(WEAR_DUMP_COMMAND to "No services match\n", WEAR_DUMP_COMMAND_CN to full)
+        assertEquals(full, out)
+        assertEquals(listOf(WEAR_DUMP_COMMAND, WEAR_DUMP_COMMAND_CN), ran)
+    }
+
+    @Test
+    fun `the China host is not asked when Google Play services answers`() {
+        val full = wearDump()
+        val (out, ran) = fallback(WEAR_DUMP_COMMAND to full)
+        assertEquals(full, out)
+        assertEquals(listOf(WEAR_DUMP_COMMAND), ran)
+    }
+
+    @Test
+    fun `an idle Google Play services without the watch loses to the China host that has it`() {
+        val idle = wearDump(watchInTable = false, watchCaps = emptyList())
+        val china = wearDump()
+        assertEquals(china, fallback(WEAR_DUMP_COMMAND to idle, WEAR_DUMP_COMMAND_CN to china).first)
+        // Neither shows the watch: the Google Play services dump is kept, so the row says the watch is not seen.
+        assertEquals(idle, fallback(WEAR_DUMP_COMMAND to idle, WEAR_DUMP_COMMAND_CN to "No services match\n").first)
+    }
+
+    @Test
+    fun `a stale unreachable watch in Google Play services does not stop the China host`() {
+        val stale = wearDump(watchInTable = false).replace("(1 hops, isWatch: true)", "(unreachable, isWatch: true)")
+        assertTrue(stale.contains("(unreachable, isWatch: true)"))
+        val china = wearDump()
+        assertEquals(china, fallback(WEAR_DUMP_COMMAND to stale, WEAR_DUMP_COMMAND_CN to china).first)
+    }
+
+    @Test
+    fun `two empty answers keep the raw output, and no shell gives null`() {
+        assertEquals("Can't find service\n", fallback(WEAR_DUMP_COMMAND to "Can't find service\n", WEAR_DUMP_COMMAND_CN to "nothing").first)
+        assertEquals("", fallback(WEAR_DUMP_COMMAND to "", WEAR_DUMP_COMMAND_CN to null).first)
+        assertNull(fallback().first)
     }
 
     @Test

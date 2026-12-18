@@ -592,6 +592,10 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
   - **Fixed in:** 0.13.26 (phone bridge 1.13). Update LibreWrist, rebuild the phone bridge in the patcher and install it. An affected user still needs to report that the watch now rings on time.
   - **Workaround** on versions before 0.13.26: none for the 1-hour ring. Turning off the upcoming alarm notification moves it to 15 minutes early ([#54](https://github.com/LibreStatic/LibreWrist/issues/54)).
   - **Also reported:** after a cleanup tool cleared LibreWrist's storage, LibreWrist started the setup from the beginning although the patched apps were still installed.
+  - **Also reported:** the self-test row "Phone sees the watch's Health Monitor" asks to turn on Wireless debugging on a phone from mainland China, where Wear OS China, not Google Play services, links the watch. Since 0.14.2 the self-test also reads Wear OS China and says when this phone has no Wear service to read, instead of blaming Wireless debugging. On Android 17 the same warning can also come from [#77](https://github.com/LibreStatic/LibreWrist/issues/77).
+- :mag: **On Android 17 the patcher says Developer options are hidden and cannot pair with this phone's Wireless debugging** ([#77](https://github.com/LibreStatic/LibreWrist/issues/77))
+  - **Status:** not confirmed yet. The reporter suspects that Android 17 always returns 0 to apps for the Developer options setting the patcher reads, so it asks to unlock Developer options that are already on. Without that pairing, the self-test cannot check that this phone sees the watch's Health Monitor.
+  - **Workaround:** none known for the pairing. The other checks and the ECG transfer work without it.
 
 [↑ Back to contents](#contents)
 

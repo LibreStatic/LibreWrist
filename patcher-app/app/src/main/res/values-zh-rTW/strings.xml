@@ -424,11 +424,15 @@
     <string name="selftest_detail_watch_skipped">已略過，手錶未連線</string>
     <string name="selftest_wear_title">手機能看到手錶的 Health Monitor</string>
     <string name="selftest_detail_wear_phone_unavailable">無法從這支手機檢查。請在這支手機上開啟無線偵錯，然後重新執行測試</string>
+    <string name="selftest_detail_wear_no_service">無法檢查：這支手機上沒有可讀取的 Google Play 服務或 Wear OS China 提供的 Wear OS 服務。如果手錶的 Health Monitor 在手機上能正常使用，請忽略此項</string>
     <string name="selftest_detail_wear_watch_not_seen">這支手機上的 Google Play services 看不到手錶。請讓手錶靠近、開啟藍牙、重新啟動手錶，然後重新執行測試</string>
+    <string name="selftest_detail_wear_watch_not_seen_cn">這支手機上的 Wear OS China 看不到手錶。請讓手錶靠近、開啟藍牙、重新啟動手錶，然後重新執行測試</string>
     <string name="selftest_detail_wear_ok">這支手機能看到手錶的 Health Monitor</string>
     <string name="selftest_detail_wear_transfer_pending">手錶從另一支手機的轉移尚未完成。請在手錶上重新安裝 Health Monitor（修正）；其資料會保留。萬不得已時，請在「疑難排解」中清除 Google Play services 資料</string>
     <string name="selftest_detail_wear_watch_silent">手錶沒有發布 Health Monitor 的功能。請重新啟動手錶，等待一分鐘，然後重新執行測試</string>
     <string name="selftest_detail_wear_not_received">此手機尚未收到手錶 Health Monitor 的功能。請在手錶上重新安裝 Health Monitor（修正）；其資料會保留。萬不得已時，請在「疑難排解」中清除 Google Play services 資料</string>
+    <string name="selftest_detail_wear_not_received_cn">此手機尚未收到手錶 Health Monitor 的功能。請在手錶上重新安裝 Health Monitor（修正）；其資料會保留</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">在手錶上重新安裝 Health Monitor 沒有解決問題。請重新啟動手錶和這支手機，然後重新執行測試</string>
     <string name="selftest_reinstall_title">要在手錶上重新安裝 Health Monitor 嗎？</string>
     <string name="selftest_reinstall_body">將使用你上次的建置在手錶上重新安裝 Health Monitor，讓手錶再次向此手機發布。其在手錶上的資料會保留。應用程式會關閉幾秒鐘，進行中的測量會停止。存取設定會重新套用。</string>
     <string name="selftest_reinstall_confirm">重新安裝</string>

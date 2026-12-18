@@ -433,11 +433,15 @@
     <string name="selftest_detail_watch_skipped">Saltato, orologio non connesso</string>
     <string name="selftest_wear_title">Il telefono vede Health Monitor dell\'orologio</string>
     <string name="selftest_detail_wear_phone_unavailable">Impossibile verificare da questo telefono. Attiva il debug wireless su questo telefono ed esegui di nuovo il test</string>
+    <string name="selftest_detail_wear_no_service">Impossibile verificare: questo telefono non ha alcun servizio Wear OS di Google Play Services o di Wear OS China da leggere. Se Health Monitor dell\'orologio funziona sul telefono, ignora questo avviso</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services su questo telefono non vede l\'orologio. Tieni l\'orologio vicino, attiva il Bluetooth, riavvia l\'orologio ed esegui di nuovo il test</string>
+    <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China su questo telefono non vede l\'orologio. Tieni l\'orologio vicino, attiva il Bluetooth, riavvia l\'orologio ed esegui di nuovo il test</string>
     <string name="selftest_detail_wear_ok">Questo telefono vede Health Monitor dell\'orologio</string>
     <string name="selftest_detail_wear_transfer_pending">Il trasferimento dell\'orologio da un altro telefono non è terminato. Reinstalla Health Monitor sull\'orologio (Correggi); i suoi dati restano. Come ultima risorsa, cancella i dati di Google Play services da Risoluzione dei problemi</string>
     <string name="selftest_detail_wear_watch_silent">L\'orologio non pubblica le funzionalità di Health Monitor. Riavvia l\'orologio, attendi un minuto ed esegui di nuovo il test</string>
     <string name="selftest_detail_wear_not_received">Questo telefono non riceve ancora le funzionalità di Health Monitor dell\'orologio. Reinstalla Health Monitor sull\'orologio (Correggi); i suoi dati restano. Come ultima risorsa, cancella i dati di Google Play services da Risoluzione dei problemi</string>
+    <string name="selftest_detail_wear_not_received_cn">Questo telefono non riceve ancora le funzionalità di Health Monitor dell\'orologio. Reinstalla Health Monitor sull\'orologio (Correggi); i suoi dati restano</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">Reinstallare Health Monitor sull\'orologio non è bastato. Riavvia l\'orologio e questo telefono, poi esegui di nuovo il test</string>
     <string name="selftest_reinstall_title">Reinstallare Health Monitor sull\'orologio?</string>
     <string name="selftest_reinstall_body">Health Monitor viene reinstallato sull\'orologio dall\'ultima build, così l\'orologio lo pubblica di nuovo a questo telefono. I suoi dati sull\'orologio restano. L\'app resta spenta per qualche secondo e una misurazione in corso si interrompe. Le sue impostazioni di accesso vengono applicate di nuovo.</string>
     <string name="selftest_reinstall_confirm">Reinstalla</string>

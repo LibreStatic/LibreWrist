@@ -424,11 +424,15 @@
     <string name="selftest_detail_watch_skipped">スキップ、ウォッチが未接続</string>
     <string name="selftest_wear_title">スマートフォンがウォッチのHealth Monitorを認識</string>
     <string name="selftest_detail_wear_phone_unavailable">このスマートフォンからは確認できませんでした。このスマートフォンでワイヤレスデバッグをオンにして、テストをもう一度実行してください</string>
+    <string name="selftest_detail_wear_no_service">確認できませんでした：このスマートフォンには、読み取れる Google Play 開発者サービスまたは Wear OS China の Wear OS サービスがありません。ウォッチの Health Monitor がスマートフォンで動作している場合は、無視してください</string>
     <string name="selftest_detail_wear_watch_not_seen">このスマートフォンのGoogle Play servicesがウォッチを認識していません。ウォッチを近くに置き、Bluetoothをオンにして、ウォッチを再起動し、テストをもう一度実行してください</string>
+    <string name="selftest_detail_wear_watch_not_seen_cn">このスマートフォンのWear OS Chinaがウォッチを認識していません。ウォッチを近くに置き、Bluetoothをオンにして、ウォッチを再起動し、テストをもう一度実行してください</string>
     <string name="selftest_detail_wear_ok">このスマートフォンはウォッチのHealth Monitorを認識しています</string>
     <string name="selftest_detail_wear_transfer_pending">別のスマートフォンからのウォッチの引き継ぎが完了していません。ウォッチで Health Monitor を再インストールしてください（修正）。データは保持されます。最後の手段として、トラブルシューティングから Google Play services のデータを消去してください</string>
     <string name="selftest_detail_wear_watch_silent">ウォッチがHealth Monitorの機能を公開していません。ウォッチを再起動し、1分待ってから、テストをもう一度実行してください</string>
     <string name="selftest_detail_wear_not_received">このスマートフォンはウォッチの Health Monitor の機能をまだ受信していません。ウォッチで Health Monitor を再インストールしてください（修正）。データは保持されます。最後の手段として、トラブルシューティングから Google Play services のデータを消去してください</string>
+    <string name="selftest_detail_wear_not_received_cn">このスマートフォンはウォッチの Health Monitor の機能をまだ受信していません。ウォッチで Health Monitor を再インストールしてください（修正）。データは保持されます</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">ウォッチの Health Monitor を再インストールしても解決しませんでした。ウォッチとこのスマートフォンを再起動してから、もう一度テストを実行してください</string>
     <string name="selftest_reinstall_title">ウォッチで Health Monitor を再インストールしますか？</string>
     <string name="selftest_reinstall_body">ウォッチが再びこのスマートフォンへ公開するよう、前回のビルドから Health Monitor をウォッチに再インストールします。ウォッチ上のデータは保持されます。数秒間オフになり、実行中の測定は停止します。アクセス設定は再適用されます。</string>
     <string name="selftest_reinstall_confirm">再インストール</string>

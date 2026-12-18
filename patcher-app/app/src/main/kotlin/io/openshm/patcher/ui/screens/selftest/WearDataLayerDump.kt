@@ -9,6 +9,12 @@ package io.openshm.patcher.ui.screens.selftest
  */
 internal const val WEAR_DUMP_COMMAND = "dumpsys activity service com.google.android.gms/.wearable.service.WearableService"
 
+/**
+ * Phones sold in mainland China have no Google Play services: the Wear Data Layer is hosted by the Wear OS China
+ * companion app instead. A package name as component spec dumps every service of that package.
+ */
+internal const val WEAR_DUMP_COMMAND_CN = "dumpsys activity service com.google.android.wearable.app.cn"
+
 /** Google Play services' package, the one whose entry in a node's denylist drops that node's capability data. */
 internal const val GMS_PACKAGE = "com.google.android.gms"
 
@@ -172,10 +178,53 @@ private fun parseDenylist(text: String): Map<String, List<String>> {
     return result
 }
 
+/**
+ * Reads the phone's Wear Data Layer dump through [shell] (output of one command, or null when no command could be
+ * run). Tries Google Play services first, then Wear OS China when the first dump shows no watch: a China phone can
+ * have an idle Google Play services next to the Wear OS China app that holds the watch. Prefers a dump that shows a
+ * watch, then one that parses, else the first raw output (so a phone without either service is told apart from one
+ * that cannot be read); null only when [shell] gave nothing for the first command.
+ */
+internal suspend fun readWearDumpWithFallback(shell: suspend (String) -> String?): PhoneWearDump? {
+    val first = shell(WEAR_DUMP_COMMAND) ?: return null
+    val firstDump = parseWearDataLayerDump(first)
+    if (firstDump.showsWatch()) return PhoneWearDump(first, fromWearOsChina = false)
+    val cn = shell(WEAR_DUMP_COMMAND_CN) ?: return PhoneWearDump(first, fromWearOsChina = false)
+    val cnDump = parseWearDataLayerDump(cn)
+    return when {
+        cnDump.showsWatch() -> PhoneWearDump(cn, fromWearOsChina = true)
+        !firstDump.isEmpty -> PhoneWearDump(first, fromWearOsChina = false)
+        !cnDump.isEmpty -> PhoneWearDump(cn, fromWearOsChina = true)
+        else -> PhoneWearDump(first, fromWearOsChina = false)
+    }
+}
+
+/** The phone's dump chosen by [readWearDumpWithFallback] and which host it came from (Wear OS China, not Google Play services). */
+internal data class PhoneWearDump(val text: String, val fromWearOsChina: Boolean)
+
+/**
+ * Runs one shell command for [readWearDumpWithFallback]: its output, or null when it failed with an I/O error
+ * ([onFailure] gets the error, never the output). Cancellation still propagates.
+ */
+internal suspend fun safeWearShell(command: String, onFailure: (java.io.IOException) -> Unit, run: suspend (String) -> String): String? =
+    try {
+        run(command)
+    } catch (e: java.io.IOException) {
+        onFailure(e)
+        null
+    }
+
+/** True when a remote watch node is reachable, by the same rule [classifyWearDataLayer] uses for its watch ids. */
+private fun WearDataLayerDump.showsWatch(): Boolean =
+    reachable.any { it.isWatch } || apps.flatMap { it.nodes }.any { it.isWatch && !it.unreachable && !it.local }
+
 /** What the self-test makes of the two dumps for one package. */
 internal enum class WearDataLayerVerdict {
     /** There is no phone dump: this phone's Wireless debugging could not be used. */
     PhoneUnavailable,
+
+    /** The phone's commands ran but neither Google Play services nor Wear OS China expose a Wear Data Layer service. */
+    NoWearService,
 
     /** The phone's Google Play services list no watch among the reachable nodes. */
     WatchNotSeen,
@@ -199,7 +248,8 @@ internal enum class WearDataLayerVerdict {
  * not looked at: at least one `+` entry is enough.
  */
 internal fun classifyWearDataLayer(pkg: String, phone: WearDataLayerDump?, watch: WearDataLayerDump?): WearDataLayerVerdict {
-    if (phone == null || phone.isEmpty) return WearDataLayerVerdict.PhoneUnavailable
+    if (phone == null) return WearDataLayerVerdict.PhoneUnavailable
+    if (phone.isEmpty) return WearDataLayerVerdict.NoWearService
     val entries = phone.entriesOf(pkg)
     val watchIds = (phone.reachable.filter { it.isWatch }.map { it.id } +
         phone.apps.flatMap { it.nodes }.filter { it.isWatch && !it.unreachable && !it.local }.map { it.nodeId }).toSet()
