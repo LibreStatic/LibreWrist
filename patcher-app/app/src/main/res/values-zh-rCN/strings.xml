@@ -424,6 +424,7 @@
     <string name="selftest_detail_watch_skipped">已跳过，手表未连接</string>
     <string name="selftest_wear_title">手机能看到手表的 Health Monitor</string>
     <string name="selftest_detail_wear_phone_unavailable">无法从这部手机检查。请在这部手机上开启无线调试，然后重新运行测试</string>
+    <string name="selftest_detail_wear_no_service">无法检查：这部手机上没有可读取的 Google Play 服务或 Wear OS China 提供的 Wear OS 服务。如果手表的 Health Monitor 在手机上能正常使用，请忽略此项</string>
     <string name="selftest_detail_wear_watch_not_seen">这部手机上的 Google Play services 看不到手表。请让手表靠近、开启蓝牙、重启手表，然后重新运行测试</string>
     <string name="selftest_detail_wear_ok">这部手机能看到手表的 Health Monitor</string>
     <string name="selftest_detail_wear_transfer_pending">手表从另一部手机的转移尚未完成。请在手表上重新安装 Health Monitor（修复）；其数据会保留。万不得已时，请在“疑难解答”中清除 Google Play services 数据</string>

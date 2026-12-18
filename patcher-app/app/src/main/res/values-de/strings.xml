@@ -432,6 +432,7 @@
     <string name="selftest_detail_watch_skipped">Übersprungen, Uhr nicht verbunden</string>
     <string name="selftest_wear_title">Telefon sieht den Health Monitor der Uhr</string>
     <string name="selftest_detail_wear_phone_unavailable">Prüfung von diesem Telefon aus nicht möglich. Schalte auf diesem Telefon das kabellose Debugging ein und führe den Test erneut aus</string>
+    <string name="selftest_detail_wear_no_service">Prüfung nicht möglich: Dieses Telefon hat keinen Wear-OS-Dienst von Google Play Services oder Wear OS China, der sich auslesen lässt. Wenn der Health Monitor der Uhr auf dem Telefon funktioniert, ignoriere das</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services auf diesem Telefon sieht die Uhr nicht. Halte die Uhr in der Nähe, schalte Bluetooth ein, starte die Uhr neu und führe den Test erneut aus</string>
     <string name="selftest_detail_wear_ok">Dieses Telefon sieht den Health Monitor der Uhr</string>
     <string name="selftest_detail_wear_transfer_pending">Die Übertragung der Uhr von einem anderen Telefon wurde nicht abgeschlossen. Installiere Health Monitor auf der Uhr neu (Beheben); die Daten bleiben erhalten. Als letzte Möglichkeit lösche die Daten von Google Play services unter Fehlerbehebung</string>

@@ -255,6 +255,15 @@ class SelfTestRunnerTest {
     }
 
     @Test
+    fun `a phone without a Wear service warns with its own message and no fix`() {
+        world.phoneWearDump = "No services match: com.google.android.wearable.app.cn\n"
+        val row = run().row("watch-data-layer")
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_wear_no_service, row.detail?.res)
+        assertNull(row.fix)
+    }
+
+    @Test
     fun `a watch that does not publish the capabilities and one that is not received are told apart`() {
         world.phoneWearDump = wearDump(watchCaps = emptyList())
         world.watchWearDump = wearDump(watchCaps = emptyList(), watchIsLocal = true)

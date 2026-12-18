@@ -432,6 +432,7 @@
     <string name="selftest_detail_watch_skipped">Omitido, reloj no conectado</string>
     <string name="selftest_wear_title">El teléfono ve el Health Monitor del reloj</string>
     <string name="selftest_detail_wear_phone_unavailable">No se pudo comprobar desde este teléfono. Activa la depuración inalámbrica en este teléfono y vuelve a ejecutar la prueba</string>
+    <string name="selftest_detail_wear_no_service">No se pudo comprobar: este teléfono no tiene ningún servicio de Wear OS de Google Play Services ni de Wear OS China que leer. Si el Health Monitor del reloj funciona en el teléfono, ignóralo</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services de este teléfono no ve el reloj. Mantén el reloj cerca, activa el Bluetooth, reinicia el reloj y vuelve a ejecutar la prueba</string>
     <string name="selftest_detail_wear_ok">Este teléfono ve el Health Monitor del reloj</string>
     <string name="selftest_detail_wear_transfer_pending">La transferencia del reloj desde otro teléfono no terminó. Reinstala Health Monitor en el reloj (Corregir); sus datos se conservan. Como último recurso, borra los datos de Google Play services desde Solución de problemas</string>

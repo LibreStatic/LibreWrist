@@ -216,8 +216,8 @@ internal class SelfTestRunner(
     /** Our signer digests as `dumpsys package` prints them on the watch (current key plus earlier recorded ones). */
     private val watchOwnSignatures: () -> Set<String> = { emptySet() },
     /**
-     * The output of [WEAR_DUMP_COMMAND] on this phone (over its own Wireless debugging, silently), or null when
-     * it cannot be read. Parsed in memory only: it names other apps, so it is never logged or stored.
+     * The output of [WEAR_DUMP_COMMAND] (or [WEAR_DUMP_COMMAND_CN]) on this phone (over its own Wireless debugging,
+     * silently), or null when no command could be run. Parsed in memory only: it names other apps, so it is never logged or stored.
      */
     private val phoneWearDump: suspend () -> String? = { null },
 ) {
@@ -576,6 +576,7 @@ internal class SelfTestRunner(
         }
         return when (classifyWearDataLayer(pkg, phone, watch)) {
             WearDataLayerVerdict.PhoneUnavailable -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_wear_phone_unavailable), noFix = true)
+            WearDataLayerVerdict.NoWearService -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_wear_no_service), noFix = true)
             WearDataLayerVerdict.WatchNotSeen -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_watch_not_seen), noFix = true)
             WearDataLayerVerdict.Seen -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_wear_ok))
             WearDataLayerVerdict.TransferPending -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_transfer_pending), SelfTestFix.ReinstallWatchApp)

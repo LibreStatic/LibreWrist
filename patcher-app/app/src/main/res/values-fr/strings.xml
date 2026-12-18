@@ -440,6 +440,7 @@
     <string name="selftest_detail_watch_skipped">Ignoré, montre non connectée</string>
     <string name="selftest_wear_title">Le téléphone voit le Health Monitor de la montre</string>
     <string name="selftest_detail_wear_phone_unavailable">Impossible de vérifier depuis ce téléphone. Activez le débogage sans fil sur ce téléphone et relancez le test</string>
+    <string name="selftest_detail_wear_no_service">Vérification impossible : ce téléphone n\'a aucun service Wear OS de Google Play Services ou de Wear OS China à lire. Si le Health Monitor de la montre fonctionne sur le téléphone, ignorez ceci</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services sur ce téléphone ne voit pas la montre. Gardez la montre à proximité, activez le Bluetooth, redémarrez la montre et relancez le test</string>
     <string name="selftest_detail_wear_ok">Ce téléphone voit le Health Monitor de la montre</string>
     <string name="selftest_detail_wear_transfer_pending">Le transfert de la montre depuis un autre téléphone n\'est pas terminé. Réinstallez Health Monitor sur la montre (Corriger) ; ses données sont conservées. En dernier recours, effacez les données de Google Play services depuis Dépannage</string>

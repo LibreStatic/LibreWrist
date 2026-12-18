@@ -424,6 +424,7 @@
     <string name="selftest_detail_watch_skipped">Dilewati, jam tidak terhubung</string>
     <string name="selftest_wear_title">Ponsel melihat Health Monitor di jam</string>
     <string name="selftest_detail_wear_phone_unavailable">Tidak dapat memeriksa dari ponsel ini. Aktifkan proses debug nirkabel di ponsel ini lalu jalankan tes lagi</string>
+    <string name="selftest_detail_wear_no_service">Tidak dapat memeriksa: ponsel ini tidak memiliki layanan Wear OS dari Google Play Services atau Wear OS China untuk dibaca. Jika Health Monitor jam berfungsi di ponsel, abaikan ini</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services di ponsel ini tidak melihat jam. Dekatkan jam, aktifkan Bluetooth, mulai ulang jam, lalu jalankan tes lagi</string>
     <string name="selftest_detail_wear_ok">Ponsel ini melihat Health Monitor di jam</string>
     <string name="selftest_detail_wear_transfer_pending">Transfer jam tangan dari ponsel lain belum selesai. Pasang ulang Health Monitor di jam tangan (Perbaiki); datanya tetap ada. Sebagai pilihan terakhir, hapus data Google Play services dari Pemecahan masalah</string>

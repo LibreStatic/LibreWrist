@@ -555,6 +555,7 @@
     <string name="selftest_detail_watch_skipped">Přeskočeno, hodinky nejsou připojené</string>
     <string name="selftest_wear_title">Telefon vidí Health Monitor v hodinkách</string>
     <string name="selftest_detail_wear_phone_unavailable">Z tohoto telefonu se nepodařilo zkontrolovat. Zapněte na tomto telefonu bezdrátové ladění a spusťte test znovu</string>
+    <string name="selftest_detail_wear_no_service">Nepodařilo se zkontrolovat: tento telefon nemá žádnou službu Wear OS ze služeb Google Play ani z Wear OS China, kterou by bylo možné přečíst. Pokud Health Monitor hodinek na telefonu funguje, ignorujte to</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services v tomto telefonu hodinky nevidí. Držte hodinky blízko, zapněte Bluetooth, restartujte hodinky a spusťte test znovu</string>
     <string name="selftest_detail_wear_ok">Tento telefon vidí Health Monitor v hodinkách</string>
     <string name="selftest_detail_wear_transfer_pending">Přenos hodinek z jiného telefonu se nedokončil. Přeinstalujte Health Monitor v hodinkách (Opravit); jeho data zůstanou zachována. Jako poslední možnost vymažte data Google Play services v Řešení potíží</string>

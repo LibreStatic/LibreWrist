@@ -448,6 +448,7 @@
     <string name="selftest_detail_watch_skipped">Pominięto, zegarek niepołączony</string>
     <string name="selftest_wear_title">Telefon widzi Health Monitor zegarka</string>
     <string name="selftest_detail_wear_phone_unavailable">Nie udało się sprawdzić z tego telefonu. Włącz debugowanie bezprzewodowe na tym telefonie i uruchom test ponownie</string>
+    <string name="selftest_detail_wear_no_service">Nie udało się sprawdzić: ten telefon nie ma usługi Wear OS z Usług Google Play ani z Wear OS China, którą można odczytać. Jeśli Health Monitor zegarka działa na telefonie, zignoruj to</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services na tym telefonie nie widzi zegarka. Trzymaj zegarek blisko, włącz Bluetooth, uruchom zegarek ponownie i uruchom test jeszcze raz</string>
     <string name="selftest_detail_wear_ok">Ten telefon widzi Health Monitor zegarka</string>
     <string name="selftest_detail_wear_transfer_pending">Przeniesienie zegarka z innego telefonu nie zakończyło się. Zainstaluj ponownie Health Monitor na zegarku (Napraw); jego dane zostają zachowane. W ostateczności wyczyść dane Google Play services w Rozwiązywaniu problemów</string>

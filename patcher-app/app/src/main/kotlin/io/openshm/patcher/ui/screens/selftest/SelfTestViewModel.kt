@@ -350,7 +350,9 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             }
             if (snapshot == null || snapshot.purpose != purpose || snapshot.phase != SelfAdbPhase.Granting) return@withContext null
             val client = SelfAdbController.takeClient(purpose, this@SelfTestViewModel) ?: return@withContext null
-            client.shell(WEAR_DUMP_COMMAND).takeIf { it.isSuccess }?.stdout
+            // The dump is only parsed in memory, never logged. Output counts even on a non-zero exit: dumpsys
+            // prints "No services match" when the service is absent, and that must not look like a failed adb.
+            readWearDumpWithFallback { command -> client.shell(command).stdout }
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {

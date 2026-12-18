@@ -432,6 +432,7 @@
     <string name="selftest_detail_watch_skipped">Overgeslagen, horloge niet verbonden</string>
     <string name="selftest_wear_title">Telefoon ziet de Health Monitor van het horloge</string>
     <string name="selftest_detail_wear_phone_unavailable">Controleren vanaf deze telefoon is niet gelukt. Schakel draadloze foutopsporing in op deze telefoon en voer de test opnieuw uit</string>
+    <string name="selftest_detail_wear_no_service">Controleren niet gelukt: deze telefoon heeft geen Wear OS-service van Google Play Services of Wear OS China om uit te lezen. Als de Health Monitor van het horloge op de telefoon werkt, kun je dit negeren</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services op deze telefoon ziet het horloge niet. Houd het horloge dichtbij, zet Bluetooth aan, herstart het horloge en voer de test opnieuw uit</string>
     <string name="selftest_detail_wear_ok">Deze telefoon ziet de Health Monitor van het horloge</string>
     <string name="selftest_detail_wear_transfer_pending">De overdracht van het horloge van een andere telefoon is niet voltooid. Installeer Health Monitor opnieuw op het horloge (Oplossen); de gegevens blijven behouden. Wis als laatste redmiddel de gegevens van Google Play services via Probleemoplossing</string>

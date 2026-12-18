@@ -464,6 +464,7 @@
     <string name="selftest_detail_watch_skipped">تم التخطي، الساعة غير متصلة</string>
     <string name="selftest_wear_title">الهاتف يرى Health Monitor الخاص بالساعة</string>
     <string name="selftest_detail_wear_phone_unavailable">تعذّر الفحص من هذا الهاتف. فعّل التصحيح اللاسلكي على هذا الهاتف ثم شغّل الاختبار مرة أخرى</string>
+    <string name="selftest_detail_wear_no_service">تعذّر الفحص: لا توجد على هذا الهاتف خدمة Wear OS من خدمات Google Play أو Wear OS China يمكن قراءتها. إذا كان Health Monitor الخاص بالساعة يعمل على الهاتف، فتجاهل هذا التنبيه</string>
     <string name="selftest_detail_wear_watch_not_seen">خدمات Google Play على هذا الهاتف لا ترى الساعة. أبقِ الساعة قريبة، وفعّل Bluetooth، وأعد تشغيل الساعة ثم شغّل الاختبار مرة أخرى</string>
     <string name="selftest_detail_wear_ok">هذا الهاتف يرى Health Monitor الخاص بالساعة</string>
     <string name="selftest_detail_wear_transfer_pending">لم يكتمل نقل الساعة من هاتف آخر. أعد تثبيت Health Monitor على الساعة (إصلاح)؛ تبقى بياناته محفوظة. كحل أخير، امسح بيانات Google Play services من استكشاف الأخطاء وإصلاحها</string>

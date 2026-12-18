@@ -432,6 +432,7 @@
     <string name="selftest_detail_watch_skipped">छोड़ा गया, घड़ी जुड़ी नहीं है</string>
     <string name="selftest_wear_title">फ़ोन को घड़ी का Health Monitor दिखता है</string>
     <string name="selftest_detail_wear_phone_unavailable">इस फ़ोन से जाँच नहीं हो सकी। इस फ़ोन पर वायरलेस डीबगिंग चालू करें और टेस्ट दोबारा चलाएँ</string>
+    <string name="selftest_detail_wear_no_service">जाँच नहीं हो सकी: इस फ़ोन में Google Play services या Wear OS China की कोई Wear OS सेवा नहीं है जिसे पढ़ा जा सके। अगर घड़ी का Health Monitor फ़ोन पर काम कर रहा है, तो इसे अनदेखा करें</string>
     <string name="selftest_detail_wear_watch_not_seen">इस फ़ोन पर Google Play services को घड़ी नहीं दिख रही। घड़ी को पास रखें, Bluetooth चालू करें, घड़ी को रीस्टार्ट करें और टेस्ट दोबारा चलाएँ</string>
     <string name="selftest_detail_wear_ok">इस फ़ोन को घड़ी का Health Monitor दिखता है</string>
     <string name="selftest_detail_wear_transfer_pending">घड़ी का दूसरे फ़ोन से ट्रांसफ़र पूरा नहीं हुआ। घड़ी पर Health Monitor को फिर से इंस्टॉल करें (ठीक करें); उसका डेटा सुरक्षित रहता है। आख़िरी उपाय के रूप में, समस्या निवारण से Google Play services का डेटा साफ़ करें</string>

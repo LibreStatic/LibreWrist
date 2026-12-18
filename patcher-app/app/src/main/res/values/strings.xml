@@ -541,6 +541,7 @@
     <string name="selftest_detail_watch_skipped">Skipped, watch not connected</string>
     <string name="selftest_wear_title">Phone sees the watch\'s Health Monitor</string>
     <string name="selftest_detail_wear_phone_unavailable">Could not check from this phone. Turn on Wireless debugging on this phone and run the test again</string>
+    <string name="selftest_detail_wear_no_service">Could not check: this phone has no Wear OS service from Google Play services or Wear OS China to read. If the watch\'s Health Monitor works on the phone, ignore this</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services on this phone does not see the watch. Keep the watch close, turn Bluetooth on, restart the watch and run the test again</string>
     <string name="selftest_detail_wear_ok">This phone sees the watch\'s Health Monitor</string>
     <string name="selftest_detail_wear_transfer_pending">The transfer of the watch from another phone did not finish. Reinstall Health Monitor on the watch (Fix); its data is kept. As a last resort, clear Google Play services data from Troubleshooting</string>
