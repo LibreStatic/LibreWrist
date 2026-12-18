@@ -22,11 +22,23 @@ class DexTreeTest {
     return-void
 .end method
 """
-    private fun tree(): DexTree {
+    private fun tree(onTiming: ((String) -> Unit)? = null): DexTree {
         val d1 = DexTree.buildDex(mapOf("com/example/util/A.smali" to A_SMALI.replace(".abstract", ".abstract").replace(
             ".method public abstract nolocals()Z\n.end method\n", "")), api)
         val d2 = DexTree.buildDex(mapOf("w2/k.smali" to cls2), api)
-        return DexTree(listOf("classes.dex" to d1, "classes2.dex" to d2), api)
+        return DexTree(listOf("classes.dex" to d1, "classes2.dex" to d2), api, onTiming)
+    }
+
+    @Test fun timingHookFiresOnceAfterTheIndexBuild() {
+        val lines = ArrayList<String>()
+        val t = tree { lines.add(it) }
+        assertTrue(lines.isEmpty()) // the index is lazy
+        t.candidates(ClassFilter(requireAll = listOf("needle-string-123")))
+        t.candidates(ClassFilter(requireAll = listOf("\"MARK\"")))
+        assertEquals(1, lines.size)
+        val m = Regex("""index: (\d+) classes, (\d+) smali chars, \d+ ms""").matchEntire(lines[0])
+        assertNotNull(lines[0], m)
+        assertTrue(m!!.groupValues[1].toInt() > 0)
     }
 
     @Test fun layoutLikeApktool() {

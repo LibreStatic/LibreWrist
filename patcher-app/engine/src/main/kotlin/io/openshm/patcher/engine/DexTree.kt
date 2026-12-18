@@ -37,7 +37,12 @@ fun interface InjectionSource {
  * only disassembled for an op if its index admits the op's needles. The index never excludes a
  * class that contains a needle, so results are the same as scanning every class.
  */
-class DexTree(dexFiles: List<Pair<String, ByteArray>>, private val apiLevel: Int) : SmaliTree {
+class DexTree(
+    dexFiles: List<Pair<String, ByteArray>>,
+    private val apiLevel: Int,
+    /** Optional timing sink: one line when the index finishes and one per [rebuild]. */
+    private val onTiming: ((String) -> Unit)? = null,
+) : SmaliTree {
     private class Entry(val dex: Int, val type: String, val path: String, val def: DexBackedClassDef)
 
     private val names = dexFiles.map { it.first }
@@ -160,12 +165,17 @@ class DexTree(dexFiles: List<Pair<String, ByteArray>>, private val apiLevel: Int
 
     private fun index(): Map<String, LongArray> {
         index?.let { return it }
+        val t0 = System.nanoTime()
+        var chars = 0L
         val built = HashMap<String, LongArray>(entries.size * 2)
         for ((path, e) in entries) {
             if (path in removed) continue
-            built[path] = bitsOf(edited[path] ?: disassemble(e.def))
+            val text = edited[path] ?: disassemble(e.def)
+            chars += text.length
+            built[path] = bitsOf(text)
         }
         index = built
+        onTiming?.invoke("index: ${built.size} classes, $chars smali chars, ${(System.nanoTime() - t0) / 1_000_000} ms")
         return built
     }
 
@@ -218,6 +228,13 @@ class DexTree(dexFiles: List<Pair<String, ByteArray>>, private val apiLevel: Int
      * dex file after the last existing one; its classes must not exist yet.
      */
     fun rebuild(injections: List<InjectionSource> = emptyList()): RebuildResult {
+        val t0 = System.nanoTime()
+        val result = rebuildDexes(injections)
+        onTiming?.invoke("rebuild: ${(System.nanoTime() - t0) / 1_000_000} ms")
+        return result
+    }
+
+    private fun rebuildDexes(injections: List<InjectionSource>): RebuildResult {
         val changedDexes = (edited.keys + removed).map { entries.getValue(it).dex }.toSortedSet()
         val out = ArrayList<DexOutput>()
         for (d in changedDexes) {
