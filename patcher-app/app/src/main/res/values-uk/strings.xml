@@ -456,6 +456,7 @@
     <string name="selftest_detail_wear_watch_silent">Годинник не публікує можливості Health Monitor. Перезавантажте годинник, зачекайте хвилину й запустіть тест знову</string>
     <string name="selftest_detail_wear_not_received">Цей телефон ще не отримує можливості Health Monitor з годинника. Перевстановіть Health Monitor на годиннику (Виправити); його дані збережуться. Як крайній засіб, очистьте дані Google Play services у розділі «Усунення несправностей»</string>
     <string name="selftest_detail_wear_not_received_cn">Цей телефон ще не отримує можливості Health Monitor з годинника. Перевстановіть Health Monitor на годиннику (Виправити); його дані збережуться</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">Перевстановлення Health Monitor на годиннику виявилося недостатньо. Перезапустіть годинник і цей телефон, потім запустіть тест знову</string>
     <string name="selftest_reinstall_title">Перевстановити Health Monitor на годиннику?</string>
     <string name="selftest_reinstall_body">Health Monitor перевстановлюється на годиннику з вашої останньої збірки, щоб годинник знову опублікував його для цього телефона. Його дані на годиннику збережуться. Застосунок буде вимкнений на кілька секунд, а поточне вимірювання зупиниться. Його налаштування доступу застосовуються знову.</string>
     <string name="selftest_reinstall_confirm">Перевстановити</string>

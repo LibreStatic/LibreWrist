@@ -289,10 +289,10 @@ class SelfTestRunnerTest {
         assertEquals(CheckStatus.Failed, row.status)
         assertEquals(R.string.selftest_detail_wear_not_received_cn, row.detail?.res)
         assertEquals(SelfTestFix.ReinstallWatchApp, row.fix)
-        // After a reinstall that did not help the row keeps the reinstall fix: no escalation to the Google Play services reset.
+        // After a reinstall that did not help: no second reinstall and no escalation to the Google Play services reset.
         val after = applyReinstallFallback(notReceived, tried = true).row("watch-data-layer")
-        assertEquals(R.string.selftest_detail_wear_not_received_cn, after.detail?.res)
-        assertEquals(SelfTestFix.ReinstallWatchApp, after.fix)
+        assertEquals(R.string.selftest_detail_wear_reinstall_not_enough_cn, after.detail?.res)
+        assertEquals(null, after.fix)
 
         world.phoneWearDump = wearDump(watchCaps = emptyList(), denylist = "{ddb4a2ee=[AppKey[com.google.android.gms,38918a453d07199354f8b19af05ec6562ced5788]]}")
         assertEquals(R.string.selftest_detail_wear_not_received_cn, run().row("watch-data-layer").detail?.res)

@@ -440,6 +440,7 @@
     <string name="selftest_detail_wear_watch_silent">घड़ी Health Monitor की क्षमताएँ प्रकाशित नहीं कर रही। घड़ी को रीस्टार्ट करें, एक मिनट रुकें और टेस्ट दोबारा चलाएँ</string>
     <string name="selftest_detail_wear_not_received">यह फ़ोन अभी घड़ी के Health Monitor की क्षमताएँ नहीं पा रहा है। घड़ी पर Health Monitor को फिर से इंस्टॉल करें (ठीक करें); उसका डेटा सुरक्षित रहता है। आख़िरी उपाय के रूप में, समस्या निवारण से Google Play services का डेटा साफ़ करें</string>
     <string name="selftest_detail_wear_not_received_cn">यह फ़ोन अभी घड़ी के Health Monitor की क्षमताएँ नहीं पा रहा है। घड़ी पर Health Monitor को फिर से इंस्टॉल करें (ठीक करें); उसका डेटा सुरक्षित रहता है</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">घड़ी पर Health Monitor को फिर से इंस्टॉल करना काफ़ी नहीं था। घड़ी और इस फ़ोन को रीस्टार्ट करें, फिर टेस्ट दोबारा चलाएँ</string>
     <string name="selftest_reinstall_title">घड़ी पर Health Monitor फिर से इंस्टॉल करें?</string>
     <string name="selftest_reinstall_body">घड़ी पर Health Monitor आपके पिछले बिल्ड से फिर से इंस्टॉल होता है, ताकि घड़ी उसे इस फ़ोन के लिए दोबारा प्रकाशित करे। घड़ी पर उसका डेटा सुरक्षित रहता है। ऐप कुछ सेकंड के लिए बंद रहता है और चल रही माप रुक जाती है। उसकी एक्सेस सेटिंग फिर से लागू होती हैं।</string>
     <string name="selftest_reinstall_confirm">फिर से इंस्टॉल करें</string>

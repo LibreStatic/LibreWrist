@@ -440,6 +440,7 @@
     <string name="selftest_detail_wear_watch_silent">El reloj no publica las capacidades de Health Monitor. Reinicia el reloj, espera un minuto y vuelve a ejecutar la prueba</string>
     <string name="selftest_detail_wear_not_received">Este teléfono aún no recibe las capacidades de Health Monitor del reloj. Reinstala Health Monitor en el reloj (Corregir); sus datos se conservan. Como último recurso, borra los datos de Google Play services desde Solución de problemas</string>
     <string name="selftest_detail_wear_not_received_cn">Este teléfono aún no recibe las capacidades de Health Monitor del reloj. Reinstala Health Monitor en el reloj (Corregir); sus datos se conservan</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">Reinstalar Health Monitor en el reloj no fue suficiente. Reinicia el reloj y este teléfono, y vuelve a ejecutar la prueba</string>
     <string name="selftest_reinstall_title">¿Reinstalar Health Monitor en el reloj?</string>
     <string name="selftest_reinstall_body">Health Monitor se reinstala en el reloj desde tu última compilación para que el reloj lo vuelva a publicar a este teléfono. Sus datos en el reloj se conservan. Queda apagado unos segundos y una medición en curso se detiene. Sus ajustes de acceso se vuelven a aplicar.</string>
     <string name="selftest_reinstall_confirm">Reinstalar</string>

@@ -439,6 +439,7 @@
     <string name="selftest_detail_wear_watch_silent">Saat Health Monitor yeteneklerini yayınlamıyor. Saati yeniden başlatın, bir dakika bekleyin ve testi yeniden çalıştırın</string>
     <string name="selftest_detail_wear_not_received">Bu telefon saatin Health Monitor yeteneklerini henüz almıyor. Saatte Health Monitor\'ı yeniden yükle (Düzelt); verileri korunur. Son çare olarak Sorun giderme\'den Google Play services verilerini temizle</string>
     <string name="selftest_detail_wear_not_received_cn">Bu telefon saatin Health Monitor yeteneklerini henüz almıyor. Saatte Health Monitor\'ı yeniden yükle (Düzelt); verileri korunur</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">Saatte Health Monitor\'ü yeniden yüklemek yetmedi. Saati ve bu telefonu yeniden başlatın, ardından testi tekrar çalıştırın</string>
     <string name="selftest_reinstall_title">Saatte Health Monitor yeniden yüklensin mi?</string>
     <string name="selftest_reinstall_body">Health Monitor, saat bunu bu telefona yeniden yayımlasın diye son derlemenden saate yeniden yüklenir. Saatteki verileri korunur. Birkaç saniye kapalı kalır ve süren bir ölçüm durur. Erişim ayarları yeniden uygulanır.</string>
     <string name="selftest_reinstall_confirm">Yeniden yükle</string>

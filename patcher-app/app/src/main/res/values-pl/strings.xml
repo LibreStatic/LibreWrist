@@ -456,6 +456,7 @@
     <string name="selftest_detail_wear_watch_silent">Zegarek nie publikuje funkcji Health Monitor. Uruchom zegarek ponownie, poczekaj minutę i uruchom test jeszcze raz</string>
     <string name="selftest_detail_wear_not_received">Ten telefon nie odbiera jeszcze funkcji Health Monitor z zegarka. Zainstaluj ponownie Health Monitor na zegarku (Napraw); jego dane zostają zachowane. W ostateczności wyczyść dane Google Play services w Rozwiązywaniu problemów</string>
     <string name="selftest_detail_wear_not_received_cn">Ten telefon nie odbiera jeszcze funkcji Health Monitor z zegarka. Zainstaluj ponownie Health Monitor na zegarku (Napraw); jego dane zostają zachowane</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">Ponowna instalacja Health Monitor na zegarku nie wystarczyła. Uruchom ponownie zegarek i ten telefon, a potem uruchom test jeszcze raz</string>
     <string name="selftest_reinstall_title">Zainstalować ponownie Health Monitor na zegarku?</string>
     <string name="selftest_reinstall_body">Health Monitor jest instalowany ponownie na zegarku z ostatniej kompilacji, aby zegarek opublikował go znowu dla tego telefonu. Jego dane na zegarku zostają zachowane. Aplikacja jest wyłączona na kilka sekund, a trwający pomiar zostanie przerwany. Jego ustawienia dostępu są stosowane ponownie.</string>
     <string name="selftest_reinstall_confirm">Zainstaluj ponownie</string>

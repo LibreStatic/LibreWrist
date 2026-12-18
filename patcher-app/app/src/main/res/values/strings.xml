@@ -549,6 +549,7 @@
     <string name="selftest_detail_wear_watch_silent">The watch does not publish the Health Monitor\'s capabilities. Restart the watch, wait a minute and run the test again</string>
     <string name="selftest_detail_wear_not_received">This phone does not receive the watch\'s Health Monitor capabilities yet. Reinstall Health Monitor on the watch (Fix); its data is kept. As a last resort, clear Google Play services data from Troubleshooting</string>
     <string name="selftest_detail_wear_not_received_cn">This phone does not receive the watch\'s Health Monitor capabilities yet. Reinstall Health Monitor on the watch (Fix); its data is kept</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">Reinstalling Health Monitor on the watch was not enough. Restart the watch and this phone, then run the test again</string>
     <string name="selftest_reinstall_title">Reinstall Health Monitor on the watch?</string>
     <string name="selftest_reinstall_body">Health Monitor on the watch is reinstalled from your last build so the watch publishes it again to this phone. Its data on the watch is kept. It is off for a few seconds, and a measurement in progress stops. Its access settings are applied again.</string>
     <string name="selftest_reinstall_confirm">Reinstall</string>

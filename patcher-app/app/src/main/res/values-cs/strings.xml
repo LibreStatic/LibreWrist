@@ -563,6 +563,7 @@
     <string name="selftest_detail_wear_watch_silent">Hodinky nezveřejňují funkce Health Monitor. Restartujte hodinky, počkejte minutu a spusťte test znovu</string>
     <string name="selftest_detail_wear_not_received">Tento telefon zatím nepřijímá funkce Health Monitor z hodinek. Přeinstalujte Health Monitor v hodinkách (Opravit); jeho data zůstanou zachována. Jako poslední možnost vymažte data Google Play services v Řešení potíží</string>
     <string name="selftest_detail_wear_not_received_cn">Tento telefon zatím nepřijímá funkce Health Monitor z hodinek. Přeinstalujte Health Monitor v hodinkách (Opravit); jeho data zůstanou zachována</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">Přeinstalace Health Monitor v hodinkách nestačila. Restartujte hodinky i tento telefon a spusťte test znovu</string>
     <string name="selftest_reinstall_title">Přeinstalovat Health Monitor v hodinkách?</string>
     <string name="selftest_reinstall_body">Health Monitor se v hodinkách přeinstaluje z vašeho posledního sestavení, aby ho hodinky znovu zveřejnily pro tento telefon. Jeho data v hodinkách zůstanou zachována. Několik sekund bude vypnutý a probíhající měření se zastaví. Jeho nastavení přístupu se použije znovu.</string>
     <string name="selftest_reinstall_confirm">Přeinstalovat</string>

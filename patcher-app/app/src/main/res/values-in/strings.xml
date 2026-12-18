@@ -432,6 +432,7 @@
     <string name="selftest_detail_wear_watch_silent">Jam tidak mempublikasikan kemampuan Health Monitor. Mulai ulang jam, tunggu semenit, lalu jalankan tes lagi</string>
     <string name="selftest_detail_wear_not_received">Ponsel ini belum menerima kemampuan Health Monitor dari jam tangan. Pasang ulang Health Monitor di jam tangan (Perbaiki); datanya tetap ada. Sebagai pilihan terakhir, hapus data Google Play services dari Pemecahan masalah</string>
     <string name="selftest_detail_wear_not_received_cn">Ponsel ini belum menerima kemampuan Health Monitor dari jam tangan. Pasang ulang Health Monitor di jam tangan (Perbaiki); datanya tetap ada</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">Memasang ulang Health Monitor di jam tangan tidak cukup. Mulai ulang jam tangan dan ponsel ini, lalu jalankan pengujian lagi</string>
     <string name="selftest_reinstall_title">Pasang ulang Health Monitor di jam tangan?</string>
     <string name="selftest_reinstall_body">Health Monitor dipasang ulang di jam tangan dari build terakhir Anda agar jam tangan menerbitkannya lagi ke ponsel ini. Datanya di jam tangan tetap ada. Aplikasi mati beberapa detik, dan pengukuran yang sedang berjalan berhenti. Pengaturan aksesnya diterapkan lagi.</string>
     <string name="selftest_reinstall_confirm">Pasang ulang</string>

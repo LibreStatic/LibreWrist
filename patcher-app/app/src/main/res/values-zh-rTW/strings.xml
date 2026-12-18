@@ -432,6 +432,7 @@
     <string name="selftest_detail_wear_watch_silent">手錶沒有發布 Health Monitor 的功能。請重新啟動手錶，等待一分鐘，然後重新執行測試</string>
     <string name="selftest_detail_wear_not_received">此手機尚未收到手錶 Health Monitor 的功能。請在手錶上重新安裝 Health Monitor（修正）；其資料會保留。萬不得已時，請在「疑難排解」中清除 Google Play services 資料</string>
     <string name="selftest_detail_wear_not_received_cn">此手機尚未收到手錶 Health Monitor 的功能。請在手錶上重新安裝 Health Monitor（修正）；其資料會保留</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">在手錶上重新安裝 Health Monitor 沒有解決問題。請重新啟動手錶和這支手機，然後重新執行測試</string>
     <string name="selftest_reinstall_title">要在手錶上重新安裝 Health Monitor 嗎？</string>
     <string name="selftest_reinstall_body">將使用你上次的建置在手錶上重新安裝 Health Monitor，讓手錶再次向此手機發布。其在手錶上的資料會保留。應用程式會關閉幾秒鐘，進行中的測量會停止。存取設定會重新套用。</string>
     <string name="selftest_reinstall_confirm">重新安裝</string>

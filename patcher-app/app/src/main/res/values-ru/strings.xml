@@ -456,6 +456,7 @@
     <string name="selftest_detail_wear_watch_silent">Часы не публикуют возможности Health Monitor. Перезагрузите часы, подождите минуту и запустите тест снова</string>
     <string name="selftest_detail_wear_not_received">Этот телефон пока не получает возможности Health Monitor с часов. Переустановите Health Monitor на часах (Исправить); его данные сохранятся. В крайнем случае очистите данные Google Play services в разделе «Устранение неполадок»</string>
     <string name="selftest_detail_wear_not_received_cn">Этот телефон пока не получает возможности Health Monitor с часов. Переустановите Health Monitor на часах (Исправить); его данные сохранятся</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">Переустановки Health Monitor на часах оказалось недостаточно. Перезапустите часы и этот телефон, затем снова запустите тест</string>
     <string name="selftest_reinstall_title">Переустановить Health Monitor на часах?</string>
     <string name="selftest_reinstall_body">Health Monitor переустанавливается на часах из вашей последней сборки, чтобы часы снова опубликовали его для этого телефона. Его данные на часах сохраняются. Приложение будет выключено на несколько секунд, а текущее измерение остановится. Его настройки доступа применяются снова.</string>
     <string name="selftest_reinstall_confirm">Переустановить</string>

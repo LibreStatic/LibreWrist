@@ -472,6 +472,7 @@
     <string name="selftest_detail_wear_watch_silent">الساعة لا تنشر إمكانات Health Monitor. أعد تشغيل الساعة وانتظر دقيقة ثم شغّل الاختبار مرة أخرى</string>
     <string name="selftest_detail_wear_not_received">هذا الهاتف لا يتلقى إمكانات Health Monitor من الساعة بعد. أعد تثبيت Health Monitor على الساعة (إصلاح)؛ تبقى بياناته محفوظة. كحل أخير، امسح بيانات Google Play services من استكشاف الأخطاء وإصلاحها</string>
     <string name="selftest_detail_wear_not_received_cn">هذا الهاتف لا يتلقى إمكانات Health Monitor من الساعة بعد. أعد تثبيت Health Monitor على الساعة (إصلاح)؛ تبقى بياناته محفوظة</string>
+    <string name="selftest_detail_wear_reinstall_not_enough_cn">لم تكن إعادة تثبيت Health Monitor على الساعة كافية. أعد تشغيل الساعة وهذا الهاتف، ثم شغّل الاختبار مرة أخرى</string>
     <string name="selftest_reinstall_title">هل تريد إعادة تثبيت Health Monitor على الساعة؟</string>
     <string name="selftest_reinstall_body">تتم إعادة تثبيت Health Monitor على الساعة من آخر إصدار بنيته حتى تنشره الساعة من جديد لهذا الهاتف. تبقى بياناته على الساعة محفوظة. يتوقف التطبيق لبضع ثوانٍ ويتوقف أي قياس جارٍ. يُعاد تطبيق إعدادات الوصول الخاصة به.</string>
     <string name="selftest_reinstall_confirm">إعادة التثبيت</string>
