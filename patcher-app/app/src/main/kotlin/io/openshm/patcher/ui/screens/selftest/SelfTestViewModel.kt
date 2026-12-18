@@ -268,7 +268,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
 
     /** True when the phone's Wear Data Layer now sees [pkg]'s capabilities from the watch. */
     private suspend fun phoneSeesWatchApp(pkg: String): Boolean {
-        val phone = readPhoneWearDump()?.let(::parseWearDataLayerDump)
+        val phone = readPhoneWearDump()?.let { parseWearDataLayerDump(it.text) }
         val watch = try {
             watchLease.client().shell(WEAR_DUMP_COMMAND).takeIf { it.isSuccess }?.let { parseWearDataLayerDump(it.stdout) }
         } catch (e: IOException) {
@@ -338,7 +338,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
      * itself: it never opens settings or asks for a code. Null when another attempt is under way, the user would
      * have to act, it fails or takes over [WEAR_DUMP_WAIT_MS].
      */
-    private suspend fun readPhoneWearDump(): String? = withContext(Dispatchers.IO) {
+    private suspend fun readPhoneWearDump(): PhoneWearDump? = withContext(Dispatchers.IO) {
         val purpose = SelfAdbPurpose.SelfTest
         if (!SelfAdbController.begin(purpose, this@SelfTestViewModel)) return@withContext null
         try {
@@ -352,7 +352,9 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             val client = SelfAdbController.takeClient(purpose, this@SelfTestViewModel) ?: return@withContext null
             // The dump is only parsed in memory, never logged. Output counts even on a non-zero exit: dumpsys
             // prints "No services match" when the service is absent, and that must not look like a failed adb.
-            readWearDumpWithFallback { command -> client.shell(command).stdout }
+            readWearDumpWithFallback { command ->
+                safeWearShell(command, { e -> Log.w(TAG, "reading the phone's Wear Data Layer failed: ${e.javaClass.simpleName}") }) { client.shell(it).stdout }
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {

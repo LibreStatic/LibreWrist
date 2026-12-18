@@ -426,10 +426,12 @@
     <string name="selftest_detail_wear_phone_unavailable">이 휴대전화에서는 확인할 수 없습니다. 이 휴대전화에서 무선 디버깅을 켜고 테스트를 다시 실행하세요</string>
     <string name="selftest_detail_wear_no_service">확인할 수 없습니다: 이 휴대전화에는 읽을 수 있는 Google Play 서비스 또는 Wear OS China의 Wear OS 서비스가 없습니다. 워치의 Health Monitor가 휴대전화에서 작동한다면 무시하세요</string>
     <string name="selftest_detail_wear_watch_not_seen">이 휴대전화의 Google Play services가 워치를 인식하지 못합니다. 워치를 가까이 두고 Bluetooth를 켠 다음 워치를 다시 시작하고 테스트를 다시 실행하세요</string>
+    <string name="selftest_detail_wear_watch_not_seen_cn">이 휴대전화의 Wear OS China가 워치를 인식하지 못합니다. 워치를 가까이 두고 Bluetooth를 켠 다음 워치를 다시 시작하고 테스트를 다시 실행하세요</string>
     <string name="selftest_detail_wear_ok">이 휴대전화가 워치의 Health Monitor를 인식합니다</string>
     <string name="selftest_detail_wear_transfer_pending">다른 휴대전화에서 워치를 넘겨받는 작업이 끝나지 않았습니다. 워치에서 Health Monitor를 다시 설치하세요(해결). 데이터는 유지됩니다. 최후의 수단으로 문제 해결에서 Google Play services 데이터를 지우세요</string>
     <string name="selftest_detail_wear_watch_silent">워치가 Health Monitor 기능을 게시하지 않습니다. 워치를 다시 시작하고 1분 기다린 다음 테스트를 다시 실행하세요</string>
     <string name="selftest_detail_wear_not_received">이 휴대전화가 아직 워치의 Health Monitor 기능을 받지 못하고 있습니다. 워치에서 Health Monitor를 다시 설치하세요(해결). 데이터는 유지됩니다. 최후의 수단으로 문제 해결에서 Google Play services 데이터를 지우세요</string>
+    <string name="selftest_detail_wear_not_received_cn">이 휴대전화가 아직 워치의 Health Monitor 기능을 받지 못하고 있습니다. 워치에서 Health Monitor를 다시 설치하세요(해결). 데이터는 유지됩니다</string>
     <string name="selftest_reinstall_title">워치에서 Health Monitor를 다시 설치할까요?</string>
     <string name="selftest_reinstall_body">워치가 이 휴대전화에 다시 게시하도록 마지막 빌드로 워치의 Health Monitor를 다시 설치합니다. 워치의 데이터는 유지됩니다. 앱이 몇 초 동안 꺼지며 진행 중인 측정은 중지됩니다. 접근 설정은 다시 적용됩니다.</string>
     <string name="selftest_reinstall_confirm">다시 설치</string>

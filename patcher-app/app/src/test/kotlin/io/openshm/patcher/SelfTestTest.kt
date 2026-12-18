@@ -19,6 +19,7 @@ import io.openshm.patcher.ui.screens.selftest.FileHasher
 import io.openshm.patcher.ui.screens.selftest.InstalledPackage
 import io.openshm.patcher.ui.screens.selftest.ManualAnswersStore
 import io.openshm.patcher.ui.screens.selftest.PackageInspector
+import io.openshm.patcher.ui.screens.selftest.PhoneWearDump
 import io.openshm.patcher.ui.screens.selftest.ReportHeader
 import io.openshm.patcher.ui.screens.selftest.SelfTestFix
 import io.openshm.patcher.ui.screens.selftest.SelfTestParsers
@@ -30,6 +31,7 @@ import io.openshm.patcher.ui.screens.selftest.SelfTestText
 import io.openshm.patcher.ui.screens.selftest.SelfTestUiState
 import io.openshm.patcher.ui.screens.selftest.WatchShell
 import io.openshm.patcher.ui.screens.selftest.answer
+import io.openshm.patcher.ui.screens.selftest.applyReinstallFallback
 import io.openshm.patcher.ui.screens.selftest.askAgain
 import io.openshm.patcher.ui.screens.selftest.buildSelfTestReport
 import io.openshm.patcher.ui.screens.selftest.engineLogSummary
@@ -99,6 +101,7 @@ private class World(val catalogue: LoadedCatalogue) {
 
     /** What this phone's Wear Data Layer dump is (null: no phone connection) and what the watch's is (null: the command fails). */
     var phoneWearDump: String? = wearDump()
+    var phoneWearDumpFromChina = false
     var watchWearDump: String? = wearDump(watchIsLocal = true)
     var phoneDumpCalls = 0
 
@@ -199,7 +202,7 @@ private class World(val catalogue: LoadedCatalogue) {
         applied = { applied[it].orEmpty() },
         phoneLeftoverSigner = { if (it in foreignLeftovers) SignerMatch.Foreign else SignerMatch.Ours },
         watchOwnSignatures = { setOf(OWN_WATCH_SIGNER) },
-        phoneWearDump = { phoneDumpCalls++; phoneWearDump },
+        phoneWearDump = { phoneDumpCalls++; phoneWearDump?.let { PhoneWearDump(it, phoneWearDumpFromChina) } },
     )
 }
 
@@ -275,6 +278,37 @@ class SelfTestRunnerTest {
         val notReceived = run().row("watch-data-layer")
         assertEquals(R.string.selftest_detail_wear_not_received, notReceived.detail?.res)
         assertEquals(SelfTestFix.ReinstallWatchApp, notReceived.fix)
+    }
+
+    @Test
+    fun `a Wear OS China phone gets the China wording, never the Google Play services reset`() {
+        world.phoneWearDumpFromChina = true
+        world.phoneWearDump = wearDump(watchCaps = emptyList())
+        val notReceived = run()
+        val row = notReceived.row("watch-data-layer")
+        assertEquals(CheckStatus.Failed, row.status)
+        assertEquals(R.string.selftest_detail_wear_not_received_cn, row.detail?.res)
+        assertEquals(SelfTestFix.ReinstallWatchApp, row.fix)
+        // After a reinstall that did not help the row keeps the reinstall fix: no escalation to the Google Play services reset.
+        val after = applyReinstallFallback(notReceived, tried = true).row("watch-data-layer")
+        assertEquals(R.string.selftest_detail_wear_not_received_cn, after.detail?.res)
+        assertEquals(SelfTestFix.ReinstallWatchApp, after.fix)
+
+        world.phoneWearDump = wearDump(watchCaps = emptyList(), denylist = "{ddb4a2ee=[AppKey[com.google.android.gms,38918a453d07199354f8b19af05ec6562ced5788]]}")
+        assertEquals(R.string.selftest_detail_wear_not_received_cn, run().row("watch-data-layer").detail?.res)
+
+        world.phoneWearDump = wearDump(watchInTable = false, watchCaps = emptyList())
+        val unseen = run().row("watch-data-layer")
+        assertEquals(R.string.selftest_detail_wear_watch_not_seen_cn, unseen.detail?.res)
+        assertNull(unseen.fix)
+    }
+
+    @Test
+    fun `a Google Play services phone still escalates after a reinstall that did not help`() {
+        world.phoneWearDump = wearDump(watchCaps = emptyList())
+        val after = applyReinstallFallback(run(), tried = true).row("watch-data-layer")
+        assertEquals(R.string.selftest_detail_wear_reinstall_not_enough, after.detail?.res)
+        assertEquals(SelfTestFix.WearableTroubleshoot, after.fix)
     }
 
     @Test

@@ -466,10 +466,12 @@
     <string name="selftest_detail_wear_phone_unavailable">تعذّر الفحص من هذا الهاتف. فعّل التصحيح اللاسلكي على هذا الهاتف ثم شغّل الاختبار مرة أخرى</string>
     <string name="selftest_detail_wear_no_service">تعذّر الفحص: لا توجد على هذا الهاتف خدمة Wear OS من خدمات Google Play أو Wear OS China يمكن قراءتها. إذا كان Health Monitor الخاص بالساعة يعمل على الهاتف، فتجاهل هذا التنبيه</string>
     <string name="selftest_detail_wear_watch_not_seen">خدمات Google Play على هذا الهاتف لا ترى الساعة. أبقِ الساعة قريبة، وفعّل Bluetooth، وأعد تشغيل الساعة ثم شغّل الاختبار مرة أخرى</string>
+    <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China على هذا الهاتف لا ترى الساعة. أبقِ الساعة قريبة، وفعّل Bluetooth، وأعد تشغيل الساعة ثم شغّل الاختبار مرة أخرى</string>
     <string name="selftest_detail_wear_ok">هذا الهاتف يرى Health Monitor الخاص بالساعة</string>
     <string name="selftest_detail_wear_transfer_pending">لم يكتمل نقل الساعة من هاتف آخر. أعد تثبيت Health Monitor على الساعة (إصلاح)؛ تبقى بياناته محفوظة. كحل أخير، امسح بيانات Google Play services من استكشاف الأخطاء وإصلاحها</string>
     <string name="selftest_detail_wear_watch_silent">الساعة لا تنشر إمكانات Health Monitor. أعد تشغيل الساعة وانتظر دقيقة ثم شغّل الاختبار مرة أخرى</string>
     <string name="selftest_detail_wear_not_received">هذا الهاتف لا يتلقى إمكانات Health Monitor من الساعة بعد. أعد تثبيت Health Monitor على الساعة (إصلاح)؛ تبقى بياناته محفوظة. كحل أخير، امسح بيانات Google Play services من استكشاف الأخطاء وإصلاحها</string>
+    <string name="selftest_detail_wear_not_received_cn">هذا الهاتف لا يتلقى إمكانات Health Monitor من الساعة بعد. أعد تثبيت Health Monitor على الساعة (إصلاح)؛ تبقى بياناته محفوظة</string>
     <string name="selftest_reinstall_title">هل تريد إعادة تثبيت Health Monitor على الساعة؟</string>
     <string name="selftest_reinstall_body">تتم إعادة تثبيت Health Monitor على الساعة من آخر إصدار بنيته حتى تنشره الساعة من جديد لهذا الهاتف. تبقى بياناته على الساعة محفوظة. يتوقف التطبيق لبضع ثوانٍ ويتوقف أي قياس جارٍ. يُعاد تطبيق إعدادات الوصول الخاصة به.</string>
     <string name="selftest_reinstall_confirm">إعادة التثبيت</string>

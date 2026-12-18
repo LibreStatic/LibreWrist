@@ -557,10 +557,12 @@
     <string name="selftest_detail_wear_phone_unavailable">Z tohoto telefonu se nepodařilo zkontrolovat. Zapněte na tomto telefonu bezdrátové ladění a spusťte test znovu</string>
     <string name="selftest_detail_wear_no_service">Nepodařilo se zkontrolovat: tento telefon nemá žádnou službu Wear OS ze služeb Google Play ani z Wear OS China, kterou by bylo možné přečíst. Pokud Health Monitor hodinek na telefonu funguje, ignorujte to</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services v tomto telefonu hodinky nevidí. Držte hodinky blízko, zapněte Bluetooth, restartujte hodinky a spusťte test znovu</string>
+    <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China v tomto telefonu hodinky nevidí. Držte hodinky blízko, zapněte Bluetooth, restartujte hodinky a spusťte test znovu</string>
     <string name="selftest_detail_wear_ok">Tento telefon vidí Health Monitor v hodinkách</string>
     <string name="selftest_detail_wear_transfer_pending">Přenos hodinek z jiného telefonu se nedokončil. Přeinstalujte Health Monitor v hodinkách (Opravit); jeho data zůstanou zachována. Jako poslední možnost vymažte data Google Play services v Řešení potíží</string>
     <string name="selftest_detail_wear_watch_silent">Hodinky nezveřejňují funkce Health Monitor. Restartujte hodinky, počkejte minutu a spusťte test znovu</string>
     <string name="selftest_detail_wear_not_received">Tento telefon zatím nepřijímá funkce Health Monitor z hodinek. Přeinstalujte Health Monitor v hodinkách (Opravit); jeho data zůstanou zachována. Jako poslední možnost vymažte data Google Play services v Řešení potíží</string>
+    <string name="selftest_detail_wear_not_received_cn">Tento telefon zatím nepřijímá funkce Health Monitor z hodinek. Přeinstalujte Health Monitor v hodinkách (Opravit); jeho data zůstanou zachována</string>
     <string name="selftest_reinstall_title">Přeinstalovat Health Monitor v hodinkách?</string>
     <string name="selftest_reinstall_body">Health Monitor se v hodinkách přeinstaluje z vašeho posledního sestavení, aby ho hodinky znovu zveřejnily pro tento telefon. Jeho data v hodinkách zůstanou zachována. Několik sekund bude vypnutý a probíhající měření se zastaví. Jeho nastavení přístupu se použije znovu.</string>
     <string name="selftest_reinstall_confirm">Přeinstalovat</string>

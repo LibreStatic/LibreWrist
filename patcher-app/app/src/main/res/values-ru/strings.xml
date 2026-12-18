@@ -450,10 +450,12 @@
     <string name="selftest_detail_wear_phone_unavailable">Не удалось проверить с этого телефона. Включите отладку по Wi-Fi на этом телефоне и запустите тест снова</string>
     <string name="selftest_detail_wear_no_service">Не удалось проверить: на этом телефоне нет службы Wear OS из Сервисов Google Play или Wear OS China, которую можно прочитать. Если Health Monitor часов работает на телефоне, игнорируйте это</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services на этом телефоне не видит часы. Держите часы рядом, включите Bluetooth, перезагрузите часы и запустите тест снова</string>
+    <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China на этом телефоне не видит часы. Держите часы рядом, включите Bluetooth, перезагрузите часы и запустите тест снова</string>
     <string name="selftest_detail_wear_ok">Этот телефон видит Health Monitor на часах</string>
     <string name="selftest_detail_wear_transfer_pending">Перенос часов с другого телефона не завершён. Переустановите Health Monitor на часах (Исправить); его данные сохранятся. В крайнем случае очистите данные Google Play services в разделе «Устранение неполадок»</string>
     <string name="selftest_detail_wear_watch_silent">Часы не публикуют возможности Health Monitor. Перезагрузите часы, подождите минуту и запустите тест снова</string>
     <string name="selftest_detail_wear_not_received">Этот телефон пока не получает возможности Health Monitor с часов. Переустановите Health Monitor на часах (Исправить); его данные сохранятся. В крайнем случае очистите данные Google Play services в разделе «Устранение неполадок»</string>
+    <string name="selftest_detail_wear_not_received_cn">Этот телефон пока не получает возможности Health Monitor с часов. Переустановите Health Monitor на часах (Исправить); его данные сохранятся</string>
     <string name="selftest_reinstall_title">Переустановить Health Monitor на часах?</string>
     <string name="selftest_reinstall_body">Health Monitor переустанавливается на часах из вашей последней сборки, чтобы часы снова опубликовали его для этого телефона. Его данные на часах сохраняются. Приложение будет выключено на несколько секунд, а текущее измерение остановится. Его настройки доступа применяются снова.</string>
     <string name="selftest_reinstall_confirm">Переустановить</string>

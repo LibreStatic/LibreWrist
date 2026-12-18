@@ -219,7 +219,7 @@ internal class SelfTestRunner(
      * The output of [WEAR_DUMP_COMMAND] (or [WEAR_DUMP_COMMAND_CN]) on this phone (over its own Wireless debugging,
      * silently), or null when no command could be run. Parsed in memory only: it names other apps, so it is never logged or stored.
      */
-    private val phoneWearDump: suspend () -> String? = { null },
+    private val phoneWearDump: suspend () -> PhoneWearDump? = { null },
 ) {
     private val outputs = catalogue.outputs.filter { it.id in outputIds }
 
@@ -564,7 +564,9 @@ internal class SelfTestRunner(
 
     /** The phone's Google Play services must see the capabilities the watch app publishes, or the phone app finds no watch. */
     private suspend fun wearDataLayer(context: RunContext, pkg: String): Outcome {
-        val phone = withContext(io) { phoneWearDump() }?.let(::parseWearDataLayerDump)
+        val phoneRaw = withContext(io) { phoneWearDump() }
+        val phone = phoneRaw?.let { parseWearDataLayerDump(it.text) }
+        val china = phoneRaw?.fromWearOsChina == true
         val watch = if (context.watchAvailable()) {
             try {
                 context.shell(WEAR_DUMP_COMMAND).takeIf { it.isSuccess }?.let { parseWearDataLayerDump(it.stdout) }
@@ -577,11 +579,22 @@ internal class SelfTestRunner(
         return when (classifyWearDataLayer(pkg, phone, watch)) {
             WearDataLayerVerdict.PhoneUnavailable -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_wear_phone_unavailable), noFix = true)
             WearDataLayerVerdict.NoWearService -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_wear_no_service), noFix = true)
-            WearDataLayerVerdict.WatchNotSeen -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_watch_not_seen), noFix = true)
+            WearDataLayerVerdict.WatchNotSeen -> Outcome(
+                CheckStatus.Failed,
+                text(if (china) R.string.selftest_detail_wear_watch_not_seen_cn else R.string.selftest_detail_wear_watch_not_seen),
+                noFix = true,
+            )
             WearDataLayerVerdict.Seen -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_wear_ok))
-            WearDataLayerVerdict.TransferPending -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_transfer_pending), SelfTestFix.ReinstallWatchApp)
+            // The held-back transfer is about Google Play services: Wear OS China is told to reinstall like NotReceived.
+            WearDataLayerVerdict.TransferPending ->
+                if (china) Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_not_received_cn), SelfTestFix.ReinstallWatchApp)
+                else Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_transfer_pending), SelfTestFix.ReinstallWatchApp)
             WearDataLayerVerdict.WatchNotPublishing -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_watch_silent), noFix = true)
-            WearDataLayerVerdict.NotReceived -> Outcome(CheckStatus.Failed, text(R.string.selftest_detail_wear_not_received), SelfTestFix.ReinstallWatchApp)
+            WearDataLayerVerdict.NotReceived -> Outcome(
+                CheckStatus.Failed,
+                text(if (china) R.string.selftest_detail_wear_not_received_cn else R.string.selftest_detail_wear_not_received),
+                SelfTestFix.ReinstallWatchApp,
+            )
         }
     }
 
@@ -619,6 +632,8 @@ internal fun applyReinstallFallback(state: SelfTestUiState, tried: Boolean): Sel
     if (!tried) return state
     val row = state.sections.flatMap { it.rows }.firstOrNull { it.id == WEAR_ROW_ID } ?: return state
     if (row.status != CheckStatus.Failed || row.fix != SelfTestFix.ReinstallWatchApp) return state
+    // Wear OS China hosts the data layer: clearing Google Play services data would not help there.
+    if (row.detail?.res == R.string.selftest_detail_wear_not_received_cn) return state
     return state.withRow(WEAR_ROW_ID) {
         it.copy(detail = SelfTestText(R.string.selftest_detail_wear_reinstall_not_enough), fix = SelfTestFix.WearableTroubleshoot)
     }

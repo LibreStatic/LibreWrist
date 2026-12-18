@@ -8,6 +8,7 @@ import io.openshm.patcher.ui.screens.selftest.classifyWearDataLayer
 import io.openshm.patcher.ui.screens.selftest.matchesWearPackage
 import io.openshm.patcher.ui.screens.selftest.parseWearDataLayerDump
 import io.openshm.patcher.ui.screens.selftest.readWearDumpWithFallback
+import io.openshm.patcher.ui.screens.selftest.safeWearShell
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
@@ -132,7 +133,42 @@ class WearDataLayerDumpTest {
         val ran = ArrayList<String>()
         val map = outputs.toMap()
         val result = runBlocking { readWearDumpWithFallback { cmd -> ran += cmd; map[cmd] } }
-        return result to ran
+        return result?.text to ran
+    }
+
+    private fun fromChina(vararg outputs: Pair<String, String?>): Boolean? {
+        val map = outputs.toMap()
+        return runBlocking { readWearDumpWithFallback { cmd -> map[cmd] } }?.fromWearOsChina
+    }
+
+    @Test
+    fun `the source flag follows the dump that was picked`() {
+        val idle = wearDump(watchInTable = false, watchCaps = emptyList())
+        val full = wearDump()
+        assertEquals(true, fromChina(WEAR_DUMP_COMMAND to "No services match\n", WEAR_DUMP_COMMAND_CN to full))
+        assertEquals(true, fromChina(WEAR_DUMP_COMMAND to idle, WEAR_DUMP_COMMAND_CN to full))
+        assertEquals(false, fromChina(WEAR_DUMP_COMMAND to full))
+        assertEquals(false, fromChina(WEAR_DUMP_COMMAND to idle, WEAR_DUMP_COMMAND_CN to "No services match\n"))
+        assertEquals(false, fromChina(WEAR_DUMP_COMMAND to "", WEAR_DUMP_COMMAND_CN to ""))
+        assertNull(fromChina())
+    }
+
+    @Test
+    fun `an I-O error on the China query keeps the Google Play services dump`() {
+        val idle = wearDump(watchInTable = false, watchCaps = emptyList())
+        val logged = ArrayList<String>()
+        val result = runBlocking {
+            readWearDumpWithFallback { cmd ->
+                safeWearShell(cmd, { logged += it.javaClass.simpleName }) {
+                    if (it == WEAR_DUMP_COMMAND_CN) throw java.io.IOException("secret output") else idle
+                }
+            }
+        }
+        assertEquals(idle, result?.text)
+        assertEquals(false, result?.fromWearOsChina)
+        assertEquals(listOf("IOException"), logged)
+        // A failure of the first command is still "no shell".
+        assertNull(runBlocking { readWearDumpWithFallback { cmd -> safeWearShell(cmd, {}) { throw java.io.IOException() } } })
     }
 
     @Test

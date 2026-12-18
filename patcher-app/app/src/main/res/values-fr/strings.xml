@@ -442,10 +442,12 @@
     <string name="selftest_detail_wear_phone_unavailable">Impossible de vérifier depuis ce téléphone. Activez le débogage sans fil sur ce téléphone et relancez le test</string>
     <string name="selftest_detail_wear_no_service">Vérification impossible : ce téléphone n\'a aucun service Wear OS de Google Play Services ou de Wear OS China à lire. Si le Health Monitor de la montre fonctionne sur le téléphone, ignorez ceci</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services sur ce téléphone ne voit pas la montre. Gardez la montre à proximité, activez le Bluetooth, redémarrez la montre et relancez le test</string>
+    <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China sur ce téléphone ne voit pas la montre. Gardez la montre à proximité, activez le Bluetooth, redémarrez la montre et relancez le test</string>
     <string name="selftest_detail_wear_ok">Ce téléphone voit le Health Monitor de la montre</string>
     <string name="selftest_detail_wear_transfer_pending">Le transfert de la montre depuis un autre téléphone n\'est pas terminé. Réinstallez Health Monitor sur la montre (Corriger) ; ses données sont conservées. En dernier recours, effacez les données de Google Play services depuis Dépannage</string>
     <string name="selftest_detail_wear_watch_silent">La montre ne publie pas les fonctionnalités de Health Monitor. Redémarrez la montre, attendez une minute et relancez le test</string>
     <string name="selftest_detail_wear_not_received">Ce téléphone ne reçoit pas encore les capacités de Health Monitor de la montre. Réinstallez Health Monitor sur la montre (Corriger) ; ses données sont conservées. En dernier recours, effacez les données de Google Play services depuis Dépannage</string>
+    <string name="selftest_detail_wear_not_received_cn">Ce téléphone ne reçoit pas encore les capacités de Health Monitor de la montre. Réinstallez Health Monitor sur la montre (Corriger) ; ses données sont conservées</string>
     <string name="selftest_reinstall_title">Réinstaller Health Monitor sur la montre ?</string>
     <string name="selftest_reinstall_body">Health Monitor est réinstallé sur la montre à partir de votre dernière compilation pour que la montre le republie vers ce téléphone. Ses données sur la montre sont conservées. L\'application est arrêtée quelques secondes et une mesure en cours s\'interrompt. Ses réglages d\'accès sont appliqués à nouveau.</string>
     <string name="selftest_reinstall_confirm">Réinstaller</string>

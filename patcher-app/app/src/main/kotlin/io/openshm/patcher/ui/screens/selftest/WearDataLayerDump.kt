@@ -185,19 +185,34 @@ private fun parseDenylist(text: String): Map<String, List<String>> {
  * watch, then one that parses, else the first raw output (so a phone without either service is told apart from one
  * that cannot be read); null only when [shell] gave nothing for the first command.
  */
-internal suspend fun readWearDumpWithFallback(shell: suspend (String) -> String?): String? {
+internal suspend fun readWearDumpWithFallback(shell: suspend (String) -> String?): PhoneWearDump? {
     val first = shell(WEAR_DUMP_COMMAND) ?: return null
     val firstDump = parseWearDataLayerDump(first)
-    if (firstDump.showsWatch()) return first
-    val cn = shell(WEAR_DUMP_COMMAND_CN) ?: return first
+    if (firstDump.showsWatch()) return PhoneWearDump(first, fromWearOsChina = false)
+    val cn = shell(WEAR_DUMP_COMMAND_CN) ?: return PhoneWearDump(first, fromWearOsChina = false)
     val cnDump = parseWearDataLayerDump(cn)
     return when {
-        cnDump.showsWatch() -> cn
-        !firstDump.isEmpty -> first
-        !cnDump.isEmpty -> cn
-        else -> first
+        cnDump.showsWatch() -> PhoneWearDump(cn, fromWearOsChina = true)
+        !firstDump.isEmpty -> PhoneWearDump(first, fromWearOsChina = false)
+        !cnDump.isEmpty -> PhoneWearDump(cn, fromWearOsChina = true)
+        else -> PhoneWearDump(first, fromWearOsChina = false)
     }
 }
+
+/** The phone's dump chosen by [readWearDumpWithFallback] and which host it came from (Wear OS China, not Google Play services). */
+internal data class PhoneWearDump(val text: String, val fromWearOsChina: Boolean)
+
+/**
+ * Runs one shell command for [readWearDumpWithFallback]: its output, or null when it failed with an I/O error
+ * ([onFailure] gets the error, never the output). Cancellation still propagates.
+ */
+internal suspend fun safeWearShell(command: String, onFailure: (java.io.IOException) -> Unit, run: suspend (String) -> String): String? =
+    try {
+        run(command)
+    } catch (e: java.io.IOException) {
+        onFailure(e)
+        null
+    }
 
 /** True when a remote watch node is reachable, by the same rule [classifyWearDataLayer] uses for its watch ids. */
 private fun WearDataLayerDump.showsWatch(): Boolean =

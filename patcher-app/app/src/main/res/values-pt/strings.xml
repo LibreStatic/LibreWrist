@@ -435,10 +435,12 @@
     <string name="selftest_detail_wear_phone_unavailable">Não foi possível verificar a partir deste telefone. Ative a depuração sem fio neste telefone e execute o teste novamente</string>
     <string name="selftest_detail_wear_no_service">Não foi possível verificar: este telefone não tem nenhum serviço Wear OS do Google Play Services ou do Wear OS China para ler. Se o Health Monitor do relógio funciona no telefone, ignore isto</string>
     <string name="selftest_detail_wear_watch_not_seen">O Google Play services deste telefone não vê o relógio. Mantenha o relógio por perto, ative o Bluetooth, reinicie o relógio e execute o teste novamente</string>
+    <string name="selftest_detail_wear_watch_not_seen_cn">O Wear OS China deste telefone não vê o relógio. Mantenha o relógio por perto, ative o Bluetooth, reinicie o relógio e execute o teste novamente</string>
     <string name="selftest_detail_wear_ok">Este telefone vê o Health Monitor do relógio</string>
     <string name="selftest_detail_wear_transfer_pending">A transferência do relógio de outro telefone não terminou. Reinstale o Health Monitor no relógio (Corrigir); os dados dele são mantidos. Como último recurso, apague os dados do Google Play services em Solução de problemas</string>
     <string name="selftest_detail_wear_watch_silent">O relógio não publica os recursos do Health Monitor. Reinicie o relógio, aguarde um minuto e execute o teste novamente</string>
     <string name="selftest_detail_wear_not_received">Este telefone ainda não recebe os recursos do Health Monitor do relógio. Reinstale o Health Monitor no relógio (Corrigir); os dados dele são mantidos. Como último recurso, apague os dados do Google Play services em Solução de problemas</string>
+    <string name="selftest_detail_wear_not_received_cn">Este telefone ainda não recebe os recursos do Health Monitor do relógio. Reinstale o Health Monitor no relógio (Corrigir); os dados dele são mantidos</string>
     <string name="selftest_reinstall_title">Reinstalar o Health Monitor no relógio?</string>
     <string name="selftest_reinstall_body">O Health Monitor é reinstalado no relógio a partir da sua última compilação para que o relógio o publique de novo para este telefone. Os dados dele no relógio são mantidos. Ele fica desligado por alguns segundos e uma medição em andamento é interrompida. As configurações de acesso dele são aplicadas de novo.</string>
     <string name="selftest_reinstall_confirm">Reinstalar</string>
