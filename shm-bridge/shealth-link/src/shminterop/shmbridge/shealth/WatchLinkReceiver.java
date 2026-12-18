@@ -29,12 +29,29 @@ public final class WatchLinkReceiver extends BroadcastReceiver {
         return t;
     });
 
+    /** Open sets of big messages that arrive as parts (see {@link Chunks}). */
+    private static final Chunks.Joiner JOINER = new Chunks.Joiner();
+
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null || !ACTION_IN.equals(intent.getAction())) return;
         final String node = intent.getStringExtra("node");
         final String path = intent.getStringExtra("path");
-        final String json = intent.getStringExtra("json");
+        String body = intent.getStringExtra("json");
+        String chunkId = intent.getStringExtra(Chunks.EXTRA_ID);
+        if (chunkId != null) {
+            int count = intent.getIntExtra(Chunks.EXTRA_COUNT, 0);
+            int index = intent.getIntExtra(Chunks.EXTRA_INDEX, -1);
+            body = body == null ? null : JOINER.add(chunkId, index, count, body);
+            if (body == null) {
+                Log.i(WatchLink.TAG, "in part " + index + "/" + count + " held, open sets=" + JOINER.openSets());
+                return;
+            }
+            Log.i(WatchLink.TAG, "in " + count + " parts joined, size=" + body.length());
+        } else {
+            JOINER.expire();
+        }
+        final String json = body;
         if (node == null || path == null || json == null || node.isEmpty() || path.isEmpty()) {
             Log.w(WatchLink.TAG, "in: node, path or json missing");
             return;

@@ -20,8 +20,8 @@ signed with the same key can use them.
 
 | Direction | Receiver | Action | Extras |
 | --- | --- | --- | --- |
-| bridge to Health+ | `<prefix>.shmbridge.shealth.WatchLinkReceiver` in Health+ (`<prefix>.shealth`, process `:remote`) | `<prefix>.shmbridge.shealth.WATCH_IN` | `node` (String), `path` (String), `json` (String) |
-| Health+ to bridge | `<prefix>.shmbridge.phone.WatchOutReceiver` in the bridge (`<prefix>.shmbridge.phone`), explicit broadcast | `<prefix>.shmbridge.phone.WATCH_OUT` | `node` (String), `path` (String), `json` (String), `seq` (int) |
+| bridge to Health+ | `<prefix>.shmbridge.shealth.WatchLinkReceiver` in Health+ (`<prefix>.shealth`, process `:remote`) | `<prefix>.shmbridge.shealth.WATCH_IN` | `node` (String), `path` (String), `json` (String); chunked only: `chunk_id` (String), `chunk_index` (int), `chunk_count` (int) |
+| Health+ to bridge | `<prefix>.shmbridge.phone.WatchOutReceiver` in the bridge (`<prefix>.shmbridge.phone`), explicit broadcast | `<prefix>.shmbridge.phone.WATCH_OUT` | `node` (String), `path` (String), `json` (String), `seq` (int); chunked only: `chunk_id` (String), `chunk_index` (int), `chunk_count` (int) |
 
 - Inbound: `node` is the watch's `connection_id` (the node id Health+ uses), `path` is the
   Samsung wearable path (`/samsung_health/capability`, `/samsung_health/wearable_message`) and
@@ -39,6 +39,35 @@ signed with the same key can use them.
   restarts, and its own device registry stores the capability (`dp_wearable_deviceCapability_<id>`).
   The bridge owns the identity: the bonded watch MAC, the device id and connection id, and the
   sequence numbers of the requests it still has to answer.
+
+### Chunked payloads
+
+A broadcast extra travels in one binder transaction, and the binder buffer is about 1 MB per process
+(a String is stored as UTF-16, 2 bytes a char). Health+'s sync `SYNC_DATA` request alone was 2.8 M
+chars and failed with `FAILED BINDER TRANSACTION` / `Binder buffer full`. Both directions therefore
+use the same scheme:
+
+- A `json` of at most 100,000 chars goes as before: one broadcast, no chunk extras (the old
+  contract, so older peers keep working for small messages).
+- A bigger `json` is cut into parts of at most 100,000 chars (about 200 KB as UTF-16), one
+  broadcast per part. Every part has the same action, `node`, `path` and `seq` and its own slice of
+  `json`, plus `chunk_id` (random per message), `chunk_index` (0-based) and `chunk_count`.
+- Parts are sent one after the other from the sending thread. `sendBroadcast` is a synchronous
+  call that returns once the system has taken the part, so only one part is in the sender's binder
+  buffer at a time and no extra delay is needed; the receivers are manifest receivers, which the system
+  delivers one at a time. A failed part stops the message (the receiver drops the incomplete set).
+- The receiver (`WatchLinkReceiver` in Health+, `WatchOutReceiver` in the bridge) keeps the parts
+  by `chunk_id`, in any order. A duplicate part is ignored. When all `chunk_count` parts are present
+  it joins them and processes the message once, on the same single worker as unchunked messages, so
+  order is kept (parts of a message are all sent before the next message).
+- Limits: an incomplete set is dropped 60 s after its first part; at most 16 open sets and 32 Mi
+  chars buffered in total (the oldest sets go first, a single part over the cap is dropped); at most
+  1000 parts per message; a part with a bad index or a changed `chunk_count` is ignored. Logs carry
+  sizes, part counts and the number of open sets only, never values.
+- The logic is one pure-Java helper per side (`shminterop.shmbridge.shealth.Chunks` in Health+,
+  `shminterop.shmbridge.phone.WatchChunks` in the bridge): the two copies are identical apart from
+  the package and class name, and `ChunksTest` (run by `shm-bridge/phone/test/run-tests.sh`, which
+  also compiles the Health+ copy) fails if they drift apart.
 
 ## Registration sequence
 
@@ -252,11 +281,12 @@ What the bridge does:
 
 - Acks every phone REQUEST whose action is `REQUEST_DATA` or `SYNC_DATA` (any other action, and
   any body it cannot read, is declined and dropped as before).
-- The capability lists the two schedule tables in `request_data_manifest` and `2way_data` (below)
+- The capability lists the schedule table in `request_data_manifest` and `2way_data` (below)
   so the phone's `SYNC_DATA` carries them. From each schedule row the bridge reads
   `coach_id` and the `schedule` blob (plain JSON text) `initLevelTest.{programId,scheduleId}` and
   keeps them per coach (the newest `update_time` wins) in the bridge preferences (`sync_cache`),
-  so they survive restarts. Program rows are only counted.
+  so they survive restarts. The program table is not requested (its rows are not used and made the
+  phone's `SYNC_DATA` large).
 - When the Running coach skip is answered, `RunningCoachHandler` tells the sync handler, which queues
   one `periodization_training_result` row for that `coachId` (kept in the preferences as
   `sync_pending`; at most 20 rows, one per coach). Columns and types: `datauuid`,
@@ -284,10 +314,8 @@ Capability additions (top-level keys next to `protocol_version`; `protocol_versi
 `device_type` 10032, `message_version` 5.03 and `data_sync_support` stay as they were):
 
 ```json
-"request_data_manifest": {"com.samsung.shealth.exercise.periodization_training_schedule": {"duration": 30},
-                          "com.samsung.shealth.exercise.periodization_training_program": {"duration": 30}},
-"2way_data": {"com.samsung.shealth.exercise.periodization_training_schedule": {"duration": 30},
-              "com.samsung.shealth.exercise.periodization_training_program": {"duration": 30}}
+"request_data_manifest": {"com.samsung.shealth.exercise.periodization_training_schedule": {"duration": 30}},
+"2way_data": {"com.samsung.shealth.exercise.periodization_training_schedule": {"duration": 30}}
 ```
 
 Inferred, not yet confirmed on a device:

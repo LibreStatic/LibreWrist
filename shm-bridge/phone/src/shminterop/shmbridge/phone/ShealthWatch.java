@@ -161,9 +161,22 @@ final class ShealthWatch implements WatchDispatcher.Sink, WatchDispatcher.Identi
     @Override public boolean send(String path, String json) {
         if (!isAvailable()) return false;
         try {
-            Intent in = new Intent(actionIn()).setComponent(receiver())
-                    .putExtra("node", state.connectionId()).putExtra("path", path).putExtra("json", json);
-            ctx.sendBroadcast(in, permission());
+            // A big payload goes as parts, one broadcast each, in turn from this thread: sendBroadcast
+            // returns only after the system took the part, so one part is in flight at a time.
+            java.util.List<String> parts = WatchChunks.split(json);
+            String chunkId = parts.size() > 1 ? WatchChunks.newId() : null;
+            for (int n = 0; n < parts.size(); n++) {
+                Intent in = new Intent(actionIn()).setComponent(receiver())
+                        .putExtra("node", state.connectionId()).putExtra("path", path)
+                        .putExtra("json", parts.get(n));
+                if (chunkId != null) {
+                    in.putExtra(WatchChunks.EXTRA_ID, chunkId)
+                            .putExtra(WatchChunks.EXTRA_INDEX, n)
+                            .putExtra(WatchChunks.EXTRA_COUNT, parts.size());
+                }
+                ctx.sendBroadcast(in, permission());
+            }
+            if (parts.size() > 1) Log.i(TAG, "send " + path + " size=" + json.length() + " parts=" + parts.size());
             return true;
         } catch (RuntimeException e) {
             Log.w(TAG, "send " + path + ": " + e.getClass().getSimpleName());

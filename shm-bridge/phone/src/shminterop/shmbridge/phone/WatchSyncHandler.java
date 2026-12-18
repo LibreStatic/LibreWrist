@@ -46,7 +46,6 @@ final class WatchSyncHandler implements WatchMessageHandler, RunningCoachHandler
     static final String DEVICE = "10032";
 
     static final String T_SCHEDULE = "com.samsung.shealth.exercise.periodization_training_schedule";
-    static final String T_PROGRAM = "com.samsung.shealth.exercise.periodization_training_program";
     static final String T_RESULT = "com.samsung.shealth.exercise.periodization_training_result";
 
     /**
@@ -348,7 +347,7 @@ final class WatchSyncHandler implements WatchMessageHandler, RunningCoachHandler
     /** Reads the schedule rows of the phone's SYNC_DATA into the cache. */
     private synchronized void ingest(List<Object> arr) {
         if (arr == null) return;
-        int schedules = 0, programs = 0, learned = 0;
+        int schedules = 0, learned = 0;
         for (Object o : arr) {
             if (!(o instanceof Map)) continue;
             Map<String, Object> m = map(o);
@@ -359,11 +358,9 @@ final class WatchSyncHandler implements WatchMessageHandler, RunningCoachHandler
                     if (learn(map(r))) learned++;
                 }
             }
-            List<Object> prog = asList(m.get(T_PROGRAM));
-            if (prog != null) programs += prog.size();
         }
         if (learned > 0) saveCache();
-        log.accept("sync: phone rows schedule=" + schedules + " program=" + programs + " learned=" + learned
+        log.accept("sync: phone rows schedule=" + schedules + " learned=" + learned
                 + " (cached coaches=" + cache.size() + ")");
     }
 

@@ -349,12 +349,11 @@ public final class WatchLinkTest {
 
         // ------------------------------------------------------------ data sync
 
-        k.run("capability: schedule and program tables for the phone's SYNC_DATA", () -> {
+        k.run("capability: schedule table only for the phone's SYNC_DATA", () -> {
             WatchState w = state(new MemStore());
             w.rememberMac("AA:BB:CC:DD:EE:01");
             Map<String, Object> c = obj(WatchJson.parse(w.capabilityJson("x")));
-            String want = "{\"com.samsung.shealth.exercise.periodization_training_schedule\":{\"duration\":30},"
-                    + "\"com.samsung.shealth.exercise.periodization_training_program\":{\"duration\":30}}";
+            String want = "{\"com.samsung.shealth.exercise.periodization_training_schedule\":{\"duration\":30}}";
             eq(want, WatchJson.write(c.get("request_data_manifest")), "request_data_manifest");
             eq(want, WatchJson.write(c.get("2way_data")), "2way_data");
             eq(4.51, c.get("protocol_version"), "protocol_version kept");

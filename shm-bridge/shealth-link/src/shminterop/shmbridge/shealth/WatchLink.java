@@ -11,6 +11,8 @@ import com.samsung.android.app.shealth.wearable.message.a;
 
 import org.json.JSONObject;
 
+import java.util.List;
+
 /**
  * Health+ side of the watch link (docs/shealth-watch-link.md): Health+ talks to the phone bridge
  * instead of the Google Play services Wearable API, and the bridge emulates a registered watch.
@@ -98,14 +100,27 @@ public final class WatchLink {
             if (context == null) return false;
             String ours = ownNode(context);
             if (ours == null || !ours.equals(nodeId)) return false;
-            Intent i = new Intent(ACTION_OUT);
-            i.setClassName(BRIDGE_PACKAGE, BRIDGE_RECEIVER);
-            i.putExtra("node", nodeId);
-            i.putExtra("path", path == null ? "" : path);
-            i.putExtra("json", json == null ? "" : json);
-            i.putExtra("seq", seq);
-            context.sendBroadcast(i, PERMISSION);
-            Log.i(TAG, "out " + path + " seq=" + seq + " size=" + (json == null ? 0 : json.length()));
+            // One binder transaction carries about 1 MB per process, so a big payload goes as parts,
+            // one broadcast each, sent in turn from this thread: sendBroadcast returns only after the
+            // system took the part, so at most one part is in flight and no pacing is needed.
+            List<String> parts = Chunks.split(json);
+            String chunkId = parts.size() > 1 ? Chunks.newId() : null;
+            for (int n = 0; n < parts.size(); n++) {
+                Intent i = new Intent(ACTION_OUT);
+                i.setClassName(BRIDGE_PACKAGE, BRIDGE_RECEIVER);
+                i.putExtra("node", nodeId);
+                i.putExtra("path", path == null ? "" : path);
+                i.putExtra("json", parts.get(n));
+                i.putExtra("seq", seq);
+                if (chunkId != null) {
+                    i.putExtra(Chunks.EXTRA_ID, chunkId);
+                    i.putExtra(Chunks.EXTRA_INDEX, n);
+                    i.putExtra(Chunks.EXTRA_COUNT, parts.size());
+                }
+                context.sendBroadcast(i, PERMISSION);
+            }
+            Log.i(TAG, "out " + path + " seq=" + seq + " size=" + (json == null ? 0 : json.length())
+                    + (parts.size() > 1 ? " parts=" + parts.size() : ""));
             return true;
         } catch (Throwable t) {
             // Consumed or not, Health+ must keep running; a failed handoff reads as a lost message.

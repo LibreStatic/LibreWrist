@@ -13,7 +13,8 @@ import java.util.concurrent.Executors;
  * action {@code <prefix>.shmbridge.phone.WATCH_OUT}, extras {@code node}, {@code path},
  * {@code json} and {@code seq}. Exported but guarded by the signature permission
  * {@code SHEALTH_LINK}, so only Health+ (same signature) can call it. It returns at once and
- * hands the work to one worker thread (messages stay in order).
+ * hands the work to one worker thread (messages stay in order). A big {@code json} arrives as
+ * parts ({@link WatchChunks}); the message is processed once, when its last part is in.
  */
 public class WatchOutReceiver extends BroadcastReceiver {
 
@@ -24,13 +25,31 @@ public class WatchOutReceiver extends BroadcastReceiver {
         return t;
     });
 
+    /** Open sets of big messages that arrive as parts (see {@link WatchChunks}). */
+    private static final WatchChunks.Joiner JOINER = new WatchChunks.Joiner();
+
     @Override
     public void onReceive(final Context ctx, Intent intent) {
         if (intent == null || !ACTION.equals(intent.getAction())) return;
         final String node = intent.getStringExtra("node");
         final String path = intent.getStringExtra("path");
-        final String json = intent.getStringExtra("json");
+        String body = intent.getStringExtra("json");
         final int seq = intent.getIntExtra("seq", 0);
+        String chunkId = intent.getStringExtra(WatchChunks.EXTRA_ID);
+        if (chunkId != null) {
+            int count = intent.getIntExtra(WatchChunks.EXTRA_COUNT, 0);
+            int index = intent.getIntExtra(WatchChunks.EXTRA_INDEX, -1);
+            body = body == null ? null : JOINER.add(chunkId, index, count, body);
+            if (body == null) {
+                Log.i(ShealthWatch.TAG, "out part " + index + "/" + count + " seq=" + seq
+                        + " held, open sets=" + JOINER.openSets());
+                return;
+            }
+            Log.i(ShealthWatch.TAG, "out " + count + " parts joined seq=" + seq + " size=" + body.length());
+        } else {
+            JOINER.expire();
+        }
+        final String json = body;
         final Context app = ctx.getApplicationContext();
         final PendingResult pr = goAsync();
         try {
