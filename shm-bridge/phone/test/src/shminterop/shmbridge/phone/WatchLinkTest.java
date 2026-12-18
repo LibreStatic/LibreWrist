@@ -353,8 +353,8 @@ public final class WatchLinkTest {
             WatchState w = state(new MemStore());
             w.rememberMac("AA:BB:CC:DD:EE:01");
             Map<String, Object> c = obj(WatchJson.parse(w.capabilityJson("x")));
-            String want = "{\"com.samsung.shealth.exercise.periodization_training_schedule\":\"1\","
-                    + "\"com.samsung.shealth.exercise.periodization_training_program\":\"1\"}";
+            String want = "{\"com.samsung.shealth.exercise.periodization_training_schedule\":{\"duration\":30},"
+                    + "\"com.samsung.shealth.exercise.periodization_training_program\":{\"duration\":30}}";
             eq(want, WatchJson.write(c.get("request_data_manifest")), "request_data_manifest");
             eq(want, WatchJson.write(c.get("2way_data")), "2way_data");
             eq(4.51, c.get("protocol_version"), "protocol_version kept");

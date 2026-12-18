@@ -284,16 +284,17 @@ Capability additions (top-level keys next to `protocol_version`; `protocol_versi
 `device_type` 10032, `message_version` 5.03 and `data_sync_support` stay as they were):
 
 ```json
-"request_data_manifest": {"com.samsung.shealth.exercise.periodization_training_schedule": "1",
-                          "com.samsung.shealth.exercise.periodization_training_program": "1"},
-"2way_data": {"com.samsung.shealth.exercise.periodization_training_schedule": "1",
-              "com.samsung.shealth.exercise.periodization_training_program": "1"}
+"request_data_manifest": {"com.samsung.shealth.exercise.periodization_training_schedule": {"duration": 30},
+                          "com.samsung.shealth.exercise.periodization_training_program": {"duration": 30}},
+"2way_data": {"com.samsung.shealth.exercise.periodization_training_schedule": {"duration": 30},
+              "com.samsung.shealth.exercise.periodization_training_program": {"duration": 30}}
 ```
 
 Inferred, not yet confirmed on a device:
 
-- The top-level placement of `request_data_manifest` and `2way_data`, and the value `"1"` (the
-  smali shows the keys are data type ids; the meaning of the values 0/1/2 is not traced). Check the
+- Health+ reads each `request_data_manifest` value as a JSON object with an int `duration`
+  (days; seen on the device: a string value throws inside its marking-table thread, the manifest list
+  stays empty and every sync fails with `Error : 1`). Only the keys of `2way_data` are read. Check the
   size of the phone's `SYNC_DATA` request: with the tables it should now carry rows.
 - The exact shape of the phone's pushed schedule row (the `schedule` column as plain JSON text with
   `initLevelTest`), and that the `schedule` blob arrives uncompressed.

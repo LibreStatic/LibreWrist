@@ -85,11 +85,22 @@ final class WatchState {
     }
 
     /** Data types the phone pushes to the watch: the periodization schedule and program. */
+    /**
+     * Tables the phone sends in its SYNC_DATA. Health+ reads every value of request_data_manifest as
+     * a JSON object with an int "duration" (days); a plain string throws inside its marking-table
+     * thread and the sync then fails with an empty manifest list. Only the keys of 2way_data are read.
+     */
     private static Map<String, Object> syncTables() {
         Map<String, Object> t = new LinkedHashMap<>();
-        t.put("com.samsung.shealth.exercise.periodization_training_schedule", "1");
-        t.put("com.samsung.shealth.exercise.periodization_training_program", "1");
+        t.put("com.samsung.shealth.exercise.periodization_training_schedule", syncDuration());
+        t.put("com.samsung.shealth.exercise.periodization_training_program", syncDuration());
         return t;
+    }
+
+    private static Map<String, Object> syncDuration() {
+        Map<String, Object> d = new LinkedHashMap<>();
+        d.put("duration", 30L);
+        return d;
     }
 
     /**
