@@ -4,13 +4,19 @@ import android.content.Context
 import android.util.Log
 import io.openshm.patcher.adb.KeepAwakeHelper
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.Job
 
 /** The two steps of keeping the watch awake; the real one runs a helper process on the watch. */
 interface AwakeHolder {
@@ -44,6 +50,10 @@ class HelperAwakeHolder(private val link: WatchClientSource, private val dex: ()
  * debugging). It is best effort and never changes the block's outcome or delays it: every failure of
  * the [holder] is logged and retried, and supervision stops for good after [sessionCapMillis]. The
  * wakelock itself lives in a helper process on the watch that ends on its own when we stop.
+ *
+ * The supervisor runs in its own scope, not as a child of the caller: a holder stuck in a blocking
+ * call that ignores cancellation (a socket connect, a sleep) is given [stopTimeoutMillis] to stop and
+ * is then abandoned, so [around] always returns the block's outcome promptly.
  */
 class WatchAwake(
     private val holder: AwakeHolder,
@@ -51,13 +61,18 @@ class WatchAwake(
     private val now: () -> Long = System::currentTimeMillis,
     private val sessionCapMillis: Long = SESSION_CAP_MS,
     private val retryDelayMillis: Long = RETRY_DELAY_MS,
+    private val stopTimeoutMillis: Long = STOP_TIMEOUT_MS,
 ) {
-    suspend fun <T> around(block: suspend () -> T): T = coroutineScope {
-        val job = launch { supervise() }
+    suspend fun <T> around(block: suspend () -> T): T {
+        val scope = CoroutineScope(currentCoroutineContext().minusKey(Job) + SupervisorJob())
+        val job = scope.launch { supervise() }
         try {
-            block()
+            return block()
         } finally {
-            job.cancel()
+            withContext(NonCancellable) {
+                withTimeoutOrNull(stopTimeoutMillis) { job.cancelAndJoin() }
+                scope.cancel()
+            }
         }
     }
 
@@ -95,6 +110,7 @@ class WatchAwake(
     companion object {
         const val SESSION_CAP_MS = 60 * 60_000L
         const val RETRY_DELAY_MS = 5_000L
+        const val STOP_TIMEOUT_MS = 2_000L
         private const val MAX_PREPARE_FAILURES = 3
         private const val MIN_HOLD_MS = 1_000L
         private const val ASSET = "owncode/tools/keep-awake.dex"

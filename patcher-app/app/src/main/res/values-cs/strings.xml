@@ -461,6 +461,7 @@
     <string name="phone_adb_interrupted">Párování bylo přerušeno.</string>
     <string name="watch_error_unreachable">Hodinky nejsou dostupné. Zkontrolujte, že je zapnuté Bezdrátové ladění a že obě zařízení jsou ve stejné Wi-Fi.</string>
     <string name="watch_error_pairing">Hodinky už tomuto telefonu nedůvěřují. Vraťte se zpět a spárujte znovu.</string>
+    <string name="watch_error_asleep">Hodinky se nepodařilo najít. Možná spí: klepněte na jejich displej, abyste je probudili, a zkuste to znovu.</string>
     <string name="watch_unreachable_title">Hodinky nelze najít</string>
     <string name="watch_unreachable_body">Probuďte hodinky, ujistěte se, že jsou ve stejné Wi-Fi jako tento telefon, a znovu zapněte Bezdrátové ladění (Nastavení › Možnosti pro vývojáře › Bezdrátové ladění). Pak to zkuste znovu.</string>
     <string name="grant_permission">Oprávnění</string>

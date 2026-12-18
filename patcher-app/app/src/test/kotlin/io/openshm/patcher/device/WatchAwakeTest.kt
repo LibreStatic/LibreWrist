@@ -86,6 +86,24 @@ class WatchAwakeTest {
     }
 
     @Test
+    fun `a holder stuck in an uncancellable call does not delay the block result`() = kotlinx.coroutines.runBlocking {
+        val holder = FakeHolder(onHold = {
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val end = System.nanoTime() + 3_000_000_000L
+                while (System.nanoTime() < end) {
+                    try { Thread.sleep(50) } catch (_: InterruptedException) { /* ignored on purpose */ }
+                }
+            }
+        })
+        val awake = WatchAwake(holder, now = System::currentTimeMillis, stopTimeoutMillis = 200)
+        val started = System.nanoTime()
+        val result = awake.around { delay(100); "done" }
+        val elapsedMs = (System.nanoTime() - started) / 1_000_000
+        assertEquals("done", result)
+        assertTrue("took $elapsedMs ms", elapsedMs < 2_000)
+    }
+
+    @Test
     fun `an instant holder does not spin`() = runTest {
         val holder = FakeHolder()
         awake(holder).around { delay(60_000) }

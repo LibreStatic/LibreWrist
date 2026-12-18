@@ -432,6 +432,22 @@ class WatchInstallRunnerTest {
     private val logged = mutableListOf<String>()
 
     @Test
+    fun aWatchThatCannotBeFoundFailsTheItemWithTheAsleepMessageAndTheRunCanBeRetried() = runBlocking {
+        val device = FakeDevice().apply { installThrows = AdbException.Discovery("no _adb-tls-connect service") }
+        val s = state(item("a"))
+        val r = runner(device, built("a"))
+        r.run(s)
+        assertEquals(R.string.watch_error_asleep, s.value.errorRes)
+        assertFalse(s.value.running)
+        assertEquals(CheckStatus.Failed, s.value.items.single().status)
+        device.installThrows = null
+        r.run(s)
+        assertNull(s.value.errorRes)
+        assertEquals(CheckStatus.Passed, s.value.items.single().status)
+        assertEquals(listOf("a.apk"), device.installed)
+    }
+
+    @Test
     fun installsInOrderAppliesGrantsAndLocksThePrefix() = runBlocking {
         val device = FakeDevice()
         val s = state(item("a", required, optionalGrant), item("b"))

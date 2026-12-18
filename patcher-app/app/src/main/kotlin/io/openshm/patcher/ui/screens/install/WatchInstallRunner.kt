@@ -27,6 +27,7 @@ internal data class ApkIdentity(val versionCode: Long, val signers: Set<String>)
 internal fun watchErrorRes(e: IOException): Int = when (e) {
     is AdbException.PairingRequired, is AdbException.AuthenticationRejected, is AdbException.RestartRequired ->
         R.string.watch_error_pairing
+    is AdbException.Discovery -> R.string.watch_error_asleep
     else -> R.string.watch_error_unreachable
 }
 
@@ -80,6 +81,10 @@ internal class WatchInstallRunner(
         state.update { it.copy(running = true, errorRes = null, errorDetail = null, conflict = null, confirmingReinstall = false, confirmingLeftovers = false, leftoversKept = emptyList()) }
         try {
             device.stayAwake { walk(state) }
+        } catch (e: IOException) {
+            // A call outside the per-item handlers (grants, bridge start) lost the watch: end the run with a message.
+            state.update { s -> s.copy(items = s.items.map { if (it.status == CheckStatus.Running) it.copy(status = CheckStatus.Failed, progress = null) else it }) }
+            fail(state, if (e is AdbException) watchErrorRes(e) else R.string.watch_error_unreachable, e.message)
         } finally {
             state.update { it.copy(running = false) }
         }

@@ -341,6 +341,7 @@
     <string name="phone_adb_interrupted">O pareamento foi interrompido.</string>
     <string name="watch_error_unreachable">Não foi possível alcançar o relógio. Verifique se a depuração por Wi-Fi está ativada e se os dois dispositivos estão no mesmo Wi-Fi.</string>
     <string name="watch_error_pairing">O relógio não confia mais neste celular. Volte e pareie novamente.</string>
+    <string name="watch_error_asleep">Não foi possível encontrar o relógio. Ele pode estar em repouso: toque na tela dele para ativá-lo e tente novamente.</string>
     <string name="watch_unreachable_title">Relógio não encontrado</string>
     <string name="watch_unreachable_body">Acorde o relógio, confira se ele está no mesmo Wi-Fi que este celular e ative a depuração por Wi-Fi novamente (Configurações › Opções do desenvolvedor › Depuração por Wi-Fi). Depois tente de novo.</string>
     <string name="grant_permission">Permissão</string>

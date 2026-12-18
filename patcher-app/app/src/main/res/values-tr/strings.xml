@@ -339,6 +339,7 @@
     <string name="phone_adb_interrupted">Eşleme yarıda kesildi.</string>
     <string name="watch_error_unreachable">Saate ulaşılamıyor. Kablosuz hata ayıklamanın açık olduğunu ve iki cihazın aynı Wi-Fi ağında bulunduğunu kontrol edin.</string>
     <string name="watch_error_pairing">Saat artık bu telefona güvenmiyor. Geri dönüp yeniden eşleyin.</string>
+    <string name="watch_error_asleep">Saat bulunamadı. Uyku modunda olabilir: uyandırmak için ekranına dokunun ve tekrar deneyin.</string>
     <string name="watch_unreachable_title">Saat bulunamadı</string>
     <string name="watch_unreachable_body">Saati uyandırın, bu telefonla aynı Wi-Fi ağında olduğundan emin olun ve kablosuz hata ayıklamayı yeniden açın (Ayarlar › Geliştirici seçenekleri › Kablosuz hata ayıklama). Sonra tekrar deneyin.</string>
     <string name="grant_permission">İzin</string>

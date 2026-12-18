@@ -368,6 +368,7 @@
     <string name="phone_adb_interrupted">تمت مقاطعة الإقران.</string>
     <string name="watch_error_unreachable">تعذّر الوصول إلى الساعة. تأكد من تفعيل تصحيح الأخطاء اللاسلكي ومن أن الجهازين على شبكة Wi-Fi نفسها.</string>
     <string name="watch_error_pairing">لم تعد الساعة تثق بهذا الهاتف. ارجع وأعد الإقران.</string>
+    <string name="watch_error_asleep">تعذّر العثور على الساعة. قد تكون في وضع السكون: المس شاشتها لإيقاظها ثم حاول مرة أخرى.</string>
     <string name="watch_unreachable_title">تعذّر العثور على الساعة</string>
     <string name="watch_unreachable_body">أيقظ الساعة، وتأكد من أنها على شبكة Wi-Fi نفسها التي يتصل بها هذا الهاتف، ثم شغّل تصحيح الأخطاء اللاسلكي من جديد (الإعدادات › خيارات المطوّرين › تصحيح الأخطاء اللاسلكي). ثم حاول مرة أخرى.</string>
     <string name="grant_permission">إذن</string>
