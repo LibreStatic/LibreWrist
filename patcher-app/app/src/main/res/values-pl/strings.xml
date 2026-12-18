@@ -385,6 +385,7 @@
     <string name="devmode_not_yet_message">[Dev mode] nie pojawił się w ustawieniach Health Platform na zegarku. Odblokuj zegarek i spróbuj ponownie albo sam dotknij tytułu 10 razy z rzędu. Jeśli zegarek pokazuje Tryb programisty jako włączony, a ten ekran tego nie wykrywa, dotknij Pomiń na razie.</string>
     <string name="devmode_unreachable_title">Brak połączenia z zegarkiem</string>
     <string name="devmode_unreachable_message">Sprawdź, czy zegarek jest włączony, w tej samej sieci Wi-Fi co ten telefon, i czy debugowanie bezprzewodowe nadal jest włączone.</string>
+    <string name="devmode_enable_failed">Nie udało się włączyć tego na zegarku. Sprawdź, czy zegarek jest w pobliżu i wybudzony, a potem spróbuj ponownie.</string>
     <string name="devmode_success_title">Tryb programisty jest włączony</string>
     <string name="devmode_success_message">Health Platform akceptuje teraz zmodyfikowaną aplikację. Przechodzimy do następnego kroku.</string>
 

@@ -480,6 +480,7 @@
     <string name="devmode_not_yet_message">[Dev mode] didn\'t appear in the Health Platform settings on the watch. Unlock the watch and try again, or tap the title 10 times in a row yourself. If the watch shows Developer mode as On but this screen doesn\'t notice it, tap Skip for now.</string>
     <string name="devmode_unreachable_title">Can\'t reach the watch</string>
     <string name="devmode_unreachable_message">Check that the watch is on, on the same Wi-Fi as this phone, and that Wireless debugging is still on.</string>
+    <string name="devmode_enable_failed">Couldn\'t turn it on on the watch. Check that the watch is nearby and awake, then try again.</string>
     <string name="devmode_success_title">Developer mode is on</string>
     <string name="devmode_success_message">Health Platform now accepts the patched app. Moving on to the next step.</string>
 

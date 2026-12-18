@@ -364,6 +364,7 @@
     <string name="devmode_not_yet_message">手錶上的 Health Platform 設定中沒有出現 [Dev mode]。請解鎖手錶後重試，或自己連續點按標題 10 次。如果手錶顯示開發人員模式已開啟，但此畫面沒有偵測到，請點按「暫時略過」。</string>
     <string name="devmode_unreachable_title">無法連線到手錶</string>
     <string name="devmode_unreachable_message">請確認手錶已開機、與這支手機連線到同一個 Wi-Fi，且無線偵錯仍為開啟狀態。</string>
+    <string name="devmode_enable_failed">無法在手錶上開啟。請確認手錶在附近且處於喚醒狀態，然後再試一次。</string>
     <string name="devmode_success_title">開發人員模式已開啟</string>
     <string name="devmode_success_message">Health Platform 現在接受修改過的應用程式。正在前往下一步。</string>
 

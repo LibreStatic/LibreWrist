@@ -371,6 +371,7 @@
     <string name="devmode_not_yet_message">[Dev mode] ist in den Health-Platform-Einstellungen auf der Uhr nicht erschienen. Entsperre die Uhr und versuche es erneut oder tippe selbst 10-mal hintereinander auf den Titel. Zeigt die Uhr den Entwicklermodus als „Ein“, aber dieser Bildschirm erkennt es nicht, tippe auf „Vorerst überspringen“.</string>
     <string name="devmode_unreachable_title">Uhr nicht erreichbar</string>
     <string name="devmode_unreachable_message">Prüfe, ob die Uhr eingeschaltet ist, im selben WLAN wie dieses Smartphone, und ob Debugging über WLAN noch aktiv ist.</string>
+    <string name="devmode_enable_failed">Auf der Uhr konnte es nicht eingeschaltet werden. Prüfe, ob die Uhr in der Nähe und aktiv ist, und versuche es erneut.</string>
     <string name="devmode_success_title">Der Entwicklermodus ist aktiv</string>
     <string name="devmode_success_message">Health Platform akzeptiert jetzt die angepasste App. Weiter zum nächsten Schritt.</string>
 

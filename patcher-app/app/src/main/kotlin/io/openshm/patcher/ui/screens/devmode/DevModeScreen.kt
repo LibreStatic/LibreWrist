@@ -3,6 +3,7 @@ package io.openshm.patcher.ui.screens.devmode
 import io.openshm.patcher.ui.components.PatcherAlertDialog
 import io.openshm.patcher.ui.components.ActionRow
 import io.openshm.patcher.ui.components.InstructionText
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,6 +51,8 @@ data class DevModeUiState(
     /** The last watch poll reached the watch. */
     val watchReachable: Boolean = true,
     val notice: DevModeNotice? = null,
+    /** Why the last Enable attempt failed (a string resource), until the next attempt; shown on the screen at once. */
+    @StringRes val enableErrorRes: Int? = null,
     /** Show the success overlay once, then move on. */
     val celebrate: Boolean = false,
 )
@@ -81,7 +84,7 @@ fun DevModeScreen(
 ) {
     // Turning it on failed, or the watch stopped answering: the user has to step in.
     UnattendedAttention(
-        state.notice == DevModeNotice.NotYet || state.notice == DevModeNotice.Unreachable ||
+        state.notice == DevModeNotice.NotYet || state.notice == DevModeNotice.Unreachable || state.enableErrorRes != null ||
             (!state.detected && !state.watchReachable),
     )
     StepScreenScaffold(
@@ -94,7 +97,7 @@ fun DevModeScreen(
                 StatusShape(
                     when {
                         state.detected -> CheckStatus.Passed
-                        !state.watchReachable -> CheckStatus.Warning
+                        state.enableErrorRes != null || !state.watchReachable -> CheckStatus.Warning
                         state.checking || state.watching -> CheckStatus.Running
                         else -> CheckStatus.Pending
                     },
@@ -103,6 +106,7 @@ fun DevModeScreen(
                     stringResource(
                         when {
                             state.detected -> R.string.devmode_detected
+                            state.enableErrorRes != null -> state.enableErrorRes
                             !state.watchReachable -> R.string.devmode_watch_unreachable
                             else -> R.string.devmode_waiting
                         },
@@ -121,10 +125,18 @@ fun DevModeScreen(
                 PrimaryAction(stringResource(R.string.action_continue), onContinue, accent = Accent.Tertiary, auto = true)
             } else {
                 ActionRow {
+                    // After a failure the retry is manual, so an unattended run does not loop on it.
+                    val failed = state.enableErrorRes != null && !state.checking
                     PrimaryAction(
-                        stringResource(if (state.checking) R.string.devmode_enabling else R.string.devmode_enable),
+                        stringResource(
+                            when {
+                                state.checking -> R.string.devmode_enabling
+                                failed -> R.string.action_retry
+                                else -> R.string.devmode_enable
+                            },
+                        ),
                         { onEvent(DevModeEvent.Enable) },
-                        enabled = !state.checking, accent = Accent.Tertiary, auto = true,
+                        enabled = !state.checking, accent = Accent.Tertiary, auto = !failed,
                     )
                     QuietAction(stringResource(R.string.devmode_skip), onContinue, accent = Accent.Tertiary)
                 }

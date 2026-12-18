@@ -372,6 +372,7 @@
     <string name="devmode_not_yet_message">[Dev mode] non è comparso nelle impostazioni di Health Platform sull\'orologio. Sblocca l\'orologio e riprova, oppure tocca tu stesso il titolo 10 volte di fila. Se l\'orologio mostra la Modalità sviluppatore su On ma questa schermata non lo rileva, tocca Salta per ora.</string>
     <string name="devmode_unreachable_title">Orologio non raggiungibile</string>
     <string name="devmode_unreachable_message">Controlla che l\'orologio sia acceso, sulla stessa rete Wi-Fi di questo telefono, e che il debug wireless sia ancora attivo.</string>
+    <string name="devmode_enable_failed">Impossibile attivarlo sull\'orologio. Controlla che l\'orologio sia vicino e attivo, poi riprova.</string>
     <string name="devmode_success_title">La modalità sviluppatore è attiva</string>
     <string name="devmode_success_message">Health Platform ora accetta l\'app modificata. Si passa al passaggio successivo.</string>
 

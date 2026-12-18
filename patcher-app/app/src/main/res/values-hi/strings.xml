@@ -371,6 +371,7 @@
     <string name="devmode_not_yet_message">वॉच की Health Platform सेटिंग्स में [Dev mode] दिखाई नहीं दिया। वॉच अनलॉक करके दोबारा कोशिश करें, या खुद शीर्षक पर लगातार 10 बार टैप करें। अगर वॉच डेवलपर मोड को चालू दिखा रही है पर यह स्क्रीन उसे नहीं पहचानती, तो अभी छोड़ें पर टैप करें।</string>
     <string name="devmode_unreachable_title">घड़ी तक नहीं पहुँच पा रहे</string>
     <string name="devmode_unreachable_message">जाँचें कि घड़ी चालू है, इस फ़ोन वाले ही Wi-Fi पर है, और वायरलेस डीबगिंग अब भी चालू है।</string>
+    <string name="devmode_enable_failed">घड़ी पर इसे चालू नहीं किया जा सका। जांचें कि घड़ी पास में और चालू है, फिर दोबारा कोशिश करें।</string>
     <string name="devmode_success_title">डेवलपर मोड चालू है</string>
     <string name="devmode_success_message">Health Platform अब पैच किए गए ऐप को स्वीकार करता है। अगले चरण पर चल रहे हैं।</string>
 

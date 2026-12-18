@@ -364,6 +364,7 @@
     <string name="devmode_not_yet_message">[Dev mode] tidak muncul di pengaturan Health Platform pada jam tangan. Buka kunci jam tangan lalu coba lagi, atau ketuk judul 10 kali berturut-turut sendiri. Jika jam tangan menampilkan Mode pengembang sebagai Aktif tetapi layar ini tidak mengenalinya, ketuk Lewati dulu.</string>
     <string name="devmode_unreachable_title">Jam tidak terjangkau</string>
     <string name="devmode_unreachable_message">Pastikan jam menyala, berada di Wi-Fi yang sama dengan ponsel ini, dan proses debug nirkabel masih aktif.</string>
+    <string name="devmode_enable_failed">Tidak dapat mengaktifkannya di jam tangan. Pastikan jam tangan berada di dekat dan menyala, lalu coba lagi.</string>
     <string name="devmode_success_title">Mode developer aktif</string>
     <string name="devmode_success_message">Health Platform kini menerima aplikasi yang dipatch. Lanjut ke langkah berikutnya.</string>
 

@@ -399,6 +399,7 @@
     <string name="devmode_not_yet_message">لم يظهر [Dev mode] في إعدادات Health Platform على الساعة. افتح قفل الساعة وحاول مرة أخرى، أو انقر على العنوان 10 مرات متتالية بنفسك. إذا عرضت الساعة وضع المطور على أنه مفعّل ولم تلاحظ هذه الشاشة ذلك، فانقر على تخطَّ الآن.</string>
     <string name="devmode_unreachable_title">تعذّر الوصول إلى الساعة</string>
     <string name="devmode_unreachable_message">تأكد من أن الساعة تعمل، وأنها على شبكة Wi-Fi نفسها التي يستخدمها هذا الهاتف، وأن تصحيح الأخطاء اللاسلكي ما زال مفعّلًا.</string>
+    <string name="devmode_enable_failed">تعذّر تفعيله على الساعة. تأكد من أن الساعة قريبة ومستيقظة، ثم حاول مرة أخرى.</string>
     <string name="devmode_success_title">وضع المطوّر مفعّل</string>
     <string name="devmode_success_message">أصبحت Health Platform تقبل التطبيق المُصحَّح. ننتقل إلى الخطوة التالية.</string>
 

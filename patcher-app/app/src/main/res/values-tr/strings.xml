@@ -370,6 +370,7 @@
     <string name="devmode_not_yet_message">[Dev mode], saatteki Health Platform ayarlarında görünmedi. Saatin kilidini açıp yeniden deneyin ya da başlığa art arda 10 kez kendiniz dokunun. Saat Geliştirici modunu Açık gösteriyor ama bu ekran bunu fark etmiyorsa Şimdilik atla\'ya dokunun.</string>
     <string name="devmode_unreachable_title">Saate ulaşılamıyor</string>
     <string name="devmode_unreachable_message">Saatin açık olduğunu, bu telefonla aynı Wi-Fi ağında olduğunu ve kablosuz hata ayıklamanın hâlâ açık olduğunu kontrol edin.</string>
+    <string name="devmode_enable_failed">Saatte açılamadı. Saatin yakında ve uyanık olduğundan emin ol, sonra tekrar dene.</string>
     <string name="devmode_success_title">Geliştirici modu açık</string>
     <string name="devmode_success_message">Health Platform artık yamalı uygulamayı kabul ediyor. Sonraki adıma geçiliyor.</string>
 

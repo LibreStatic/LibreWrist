@@ -385,6 +385,7 @@
     <string name="devmode_not_yet_message">[Dev mode] не з\'явився в налаштуваннях Health Platform на годиннику. Розблокуйте годинник і спробуйте ще раз або самі натисніть заголовок 10 разів поспіль. Якщо годинник показує «Режим розробника» увімкненим, а цей екран цього не помічає, натисніть «Пропустити».</string>
     <string name="devmode_unreachable_title">Годинник недоступний</string>
     <string name="devmode_unreachable_message">Переконайтеся, що годинник увімкнений, у тій самій мережі Wi-Fi, що й цей телефон, і що бездротове налагодження досі ввімкнене.</string>
+    <string name="devmode_enable_failed">Не вдалося ввімкнути це на годиннику. Перевірте, що годинник поруч і не спить, і спробуйте ще раз.</string>
     <string name="devmode_success_title">Режим розробника ввімкнено</string>
     <string name="devmode_success_message">Health Platform тепер приймає пропатчений застосунок. Переходимо до наступного кроку.</string>
 

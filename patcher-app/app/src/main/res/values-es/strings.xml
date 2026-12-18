@@ -371,6 +371,7 @@
     <string name="devmode_not_yet_message">[Dev mode] no apareció en los ajustes de Health Platform del reloj. Desbloquea el reloj e inténtalo de nuevo, o toca tú mismo el título 10 veces seguidas. Si el reloj muestra el Modo desarrollador como Activado pero esta pantalla no lo detecta, toca Omitir por ahora.</string>
     <string name="devmode_unreachable_title">No se puede conectar con el reloj</string>
     <string name="devmode_unreachable_message">Comprueba que el reloj esté encendido, en la misma Wi-Fi que este teléfono y con la depuración inalámbrica activada.</string>
+    <string name="devmode_enable_failed">No se pudo activar en el reloj. Comprueba que el reloj esté cerca y despierto, y vuelve a intentarlo.</string>
     <string name="devmode_success_title">El modo de desarrollador está activado</string>
     <string name="devmode_success_message">Health Platform ya acepta la app parcheada. Pasamos al siguiente paso.</string>
 

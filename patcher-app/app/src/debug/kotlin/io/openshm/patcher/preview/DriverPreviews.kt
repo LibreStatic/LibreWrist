@@ -483,6 +483,24 @@ fun WatchInstallUnreachableDriver() = PreviewHost(ColorMode.Fallback) { WatchIns
 @Composable
 fun DevModeDriver() = PreviewHost(ColorMode.Fallback) { DevModeSample() }
 
+/** Turning developer mode on failed (generic): warning row with the error text and a Try again button. */
+@Composable
+fun DevModeEnableFailedDriver() = PreviewHost(ColorMode.Fallback) {
+    io.openshm.patcher.ui.screens.devmode.DevModeScreen(
+        io.openshm.patcher.ui.screens.devmode.DevModeUiState(watching = true, enableErrorRes = io.openshm.patcher.R.string.devmode_enable_failed),
+        {}, {}, {},
+    )
+}
+
+/** Turning developer mode on failed because the watch is asleep. */
+@Composable
+fun DevModeEnableAsleepDriver() = PreviewHost(ColorMode.Fallback) {
+    io.openshm.patcher.ui.screens.devmode.DevModeScreen(
+        io.openshm.patcher.ui.screens.devmode.DevModeUiState(watching = true, enableErrorRes = io.openshm.patcher.R.string.watch_error_asleep),
+        {}, {}, {},
+    )
+}
+
 @Composable
 fun DisableStockDriver() = PreviewHost(ColorMode.Fallback) { DisableStockSample() }
 

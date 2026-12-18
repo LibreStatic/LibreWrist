@@ -492,6 +492,7 @@
     <string name="devmode_not_yet_message">[Dev mode] se v nastavení Health Platform v hodinkách nezobrazil. Odemkněte hodinky a zkuste to znovu, nebo na název sami 10krát po sobě klepněte. Pokud hodinky ukazují Režim vývojáře jako zapnutý, ale tato obrazovka to nezjistí, klepněte na Zatím přeskočit.</string>
     <string name="devmode_unreachable_title">Hodinky nejsou dostupné</string>
     <string name="devmode_unreachable_message">Zkontrolujte, že jsou hodinky zapnuté, ve stejné Wi-Fi jako tento telefon a že je stále zapnuté Bezdrátové ladění.</string>
+    <string name="devmode_enable_failed">Na hodinkách se to nepodařilo zapnout. Zkontroluj, že jsou hodinky nablízku a probuzené, a zkus to znovu.</string>
     <string name="devmode_success_title">Režim vývojáře je zapnutý</string>
     <string name="devmode_success_message">Health Platform nyní upravenou aplikaci přijímá. Přecházím na další krok.</string>
 

@@ -364,6 +364,7 @@
     <string name="devmode_not_yet_message">ウォッチの Health Platform の設定に [Dev mode] が表示されませんでした。ウォッチのロックを解除してやり直すか、タイトルを自分で 10 回続けてタップしてください。ウォッチで開発者モードがオンと表示されているのにこの画面が検出しない場合は、「今はスキップ」をタップしてください。</string>
     <string name="devmode_unreachable_title">ウォッチに接続できません</string>
     <string name="devmode_unreachable_message">ウォッチの電源が入っていて、このスマートフォンと同じ Wi-Fi に接続され、ワイヤレスデバッグがオンのままか確認してください。</string>
+    <string name="devmode_enable_failed">ウォッチで有効にできませんでした。ウォッチが近くにあり、画面が点灯していることを確認して、もう一度お試しください。</string>
     <string name="devmode_success_title">開発者モードがオンです</string>
     <string name="devmode_success_message">Health Platform がパッチ適用済みのアプリを受け入れるようになりました。次のステップに進みます。</string>
 

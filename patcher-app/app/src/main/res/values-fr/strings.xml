@@ -378,6 +378,7 @@
     <string name="devmode_not_yet_message">[Dev mode] n\'est pas apparu dans les paramètres de Health Platform sur la montre. Déverrouillez la montre et réessayez, ou touchez vous-même le titre 10 fois de suite. Si la montre affiche le Mode développeur sur Activé mais que cet écran ne le détecte pas, touchez Passer pour l\'instant.</string>
     <string name="devmode_unreachable_title">Montre injoignable</string>
     <string name="devmode_unreachable_message">Vérifiez que la montre est allumée, sur le même Wi-Fi que ce téléphone, et que le débogage sans fil est toujours activé.</string>
+    <string name="devmode_enable_failed">Impossible de l\'activer sur la montre. Vérifie que la montre est à proximité et réveillée, puis réessaie.</string>
     <string name="devmode_success_title">Le mode développeur est activé</string>
     <string name="devmode_success_message">Health Platform accepte maintenant l\'app modifiée. Passage à l\'étape suivante.</string>
 

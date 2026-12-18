@@ -208,23 +208,24 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
     }
 
     private suspend fun enable() {
-        _state.update { it.copy(checking = true) }
+        _state.update { it.copy(checking = true, enableErrorRes = null) }
         try {
-            if (watchLock.withLock { rememberFront(); probe.enable() }) {
-                onDetected()
-            } else {
-                logScreenAfterEnable("dev mode not seen after the taps")
-                _state.update { it.copy(notice = DevModeNotice.NotYet) }
+            // The bound covers the whole attempt: waiting for the poll's turn, connecting and the taps.
+            when (val result = attemptEnable(ENABLE_TIMEOUT_MS) { watchLock.withLock { rememberFront(); probe.enable() } }) {
+                EnableResult.Detected -> onDetected()
+                EnableResult.NotYet -> {
+                    logScreenAfterEnable("dev mode not seen after the taps")
+                    _state.update { it.copy(notice = DevModeNotice.NotYet) }
+                }
+                EnableResult.TitleNotFound -> {
+                    logScreenAfterEnable("title not found")
+                    _state.update { it.copy(notice = DevModeNotice.NotYet) }
+                }
+                is EnableResult.Failed -> {
+                    log("enable failed: ${result.detail}")
+                    _state.update { it.copy(enableErrorRes = result.messageRes) }
+                }
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: HealthPlatformDevMode.TitleNotFound) {
-            log("enable: ${e.message}")
-            logScreenAfterEnable("title not found")
-            _state.update { it.copy(notice = DevModeNotice.NotYet) }
-        } catch (e: Exception) {
-            log("enable failed: ${e.javaClass.simpleName}: ${e.message}")
-            _state.update { it.copy(notice = DevModeNotice.Unreachable) }
         } finally {
             _state.update { it.copy(checking = false) }
         }
@@ -269,6 +270,13 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         const val TAG = "DevMode"
         const val POLL_MS = 1_500L
         const val RETRY_MS = 5_000L
+
+        /**
+         * One Enable attempt, connect included. A healthy run is a connect (discovery waits up to 20 s), two settle
+         * pauses of 1.5 s, two screen reads and the taps, typically under 10 s; 60 s leaves room for a slow
+         * watch and still shows a stuck attempt as an error well before the poll's next retry.
+         */
+        const val ENABLE_TIMEOUT_MS = 60_000L
         const val MAX_POLL_DUMPS = 5
         const val MAX_ENABLE_DUMPS = 3
         const val LOG_CHUNK_LINES = 20
