@@ -113,6 +113,8 @@ class PatchRequest(
      * `optionGroup`, fails the request; every other pattern still has to match.
      */
     val disabledPatterns: Set<String> = emptySet(),
+    /** Optional persistent store for the dex indexes (see [DexIndexCache]); a failing store never fails the build. */
+    val indexCache: DexIndexCache? = null,
 )
 
 fun interface PatchListener {
@@ -153,6 +155,8 @@ class Patcher(private val catalogue: Catalogue) {
 
     private fun run(req: PatchRequest, dryRun: Boolean, listener: PatchListener): PatchReport {
         val report = PatchReport(req.inputId, req.profile, dryRun)
+        // One layer per run: the self-check hits the indexes of the dex files copied unchanged.
+        val indexes = MemoryDexIndexCache(req.indexCache)
         // Timing lines from the dex trees land in the detail lines of the phase that is running.
         var currentDetails: MutableList<String>? = null
         fun <T> phase(name: String, body: (MutableList<String>) -> T): T {
@@ -213,7 +217,7 @@ class Patcher(private val catalogue: Catalogue) {
                 val manifest = BinaryManifest(state.manifestBytes) { tableProvider().table }
                 val minSdk = manifest.minSdk ?: 21
                 val dexBytes = state.dexEntries.map { it.name to zip.read(it) }
-                val tree = DexTree(dexBytes, minSdk) { currentDetails?.add("input $it") }
+                val tree = DexTree(dexBytes, minSdk, indexes) { currentDetails?.add("input $it") }
 
                 val allIds = phase("detect-family") { d ->
                     val pkg = manifest.packageName ?: throw PatchFailure("the manifest has no package")
@@ -299,7 +303,7 @@ class Patcher(private val catalogue: Catalogue) {
             } }
             val built = build() ?: return report
             try {
-                selfCheck(req, profile, built.family, built.ids, built.wanted, req.injections, runner, report, ::phase) { currentDetails?.add("output $it") }
+                selfCheck(req, profile, built.family, built.ids, built.wanted, req.injections, runner, report, indexes, ::phase) { currentDetails?.add("output $it") }
             } catch (e: Throwable) {
                 // never leave a signed APK behind that failed its own checks
                 req.outputApk!!.delete()
@@ -326,6 +330,7 @@ class Patcher(private val catalogue: Catalogue) {
         injections: Map<String, InjectionSource>,
         runner: ProfileRunner,
         report: PatchReport,
+        indexes: DexIndexCache,
         phase: (String, (MutableList<String>) -> Unit) -> Unit,
         onTiming: (String) -> Unit,
     ) {
@@ -341,7 +346,7 @@ class Patcher(private val catalogue: Catalogue) {
             }
             val manifest = BinaryManifest(zip.read("AndroidManifest.xml")) { resources.table }
             val dexes = zip.entries.filter { DEX_RE.matches(it.name) }.sortedBy { dexNumber(it.name) }
-            val tree = DexTree(dexes.map { it.name to zip.read(it) }, manifest.minSdk ?: 21, onTiming)
+            val tree = DexTree(dexes.map { it.name to zip.read(it) }, manifest.minSdk ?: 21, indexes, onTiming)
             phase("verify-package") { d ->
                 val expected = catalogue.outputs.firstOrNull {
                     val from = it.from

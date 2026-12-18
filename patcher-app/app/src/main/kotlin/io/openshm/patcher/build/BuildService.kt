@@ -172,6 +172,7 @@ class BuildService : Service() {
             outputsDir = storage.outputsDir,
             workDir = storage.workDir,
             cancelled = BuildController::isCancelRequested,
+            indexCacheDir = storage.indexCacheDir,
         )
         val sink = object : BuildSink {
             override fun onStage(outputId: String, index: Int, count: Int, stage: BuildStage) =

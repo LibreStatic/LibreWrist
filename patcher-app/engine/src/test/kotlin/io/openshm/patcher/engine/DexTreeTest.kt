@@ -22,21 +22,93 @@ class DexTreeTest {
     return-void
 .end method
 """
-    private fun tree(onTiming: ((String) -> Unit)? = null): DexTree {
+    private fun tree(onTiming: ((String) -> Unit)? = null, cache: DexIndexCache? = null): DexTree {
         val d1 = DexTree.buildDex(mapOf("com/example/util/A.smali" to A_SMALI.replace(".abstract", ".abstract").replace(
             ".method public abstract nolocals()Z\n.end method\n", "")), api)
         val d2 = DexTree.buildDex(mapOf("w2/k.smali" to cls2), api)
-        return DexTree(listOf("classes.dex" to d1, "classes2.dex" to d2), api, onTiming)
+        return DexTree(listOf("classes.dex" to d1, "classes2.dex" to d2), api, cache, onTiming)
+    }
+
+    private val needleFilters = listOf(
+        ClassFilter(requireAll = listOf("needle-string-123")),
+        ClassFilter(requireAll = listOf("\"MARK\"")),
+        ClassFilter(requireAny = listOf("\"MARK\"", "needle-string-123")),
+        ClassFilter(requireAll = listOf("absent-needle-zzz")),
+    )
+
+    private class CountingCache : DexIndexCache {
+        val map = HashMap<String, Map<String, LongArray>>()
+        var gets = 0
+        var puts = 0
+        override fun get(sha256: String): Map<String, LongArray>? { gets++; return map[sha256] }
+        override fun put(sha256: String, index: Map<String, LongArray>) { puts++; map[sha256] = index }
+    }
+
+    private fun cacheStats(lines: List<String>): Pair<Int, Int> {
+        val m = Regex("""\(dex cache: (\d+) hit, (\d+) built\)""").find(lines.single { it.startsWith("index:") })!!
+        return m.groupValues[1].toInt() to m.groupValues[2].toInt()
+    }
+
+    @Test fun candidatesAreTheSameWithAndWithoutTheCacheAndASecondTreeHitsIt() {
+        val plain = tree()
+        val cache = CountingCache()
+        val firstLines = ArrayList<String>()
+        val first = tree({ firstLines.add(it) }, cache)
+        val secondLines = ArrayList<String>()
+        val second = tree({ secondLines.add(it) }, cache)
+        for (f in needleFilters) {
+            val want = plain.candidates(f)
+            assertEquals(want, first.candidates(f))
+            assertEquals(want, second.candidates(f))
+        }
+        assertEquals(0 to 2, cacheStats(firstLines))
+        assertEquals(2, cache.puts)
+        // the second tree read both indexes from the cache and disassembled nothing
+        assertEquals(2 to 0, cacheStats(secondLines))
+        assertEquals(2, cache.puts)
+        assertTrue(secondLines.single { it.startsWith("index:") }.contains(" 0 smali chars"))
+    }
+
+    @Test fun aCacheEntryThatDoesNotCoverTheDexIsNotTrusted() {
+        val cache = CountingCache()
+        tree(cache = cache).candidates(needleFilters[0])
+        for (k in cache.map.keys.toList()) cache.map[k] = emptyMap()
+        val lines = ArrayList<String>()
+        val t = tree({ lines.add(it) }, cache)
+        assertEquals(listOf("smali_classes2/w2/k.smali"), t.candidates(needleFilters[0]))
+        assertEquals(0 to 2, cacheStats(lines))
+    }
+
+    @Test fun aFailingCacheNeverFailsTheLookup() {
+        val broken = object : DexIndexCache {
+            override fun get(sha256: String): Map<String, LongArray>? = throw IllegalStateException("boom")
+            override fun put(sha256: String, index: Map<String, LongArray>) = throw IllegalStateException("boom")
+        }
+        val lines = ArrayList<String>()
+        val t = tree({ lines.add(it) }, broken)
+        assertEquals(listOf("smali_classes2/w2/k.smali"), t.candidates(needleFilters[0]))
+        assertTrue(lines.any { it.startsWith("dex cache: get failed") })
+    }
+
+    @Test fun memoryLayerServesTheSecondTreeAndWrapsTheDiskCache() {
+        val disk = CountingCache()
+        val memory = MemoryDexIndexCache(disk)
+        tree(cache = memory).candidates(needleFilters[0])
+        val lines = ArrayList<String>()
+        tree({ lines.add(it) }, memory).candidates(needleFilters[0])
+        assertEquals(2 to 0, cacheStats(lines))
+        assertEquals(2, memory.memoryHits)
+        assertEquals(2, disk.puts)
     }
 
     @Test fun timingHookFiresOnceAfterTheIndexBuild() {
         val lines = ArrayList<String>()
-        val t = tree { lines.add(it) }
+        val t = tree({ lines.add(it) })
         assertTrue(lines.isEmpty()) // the index is lazy
         t.candidates(ClassFilter(requireAll = listOf("needle-string-123")))
         t.candidates(ClassFilter(requireAll = listOf("\"MARK\"")))
         assertEquals(1, lines.size)
-        val m = Regex("""index: (\d+) classes, (\d+) smali chars, \d+ ms""").matchEntire(lines[0])
+        val m = Regex("""index: (\d+) classes, (\d+) smali chars, \d+ ms \(dex cache: \d+ hit, \d+ built\)""").matchEntire(lines[0])
         assertNotNull(lines[0], m)
         assertTrue(m!!.groupValues[1].toInt() > 0)
     }

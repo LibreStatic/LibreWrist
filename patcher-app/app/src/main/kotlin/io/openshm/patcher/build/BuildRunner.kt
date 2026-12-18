@@ -2,7 +2,9 @@ package io.openshm.patcher.build
 
 import io.openshm.patcher.engine.Catalogue
 import io.openshm.patcher.engine.CatalogueOutput
+import io.openshm.patcher.engine.DexIndexCache
 import io.openshm.patcher.engine.DexInjection
+import io.openshm.patcher.engine.FileDexIndexCache
 import io.openshm.patcher.engine.InjectionSource
 import io.openshm.patcher.engine.OutputSource
 import io.openshm.patcher.engine.OwnAppBuilder
@@ -131,6 +133,8 @@ class BuildRunner(
     private val workDir: File,
     /** Polled before each output and on every engine event; true once the user asked to stop. */
     private val cancelled: () -> Boolean = { false },
+    /** Persistent dex indexes (survive between builds, unlike [workDir]); null turns the cache off. */
+    private val indexCacheDir: File? = null,
 ) {
     fun run(request: BuildRequest, sink: BuildSink): BuildOutcome {
         val outputs = catalogue.installOrder.map { step -> catalogue.outputs.first { it.id == step.output } }
@@ -143,6 +147,7 @@ class BuildRunner(
                 return fail(sink, "input '${from.input}' is missing; import it again", emptyList())
             }
         }
+        val indexCache = indexCacheDir?.let { FileDexIndexCache(it, onLog = sink::onLog) }
         outputsDir.mkdirs()
         workDir.deleteRecursively()
         workDir.mkdirs()
@@ -163,7 +168,7 @@ class BuildRunner(
                 }
                 sink.onLog("== ${out.id} (${index + 1}/${outputs.size}) ==")
                 val result = try {
-                    buildOne(out, request, part, listener(out.id, index, outputs.size, sink))
+                    buildOne(out, request, part, listener(out.id, index, outputs.size, sink), indexCache)
                 } catch (e: BuildCancelledException) {
                     part.delete()
                     return cancel(sink, built)
@@ -187,7 +192,7 @@ class BuildRunner(
         return BuildOutcome(true, null, built)
     }
 
-    private fun buildOne(out: CatalogueOutput, request: BuildRequest, target: File, listener: PatchListener): StepResult =
+    private fun buildOne(out: CatalogueOutput, request: BuildRequest, target: File, listener: PatchListener, indexCache: DexIndexCache?): StepResult =
         when (val from = out.sourceFor(request.chinaMode)) {
             is OutputSource.Patched -> {
                 val names = catalogue.profile(from.profile).inject[out.family].orEmpty()
@@ -199,7 +204,7 @@ class BuildRunner(
                         inputApk = inputFile(from.input), inputId = from.input, profile = from.profile,
                         prefix = request.prefix, injections = injections, outputApk = target,
                         signingKey = request.signingKey, workDir = workDir,
-                        disabledPatterns = request.disabledPatterns,
+                        disabledPatterns = request.disabledPatterns, indexCache = indexCache,
                     ),
                     listener,
                 )

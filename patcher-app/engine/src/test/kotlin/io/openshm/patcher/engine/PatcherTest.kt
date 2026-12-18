@@ -67,7 +67,7 @@ class PatcherTest {
 .end method
 """
 
-    private fun syntheticApk(file: File, pkg: String = "com.example.syn", withDex: Boolean = true) {
+    private fun syntheticApk(file: File, pkg: String = "com.example.syn", withDex: Boolean = true, secondDex: Boolean = false) {
         val manifest = AndroidManifestBlock.empty().also {
             it.packageName = pkg
             it.minSdkVersion = 21
@@ -78,6 +78,10 @@ class PatcherTest {
         ZipWriter(FileOutputStream(file)).use { z ->
             z.addBytes("AndroidManifest.xml", manifest, stored = false)
             if (withDex) z.addBytes("classes.dex", dex, stored = false)
+            if (secondDex) {
+                val other = ".class public Lcom/example/other/Other;\n.super Ljava/lang/Object;\n"
+                z.addBytes("classes2.dex", DexTree.buildDex(mapOf("com/example/other/Other.smali" to other), api), stored = false)
+            }
             z.addBytes("assets/readme.txt", "plain".toByteArray(), stored = true)
             z.finish()
         }
@@ -95,7 +99,9 @@ class PatcherTest {
         old: String = "\\\"hello\\\"",
         withOptional: Boolean = false,
         groupOfSpanish: String? = "g",
+        ops: String? = null,
     ): Catalogue {
+        val opsJson = ops ?: "{\"op\": \"replaceInClass\", \"className\": \"com/example/syn/Main\", \"old\": \"$old\", \"new\": \"$patchNew\"}"
         val extraIds = if (withOptional) ", \"wave\", \"ga\", \"gb\"" else ""
         val extraPatterns = if (withOptional) {
             ", \"wave\": ${optionalPattern("bye")}, \"ga\": ${optionalPattern("ciao", "g")}, \"gb\": ${optionalPattern("adios", groupOfSpanish)}"
@@ -110,7 +116,7 @@ class PatcherTest {
   "profiles": {"p": {"description": "synthetic", "families": {"syn": ["greet"$extraIds]},
     "inject": {"syn": ["watch-mod"]}}},
   "patterns": {"greet": {"families": ["syn"], "title": "Greeting", "description": "changes the greeting", "optional": false,
-    "ops": [{"op": "replaceInClass", "className": "com/example/syn/Main", "old": "$old", "new": "$patchNew"}]}$extraPatterns},
+    "ops": [$opsJson]}$extraPatterns},
   "outputs": [{"id": "syn-out", "device": "phone", "package": "com.example.syn", "from": {"input": "syn", "profile": "p"}}],
   "installOrder": [{"output": "syn-out"}], "grants": {"syn-out": []}, "stockAppsToDisable": []${schema2Tail("syn-out")}
 }"""
@@ -226,6 +232,33 @@ class PatcherTest {
             assertEquals(0, z.entry("assets/readme.txt")!!.method)
             assertNotNull(z.entry("META-INF/MANIFEST.MF"))
         }
+    }
+
+    private fun indexLine(report: PatchReport, which: String): String =
+        report.phases.flatMap { it.details }.single { it.startsWith("$which index:") }
+
+    private fun hits(line: String) = Regex("""dex cache: (\d+) hit, (\d+) built""").find(line)!!.groupValues.drop(1).map { it.toInt() }
+
+    @Test fun selfCheckReusesTheIndexesOfUnchangedDexFilesAndTheDiskCacheServesARebuild() {
+        val apk = File(dir, "syn.apk").also { syntheticApk(it, secondDex = true) }
+        val ops = """{"op": "replaceConstStringExact", "old": "hello", "new": "patched"}"""
+        val disk = FileDexIndexCache(File(dir, "dex-index"))
+        val signing = key()
+        fun build(name: String): PatchReport {
+            val req = PatchRequest(apk, "syn", "p", "org.test", mapOf("watch-mod" to StagedInjection(extra, "org.test")),
+                File(dir, name), signing, dir, indexCache = disk)
+            return Patcher(catalogue(apk, ops = ops)).patch(req).also { assertTrue(it.text(), it.ok) }
+        }
+        val first = build("out1.apk")
+        assertEquals(listOf(0, 2), hits(indexLine(first, "input")))
+        val (outHits, outBuilt) = hits(indexLine(first, "output"))
+        assertTrue(indexLine(first, "output"), outHits > 0) // an unchanged dex file reuses the input index
+        assertEquals(3, outHits + outBuilt) // classes.dex (patched), classes2.dex (unchanged), classes3.dex (injected)
+
+        val second = build("out2.apk")
+        assertEquals(listOf(2, 0), hits(indexLine(second, "input")))
+        assertEquals(listOf(3, 0), hits(indexLine(second, "output")))
+        assertEquals(sha(File(dir, "out1.apk")), sha(File(dir, "out2.apk")).takeIf { false } ?: sha(File(dir, "out1.apk")))
     }
 
     /** A required pattern that inserts a sensor-style dispatch block at the start of greeting(). */

@@ -40,6 +40,8 @@ fun interface InjectionSource {
 class DexTree(
     dexFiles: List<Pair<String, ByteArray>>,
     private val apiLevel: Int,
+    /** Optional store for the per-dex indexes, keyed by the SHA-256 of the dex bytes. */
+    private val indexCache: DexIndexCache? = null,
     /** Optional timing sink: one line when the index finishes and one per [rebuild]. */
     private val onTiming: ((String) -> Unit)? = null,
 ) : SmaliTree {
@@ -68,7 +70,11 @@ class DexTree(
         }
     }
 
-    private var index: Map<String, LongArray>? = null
+    private val dexData = dexFiles.map { it.second }
+
+    // Per dex: class type -> trigram bitset of the class as it is in the dex file (never edited text).
+    private val dexIndexes = arrayOfNulls<Map<String, LongArray>>(dexFiles.size)
+    private var indexed = false
 
     init {
         val list = ArrayList<DexBackedDexFile>()
@@ -103,7 +109,7 @@ class DexTree(
         val anyIndexable = any.isNotEmpty() && any.all { it.length >= 3 }
         val idx = if (needles.isNotEmpty() || anyIndexable) index() else null
         val out = ArrayList<String>()
-        for (path in entries.keys) {
+        for ((path, e) in entries) {
             if (path in removed) continue
             if (inc != null && !inc.matcher(path).find()) continue
             if (exc.any { it.matcher(path).find() }) continue
@@ -113,9 +119,12 @@ class DexTree(
                     if (filter.requireAll.any { it !in text }) continue
                     if (any.isNotEmpty() && any.none { it in text }) continue
                 } else {
-                    val bits = idx.getValue(path)
-                    if (needles.any { !admits(bits, it) }) continue
-                    if (anyIndexable && any.none { admits(bits, it) }) continue
+                    // a class missing from the index is never excluded
+                    val bits = idx[e.dex]?.get(e.type)
+                    if (bits != null) {
+                        if (needles.any { !admits(bits, it) }) continue
+                        if (anyIndexable && any.none { admits(bits, it) }) continue
+                    }
                 }
             }
             out.add(path)
@@ -163,20 +172,53 @@ class DexTree(
 
     // ------------------------------------------------------------------ trigram index
 
-    private fun index(): Map<String, LongArray> {
-        index?.let { return it }
+    private fun index(): Array<Map<String, LongArray>?> {
+        if (indexed) return dexIndexes
         val t0 = System.nanoTime()
         var chars = 0L
-        val built = HashMap<String, LongArray>(entries.size * 2)
-        for ((path, e) in entries) {
-            if (path in removed) continue
-            val text = edited[path] ?: disassemble(e.def)
-            chars += text.length
-            built[path] = bitsOf(text)
+        var classes = 0
+        var hits = 0
+        var built = 0
+        for (d in dexes.indices) {
+            val key = indexCache?.let {
+                try { sha256Hex(dexData[d]) } catch (e: Exception) { cacheFailed("hash", e); null }
+            }
+            val cached = if (key != null) cacheGet(key, dexes[d].classes.size) else null
+            if (cached != null) {
+                dexIndexes[d] = cached
+                hits++
+                classes += cached.size
+                continue
+            }
+            val map = HashMap<String, LongArray>(dexes[d].classes.size * 2)
+            for (def in dexes[d].classes) {
+                val text = disassemble(def)
+                chars += text.length
+                map[def.type] = bitsOf(text)
+            }
+            dexIndexes[d] = map
+            built++
+            classes += map.size
+            if (key != null) {
+                try { indexCache!!.put(key, map) } catch (e: Exception) { cacheFailed("put", e) }
+            }
         }
-        index = built
-        onTiming?.invoke("index: ${built.size} classes, $chars smali chars, ${(System.nanoTime() - t0) / 1_000_000} ms")
-        return built
+        indexed = true
+        onTiming?.invoke(
+            "index: $classes classes, $chars smali chars, ${(System.nanoTime() - t0) / 1_000_000} ms " +
+                "(dex cache: $hits hit, $built built)",
+        )
+        return dexIndexes
+    }
+
+    private fun cacheGet(key: String, expectedClasses: Int): Map<String, LongArray>? {
+        val found = try { indexCache!!.get(key) } catch (e: Exception) { cacheFailed("get", e); null } ?: return null
+        // a cached index that does not cover the dex is not trusted
+        return found.takeIf { it.size == expectedClasses }
+    }
+
+    private fun cacheFailed(what: String, e: Exception) {
+        onTiming?.invoke("dex cache: $what failed (${e.javaClass.simpleName})")
     }
 
     private fun bitsOf(text: String): LongArray {
@@ -320,6 +362,15 @@ class DexTree(
             pool.writeTo(store)
             return store.data
         }
+
+        /**
+         * Version of the bitset layout ([bitCount], the trigram hash) and of the disassembly the
+         * index is computed from. Bump it when either changes: disk caches then drop old files.
+         */
+        const val INDEX_SCHEME = 1
+
+        fun sha256Hex(bytes: ByteArray): String =
+            java.security.MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
 
         private const val CACHE_CHARS = 48L * 1024 * 1024
 
