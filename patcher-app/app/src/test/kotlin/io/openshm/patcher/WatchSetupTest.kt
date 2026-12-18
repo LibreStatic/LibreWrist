@@ -30,6 +30,7 @@ import io.openshm.patcher.ui.screens.disable.probeStockApps
 import io.openshm.patcher.ui.screens.install.GrantRow
 import io.openshm.patcher.ui.screens.install.InstallItem
 import io.openshm.patcher.ui.screens.install.InstallUiState
+import io.openshm.patcher.ui.screens.install.ApkIdentity
 import io.openshm.patcher.ui.screens.install.WatchInstallRunner
 import io.openshm.patcher.ui.screens.install.PhoneBridgeLink
 import io.openshm.patcher.ui.screens.selftest.BridgeStatus
@@ -248,6 +249,10 @@ private class FakeDevice : WatchDevice {
 
     override suspend fun signatureHashes(pkg: String): Set<String>? = signers[pkg]
 
+    val versionCodes = mutableMapOf<String, Long>()
+
+    override suspend fun installedVersionCode(pkg: String): Long? = versionCodes[pkg]
+
     val globals = mutableMapOf<String, String>()
 
     override suspend fun globalSetting(key: String): String? = globals[key]
@@ -448,6 +453,63 @@ class WatchInstallRunnerTest {
         assertEquals(listOf("$prefix.a"), device.grantCalls.map { it.first })
         assertTrue(s.value.done)
         assertEquals(1, locked)
+    }
+
+    private fun identityRunner(device: WatchDevice, ownApp: Boolean = true, identity: (File) -> ApkIdentity?) =
+        WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, { logged += it }, { pauses += it },
+            apkIdentity = identity, isOwnApp = { ownApp })
+
+    private fun identityDevice(code: Long = 7, signer: String = "s1") = FakeDevice().apply {
+        versionCodes["$prefix.a"] = code
+        signers["$prefix.a"] = setOf(signer, "other")
+    }
+
+    @Test
+    fun anAppWithTheSameVersionCodeAndSignerIsNotSentEvenWhenTheBytesDiffer() = runBlocking {
+        val device = identityDevice()
+        val s = state(item("a", required))
+        identityRunner(device) { ApkIdentity(7, setOf("s1")) }.run(s)
+        assertTrue(device.installed.isEmpty())
+        assertEquals(listOf("$prefix.a"), device.grantCalls.map { it.first })
+        assertTrue(s.value.done)
+        assertTrue(logged.any { "versionCode 7, same signer" in it })
+    }
+
+    @Test
+    fun aVendorBasedAppWithTheSameVersionCodeAndSignerIsStillSentWhenTheBytesDiffer() = runBlocking {
+        // A patched vendor app keeps the vendor's versionCode: only the bytes tell a patch change apart.
+        val device = identityDevice()
+        val s = state(item("a"))
+        identityRunner(device, ownApp = false) { ApkIdentity(7, setOf("s1")) }.run(s)
+        assertEquals(listOf("a.apk"), device.installed)
+    }
+
+    @Test
+    fun anAppWithAnotherVersionCodeIsInstalled() = runBlocking {
+        val device = identityDevice(code = 6)
+        val s = state(item("a"))
+        identityRunner(device) { ApkIdentity(7, setOf("s1")) }.run(s)
+        assertEquals(listOf("a.apk"), device.installed)
+    }
+
+    @Test
+    fun anAppWithAnotherSignerIsInstalled() = runBlocking {
+        val device = identityDevice(signer = "s2")
+        val s = state(item("a"))
+        identityRunner(device) { ApkIdentity(7, setOf("s1")) }.run(s)
+        assertEquals(listOf("a.apk"), device.installed)
+    }
+
+    @Test
+    fun anUnreadableApkIdentityMeansInstalling() = runBlocking {
+        val device = identityDevice()
+        val s = state(item("a"))
+        identityRunner(device) { null }.run(s)
+        assertEquals(listOf("a.apk"), device.installed)
+        val t = state(item("a"))
+        device.installed.clear()
+        identityRunner(device) { throw IllegalStateException("bad") }.run(t)
+        assertEquals(listOf("a.apk"), device.installed)
     }
 
     @Test

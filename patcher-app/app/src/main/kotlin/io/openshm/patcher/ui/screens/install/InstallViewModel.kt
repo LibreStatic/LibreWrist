@@ -3,6 +3,7 @@ package io.openshm.patcher.ui.screens.install
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -433,6 +434,16 @@ class InstallPhoneViewModel(application: Application) : AndroidViewModel(applica
     }
 }
 
+/** The versionCode and signer digests of the APK at [apk], read by the package manager; null when it cannot. */
+@Suppress("DEPRECATION")
+internal fun archiveIdentity(application: Application, apk: java.io.File): ApkIdentity? = try {
+    val info = application.packageManager.getPackageArchiveInfo(apk.path, PackageManager.GET_SIGNING_CERTIFICATES)
+    val signers = info?.signingInfo?.apkContentsSigners.orEmpty().map { certificateShortHash(it.toByteArray()) }.toSet()
+    if (info == null) null else ApkIdentity(info.longVersionCode, signers)
+} catch (e: RuntimeException) {
+    null
+}
+
 /** Installs the built watch outputs over ADB and applies their grants; the work is in [WatchInstallRunner]. */
 class InstallWatchViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(InstallUiState(installItemsFor(Device.Watch)))
@@ -472,6 +483,7 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
         },
         consented = { InstallConsent.covers(runConsentItems()) },
         journal = PrefsSetupJournal.get(application),
+        apkIdentity = { apk -> archiveIdentity(application, apk) },
     )
 
     init {

@@ -131,6 +131,9 @@ interface WatchDevice {
      */
     suspend fun signatureHashes(pkg: String): Set<String>? = null
 
+    /** The versionCode of the installed [pkg], or null when it is missing or cannot be read. */
+    suspend fun installedVersionCode(pkg: String): Long? = null
+
     /** The watch bridge's link facts (identity key, pin, link state), or null when its provider does not answer. */
     suspend fun bridgeLinkInfo(pkg: String): BridgeLinkInfo? = null
 
@@ -271,6 +274,8 @@ class AdbWatchDevice(private val link: WatchClientSource, private val awake: Wat
         val out = link.client().shell("dumpsys package $pkg")
         return if (out.isSuccess) io.openshm.patcher.ui.screens.install.parseSignatureHashes(out.stdout, pkg) else null
     }
+
+    override suspend fun installedVersionCode(pkg: String): Long? = RemotePackages(link.client()).versionOf(pkg)?.versionCode
 
     override suspend fun isDozeExempt(pkg: String): Boolean? {
         val out = link.client().shell("dumpsys deviceidle whitelist")

@@ -19,6 +19,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 
+/** What identifies an APK to the package manager: its versionCode and the short digests of its signing certificates ([certificateShortHash]). */
+internal data class ApkIdentity(val versionCode: Long, val signers: Set<String>)
+
 /** Maps a failed ADB call to the message the install and disable screens show. */
 @StringRes
 internal fun watchErrorRes(e: IOException): Int = when (e) {
@@ -62,6 +65,12 @@ internal class WatchInstallRunner(
     private val consented: () -> Boolean = { true },
     /** Where the setting values before the first change and the removed leftovers are recorded. */
     private val journal: io.openshm.patcher.data.SetupJournal? = null,
+    /** The versionCode and signer digests of a local APK, or null when unreadable (then the app is sent again). */
+    private val apkIdentity: (File) -> ApkIdentity? = { null },
+    /** True for outputs built from our own code (`from.ownApp`), whose versionCode we bump; vendor-based outputs are false. */
+    private val isOwnApp: (String) -> Boolean = { id ->
+        AppCatalogue.current.outputs.firstOrNull { it.id == id }?.let { it.inputId == null && it.chinaInputId == null } == true
+    },
 ) {
     private var locked = false
 
@@ -220,6 +229,17 @@ internal class WatchInstallRunner(
             log("${item.outputId} already installed from this build, not sent again")
             return markInstalled(state, index)
         }
+        // Only our own apps: their versionCode changes with every release. A patched vendor app keeps
+        // the vendor's versionCode, so a patch change would look up to date.
+        val identity = if (!isOwnApp(item.outputId)) null else try {
+            sameIdentity(item.packageName, file)
+        } catch (e: IOException) {
+            null // the install below reports a broken link
+        }
+        if (identity != null) {
+            log("${item.outputId} up to date (versionCode ${identity.versionCode}, same signer), not sent again")
+            return markInstalled(state, index)
+        }
         // A fresh install starts without grants: what earlier runs applied went with the old copy.
         var fresh = false
         try {
@@ -261,6 +281,22 @@ internal class WatchInstallRunner(
                 false
             }
         }
+    }
+
+    /**
+     * The APK's identity when the watch copy has the same versionCode and signing certificate; null otherwise or when unsure.
+     * Used for our own apps only (see [install]).
+     */
+    private suspend fun sameIdentity(pkg: String, file: File): ApkIdentity? {
+        val local = try {
+            apkIdentity(file)
+        } catch (e: RuntimeException) {
+            null
+        } ?: return null
+        if (local.signers.isEmpty()) return null
+        if (device.installedVersionCode(pkg) != local.versionCode) return null
+        val remote = device.signatureHashes(pkg) ?: return null
+        return local.takeIf { remote.containsAll(it.signers) }
     }
 
     private fun markInstalled(state: MutableStateFlow<InstallUiState>, index: Int): Boolean {
