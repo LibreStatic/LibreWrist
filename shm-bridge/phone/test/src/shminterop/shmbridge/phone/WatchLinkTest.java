@@ -96,7 +96,10 @@ public final class WatchLinkTest {
             eq(Boolean.TRUE, wm.get("message_support"), "message_support");
             eq(5.03, wm.get("message_version"), "message_version");
             eq(Boolean.FALSE, wm.get("message_compression"), "message_compression");
-            Map<String, Object> p = obj(obj(obj(c.get("tracker_feature")).get("sport")).get("periodization_training"));
+            Map<String, Object> sp = obj(obj(c.get("tracker_feature")).get("sport"));
+            eq(1L, sp.get("remote_control_version"), "remote_control_version");
+            eq("wear_os", obj(c.get("config")).get("os"), "config os");
+            Map<String, Object> p = obj(sp.get("periodization_training"));
             eq("[1002]", String.valueOf(p.get("supported_types")), "supported_types");
             eq("Galaxy Watch", obj(WatchJson.parse(w.capabilityJson(null))).get("bluetooth_name"), "default bt name");
         });

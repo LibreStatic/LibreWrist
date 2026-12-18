@@ -103,6 +103,9 @@ final class WatchState {
         periodization.put("can_skip_running_test", Boolean.TRUE);
         periodization.put("schedule_version", 1L);
         Map<String, Object> sport = new LinkedHashMap<>();
+        // Health+ only sends sport commands (Running coach start, skip) to a watch whose sport
+        // feature mentions remote_control_version (a "contains" check on the sub-capability).
+        sport.put("remote_control_version", 1L);
         sport.put("periodization_training", periodization);
         Map<String, Object> tracker = new LinkedHashMap<>();
         tracker.put("sport", sport);
@@ -126,7 +129,11 @@ final class WatchState {
         c.put("shealth_version", "");
         c.put("compression", "");
         c.put("binning", "");
-        c.put("config", "");
+        // Health+ parses config as JSON (os, os_version); an empty string throws while it reads it.
+        Map<String, Object> config = new LinkedHashMap<>();
+        config.put("os", "wear_os");
+        config.put("os_version", "");
+        c.put("config", config);
         return WatchJson.write(c);
     }
 }

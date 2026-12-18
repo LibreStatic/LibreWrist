@@ -77,8 +77,9 @@ Capability JSON (keys read by Health+ 7.2.0.045; values marked "any" are free):
     "message_compression": false,
     "message_size": 1024
   },
-  "tracker_feature": { "sport": { "periodization_training": {
+  "tracker_feature": { "sport": { "remote_control_version": 1, "periodization_training": {
     "supported_types": [1002], "can_skip_running_test": true, "schedule_version": 1 } } },
+  "config": { "os": "wear_os", "os_version": "" },
   "data_sync_support": true
 }
 ```
@@ -86,9 +87,12 @@ Capability JSON (keys read by Health+ 7.2.0.045; values marked "any" are free):
 Required: `capability_type` (RESPONSE), `device_id` and `connection_id` (non-empty: a non-empty
 connection id is what makes Health+ route sends through the hooked path), `model_name`,
 `wearable_message.message_support = true`, `device_category` 40001 / `device_type` 10032 (a watch
-category), `bluetooth_address`. `message_version` is read up to 5.03 and `message_compression`
-false keeps bodies plain text. The remaining keys (`shealth_version`, `compression`, `binning`,
-`config`, ...) may be empty strings.
+category), `bluetooth_address`, and `remote_control_version` inside `tracker_feature.sport`:
+the sport message sender (Running coach start and skip) only picks a watch whose sport feature
+contains that key, and sends nothing otherwise. `message_version` is read up to 5.03 and `message_compression`
+false keeps bodies plain text. `config` must be a JSON object (Health+ reads `os` and
+`os_version` from it; an empty string makes it log a JSON error). The remaining keys
+(`shealth_version`, `compression`, `binning`, ...) may be empty strings.
 
 Message body (`path` `/samsung_health/wearable_message`; `sequence_num` must equal the `seq` of the
 request being answered):
