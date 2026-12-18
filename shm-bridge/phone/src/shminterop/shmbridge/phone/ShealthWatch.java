@@ -67,9 +67,11 @@ final class ShealthWatch implements WatchDispatcher.Sink, WatchDispatcher.Identi
     /**
      * The place to plug features in: one {@link WatchMessageHandler} per envelope {@code receiver},
      * for example {@code dispatcher.register("<receiver of the Running coach>", new ...Handler())}.
-     * Nothing is registered yet: every message is logged and dropped.
+     * Registered: the Running coach ({@link RunningCoachHandler}); every other message is logged
+     * and dropped.
      */
     private void registerHandlers() {
+        dispatcher.register(RunningCoachHandler.RECEIVER, new RunningCoachHandler(s -> Log.i(TAG, s)));
     }
 
     WatchDispatcher dispatcher() { return dispatcher; }

@@ -134,6 +134,7 @@ Code in `shm-bridge/phone` (package `<prefix>.shmbridge.phone`):
 | `WatchDispatcher` | Pure: routes by path; wearable messages go to the handlers registered for the envelope `receiver` |
 | `WatchEnvelope` | Pure: parses the envelope (plain or gzip + Base64 body) and builds the RESPONSE |
 | `WatchMessageHandler`, `WatchReplier` | The plug-in interface (below) |
+| `RunningCoachHandler` | Pure: the Running coach handler (below) |
 | `WatchJson` | Pure: small JSON reader and writer, so the logic runs on the host JVM (`shm-bridge/phone/test`) |
 
 Identity. `device_id` and `connection_id` are random UUIDs made once and kept in the bridge's
@@ -196,10 +197,32 @@ am broadcast --user 0 -n shminterop.shmbridge.phone/.CommsDebugReceiver \
 `watch-status` never prints the MAC. Host tests: `shm-bridge/phone/test/run-tests.sh`
 (`WatchLinkTest`).
 
+### Running coach
+
+`RunningCoachHandler` is registered for the receiver `com.samsung.tizengear.app.shealth.sport`
+(the watch app's name; the package rename patches match exact strings and do not touch it). Health+
+sends from `com.samsung.mobile.app.shealth.sport`; the body is JSON with `command` and
+`message_type`.
+
+- `command=update`, `message_type=skip_level_test`: Health+ waits for a RESPONSE (same envelope
+  `type` as the request) whose body is the JSON text
+  `{"coachId":<echoed>,"message":"skip_level_test","result":"success"}`. Health+ parses it into a
+  map and, on `SUCCESS_REQUEST` with these values, skips the level test. The handler sends
+  exactly this.
+- `command=start`, `message_type=remote_control` (body also has `exercise_type`, `coachId`,
+  `level`, `sessionNum`, `survey_record`): fire-and-forget, Health+ passes no callback. The handler
+  consumes it, logs the command and sequence number only, and sends nothing.
+- Any other command or message type is declined and dropped as before.
+
+After a session the watch pushes a `PeriodizationTrainingResponseMessage` (`refresh` or `update`)
+as a new REQUEST to the phone; the bridge does not send it.
+
 ## Known limits
 
-- Not handled yet: the Running coach test replies and every other request/response feature (every
-  message is logged and dropped), and disconnect reporting (the bridge never tells Health+ that
+- The Running coach test passes the watch gate and skipping the level test works, but starting a
+  session does nothing on the watch: the bridge has no workout runner, and it never pushes the
+  post-session message. Every other request/response feature is not handled yet (every message
+  is logged and dropped), and disconnect reporting (the bridge never tells Health+ that
   the watch went away; the registered device stays connected until Health+ restarts or the
   capability is not repeated).
 - The watch must be bonded (paired) to the phone over Bluetooth in Android, and
