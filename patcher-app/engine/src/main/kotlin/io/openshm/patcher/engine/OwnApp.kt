@@ -294,10 +294,16 @@ class OwnAppBuilder(private val catalogue: Catalogue) {
             hits[0].setAttr("android:knownCerts", digest)
         }
 
-        /** Restages one dex: classes without the placeholder are copied as they are, the rest go through smali. */
-        private fun restageDex(bytes: ByteArray, stager: PrefixStager, api: Int): Pair<ByteArray, Int> {
+        /**
+         * Restages one dex: classes without the placeholder are copied as they are, the rest go through smali.
+         * A dex whose string pool has no placeholder at all (bundled libraries) is returned untouched:
+         * type names, member names and literals all live in that pool, so nothing in it can need renaming.
+         */
+        internal fun restageDex(bytes: ByteArray, stager: PrefixStager, api: Int): Pair<ByteArray, Int> {
             val opcodes = Opcodes.forApi(api)
             val dex = DexBackedDexFile(opcodes, bytes)
+            val strings = dex.stringSection
+            if ((0 until strings.size).none { PrefixStager.PLACEHOLDER in strings.get(it) }) return bytes to dex.classes.size
             val options = DexTree.baksmaliOptions(api)
             val pool = DexPool(opcodes)
             val builder = DexBuilder(opcodes)

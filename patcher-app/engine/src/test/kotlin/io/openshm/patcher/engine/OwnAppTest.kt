@@ -10,7 +10,9 @@ import java.io.FileOutputStream
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -248,6 +250,39 @@ class OwnAppTest {
     }
 
     private fun assertNull(x: Any?) = org.junit.Assert.assertNull(x)
+
+    // ------------------------------------------------------------------ restaging skip
+
+    @Test fun dexWithoutThePlaceholderIsReturnedUnchanged() {
+        val lib = DexTree.buildDex(mapOf("com/other/Lib.smali" to libSmali), api)
+        val (out, n) = OwnAppBuilder.restageDex(lib, PrefixStager(prefix), api)
+        assertSame(lib, out)
+        assertEquals(1, n)
+    }
+
+    @Test fun mixedDexStillRestagesItsPlaceholderClasses() {
+        val mixed = DexTree.buildDex(classes + ("com/other/Lib.smali" to libSmali), api)
+        val (out, n) = OwnAppBuilder.restageDex(mixed, PrefixStager(prefix), api)
+        assertEquals(3, n)
+        assertNotEquals(mixed.toList(), out.toList())
+        val tree = DexTree(listOf("classes.dex" to out), api)
+        assertNull(tree.classPath("shminterop/shmbridge/phone/Main"))
+        assertNotNull(tree.classPath("org/test/shmbridge/phone/Main"))
+        assertNotNull(tree.classPath("org/test/shmbridge/phone/Helper"))
+        assertNotNull(tree.classPath("com/other/Lib"))
+    }
+
+    @Test fun onlyTheDexWithThePlaceholderChangesInAnApk() {
+        val lib = DexTree.buildDex(mapOf("com/other/Lib.smali" to libSmali), api)
+        val own = DexTree.buildDex(classes, api)
+        val out = File(dir, "out.apk")
+        val report = OwnAppBuilder(catalogue()).build(request(placeholderApk(dexes = listOf(own, lib)), out))
+        assertTrue(report.text(), report.ok)
+        ZipReader(out).use { z ->
+            assertNotEquals(own.toList(), z.read("classes.dex").toList())
+            assertEquals(lib.toList(), z.read("classes2.dex").toList())
+        }
+    }
 
     @Test fun deflatedArscIsWrittenStored() {
         val out = File(dir, "out.apk")
