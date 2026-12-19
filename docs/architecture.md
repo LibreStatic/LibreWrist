@@ -132,7 +132,9 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
 - Fork ⇄ bridge (local intents, protected by the signature permission
   `<prefix>.shmbridge.permission.ALARM_LINK`): `/c_alarm/started` and `/c_alarm/front` (startActivity to
   `LinkActivity`; `front` brings the ringing alert back on top after the bridge dismisses a copy
-  of the alarm in Samsung's Alarm app, which opens that app over the alert), `/c_alarm/stopped|muted|snoozeChanged` (broadcast to `LinkReceiver`), and
+  of the alarm in Samsung's Alarm app, which opens that app over the alert). Samsung's dismiss only
+  reaches its alert screen, so a copy already ringing is dismissed before the fork rings, and a copy
+  hidden behind the fork's alert is dismissed while the fork is stopped for a moment, `/c_alarm/stopped|muted|snoozeChanged` (broadcast to `LinkReceiver`), and
   `/w_alarm/dismiss|snooze` back to the bridge.
 
 ### Calls

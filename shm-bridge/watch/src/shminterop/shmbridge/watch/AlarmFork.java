@@ -36,6 +36,18 @@ final class AlarmFork {
     static volatile long ringAt;
     /** The fork's ring in progress is the bridge's own fallback alarm (no phone id). */
     static volatile boolean localRing;
+    /** The fork is ringing: set on ring, cleared on stop and on the user's dismiss or snooze. */
+    private static volatile boolean ringing;
+    /** Arguments of the last ring, to ring again after {@link #pause}. */
+    private static String lastId, lastLabel;
+    private static boolean lastCanSnooze;
+    private static long lastTs;
+    /** Last {@link #stop}: a ring that the bridge delays is not started after it. */
+    static volatile long stoppedAt;
+    /** Until then the fork's actions are ignored: the bridge stopped it on purpose ({@link #pause}). */
+    private static volatile long quietUntil;
+    /** The fork's dismiss after a stop arrives within this time. */
+    private static final long QUIET_MS = 3000;
 
     private AlarmFork() {}
 
@@ -131,6 +143,11 @@ final class AlarmFork {
             phoneId = id;
             localRing = id == null;
             ringAt = System.currentTimeMillis();
+            ringing = true;
+            lastId = id;
+            lastLabel = label;
+            lastCanSnooze = canSnooze;
+            lastTs = ts;
             Log.i(BridgeHub.TAG, "fork: ring id=" + id);
         } catch (Exception e) {
             Log.w(BridgeHub.TAG, "fork: ring failed: " + e);
@@ -142,7 +159,7 @@ final class AlarmFork {
      * e.g. Samsung's Alarm app after a dismiss, covered it). Does nothing when no ring is active.
      */
     static void front(Context c) {
-        if (phoneId == null && !localRing) return;
+        if (!ringing) return;
         try {
             c.startActivity(new Intent()
                     .setComponent(LINK_ACTIVITY)
@@ -158,6 +175,35 @@ final class AlarmFork {
      * Sends {@code /c_alarm/stopped} to the fork: the phone alarm stopped ringing.
      */
     static void stop(Context c, String id) {
+        ringing = false;
+        stoppedAt = System.currentTimeMillis();
+        sendStop(c, id);
+    }
+
+    static boolean isRinging() { return ringing; }
+
+    /**
+     * Stops the fork's alert for a moment without ending the ring, so a copy in Samsung's Alarm app
+     * that rings behind it gets its alert screen (see {@link SamsungAlarm#onForkRing}). The fork's
+     * dismiss that follows the stop is not forwarded to the phone.
+     */
+    static void pause(Context c) {
+        quietUntil = System.currentTimeMillis() + QUIET_MS;
+        Log.i(BridgeHub.TAG, "fork: pause");
+        sendStop(c, phoneId);
+    }
+
+    /** Rings the fork again after {@link #pause}, unless the ring ended meanwhile. */
+    static void resume(Context c) {
+        if (!ringing) {
+            Log.i(BridgeHub.TAG, "fork: not resumed, the ring ended");
+            return;
+        }
+        Log.i(BridgeHub.TAG, "fork: resume");
+        ring(c, lastId, lastLabel, lastCanSnooze, lastTs);
+    }
+
+    private static void sendStop(Context c, String id) {
         try {
             Intent i = new Intent(ACTION_IN)
                     .setPackage(FORK_PKG)
@@ -177,6 +223,11 @@ final class AlarmFork {
      * {@code /w_alarm/dismiss} and {@code /w_alarm/snooze} into messages to the phone.
      */
     static void onForkAction(Context c, String path, String data) {
+        if (System.currentTimeMillis() < quietUntil) {
+            Log.i(BridgeHub.TAG, "fork: " + path + " ignored, the bridge stopped the fork");
+            return;
+        }
+        if ("/w_alarm/dismiss".equals(path) || "/w_alarm/snooze".equals(path)) ringing = false;
         String pid = phoneId;
         if (pid == null) {
             if (localRing) {
