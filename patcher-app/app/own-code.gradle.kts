@@ -40,6 +40,8 @@ abstract class BuildOwnCode @Inject constructor(private val exec: ExecOperations
     @get:InputDirectory @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val extraSources: DirectoryProperty
     /** Signature-only stubs on the javac classpath that stay out of the dex (watch-mod, shealth-link). */
     @get:InputDirectory @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val stubs: DirectoryProperty
+    /** Library jars (see ExtractLibraryJars): on the javac classpath and dexed into the output with our classes. */
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val libraries: ConfigurableFileCollection
     @get:InputDirectory @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val resources: DirectoryProperty
     @get:InputFile @get:Optional @get:PathSensitive(PathSensitivity.RELATIVE) abstract val manifest: RegularFileProperty
     @get:Input abstract val javaRelease: Property<Int>
@@ -88,6 +90,8 @@ abstract class BuildOwnCode @Inject constructor(private val exec: ExecOperations
             classpath = "$jar:${stubClasses.path}"
         }
         val extra = extraSources.orNull?.asFile?.let { javaFiles(it) } ?: emptyArray()
+        val libJars = libraries.files.filter { it.isFile }.sortedBy { it.name }.map { it.path }
+        if (libJars.isNotEmpty()) classpath = (listOf(classpath) + libJars).joinToString(File.pathSeparator)
         run(javaTool("javac"), *flags.toTypedArray(), "-classpath", classpath, "-d", classes.path,
             *javaFiles(sources.get().asFile), *extra)
         if (classes.walk().none { it.extension == "class" }) throw GradleException("javac produced no classes")
@@ -99,7 +103,7 @@ abstract class BuildOwnCode @Inject constructor(private val exec: ExecOperations
         if (asApk.get()) d8Args += listOf("--lib", jar, "--min-api", minSdk.get().toString())
         else d8Args += listOf("--min-api", minSdk.get().toString(), "--lib", jar)
         stubs.orNull?.let { d8Args += listOf("--classpath", work.resolve("stub-classes").path) }
-        run(*d8Args.toTypedArray(), "--output", dexDir.path, classesJar.path)
+        run(*d8Args.toTypedArray(), "--output", dexDir.path, classesJar.path, *libJars.toTypedArray())
         val dex = dexDir.resolve("classes.dex")
         val out = output.get().asFile.also { it.parentFile.mkdirs() }
         if (!asApk.get()) {
@@ -127,13 +131,66 @@ abstract class BuildOwnCode @Inject constructor(private val exec: ExecOperations
                         if (e.method == ZipEntry.STORED) { size = e.size; compressedSize = e.compressedSize; crc = e.crc } }
                     zout.putNextEntry(ne); zin.getInputStream(e).copyTo(zout); zout.closeEntry()
                 }
-                zout.putNextEntry(ZipEntry("classes.dex")); dex.inputStream().copyTo(zout); zout.closeEntry()
+                // One dex without libraries; with them d8 may spill into classes2.dex, ... (same names in the APK).
+                val dexFiles = dexDir.listFiles()!!.filter { it.extension == "dex" }
+                    .sortedBy { it.name.removeSuffix(".dex").removePrefix("classes").ifEmpty { "1" }.toInt() }
+                for (d in dexFiles) { zout.putNextEntry(ZipEntry(d.name)); d.inputStream().copyTo(zout); zout.closeEntry() }
             }
         }
     }
 
     private fun javaFiles(dir: File): Array<String> =
         dir.walkTopDown().filter { it.isFile && it.extension == "java" }.map { it.path }.sorted().toList().toTypedArray()
+}
+
+/**
+ * Turns resolved library artifacts into plain jars: a jar stays as is, an AAR gives its classes.jar and
+ * the jars under its libs directory. The bridge APKs are linked by aapt2 from their own res/ only, so an AAR
+ * with assets or native libraries fails the task, and library resources (declarations, notification
+ * layouts) are left out with a warning; Java code that reads them would fail at run time, so a library
+ * is only usable here for code paths that do not.
+ */
+@CacheableTask
+abstract class ExtractLibraryJars @Inject constructor(private val fs: FileSystemOperations) : DefaultTask() {
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NAME_ONLY) abstract val artifacts: ConfigurableFileCollection
+    @get:OutputDirectory abstract val jars: DirectoryProperty
+
+    @TaskAction
+    fun extract() {
+        val out = jars.get().asFile
+        fs.delete { delete(out) }
+        out.mkdirs()
+        for (f in artifacts.files.filter { it.isFile }.sortedBy { it.name }) {
+            if (f.extension != "aar") { f.copyTo(out.resolve(f.name)); continue }
+            val base = f.nameWithoutExtension
+            ZipFile(f).use { z ->
+                val bundled = z.entries().asSequence().filter { !it.isDirectory }.map { it.name }.toList()
+                val unsupported = bundled.filter { it.startsWith("assets/") || it.startsWith("jni/") }
+                if (unsupported.isNotEmpty()) throw GradleException("${f.name} carries parts the bridge build would drop: ${unsupported.take(5)}")
+                val res = bundled.count { it.startsWith("res/") }
+                if (res > 0) logger.warn("${f.name}: $res resource file(s) are not packaged into the bridge APK")
+                for (n in bundled.filter { it == "classes.jar" || (it.startsWith("libs/") && it.endsWith(".jar")) }) {
+                    val target = out.resolve(if (n == "classes.jar") "$base.jar" else "$base-${n.substringAfter('/')}")
+                    z.getInputStream(z.getEntry(n)).use { i -> target.outputStream().use { o -> i.copyTo(o) } }
+                }
+            }
+        }
+    }
+}
+
+// Runtime closure of the libraries bundled into bridge-watch (Health Services). Declared only here;
+// the shell build (shm-bridge/scripts/build-bridge.sh) does not resolve it.
+val bridgeWatchLibs: Configuration = configurations.create("bridgeWatchLibs") {
+    isCanBeConsumed = false
+    isCanBeResolved = true
+    attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named<Usage>(Usage.JAVA_RUNTIME)) }
+}
+dependencies { add("bridgeWatchLibs", "androidx.health:health-services-client:1.1.0") }
+
+val extractBridgeWatchLibs = tasks.register<ExtractLibraryJars>("extractBridgeWatchLibs") {
+    group = "build"
+    artifacts.from(bridgeWatchLibs)
+    jars.set(layout.buildDirectory.dir("intermediates/ownCodeLibs/bridge-watch"))
 }
 
 val stagingDir = layout.buildDirectory.dir("intermediates/ownCode")
@@ -183,6 +240,7 @@ val keepAwake = registerBuild("buildKeepAwakeDex", "owncode/tools/keep-awake.dex
     javaRelease.set(8); minSdk.set(30)
 }
 val bridgeWatch = bridge("watch", 30, 36)
+bridgeWatch.configure { libraries.from(extractBridgeWatchLibs.map { it.jars.asFileTree }) }
 val bridgePhone = bridge("phone", 29, 35)
 
 /** Merges the built files and the signed catalogue into one directory registered as generated assets. */

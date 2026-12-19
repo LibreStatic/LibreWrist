@@ -58,6 +58,13 @@
         android:protectionLevel="signature"/>
     <uses-permission android:name="shminterop.shmbridge.permission.ALARM_LINK"/>
 
+    <!-- Copied by hand from the manifest of androidx.health:health-services-client (the bridge build
+         does not merge library manifests): lets the app see the Health Services provider on the watch,
+         and answers its client-version binding. -->
+    <queries>
+        <package android:name="com.google.android.wearable.healthservices"/>
+    </queries>
+
     <application android:label="SHM Bridge" android:allowBackup="false"
         android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round">
         <!-- No launcher entry on purpose: the bridge runs headless. Still startable with
@@ -69,6 +76,14 @@
              has enabled the health capability. -->
         <service android:name=".HealthCollectorService" android:exported="false"
             android:foregroundServiceType="health"/>
+        <!-- Health Services client library (also from its manifest): the provider binds it to read the
+             client library version. -->
+        <service android:name="androidx.health.services.client.VersionApiService" android:exported="true"
+            android:permission="com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING">
+            <intent-filter>
+                <action android:name="hs.versionclient.BIND"/>
+            </intent-filter>
+        </service>
         <!-- Link facts for the installer over adb (shell and the app only; checked in code). -->
         <provider android:name=".LinkInfoProvider"
             android:authorities="shminterop.shmbridge.watch.link"

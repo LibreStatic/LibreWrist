@@ -57,6 +57,43 @@ suggests) is GPL-2.0 per its POM, so the ADB certificate is generated with Bounc
 Licences were written down from the published metadata of the pinned versions; re-check the exact
 text when a version changes. No jar is committed to this repository.
 
+## Bundled into the watch bridge APK
+
+Not part of the patcher app's own dependency graph: `app/own-code.gradle.kts` resolves them in the
+`bridgeWatchLibs` configuration (Maven Central / Google Maven, pinned in `gradle/verification-metadata.xml`),
+extracts the jars (AAR `classes.jar`; AAR resources are not packaged) and dexes them into the
+`shm-bridge-watch.apk` asset, whose code ends up on the user's watch. Only that APK carries them. Closure
+of `androidx.health:health-services-client:1.1.0` (runtime variant). Licences are those of the published POMs.
+
+| Component | Coordinates | Licence | Used for |
+|---|---|---|---|
+| Health Services client | `androidx.health:health-services-client:1.1.0` | Apache-2.0 | workouts through Health Services (declared directly) |
+| Health Services protobuf (shaded protobuf-lite) | `androidx.health:health-services-client-external-protobuf:1.1.0` | BSD-3-Clause (POM) | transitive |
+| Health Services protos | `androidx.health:health-services-client-proto:1.1.0` | Apache-2.0 | transitive |
+| AndroidX Annotation (JVM) | `androidx.annotation:annotation-jvm:1.8.1` | Apache-2.0 | transitive |
+| AndroidX Annotation Experimental | `androidx.annotation:annotation-experimental:1.1.0` | Apache-2.0 | transitive |
+| AndroidX Arch Core runtime | `androidx.arch.core:core-runtime:2.1.0` | Apache-2.0 | transitive |
+| AndroidX Arch Core common | `androidx.arch.core:core-common:2.1.0` | Apache-2.0 | transitive |
+| AndroidX Collection | `androidx.collection:collection:1.0.0` | Apache-2.0 | transitive |
+| AndroidX Concurrent futures | `androidx.concurrent:concurrent-futures:1.1.0` | Apache-2.0 | transitive |
+| AndroidX Concurrent futures (Kotlin) | `androidx.concurrent:concurrent-futures-ktx:1.1.0` | Apache-2.0 | transitive |
+| AndroidX Core | `androidx.core:core:1.7.0` | Apache-2.0 | transitive |
+| AndroidX Core KTX | `androidx.core:core-ktx:1.7.0` | Apache-2.0 | transitive |
+| AndroidX Lifecycle common | `androidx.lifecycle:lifecycle-common:2.3.1` | Apache-2.0 | transitive |
+| AndroidX Lifecycle runtime | `androidx.lifecycle:lifecycle-runtime:2.3.1` | Apache-2.0 | transitive |
+| AndroidX VersionedParcelable | `androidx.versionedparcelable:versionedparcelable:1.1.1` | Apache-2.0 | transitive |
+| Guava (Android flavour) | `com.google.guava:guava:32.0.1-android` | Apache-2.0 | transitive |
+| Guava failureaccess | `com.google.guava:failureaccess:1.0.1` | Apache-2.0 | transitive of Guava |
+| Guava listenablefuture (empty placeholder) | `com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava` | Apache-2.0 | transitive of Guava (no classes) |
+| JSR-305 annotations | `com.google.code.findbugs:jsr305:3.0.2` | Apache-2.0 (POM) | transitive of Guava (no runtime code) |
+| Checker Framework annotations | `org.checkerframework:checker-qual:3.33.0` | MIT | transitive of Guava (no runtime code) |
+| Error Prone annotations | `com.google.errorprone:error_prone_annotations:2.18.0` | Apache-2.0 | transitive of Guava (no runtime code) |
+| J2ObjC annotations | `com.google.j2objc:j2objc-annotations:2.8` | Apache-2.0 | transitive of Guava (no runtime code) |
+| JSpecify | `org.jspecify:jspecify:1.0.0` | Apache-2.0 | transitive (no runtime code) |
+| Kotlin standard library | `org.jetbrains.kotlin:kotlin-stdlib:2.1.20` | Apache-2.0 | transitive |
+| JetBrains annotations | `org.jetbrains:annotations:23.0.0` | Apache-2.0 | transitive of the Kotlin standard library (no runtime code) |
+| kotlinx.coroutines (JVM core) | `org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.9.0` | Apache-2.0 | transitive of the Health Services client |
+
 ## Build and test only (never in the app)
 
 | Component | Coordinates | Licence |

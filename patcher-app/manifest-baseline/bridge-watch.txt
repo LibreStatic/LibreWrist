@@ -4,6 +4,7 @@ exported provider shminterop.shmbridge.watch.LinkInfoProvider permission=- autho
 exported receiver shminterop.shmbridge.watch.AlarmForkReceiver permission=shminterop.shmbridge.permission.ALARM_LINK actions=shminterop.shmbridge.alarm.OUT
 exported receiver shminterop.shmbridge.watch.BridgeActionReceiver permission=android.permission.DUMP actions=shminterop.shmbridge.DEBUG_RECV,shminterop.shmbridge.DEBUG_SEND
 exported receiver shminterop.shmbridge.watch.BridgeAlarmReceiver permission=android.permission.DUMP actions=android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED,android.intent.action.BOOT_COMPLETED,android.intent.action.MY_PACKAGE_REPLACED,shminterop.shmbridge.START
+exported service androidx.health.services.client.VersionApiService permission=com.google.android.wearable.healthservices.permission.PASSIVE_DATA_BINDING actions=hs.versionclient.BIND
 exported service shminterop.shmbridge.watch.CallWatchService permission=android.permission.BIND_INCALL_SERVICE actions=android.telecom.InCallService
 exported service shminterop.shmbridge.watch.LinkPresenceService permission=android.permission.BIND_COMPANION_DEVICE_SERVICE actions=android.companion.CompanionDeviceService
 exported service shminterop.shmbridge.watch.SamsungAlarmListener permission=android.permission.BIND_NOTIFICATION_LISTENER_SERVICE actions=android.service.notification.NotificationListenerService
