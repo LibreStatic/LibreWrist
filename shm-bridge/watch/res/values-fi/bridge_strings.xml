@@ -19,4 +19,6 @@
     <string name="notif_channel_urgent">%1$s (kiireellinen)</string>
     <string name="health_channel">Terveystiedot</string>
     <string name="health_text">Kerää tietoja Health+:lle</string>
+    <string name="workout_channel">Treeni</string>
+    <string name="workout_text">Treeniä tallennetaan</string>
 </resources>

@@ -19,4 +19,6 @@
     <string name="notif_channel_urgent">%1$s (haster)</string>
     <string name="health_channel">Helsedata</string>
     <string name="health_text">Samler data for Health+</string>
+    <string name="workout_channel">Trening</string>
+    <string name="workout_text">Registrerer treningen</string>
 </resources>

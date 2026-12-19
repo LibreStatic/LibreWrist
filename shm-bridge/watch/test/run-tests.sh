@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Host-side (JVM) tests for the watch bridge and the classes both bridges share: compiles the
-# pure-Java classes (no Android: FrameMux, EpochAggregator, HealthOutbox, RestModeTracker,
+# pure-Java classes (no Android: FrameMux, EpochAggregator, HealthOutbox, RestModeTracker, WorkoutSession/Codec/Store,
 # shm-bridge/common/src except the Android* classes) together with the tests and runs them with
 # loopback sockets standing in for RFCOMM.
 # Runs against the sources with the `shminterop` marker (the prefix is irrelevant here).
@@ -28,6 +28,9 @@ javac --release 11 -nowarn -encoding UTF-8 -d "$OUT/classes" \
   ../src/shminterop/shmbridge/watch/SyntheticEpochs.java \
   ../src/shminterop/shmbridge/watch/HealthOutbox.java \
   ../src/shminterop/shmbridge/watch/RestModeTracker.java \
+  ../src/shminterop/shmbridge/watch/WorkoutSession.java \
+  ../src/shminterop/shmbridge/watch/WorkoutCodec.java \
+  ../src/shminterop/shmbridge/watch/WorkoutStore.java \
   $(find "$COMMON/src" -name '*.java' ! -name 'Android*.java') \
   $(find "$COMMON/test/src" src -name '*.java')
 
@@ -40,4 +43,5 @@ for t in shminterop.shmbridge.watch.FrameMuxTest \
   java -Xmx512m -Dtest.work="$OUT/keys" -cp "$OUT/classes" "$t" || FAILED=1
 done
 HEALTH_TEST_TMP="$OUT/tmp" java -Xmx256m -cp "$OUT/classes" shminterop.shmbridge.watch.HealthCoreTest || FAILED=1
+HEALTH_TEST_TMP="$OUT/tmp" java -Xmx256m -cp "$OUT/classes" shminterop.shmbridge.watch.WorkoutCoreTest || FAILED=1
 exit "$FAILED"

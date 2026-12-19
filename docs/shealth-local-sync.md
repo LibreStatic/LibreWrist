@@ -11,6 +11,9 @@ watch bridge (HealthCollector: own sensors) --RFCOMM /__bridge__/health/*--> pho
   --bundled Samsung Health SDK (in-process)--> Health+ internal store
 ```
 
+Workouts (GPS, heart rate, distance) are recorded on the watch by a separate component, see
+[workouts.md](workouts.md).
+
 The features that need a *connected* watch (as opposed to this data route) use a second link, where the
 bridge emulates a registered watch: [shealth-watch-link.md](shealth-watch-link.md).
 

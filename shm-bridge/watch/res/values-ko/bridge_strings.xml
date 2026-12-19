@@ -19,4 +19,6 @@
     <string name="notif_channel_urgent">%1$s(긴급)</string>
     <string name="health_channel">건강 데이터 수집</string>
     <string name="health_text">Health+용 데이터 수집 중</string>
+    <string name="workout_channel">운동</string>
+    <string name="workout_text">운동 기록 중</string>
 </resources>

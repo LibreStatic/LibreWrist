@@ -19,4 +19,6 @@
     <string name="notif_channel_urgent">%1$s (mendesak)</string>
     <string name="health_channel">Pengumpulan data kesehatan</string>
     <string name="health_text">Mengumpulkan data untuk Health+</string>
+    <string name="workout_channel">Latihan</string>
+    <string name="workout_text">Merekam latihan Anda</string>
 </resources>

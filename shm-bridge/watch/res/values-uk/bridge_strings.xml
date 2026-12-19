@@ -19,4 +19,6 @@
     <string name="notif_channel_urgent">%1$s (терміново)</string>
     <string name="health_channel">Збір даних про здоров’я</string>
     <string name="health_text">Збір даних для Health+</string>
+    <string name="workout_channel">Тренування</string>
+    <string name="workout_text">Триває запис тренування</string>
 </resources>

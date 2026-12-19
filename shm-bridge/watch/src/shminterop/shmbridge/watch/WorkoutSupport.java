@@ -7,8 +7,8 @@ import androidx.health.services.client.HealthServicesClient;
 
 /**
  * Entry point for workout recording through Health Services (androidx.health:health-services-client,
- * bundled into the bridge by patcher-app/app/own-code.gradle.kts). Only the client lookup exists so far;
- * nothing calls it yet.
+ * bundled into the bridge by patcher-app/app/own-code.gradle.kts): the client lookup used by
+ * {@link WorkoutService}.
  */
 final class WorkoutSupport {
     private WorkoutSupport() {}

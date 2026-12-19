@@ -19,4 +19,6 @@
     <string name="notif_channel_urgent">%1$s（緊急）</string>
     <string name="health_channel">ヘルスデータ収集</string>
     <string name="health_text">Health+ 用にデータを収集中</string>
+    <string name="workout_channel">ワークアウト</string>
+    <string name="workout_text">ワークアウトを記録中</string>
 </resources>

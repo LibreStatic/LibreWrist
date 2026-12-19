@@ -19,4 +19,6 @@
     <string name="notif_channel_urgent">%1$s (hastende)</string>
     <string name="health_channel">Sundhedsdata</string>
     <string name="health_text">Indsamler data til Health+</string>
+    <string name="workout_channel">Træning</string>
+    <string name="workout_text">Optager din træning</string>
 </resources>

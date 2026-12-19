@@ -19,4 +19,6 @@
     <string name="notif_channel_urgent">%1$s (brådskande)</string>
     <string name="health_channel">Hälsodata</string>
     <string name="health_text">Samlar in data för Health+</string>
+    <string name="workout_channel">Träning</string>
+    <string name="workout_text">Träningspasset registreras</string>
 </resources>

@@ -19,4 +19,6 @@
     <string name="notif_channel_urgent">%1$s（緊急）</string>
     <string name="health_channel">健康資料收集</string>
     <string name="health_text">正在為 Health+ 收集資料</string>
+    <string name="workout_channel">運動</string>
+    <string name="workout_text">正在記錄運動</string>
 </resources>

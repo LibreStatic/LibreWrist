@@ -52,6 +52,12 @@
     <!-- Health permissions of Android 16 for the heart-rate sensor (API 36) -->
     <uses-permission android:name="android.permission.health.READ_HEART_RATE"/>
     <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"/>
+    <!-- Workout recorder (WorkoutService, docs/workouts.md): the location foreground service type and
+         the GPS track. Runtime permissions; without a grant the workout is recorded without GPS:
+         adb shell pm grant shminterop.shmbridge.watch android.permission.ACCESS_FINE_LOCATION -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
 
     <!-- Signature permission shared with the Samsung Alarm app fork (shminterop.shmbridge.alarm). -->
     <permission android:name="shminterop.shmbridge.permission.ALARM_LINK"
@@ -76,6 +82,11 @@
              has enabled the health capability. -->
         <service android:name=".HealthCollectorService" android:exported="false"
             android:foregroundServiceType="health"/>
+        <!-- Workout recorder over Health Services' ExerciseClient. Started and stopped by intent
+             (WorkoutService.ACTION_START / ACTION_STOP); the shell reaches it through the DUMP-guarded
+             WorkoutActionReceiver below. -->
+        <service android:name=".WorkoutService" android:exported="false"
+            android:foregroundServiceType="health|location"/>
         <!-- Health Services client library (also from its manifest): the provider binds it to read the
              client library version. -->
         <service android:name="androidx.health.services.client.VersionApiService" android:exported="true"
@@ -103,6 +114,14 @@
             <intent-filter>
                 <action android:name="shminterop.shmbridge.DEBUG_SEND"/>
                 <action android:name="shminterop.shmbridge.DEBUG_RECV"/>
+            </intent-filter>
+        </receiver>
+        <!-- Workout start/stop from the shell, same guard as BridgeActionReceiver. -->
+        <receiver android:name=".WorkoutActionReceiver" android:exported="true"
+            android:permission="android.permission.DUMP">
+            <intent-filter>
+                <action android:name="shminterop.shmbridge.watch.action.WORKOUT_START"/>
+                <action android:name="shminterop.shmbridge.watch.action.WORKOUT_STOP"/>
             </intent-filter>
         </receiver>
         <receiver android:name=".BridgeAlarmReceiver" android:exported="true"

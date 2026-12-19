@@ -20,7 +20,9 @@
   "comms_text": "Phone: body of that always-on notification (title is the brand 'SHM Bridge').",
   "listener_label": "Phone: name shown in Settings > Notification access. 'SHM Bridge' is a brand: keep it in Latin script; translate only the word in parentheses.",
   "health_channel": "Watch: notification channel name for the foreground service that collects health sensor data (steps, heart rate, motion) for the Health+ app. Users may turn the notification off.",
-  "health_text": "Watch: body of that notification (title is the brand 'SHM Bridge'). Must be short: round watch screen."
+  "health_text": "Watch: body of that notification (title is the brand 'SHM Bridge'). Must be short: round watch screen.",
+  "workout_channel": "Watch: name of the notification channel for the workout recorder (a workout is being recorded). Short noun, shown in the watch's notification settings.",
+  "workout_text": "Watch: body of the notification while a workout is being recorded (title is the brand 'SHM Bridge'). Must be short: round watch screen."
  },
  "en": {
   "link_channel": "Phone connection",
@@ -43,7 +45,9 @@
   "comms_text": "Sends notifications, alarms and calls to your watch",
   "listener_label": "SHM Bridge (watch)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "es": {
   "link_channel": "Conexión con el teléfono",
@@ -66,7 +70,9 @@
   "comms_text": "Envía notificaciones, alarmas y llamadas a tu reloj",
   "listener_label": "SHM Bridge (reloj)",
   "health_channel": "Recolección de salud",
-  "health_text": "Recopilando datos para Health+"
+  "health_text": "Recopilando datos para Health+",
+  "workout_channel": "Entrenamiento",
+  "workout_text": "Grabando tu entrenamiento"
  },
  "es-rAR": {
   "link_channel": "Conexión con el teléfono",
@@ -89,7 +95,9 @@
   "comms_text": "Envía notificaciones, alarmas y llamadas a tu reloj",
   "listener_label": "SHM Bridge (reloj)",
   "health_channel": "Recolección de salud",
-  "health_text": "Recopilando datos para Health+"
+  "health_text": "Recopilando datos para Health+",
+  "workout_channel": "Entrenamiento",
+  "workout_text": "Grabando tu entrenamiento"
  },
  "af": {
   "link_channel": "Foonverbinding",
@@ -112,7 +120,9 @@
   "comms_text": "Stuur kennisgewings, alarms en oproepe na jou horlosie",
   "listener_label": "SHM Bridge (horlosie)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "am": {
   "link_channel": "የስልክ ግንኙነት",
@@ -135,7 +145,9 @@
   "comms_text": "ማሳወቂያዎችን፣ ማንቂያዎችን እና ጥሪዎችን ወደ ሰዓትዎ ይልካል",
   "listener_label": "SHM Bridge (ሰዓት)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "ar": {
   "link_channel": "الاتصال بالهاتف",
@@ -158,7 +170,9 @@
   "comms_text": "يرسل الإشعارات والمنبّهات والمكالمات إلى ساعتك",
   "listener_label": "SHM Bridge (الساعة)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "as": {
   "link_channel": "ফোনৰ সংযোগ",
@@ -181,7 +195,9 @@
   "comms_text": "আপোনাৰ ঘড়ীলৈ জাননী, এলাৰ্ম আৰু কল পঠায়",
   "listener_label": "SHM Bridge (ঘড়ী)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "az": {
   "link_channel": "Telefon bağlantısı",
@@ -204,7 +220,9 @@
   "comms_text": "Bildirişləri, siqnalları və zəngləri saatınıza göndərir",
   "listener_label": "SHM Bridge (saat)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "be": {
   "link_channel": "Злучэнне з тэлефонам",
@@ -227,7 +245,9 @@
   "comms_text": "Адпраўляе апавяшчэнні, будзільнікі і выклікі на гадзіннік",
   "listener_label": "SHM Bridge (гадзіннік)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "bg": {
   "link_channel": "Връзка с телефона",
@@ -250,7 +270,9 @@
   "comms_text": "Изпраща известия, будилници и обаждания към часовника ви",
   "listener_label": "SHM Bridge (часовник)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "bn": {
   "link_channel": "ফোন সংযোগ",
@@ -273,7 +295,9 @@
   "comms_text": "আপনার ঘড়িতে বিজ্ঞপ্তি, অ্যালার্ম ও কল পাঠায়",
   "listener_label": "SHM Bridge (ঘড়ি)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "bo": {
   "link_channel": "ཁ་པར་སྦྲེལ་མཐུད།",
@@ -296,7 +320,9 @@
   "comms_text": "ཁྱེད་ཀྱི་ལག་ཆུ་ཚོད་ལ་བརྡ་ཐོ་དང་ཡ་རྒྱུད། འབོད་བརྡ་སྐུར།",
   "listener_label": "SHM Bridge (ལག་ཆུ་ཚོད།)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "bs": {
   "link_channel": "Veza s telefonom",
@@ -319,7 +345,9 @@
   "comms_text": "Šalje obavještenja, alarme i pozive na vaš sat",
   "listener_label": "SHM Bridge (sat)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "ca": {
   "link_channel": "Connexió amb el telèfon",
@@ -342,7 +370,9 @@
   "comms_text": "Envia notificacions, alarmes i trucades al rellotge",
   "listener_label": "SHM Bridge (rellotge)",
   "health_channel": "Recollida de salut",
-  "health_text": "Recopilant dades per a Health+"
+  "health_text": "Recopilant dades per a Health+",
+  "workout_channel": "Entrenament",
+  "workout_text": "Gravant el teu entrenament"
  },
  "cs": {
   "link_channel": "Připojení k telefonu",
@@ -365,7 +395,9 @@
   "comms_text": "Odesílá oznámení, budíky a hovory do hodinek",
   "listener_label": "SHM Bridge (hodinky)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "da": {
   "link_channel": "Telefonforbindelse",
@@ -388,7 +420,9 @@
   "comms_text": "Sender notifikationer, alarmer og opkald til dit ur",
   "listener_label": "SHM Bridge (ur)",
   "health_channel": "Sundhedsdata",
-  "health_text": "Indsamler data til Health+"
+  "health_text": "Indsamler data til Health+",
+  "workout_channel": "Træning",
+  "workout_text": "Optager din træning"
  },
  "de": {
   "link_channel": "Telefonverbindung",
@@ -411,7 +445,9 @@
   "comms_text": "Sendet Benachrichtigungen, Wecker und Anrufe an deine Uhr",
   "listener_label": "SHM Bridge (Uhr)",
   "health_channel": "Gesundheitsdaten",
-  "health_text": "Sammelt Sensordaten für Health+"
+  "health_text": "Sammelt Sensordaten für Health+",
+  "workout_channel": "Training",
+  "workout_text": "Training wird aufgezeichnet"
  },
  "el": {
   "link_channel": "Σύνδεση με το τηλέφωνο",
@@ -434,7 +470,9 @@
   "comms_text": "Στέλνει ειδοποιήσεις, ξυπνητήρια και κλήσεις στο ρολόι σας",
   "listener_label": "SHM Bridge (ρολόι)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "et": {
   "link_channel": "Telefoniühendus",
@@ -457,7 +495,9 @@
   "comms_text": "Saadab teavitused, äratused ja kõned kellale",
   "listener_label": "SHM Bridge (kell)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "eu": {
   "link_channel": "Telefonoaren konexioa",
@@ -480,7 +520,9 @@
   "comms_text": "Jakinarazpenak, alarmak eta deiak bidaltzen dizkio zure erlojuari",
   "listener_label": "SHM Bridge (erlojua)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "fa": {
   "link_channel": "اتصال تلفن",
@@ -503,7 +545,9 @@
   "comms_text": "اعلان‌ها، زنگ‌های هشدار و تماس‌ها را به ساعت شما ارسال می‌کند",
   "listener_label": "SHM Bridge (ساعت)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "fi": {
   "link_channel": "Puhelinyhteys",
@@ -526,7 +570,9 @@
   "comms_text": "Lähettää ilmoitukset, herätykset ja puhelut kelloosi",
   "listener_label": "SHM Bridge (kello)",
   "health_channel": "Terveystiedot",
-  "health_text": "Kerää tietoja Health+:lle"
+  "health_text": "Kerää tietoja Health+:lle",
+  "workout_channel": "Treeni",
+  "workout_text": "Treeniä tallennetaan"
  },
  "fr": {
   "link_channel": "Connexion au téléphone",
@@ -549,7 +595,9 @@
   "comms_text": "Envoie les notifications, alarmes et appels à votre montre",
   "listener_label": "SHM Bridge (montre)",
   "health_channel": "Collecte santé",
-  "health_text": "Collecte des données pour Health+"
+  "health_text": "Collecte des données pour Health+",
+  "workout_channel": "Entraînement",
+  "workout_text": "Enregistrement de l’entraînement"
  },
  "ga": {
   "link_channel": "Ceangal an ghutháin",
@@ -572,7 +620,9 @@
   "comms_text": "Seolann sé fógraí, aláraim agus glaonna chuig d'uaireadóir",
   "listener_label": "SHM Bridge (uaireadóir)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "gl": {
   "link_channel": "Conexión co teléfono",
@@ -595,7 +645,9 @@
   "comms_text": "Envía notificacións, alarmas e chamadas ao reloxo",
   "listener_label": "SHM Bridge (reloxo)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "gu": {
   "link_channel": "ફોન કનેક્શન",
@@ -618,7 +670,9 @@
   "comms_text": "તમારી ઘડિયાળ પર સૂચનાઓ, અલાર્મ અને કૉલ મોકલે છે",
   "listener_label": "SHM Bridge (ઘડિયાળ)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "ha": {
   "link_channel": "Haɗin waya",
@@ -641,7 +695,9 @@
   "comms_text": "Yana aika sanarwa, ƙararrawa da kira zuwa agogonka",
   "listener_label": "SHM Bridge (agogo)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "iw": {
   "link_channel": "חיבור לטלפון",
@@ -664,7 +720,9 @@
   "comms_text": "שולח לשעון התראות, שעונים מעוררים ושיחות",
   "listener_label": "SHM Bridge (שעון)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "hi": {
   "link_channel": "फ़ोन कनेक्शन",
@@ -687,7 +745,9 @@
   "comms_text": "आपकी घड़ी को सूचनाएं, अलार्म और कॉल भेजता है",
   "listener_label": "SHM Bridge (घड़ी)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "hr": {
   "link_channel": "Veza s telefonom",
@@ -710,7 +770,9 @@
   "comms_text": "Šalje obavijesti, alarme i pozive na sat",
   "listener_label": "SHM Bridge (sat)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "hu": {
   "link_channel": "Telefonkapcsolat",
@@ -733,7 +795,9 @@
   "comms_text": "Értesítéseket, ébresztéseket és hívásokat küld az órára",
   "listener_label": "SHM Bridge (óra)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "hy": {
   "link_channel": "Հեռախոսի միացում",
@@ -756,7 +820,9 @@
   "comms_text": "Ծանուցումները, զարթուցիչները և զանգերը ուղարկում է ժամացույցին",
   "listener_label": "SHM Bridge (ժամացույց)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "in": {
   "link_channel": "Koneksi ponsel",
@@ -779,7 +845,9 @@
   "comms_text": "Mengirim notifikasi, alarm, dan panggilan ke jam",
   "listener_label": "SHM Bridge (jam)",
   "health_channel": "Pengumpulan data kesehatan",
-  "health_text": "Mengumpulkan data untuk Health+"
+  "health_text": "Mengumpulkan data untuk Health+",
+  "workout_channel": "Latihan",
+  "workout_text": "Merekam latihan Anda"
  },
  "ig": {
   "link_channel": "Njikọ ekwentị",
@@ -802,7 +870,9 @@
   "comms_text": "Na-ezipụ ọkwa, alamu na oku na elekere gị",
   "listener_label": "SHM Bridge (elekere)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "is": {
   "link_channel": "Tenging við síma",
@@ -825,7 +895,9 @@
   "comms_text": "Sendir tilkynningar, vekjara og símtöl í úrið",
   "listener_label": "SHM Bridge (úr)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "it": {
   "link_channel": "Connessione al telefono",
@@ -848,7 +920,9 @@
   "comms_text": "Invia notifiche, sveglie e chiamate all'orologio",
   "listener_label": "SHM Bridge (orologio)",
   "health_channel": "Raccolta salute",
-  "health_text": "Raccolta dati per Health+"
+  "health_text": "Raccolta dati per Health+",
+  "workout_channel": "Allenamento",
+  "workout_text": "Registrazione dell’allenamento"
  },
  "ja": {
   "link_channel": "スマートフォン接続",
@@ -871,7 +945,9 @@
   "comms_text": "通知、アラーム、通話をウォッチに送信します",
   "listener_label": "SHM Bridge（ウォッチ）",
   "health_channel": "ヘルスデータ収集",
-  "health_text": "Health+ 用にデータを収集中"
+  "health_text": "Health+ 用にデータを収集中",
+  "workout_channel": "ワークアウト",
+  "workout_text": "ワークアウトを記録中"
  },
  "ka": {
   "link_channel": "ტელეფონთან კავშირი",
@@ -894,7 +970,9 @@
   "comms_text": "საათზე აგზავნის შეტყობინებებს, მაღვიძარებსა და ზარებს",
   "listener_label": "SHM Bridge (საათი)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "kk": {
   "link_channel": "Телефон байланысы",
@@ -917,7 +995,9 @@
   "comms_text": "Хабарландыруларды, оятқыштарды және қоңырауларды сағатқа жібереді",
   "listener_label": "SHM Bridge (сағат)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "km": {
   "link_channel": "ការតភ្ជាប់ទូរសព្ទ",
@@ -940,7 +1020,9 @@
   "comms_text": "ផ្ញើការជូនដំណឹង ម៉ោងរោទ៍ និងការហៅទៅនាឡិការបស់អ្នក",
   "listener_label": "SHM Bridge (នាឡិកា)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "kn": {
   "link_channel": "ಫೋನ್ ಸಂಪರ್ಕ",
@@ -963,7 +1045,9 @@
   "comms_text": "ನಿಮ್ಮ ವಾಚ್‌ಗೆ ಅಧಿಸೂಚನೆಗಳು, ಅಲಾರಾಂಗಳು ಮತ್ತು ಕರೆಗಳನ್ನು ಕಳುಹಿಸುತ್ತದೆ",
   "listener_label": "SHM Bridge (ವಾಚ್)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "ko": {
   "link_channel": "휴대전화 연결",
@@ -986,7 +1070,9 @@
   "comms_text": "알림, 알람, 통화를 워치로 보냅니다",
   "listener_label": "SHM Bridge (워치)",
   "health_channel": "건강 데이터 수집",
-  "health_text": "Health+용 데이터 수집 중"
+  "health_text": "Health+용 데이터 수집 중",
+  "workout_channel": "운동",
+  "workout_text": "운동 기록 중"
  },
  "ky": {
   "link_channel": "Телефон байланышы",
@@ -1009,7 +1095,9 @@
   "comms_text": "Саатка билдирмелерди, ойготкучтарды жана чалууларды жөнөтөт",
   "listener_label": "SHM Bridge (саат)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "lo": {
   "link_channel": "ການເຊື່ອມຕໍ່ໂທລະສັບ",
@@ -1032,7 +1120,9 @@
   "comms_text": "ສົ່ງການແຈ້ງເຕືອນ, ໂມງປຸກ ແລະ ສາຍໂທໄປຍັງໂມງຂອງທ່ານ",
   "listener_label": "SHM Bridge (ໂມງ)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "lt": {
   "link_channel": "Telefono ryšys",
@@ -1055,7 +1145,9 @@
   "comms_text": "Siunčia pranešimus, žadintuvus ir skambučius į laikrodį",
   "listener_label": "SHM Bridge (laikrodis)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "lv": {
   "link_channel": "Savienojums ar tālruni",
@@ -1078,7 +1170,9 @@
   "comms_text": "Sūta paziņojumus, modinātājus un zvanus uz pulksteni",
   "listener_label": "SHM Bridge (pulkstenis)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "mk": {
   "link_channel": "Врска со телефонот",
@@ -1101,7 +1195,9 @@
   "comms_text": "Испраќа известувања, аларми и повици на часовникот",
   "listener_label": "SHM Bridge (часовник)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "ml": {
   "link_channel": "ഫോൺ കണക്ഷൻ",
@@ -1124,7 +1220,9 @@
   "comms_text": "അറിയിപ്പുകളും അലാറങ്ങളും കോളുകളും വാച്ചിലേക്ക് അയയ്ക്കുന്നു",
   "listener_label": "SHM Bridge (വാച്ച്)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "mn": {
   "link_channel": "Утасны холболт",
@@ -1147,7 +1245,9 @@
   "comms_text": "Мэдэгдэл, сэрүүлэг, дуудлагыг цаг руу илгээнэ",
   "listener_label": "SHM Bridge (цаг)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "mr": {
   "link_channel": "फोन कनेक्शन",
@@ -1170,7 +1270,9 @@
   "comms_text": "सूचना, अलार्म आणि कॉल तुमच्या घड्याळावर पाठवते",
   "listener_label": "SHM Bridge (घड्याळ)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "ms": {
   "link_channel": "Sambungan telefon",
@@ -1193,7 +1295,9 @@
   "comms_text": "Menghantar pemberitahuan, penggera dan panggilan ke jam tangan anda",
   "listener_label": "SHM Bridge (jam tangan)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "my": {
   "link_channel": "ဖုန်းချိတ်ဆက်မှု",
@@ -1216,7 +1320,9 @@
   "comms_text": "အသိပေးချက်များ၊ နှိုးစက်များနှင့် ခေါ်ဆိုမှုများကို သင့်နာရီသို့ ပို့သည်",
   "listener_label": "SHM Bridge (နာရီ)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "nb": {
   "link_channel": "Telefontilkobling",
@@ -1239,7 +1345,9 @@
   "comms_text": "Sender varsler, alarmer og anrop til klokken din",
   "listener_label": "SHM Bridge (klokke)",
   "health_channel": "Helsedata",
-  "health_text": "Samler data for Health+"
+  "health_text": "Samler data for Health+",
+  "workout_channel": "Trening",
+  "workout_text": "Registrerer treningen"
  },
  "ne": {
   "link_channel": "फोन कनेक्सन",
@@ -1262,7 +1370,9 @@
   "comms_text": "सूचना, अलार्म र कलहरू तपाईंको घडीमा पठाउँछ",
   "listener_label": "SHM Bridge (घडी)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "nl": {
   "link_channel": "Telefoonverbinding",
@@ -1285,7 +1395,9 @@
   "comms_text": "Stuurt meldingen, wekkers en gesprekken naar je horloge",
   "listener_label": "SHM Bridge (horloge)",
   "health_channel": "Gezondheidsgegevens",
-  "health_text": "Verzamelt gegevens voor Health+"
+  "health_text": "Verzamelt gegevens voor Health+",
+  "workout_channel": "Training",
+  "workout_text": "Training wordt opgenomen"
  },
  "or": {
   "link_channel": "ଫୋନ୍ ସଂଯୋଗ",
@@ -1308,7 +1420,9 @@
   "comms_text": "ବିଜ୍ଞପ୍ତି, ଆଲାର୍ମ ଓ କଲ୍ ଆପଣଙ୍କ ଘଡ଼ିକୁ ପଠାଏ",
   "listener_label": "SHM Bridge (ଘଡ଼ି)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "pa": {
   "link_channel": "ਫ਼ੋਨ ਕਨੈਕਸ਼ਨ",
@@ -1331,7 +1445,9 @@
   "comms_text": "ਸੂਚਨਾਵਾਂ, ਅਲਾਰਮ ਅਤੇ ਕਾਲਾਂ ਤੁਹਾਡੀ ਘੜੀ 'ਤੇ ਭੇਜਦਾ ਹੈ",
   "listener_label": "SHM Bridge (ਘੜੀ)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "pl": {
   "link_channel": "Połączenie z telefonem",
@@ -1354,7 +1470,9 @@
   "comms_text": "Wysyła powiadomienia, alarmy i połączenia na zegarek",
   "listener_label": "SHM Bridge (zegarek)",
   "health_channel": "Dane zdrowotne",
-  "health_text": "Zbieranie danych dla Health+"
+  "health_text": "Zbieranie danych dla Health+",
+  "workout_channel": "Trening",
+  "workout_text": "Zapisywanie treningu"
  },
  "pt": {
   "link_channel": "Conexão com o smartphone",
@@ -1377,7 +1495,9 @@
   "comms_text": "Envia notificações, alarmes e chamadas para o relógio",
   "listener_label": "SHM Bridge (relógio)",
   "health_channel": "Coleta de saúde",
-  "health_text": "Coletando dados para o Health+"
+  "health_text": "Coletando dados para o Health+",
+  "workout_channel": "Treino",
+  "workout_text": "Gravando seu treino"
  },
  "pt-rPT": {
   "link_channel": "Ligação ao telemóvel",
@@ -1400,7 +1520,9 @@
   "comms_text": "Envia notificações, alarmes e chamadas para o relógio",
   "listener_label": "SHM Bridge (relógio)",
   "health_channel": "Recolha de saúde",
-  "health_text": "A recolher dados para o Health+"
+  "health_text": "A recolher dados para o Health+",
+  "workout_channel": "Treino",
+  "workout_text": "A gravar o treino"
  },
  "ro": {
   "link_channel": "Conexiune la telefon",
@@ -1423,7 +1545,9 @@
   "comms_text": "Trimite notificări, alarme și apeluri către ceas",
   "listener_label": "SHM Bridge (ceas)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "ru": {
   "link_channel": "Связь с телефоном",
@@ -1446,7 +1570,9 @@
   "comms_text": "Отправляет уведомления, будильники и вызовы на часы",
   "listener_label": "SHM Bridge (часы)",
   "health_channel": "Сбор данных о здоровье",
-  "health_text": "Сбор данных для Health+"
+  "health_text": "Сбор данных для Health+",
+  "workout_channel": "Тренировка",
+  "workout_text": "Идёт запись тренировки"
  },
  "si": {
   "link_channel": "දුරකථන සම්බන්ධතාව",
@@ -1469,7 +1595,9 @@
   "comms_text": "දැනුම්දීම්, ඇලාර්ම සහ ඇමතුම් ඔබගේ ඔරලෝසුවට යවයි",
   "listener_label": "SHM Bridge (ඔරලෝසුව)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "sk": {
   "link_channel": "Pripojenie k telefónu",
@@ -1492,7 +1620,9 @@
   "comms_text": "Posiela upozornenia, budíky a hovory do hodiniek",
   "listener_label": "SHM Bridge (hodinky)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "sl": {
   "link_channel": "Povezava s telefonom",
@@ -1515,7 +1645,9 @@
   "comms_text": "Pošilja obvestila, alarme in klice v vašo uro",
   "listener_label": "SHM Bridge (ura)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "sq": {
   "link_channel": "Lidhja me telefonin",
@@ -1538,7 +1670,9 @@
   "comms_text": "Dërgon njoftimet, alarmet dhe telefonatat te ora juaj",
   "listener_label": "SHM Bridge (ora)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "sr": {
   "link_channel": "Веза са телефоном",
@@ -1561,7 +1695,9 @@
   "comms_text": "Шаље обавештења, аларме и позиве на сат",
   "listener_label": "SHM Bridge (сат)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "b+sr+Latn": {
   "link_channel": "Veza sa telefonom",
@@ -1584,7 +1720,9 @@
   "comms_text": "Šalje obaveštenja, alarme i pozive na sat",
   "listener_label": "SHM Bridge (sat)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "sv": {
   "link_channel": "Telefonanslutning",
@@ -1607,7 +1745,9 @@
   "comms_text": "Skickar aviseringar, alarm och samtal till klockan",
   "listener_label": "SHM Bridge (klocka)",
   "health_channel": "Hälsodata",
-  "health_text": "Samlar in data för Health+"
+  "health_text": "Samlar in data för Health+",
+  "workout_channel": "Träning",
+  "workout_text": "Träningspasset registreras"
  },
  "ta": {
   "link_channel": "ஃபோன் இணைப்பு",
@@ -1630,7 +1770,9 @@
   "comms_text": "அறிவிப்புகள், அலாரங்கள், அழைப்புகளை உங்கள் வாட்சுக்கு அனுப்பும்",
   "listener_label": "SHM Bridge (வாட்ச்)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "te": {
   "link_channel": "ఫోన్ కనెక్షన్",
@@ -1653,7 +1795,9 @@
   "comms_text": "నోటిఫికేషన్‌లు, అలారాలు, కాల్స్‌ను మీ వాచ్‌కు పంపుతుంది",
   "listener_label": "SHM Bridge (వాచ్)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "tg": {
   "link_channel": "Пайвастшавӣ ба телефон",
@@ -1676,7 +1820,9 @@
   "comms_text": "Огоҳиҳо, ҳушдорҳо ва зангҳоро ба соати шумо мефиристад",
   "listener_label": "SHM Bridge (соат)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "th": {
   "link_channel": "การเชื่อมต่อโทรศัพท์",
@@ -1699,7 +1845,9 @@
   "comms_text": "ส่งการแจ้งเตือน การปลุก และสายโทรเข้าไปยังนาฬิกาของคุณ",
   "listener_label": "SHM Bridge (นาฬิกา)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "tk": {
   "link_channel": "Telefon baglanyşygy",
@@ -1722,7 +1870,9 @@
   "comms_text": "Habarnamalary, budilnikleri we jaňlary sagadyňyza iberýär",
   "listener_label": "SHM Bridge (sagat)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "tl": {
   "link_channel": "Koneksyon sa telepono",
@@ -1745,7 +1895,9 @@
   "comms_text": "Nagpapadala ng mga notification, alarm, at tawag sa iyong relo",
   "listener_label": "SHM Bridge (relo)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "tr": {
   "link_channel": "Telefon bağlantısı",
@@ -1768,7 +1920,9 @@
   "comms_text": "Bildirimleri, alarmları ve aramaları saatinize gönderir",
   "listener_label": "SHM Bridge (saat)",
   "health_channel": "Sağlık verisi toplama",
-  "health_text": "Health+ için veri toplanıyor"
+  "health_text": "Health+ için veri toplanıyor",
+  "workout_channel": "Antrenman",
+  "workout_text": "Antrenman kaydediliyor"
  },
  "ug": {
   "link_channel": "تېلېفون ئۇلىنىشى",
@@ -1791,7 +1945,9 @@
   "comms_text": "ئۇقتۇرۇش، قوڭغۇراق ۋە چاقىرىشلارنى سائىتىڭىزگە ئەۋەتىدۇ",
   "listener_label": "SHM Bridge (سائەت)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "uk": {
   "link_channel": "З’єднання з телефоном",
@@ -1814,7 +1970,9 @@
   "comms_text": "Надсилає сповіщення, будильники й дзвінки на годинник",
   "listener_label": "SHM Bridge (годинник)",
   "health_channel": "Збір даних про здоров’я",
-  "health_text": "Збір даних для Health+"
+  "health_text": "Збір даних для Health+",
+  "workout_channel": "Тренування",
+  "workout_text": "Триває запис тренування"
  },
  "ur": {
   "link_channel": "فون کنکشن",
@@ -1837,7 +1995,9 @@
   "comms_text": "اطلاعات، الارم اور کالز آپ کی گھڑی پر بھیجتا ہے",
   "listener_label": "SHM Bridge (گھڑی)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "uz": {
   "link_channel": "Telefon ulanishi",
@@ -1860,7 +2020,9 @@
   "comms_text": "Bildirishnoma, signal va qo‘ng‘iroqlarni soatingizga yuboradi",
   "listener_label": "SHM Bridge (soat)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "vi": {
   "link_channel": "Kết nối điện thoại",
@@ -1883,7 +2045,9 @@
   "comms_text": "Gửi thông báo, báo thức và cuộc gọi đến đồng hồ của bạn",
   "listener_label": "SHM Bridge (đồng hồ)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "yo": {
   "link_channel": "Ìsopọ̀ fóònù",
@@ -1906,7 +2070,9 @@
   "comms_text": "Ń fi àwọn ìfitónilétí, ìró ìkìlọ̀ àti ìpè ránṣẹ́ sí aago rẹ",
   "listener_label": "SHM Bridge (aago)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  },
  "zh-rCN": {
   "link_channel": "手机连接",
@@ -1929,7 +2095,9 @@
   "comms_text": "将通知、闹钟和通话发送到手表",
   "listener_label": "SHM Bridge（手表）",
   "health_channel": "健康数据采集",
-  "health_text": "正在为 Health+ 采集数据"
+  "health_text": "正在为 Health+ 采集数据",
+  "workout_channel": "锻炼",
+  "workout_text": "正在记录锻炼"
  },
  "zh-rTW": {
   "link_channel": "手機連線",
@@ -1952,7 +2120,9 @@
   "comms_text": "將通知、鬧鐘和通話傳送到手錶",
   "listener_label": "SHM Bridge（手錶）",
   "health_channel": "健康資料收集",
-  "health_text": "正在為 Health+ 收集資料"
+  "health_text": "正在為 Health+ 收集資料",
+  "workout_channel": "運動",
+  "workout_text": "正在記錄運動"
  },
  "zh-rHK": {
   "link_channel": "手機連線",
@@ -1975,7 +2145,9 @@
   "comms_text": "將通知、鬧鐘和通話傳送到手錶",
   "listener_label": "SHM Bridge（手錶）",
   "health_channel": "健康資料收集",
-  "health_text": "正在為 Health+ 收集資料"
+  "health_text": "正在為 Health+ 收集資料",
+  "workout_channel": "運動",
+  "workout_text": "正在記錄運動"
  },
  "zu": {
   "link_channel": "Uxhumano lwefoni",
@@ -1998,6 +2170,8 @@
   "comms_text": "Ithumela izaziso, ama-alamu namakholi ewashini lakho",
   "listener_label": "SHM Bridge (iwashi)",
   "health_channel": "Health collection",
-  "health_text": "Collecting sensor data for Health+"
+  "health_text": "Collecting sensor data for Health+",
+  "workout_channel": "Workout",
+  "workout_text": "Recording your workout"
  }
 }

@@ -19,4 +19,6 @@
     <string name="notif_channel_urgent">%1$s (urgente)</string>
     <string name="health_channel">Recolección de salud</string>
     <string name="health_text">Recopilando datos para Health+</string>
+    <string name="workout_channel">Entrenamiento</string>
+    <string name="workout_text">Grabando tu entrenamiento</string>
 </resources>

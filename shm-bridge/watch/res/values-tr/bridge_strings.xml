@@ -19,4 +19,6 @@
     <string name="notif_channel_urgent">%1$s (acil)</string>
     <string name="health_channel">Sağlık verisi toplama</string>
     <string name="health_text">Health+ için veri toplanıyor</string>
+    <string name="workout_channel">Antrenman</string>
+    <string name="workout_text">Antrenman kaydediliyor</string>
 </resources>
