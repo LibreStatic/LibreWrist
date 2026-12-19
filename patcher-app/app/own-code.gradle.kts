@@ -195,7 +195,8 @@ abstract class ExtractLibraryJars @Inject constructor(private val fs: FileSystem
 }
 
 // Runtime closure of the libraries bundled into bridge-watch (Health Services). Declared only here;
-// the shell build (shm-bridge/scripts/build-bridge.sh) does not resolve it.
+// the shell build (shm-bridge/scripts/build-bridge.sh) runs :app:extractBridgeWatchLibs and reads its
+// output dir below (or takes BRIDGE_WATCH_LIBS_DIR), so keep the two in step.
 val bridgeWatchLibs: Configuration = configurations.create("bridgeWatchLibs") {
     isCanBeConsumed = false
     isCanBeResolved = true

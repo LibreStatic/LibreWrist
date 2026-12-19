@@ -15,8 +15,9 @@ is not handled here: see [../docs/architecture.md](../docs/architecture.md).
 └──────────────────────────┘                              └──────────────────────────┘
 ```
 
-No GMS, no Gradle: plain Java built with `javac` + `d8` + `aapt2` + `apksigner`
-(`scripts/build-bridge.sh`).
+No GMS: plain Java built with `javac` + `d8` + `aapt2` + `apksigner`
+(`scripts/build-bridge.sh`). The one exception is the watch bridge's Health Services client
+(`androidx.health:health-services-client` and its dependencies), which Gradle resolves (see "Build").
 
 The package prefix `shminterop` is a marker: builds rewrite it to `PKG_PREFIX`
 (`config.env`, see `scripts/lib/stage_prefix.py`). The examples in this README use the default.
@@ -27,6 +28,13 @@ The package prefix `shminterop` is a marker: builds rewrite it to `PKG_PREFIX`
 ./shm-bridge/scripts/build-bridge.sh   # writes $DIST_DIR/shm-bridge-watch.apk and -phone.apk
 BRIDGE_ONLY=phone ./shm-bridge/scripts/build-bridge.sh   # only one of them (watch|phone)
 ```
+
+The watch bridge bundles the Health Services client libraries. The script does not resolve Maven
+dependencies itself: unless `BRIDGE_WATCH_LIBS_DIR` points at a directory with the extracted jars, it
+runs `./gradlew -q :app:extractBridgeWatchLibs` in `patcher-app/` (set `JAVA_HOME` to a JDK 17 if the
+default `java` cannot run Gradle) and uses that task's output. The jars go on the javac classpath and on
+d8 `--classpath`; our classes become `classes.dex` and d8 dexes the jars apart into `classes2.dex`, ...
+(same layout as the Gradle build). The phone bridge needs none of this.
 
 It signs with the local keystore (`KEYSTORE` in `config.env`, generated if missing).
 `versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 19 / 1.18, phone 14 / 1.13).
