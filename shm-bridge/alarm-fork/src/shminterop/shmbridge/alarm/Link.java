@@ -39,6 +39,7 @@ public final class Link {
     private static final String SYNC_SERVICE = "com.samsung.android.watch.alarm.service.AlarmSyncService"; // m: start of the last "started"
     private static final String C_ALARM_SERVICE = "com.samsung.android.watch.alarm.viewmodel.CAlarmService";
     private static final String PFX = "com.samsung.android.watch.alarm.";
+    private static final String ALERT_ACTIVITY = PFX + "activity.CAlarmAlertActivity";
 
     private static final Handler sHandler = new Handler(Looper.getMainLooper());
     private static Runnable sKillRunnable;
@@ -78,6 +79,9 @@ public final class Link {
                     local(c, new Intent(PFX + "C_ACTION_LOCAL_ALARM_SNOOZE_CHANGED")
                             .putExtra("dynamicSnoozeDuration", data));
                     break;
+                case "/c_alarm/front":
+                    front(c);
+                    break;
                 default:
                     Log.w(TAG, "unknown path " + path);
             }
@@ -99,6 +103,28 @@ public final class Link {
                 .putExtra(PFX + "WEARING_STATE", wearing);
         c.startForegroundService(i);
         Log.i(TAG, "CAlarmService started");
+    }
+
+    /**
+     * Brings the ringing alert back on top. Dismissing a copy in Samsung's Alarm app opens that app
+     * over the fork's alert, which then keeps ringing out of sight. The alert is singleInstance and
+     * excluded from recents, so getAppTasks() does not list it; getRunningTasks() still returns the
+     * caller's own tasks. Starting the activity again brings the existing instance to the front (a
+     * new one is never created: it is only started when it is already running). Runs inside
+     * LinkActivity, which is in the foreground, so the start is allowed.
+     */
+    @SuppressWarnings("deprecation")
+    private static void front(Context c) {
+        android.app.ActivityManager am = c.getSystemService(android.app.ActivityManager.class);
+        for (android.app.ActivityManager.RunningTaskInfo t : am.getRunningTasks(20)) {
+            android.content.ComponentName top = t.topActivity;
+            if (top != null && ALERT_ACTIVITY.equals(top.getClassName())) {
+                c.startActivity(new Intent().setComponent(top).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                Log.i(TAG, "front: alert brought to the front");
+                return;
+            }
+        }
+        Log.i(TAG, "front: no alert running");
     }
 
     private static void local(Context c, Intent i) throws Exception {

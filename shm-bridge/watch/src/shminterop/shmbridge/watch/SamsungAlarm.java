@@ -312,8 +312,15 @@ final class SamsungAlarm {
      */
     static void dismissDuplicateSoon(final Context c, final long ringAt) {
         main.postDelayed(new Runnable() {
-            @Override public void run() { dismissDuplicate(c, ringAt); }
+            @Override public void run() { dismissDuplicate(c, ringAt, true); }
         }, COPY_RING_DELAY_MS);
+    }
+
+    /** Wait after a dismiss before the fork's alert is brought back on top: Samsung's app opens first. */
+    static final long FRONT_DELAY_MS = 1500;
+
+    static void dismissDuplicate(final Context c, final long ringAt) {
+        dismissDuplicate(c, ringAt, false);
     }
 
     /**
@@ -323,20 +330,21 @@ final class SamsungAlarm {
      * rings the snooze, a snoozed copy would ring twice again). {@code DISMISS_ALARM} with nothing
      * ringing opens Samsung's alarm list, so it is only sent when the alert service is running.
      */
-    static void dismissDuplicate(final Context c, final long ringAt) {
+    /** @param refront the fork is ringing: bring its alert back on top after a dismiss */
+    static void dismissDuplicate(final Context c, final long ringAt, final boolean refront) {
         if (ringAt <= 0) return;
         if (!hasUsageAccess(c)) {
             Log.i(BridgeHub.TAG, "samsung: no usage access (appops GET_USAGE_STATS), copies not checked");
             return;
         }
-        if (dismissCopy(c, ringAt)) return;
+        if (dismissCopy(c, ringAt, refront)) return;
         main.postDelayed(new Runnable() {
-            @Override public void run() { dismissCopy(c, ringAt); }
+            @Override public void run() { dismissCopy(c, ringAt, refront); }
         }, COPY_RECHECK_MS);
     }
 
     /** true if Samsung's alert service is running (whether or not it was dismissed). */
-    private static boolean dismissCopy(Context c, long ringAt) {
+    private static boolean dismissCopy(final Context c, long ringAt, boolean refront) {
         long started = alertStartedAt(c);
         if (started < 0) return false;
         if (started < ringAt - COPY_BEFORE_MS) {
@@ -345,6 +353,12 @@ final class SamsungAlarm {
         }
         Log.i(BridgeHub.TAG, "samsung: Samsung's alarm rings a copy of the phone's → dismiss");
         command(c, false);
+        // DISMISS_ALARM opens Samsung's app over the fork's alert.
+        if (refront) {
+            main.postDelayed(new Runnable() {
+                @Override public void run() { AlarmFork.front(c); }
+            }, FRONT_DELAY_MS);
+        }
         return true;
     }
 

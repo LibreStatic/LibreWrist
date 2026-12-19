@@ -130,8 +130,9 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM`, and finally `cancelNotification`).
 - UI priority on the watch: Alarm fork → `AlarmRinger` (our own fallback).
 - Fork ⇄ bridge (local intents, protected by the signature permission
-  `<prefix>.shmbridge.permission.ALARM_LINK`): `/c_alarm/started` (startActivity to
-  `LinkActivity`), `/c_alarm/stopped|muted|snoozeChanged` (broadcast to `LinkReceiver`), and
+  `<prefix>.shmbridge.permission.ALARM_LINK`): `/c_alarm/started` and `/c_alarm/front` (startActivity to
+  `LinkActivity`; `front` brings the ringing alert back on top after the bridge dismisses a copy
+  of the alarm in Samsung's Alarm app, which opens that app over the alert), `/c_alarm/stopped|muted|snoozeChanged` (broadcast to `LinkReceiver`), and
   `/w_alarm/dismiss|snooze` back to the bridge.
 
 ### Calls

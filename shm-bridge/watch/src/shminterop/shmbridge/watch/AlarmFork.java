@@ -138,6 +138,23 @@ final class AlarmFork {
     }
 
     /**
+     * Sends {@code /c_alarm/front} to the fork: brings its ringing alert back on top (another app,
+     * e.g. Samsung's Alarm app after a dismiss, covered it). Does nothing when no ring is active.
+     */
+    static void front(Context c) {
+        if (phoneId == null && !localRing) return;
+        try {
+            c.startActivity(new Intent()
+                    .setComponent(LINK_ACTIVITY)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra("path", "/c_alarm/front"));
+            Log.i(BridgeHub.TAG, "fork: front");
+        } catch (Exception e) {
+            Log.w(BridgeHub.TAG, "fork: front failed: " + e);
+        }
+    }
+
+    /**
      * Sends {@code /c_alarm/stopped} to the fork: the phone alarm stopped ringing.
      */
     static void stop(Context c, String id) {
