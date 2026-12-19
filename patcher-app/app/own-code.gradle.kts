@@ -103,7 +103,21 @@ abstract class BuildOwnCode @Inject constructor(private val exec: ExecOperations
         if (asApk.get()) d8Args += listOf("--lib", jar, "--min-api", minSdk.get().toString())
         else d8Args += listOf("--min-api", minSdk.get().toString(), "--lib", jar)
         stubs.orNull?.let { d8Args += listOf("--classpath", work.resolve("stub-classes").path) }
-        run(*d8Args.toTypedArray(), "--output", dexDir.path, classesJar.path, *libJars.toTypedArray())
+        // Libraries are dexed apart from our classes (second d8 run below), so the engine restages only our
+        // own classes.dex on the phone; our run sees them as classpath only.
+        if (libJars.isNotEmpty()) libJars.forEach { d8Args += listOf("--classpath", it) }
+        run(*d8Args.toTypedArray(), "--output", dexDir.path, classesJar.path)
+        if (libJars.isNotEmpty()) {
+            val own = dexDir.listFiles()!!.filter { it.extension == "dex" }
+            if (own.map { it.name } != listOf("classes.dex")) throw GradleException("our own classes need more than one dex: ${own.map { it.name }}")
+            val libDir = work.resolve("libdex").also { it.mkdirs() }
+            run(File(bt, "d8").path, "--release", "--lib", jar, "--min-api", minSdk.get().toString(),
+                "--output", libDir.path, *libJars.toTypedArray())
+            // Library dex files follow ours: classes2.dex, classes3.dex, ... in d8's order.
+            libDir.listFiles()!!.filter { it.extension == "dex" }.sortedBy { dexNumber(it) }.forEachIndexed { i, d ->
+                d.copyTo(dexDir.resolve("classes${i + 2}.dex"))
+            }
+        }
         val dex = dexDir.resolve("classes.dex")
         val out = output.get().asFile.also { it.parentFile.mkdirs() }
         if (!asApk.get()) {
@@ -133,11 +147,13 @@ abstract class BuildOwnCode @Inject constructor(private val exec: ExecOperations
                 }
                 // One dex without libraries; with them d8 may spill into classes2.dex, ... (same names in the APK).
                 val dexFiles = dexDir.listFiles()!!.filter { it.extension == "dex" }
-                    .sortedBy { it.name.removeSuffix(".dex").removePrefix("classes").ifEmpty { "1" }.toInt() }
+                    .sortedBy { dexNumber(it) }
                 for (d in dexFiles) { zout.putNextEntry(ZipEntry(d.name)); d.inputStream().copyTo(zout); zout.closeEntry() }
             }
         }
     }
+
+    private fun dexNumber(f: File) = f.name.removeSuffix(".dex").removePrefix("classes").ifEmpty { "1" }.toInt()
 
     private fun javaFiles(dir: File): Array<String> =
         dir.walkTopDown().filter { it.isFile && it.extension == "java" }.map { it.path }.sorted().toList().toTypedArray()
