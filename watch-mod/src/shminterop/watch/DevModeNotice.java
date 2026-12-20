@@ -33,9 +33,12 @@ public final class DevModeNotice {
 
     /** Shows the notice for [source] (for the log) unless one was shown less than {@link #MIN_INTERVAL_MS} ago. */
     public static void show(final Context ctx, String source) {
+        if (ctx == null) {
+            Log.i(TAG, source + " refused by the Health Tracking service; no context for the notice");
+            return;
+        }
         if (!claim(SystemClock.elapsedRealtime())) return;
         Log.i(TAG, source + " refused by the Health Tracking service: showing the developer mode notice");
-        if (ctx == null) return;
         final String text = text(Locale.getDefault());
         try {
             new Handler(Looper.getMainLooper()).post(new Runnable() {

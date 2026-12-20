@@ -126,17 +126,21 @@ class HealthPlatformDevMode(private val platform: HealthPlatform, private val cl
      * Recreates the settings screen (new task, clear task: `onCreate` runs and logs `isDevMode`) and
      * returns the value of the last such line logged since the relaunch, or null when there is none.
      * The cut-off is the watch's own clock, read just before, so the clock difference with the phone
-     * does not matter; the lines of earlier launches are older than that.
+     * does not matter; the lines of earlier launches are older than that. Without a readable clock
+     * there is no cut-off, and the whole buffer could hold an older launch's line, so it returns null.
      */
     suspend fun readIsDevModeFresh(): Boolean? {
         val adb = client()
         adb.shell("input keyevent KEYCODE_WAKEUP")
         val since = adb.shell("date '+%m-%d %H:%M:%S.000'").stdout.trim()
+        if (!DATE_TIME.matches(since)) {
+            onDecision("hp18 watch clock unreadable: '$since'")
+            return null
+        }
         adb.shell("am start -W -f $FLAGS_NEW_CLEAR_TASK -a ${platform.settingsAction} -n ${platform.settingsComponent}")
             .requireSuccess("am start")
         delay(SETTLE_MS)
-        val cutoff = if (DATE_TIME.matches(since)) "-T '$since' " else ""
-        val log = adb.shell("logcat -d -v brief $cutoff-s '$LOG_TAG:D'", DUMP_TIMEOUT_MS).stdout
+        val log = adb.shell("logcat -d -v brief -T '$since' -s '$LOG_TAG:D'", DUMP_TIMEOUT_MS).stdout
         return parseIsDevMode(log)
     }
 

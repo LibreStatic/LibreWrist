@@ -48,6 +48,8 @@ public final class DevModeNoticeTest {
             DevModeNotice.reset();
             DevModeNotice.show(null, "test");
             check(Toast.shownCount == before + 1, "no context, no toast");
+            DevModeNotice.show(new Context(), "test");
+            check(Toast.shownCount == before + 2, "a missing context does not use up the interval");
         } finally {
             Locale.setDefault(saved);
         }

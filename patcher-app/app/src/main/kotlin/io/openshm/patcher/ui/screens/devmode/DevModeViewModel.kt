@@ -155,7 +155,11 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
     private suspend fun poll(): Boolean = watchLock.withLock {
         val inFront = probe.settingsInFront()
         logPlatformVersionOnce()
-        if (!inFront) return@withLock false
+        if (!inFront) {
+            // Left Health Platform (e.g. Cancel on the license screen, then BACK): a later return is no answer.
+            previousFront = null
+            return@withLock false
+        }
         val front = probe.frontActivity()
         val previous = previousFront
         previousFront = front
