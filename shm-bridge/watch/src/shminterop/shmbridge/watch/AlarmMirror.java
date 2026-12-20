@@ -168,6 +168,10 @@ public final class AlarmMirror {
                         Log.i(BridgeHub.TAG, "alarm/ring id=" + id + ": the phone stopped before the fork rang");
                         return;
                     }
+                    if (!syncEnabled(c)) {
+                        Log.i(BridgeHub.TAG, "alarm/ring id=" + id + ": alarm sync was turned off before the fork rang");
+                        return;
+                    }
                     AlarmFork.ring(c, id, label, canSnooze, ts);
                 }
             });
