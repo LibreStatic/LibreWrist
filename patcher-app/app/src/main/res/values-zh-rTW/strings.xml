@@ -424,7 +424,9 @@
     <string name="selftest_detail_skipped_not_installed">已略過，未安裝</string>
     <string name="selftest_detail_watch_skipped">已略過，手錶未連線</string>
     <string name="selftest_wear_title">手機能看到手錶的 Health Monitor</string>
-    <string name="selftest_detail_wear_phone_unavailable">無法從這支手機檢查。請在這支手機上開啟無線偵錯，然後重新執行測試</string>
+    <string name="selftest_detail_wear_phone_unavailable">無法從這支手機檢查。輕觸「修正」將 LibreWrist 連線到這支手機的無線偵錯，之後測試會重新執行</string>
+    <string name="selftest_detail_wear_phone_debugging_off">這支手機的無線偵錯已關閉。輕觸「修正」開啟它並配對 LibreWrist，之後測試會重新執行</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist 尚未與這支手機的無線偵錯配對。輕觸「修正」進行配對，之後測試會重新執行</string>
     <string name="selftest_detail_wear_no_service">無法檢查：這支手機上沒有可讀取的 Google Play 服務或 Wear OS China 提供的 Wear OS 服務。如果手錶的 Health Monitor 在手機上能正常使用，請忽略此項</string>
     <string name="selftest_detail_wear_watch_not_seen">這支手機上的 Google Play services 看不到手錶。請讓手錶靠近、開啟藍牙、重新啟動手錶，然後重新執行測試</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">這支手機上的 Wear OS China 看不到手錶。請讓手錶靠近、開啟藍牙、重新啟動手錶，然後重新執行測試</string>
@@ -771,6 +773,8 @@
     <string name="phoneadb_intro">無人值守模式會透過此手機的**無線偵錯**完成所有設定，這樣 Android 就不會在每次安裝時要求你確認。你只需連接一次，本應用程式會記住。你需要連上 Wi-Fi。</string>
     <string name="phoneadb_connect">使用無線偵錯連接</string>
     <string name="phoneadb_footer_hint">連接成功後，此步驟會自動繼續。若要跳過，請返回並關閉無人值守模式。</string>
+    <string name="phoneadb_intro_selftest">自我檢測會透過這支手機的**無線偵錯**讀取這支手機上的 Google Play 服務對手錶的了解情況。只需連線一次，這個應用程式會記住。你需要連上 Wi-Fi。</string>
+    <string name="phoneadb_footer_hint_selftest">連線後，這個步驟會自動返回自我檢測。</string>
     <string name="unattended_run_title">無人值守模式</string>
     <string name="unattended_run_subtitle">我們將持續進行，直到所有步驟完成或發生故障</string>
     <string name="unattended_run_badge">無人值守模式執行中</string>

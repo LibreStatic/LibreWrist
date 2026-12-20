@@ -431,7 +431,9 @@
     <string name="selftest_detail_skipped_not_installed">Atlandı, kurulu değil</string>
     <string name="selftest_detail_watch_skipped">Atlandı, saat bağlı değil</string>
     <string name="selftest_wear_title">Telefon saatin Health Monitor uygulamasını görüyor</string>
-    <string name="selftest_detail_wear_phone_unavailable">Bu telefondan kontrol edilemedi. Bu telefonda kablosuz hata ayıklamayı açın ve testi yeniden çalıştırın</string>
+    <string name="selftest_detail_wear_phone_unavailable">Bu telefondan kontrol edilemedi. LibreWrist\'i bu telefonun kablosuz hata ayıklamasına bağlamak için Düzelt\'e dokunun; ardından test yeniden çalışır</string>
+    <string name="selftest_detail_wear_phone_debugging_off">Bu telefonda kablosuz hata ayıklama kapalı. Açmak ve LibreWrist\'i eşlemek için Düzelt\'e dokunun; ardından test yeniden çalışır</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist henüz bu telefonun kablosuz hata ayıklamasıyla eşlenmedi. Eşlemek için Düzelt\'e dokunun; ardından test yeniden çalışır</string>
     <string name="selftest_detail_wear_no_service">Kontrol edilemedi: bu telefonda okunabilecek, Google Play Hizmetleri veya Wear OS China kaynaklı bir Wear OS hizmeti yok. Saatin Health Monitor uygulaması telefonda çalışıyorsa bunu yok sayın</string>
     <string name="selftest_detail_wear_watch_not_seen">Bu telefondaki Google Play services saati görmüyor. Saati yakın tutun, Bluetooth\'u açın, saati yeniden başlatın ve testi yeniden çalıştırın</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Bu telefondaki Wear OS China saati görmüyor. Saati yakın tutun, Bluetooth\'u açın, saati yeniden başlatın ve testi yeniden çalıştırın</string>
@@ -779,6 +781,8 @@
     <string name="phoneadb_intro">Gözetimsiz mod her şeyi bu telefonun **Kablosuz hata ayıklama** özelliği üzerinden ayarlar; böylece Android her kurulumda onay istemez. Bir kez bağlanırsın ve bu uygulama bunu hatırlar. Wi-Fi\'ye bağlı olmalısın.</string>
     <string name="phoneadb_connect">Kablosuz hata ayıklama ile bağlan</string>
     <string name="phoneadb_footer_hint">Bu adım bağlanınca kendiliğinden ilerler. Atlamak için geri dön ve gözetimsiz modu kapat.</string>
+    <string name="phoneadb_intro_selftest">Kendi kendine test, bu telefonun **kablosuz hata ayıklaması** üzerinden bu telefondaki Google Play hizmetlerinin saat hakkında bildiklerini okur. Bir kez bağlanırsınız ve bu uygulama bunu hatırlar. Wi-Fi\'ye bağlı olmanız gerekir.</string>
+    <string name="phoneadb_footer_hint_selftest">Bağlandıktan sonra bu adım kendiliğinden kendi kendine teste döner.</string>
     <string name="unattended_run_title">Gözetimsiz mod</string>
     <string name="unattended_run_subtitle">Tüm adımlar tamamlanana veya bir şey başarısız olana kadar devam edeceğiz</string>
     <string name="unattended_run_badge">Gözetimsiz mod çalışıyor</string>

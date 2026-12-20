@@ -424,7 +424,9 @@
     <string name="selftest_detail_skipped_not_installed">スキップ、未インストール</string>
     <string name="selftest_detail_watch_skipped">スキップ、ウォッチが未接続</string>
     <string name="selftest_wear_title">スマートフォンがウォッチのHealth Monitorを認識</string>
-    <string name="selftest_detail_wear_phone_unavailable">このスマートフォンからは確認できませんでした。このスマートフォンでワイヤレスデバッグをオンにして、テストをもう一度実行してください</string>
+    <string name="selftest_detail_wear_phone_unavailable">このスマートフォンからは確認できませんでした。「修正」をタップして LibreWrist をこのスマートフォンのワイヤレスデバッグに接続してください。その後、テストがもう一度実行されます</string>
+    <string name="selftest_detail_wear_phone_debugging_off">このスマートフォンのワイヤレスデバッグがオフです。「修正」をタップしてオンにし、LibreWrist をペア設定してください。その後、テストがもう一度実行されます</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist はまだこのスマートフォンのワイヤレスデバッグとペア設定されていません。「修正」をタップしてペア設定してください。その後、テストがもう一度実行されます</string>
     <string name="selftest_detail_wear_no_service">確認できませんでした：このスマートフォンには、読み取れる Google Play 開発者サービスまたは Wear OS China の Wear OS サービスがありません。ウォッチの Health Monitor がスマートフォンで動作している場合は、無視してください</string>
     <string name="selftest_detail_wear_watch_not_seen">このスマートフォンのGoogle Play servicesがウォッチを認識していません。ウォッチを近くに置き、Bluetoothをオンにして、ウォッチを再起動し、テストをもう一度実行してください</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">このスマートフォンのWear OS Chinaがウォッチを認識していません。ウォッチを近くに置き、Bluetoothをオンにして、ウォッチを再起動し、テストをもう一度実行してください</string>
@@ -771,6 +773,8 @@
     <string name="phoneadb_intro">無人モードでは、このスマートフォンの**ワイヤレスデバッグ**を通じてすべてを設定するため、Androidがインストールのたびに確認を求めることはありません。接続は一度だけで、このアプリが記憶します。Wi-Fiに接続している必要があります。</string>
     <string name="phoneadb_connect">ワイヤレスデバッグで接続</string>
     <string name="phoneadb_footer_hint">このステップは接続されると自動的に進みます。スキップするには、戻って無人モードをオフにしてください。</string>
+    <string name="phoneadb_intro_selftest">セルフテストは、このスマートフォンの**ワイヤレスデバッグ**を通じて、このスマートフォンの Google Play 開発者サービスがウォッチについて把握している情報を読み取ります。接続は一度だけで、このアプリが記憶します。Wi-Fi に接続している必要があります。</string>
+    <string name="phoneadb_footer_hint_selftest">接続すると、このステップは自動的にセルフテストに戻ります。</string>
     <string name="unattended_run_title">無人モード</string>
     <string name="unattended_run_subtitle">すべての手順が完了するか、問題が発生するまで続行します</string>
     <string name="unattended_run_badge">無人モードを実行中</string>

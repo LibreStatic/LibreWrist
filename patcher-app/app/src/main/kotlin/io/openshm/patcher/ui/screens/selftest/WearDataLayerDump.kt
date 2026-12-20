@@ -202,6 +202,37 @@ internal suspend fun readWearDumpWithFallback(shell: suspend (String) -> String?
 /** The phone's dump chosen by [readWearDumpWithFallback] and which host it came from (Wear OS China, not Google Play services). */
 internal data class PhoneWearDump(val text: String, val fromWearOsChina: Boolean)
 
+/** Why this phone's own Wireless debugging gave no dump to the self-test, which never asks the user for anything. */
+internal enum class PhoneAdbMiss {
+    /** Wireless debugging (or Developer options) is off. */
+    WirelessDebuggingOff,
+
+    /** Wireless debugging is on, but LibreWrist has no pairing with it that still connects. */
+    NotPaired,
+
+    /** Anything else: blocked by a policy, another attempt under way, an error or a timeout. */
+    Other,
+}
+
+/**
+ * Why an attempt that stopped to ask for pairing missed, from this phone's settings: off only when a setting
+ * says so (an unreadable one never claims it), and [PhoneAdbMiss.Other] when a policy blocks debugging. With
+ * Wireless debugging on, [trusted] (this phone already trusts the app's key) means the reconnect failed for
+ * another reason, such as a timeout, so only an untrusted key counts as [PhoneAdbMiss.NotPaired].
+ */
+internal fun pairingMiss(state: io.openshm.patcher.device.DebugSetupState, trusted: Boolean): PhoneAdbMiss = when {
+    state.debuggingBlocked == true -> PhoneAdbMiss.Other
+    state.developerOptions == false || state.adbWifi == false -> PhoneAdbMiss.WirelessDebuggingOff
+    trusted -> PhoneAdbMiss.Other
+    else -> PhoneAdbMiss.NotPaired
+}
+
+/** The phone's dump for the self-test, or why there is none. */
+internal sealed interface PhoneWearRead {
+    data class Read(val dump: PhoneWearDump) : PhoneWearRead
+    data class Missed(val reason: PhoneAdbMiss) : PhoneWearRead
+}
+
 /**
  * Runs one shell command for [readWearDumpWithFallback]: its output, or null when it failed with an I/O error
  * ([onFailure] gets the error, never the output). Cancellation still propagates.

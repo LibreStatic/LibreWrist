@@ -432,7 +432,9 @@
     <string name="selftest_detail_skipped_not_installed">Übersprungen, nicht installiert</string>
     <string name="selftest_detail_watch_skipped">Übersprungen, Uhr nicht verbunden</string>
     <string name="selftest_wear_title">Telefon sieht den Health Monitor der Uhr</string>
-    <string name="selftest_detail_wear_phone_unavailable">Prüfung von diesem Telefon aus nicht möglich. Schalte auf diesem Telefon das kabellose Debugging ein und führe den Test erneut aus</string>
+    <string name="selftest_detail_wear_phone_unavailable">Prüfung von diesem Telefon aus nicht möglich. Tippe auf Beheben, um LibreWrist mit dem kabellosen Debugging dieses Telefons zu verbinden; danach läuft der Test erneut</string>
+    <string name="selftest_detail_wear_phone_debugging_off">Kabelloses Debugging ist auf diesem Telefon aus. Tippe auf Beheben, um es einzuschalten und LibreWrist zu koppeln; danach läuft der Test erneut</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist ist noch nicht mit dem kabellosen Debugging dieses Telefons gekoppelt. Tippe auf Beheben, um es zu koppeln; danach läuft der Test erneut</string>
     <string name="selftest_detail_wear_no_service">Prüfung nicht möglich: Dieses Telefon hat keinen Wear-OS-Dienst von Google Play Services oder Wear OS China, der sich auslesen lässt. Wenn der Health Monitor der Uhr auf dem Telefon funktioniert, ignoriere das</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services auf diesem Telefon sieht die Uhr nicht. Halte die Uhr in der Nähe, schalte Bluetooth ein, starte die Uhr neu und führe den Test erneut aus</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China auf diesem Telefon sieht die Uhr nicht. Halte die Uhr in der Nähe, schalte Bluetooth ein, starte die Uhr neu und führe den Test erneut aus</string>
@@ -780,6 +782,8 @@
     <string name="phoneadb_intro">Der unbeaufsichtigte Modus richtet alles über das **Debugging über WLAN** dieses Smartphones ein, damit Android dich nicht bei jeder Installation um Bestätigung bittet. Du verbindest einmal und die App merkt es sich. Du musst im WLAN sein.</string>
     <string name="phoneadb_connect">Mit Debugging über WLAN verbinden</string>
     <string name="phoneadb_footer_hint">Dieser Schritt geht nach dem Verbinden von selbst weiter. Um ihn zu überspringen, gehe zurück und schalte den unbeaufsichtigten Modus aus.</string>
+    <string name="phoneadb_intro_selftest">Der Selbsttest liest über das **kabellose Debugging** dieses Telefons, was die Google Play-Dienste dieses Telefons über die Uhr wissen. Du verbindest dich einmal, und diese App merkt es sich. Du musst im WLAN sein.</string>
+    <string name="phoneadb_footer_hint_selftest">Nach dem Verbinden kehrt dieser Schritt von selbst zum Selbsttest zurück.</string>
     <string name="unattended_run_title">Unbeaufsichtigter Modus</string>
     <string name="unattended_run_subtitle">Wir machen weiter, bis alle Schritte erledigt sind oder etwas fehlschlägt</string>
     <string name="unattended_run_badge">Unbeaufsichtigter Modus läuft</string>

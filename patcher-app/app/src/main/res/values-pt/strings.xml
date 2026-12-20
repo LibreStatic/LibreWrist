@@ -433,7 +433,9 @@
     <string name="selftest_detail_skipped_not_installed">Ignorado, não instalado</string>
     <string name="selftest_detail_watch_skipped">Ignorado, relógio não conectado</string>
     <string name="selftest_wear_title">O telefone vê o Health Monitor do relógio</string>
-    <string name="selftest_detail_wear_phone_unavailable">Não foi possível verificar a partir deste telefone. Ative a depuração sem fio neste telefone e execute o teste novamente</string>
+    <string name="selftest_detail_wear_phone_unavailable">Não foi possível verificar a partir deste telefone. Toque em Corrigir para conectar o LibreWrist à depuração sem fio deste telefone; depois o teste é executado novamente</string>
+    <string name="selftest_detail_wear_phone_debugging_off">A depuração sem fio está desativada neste telefone. Toque em Corrigir para ativá-la e parear o LibreWrist; depois o teste é executado novamente</string>
+    <string name="selftest_detail_wear_phone_not_paired">O LibreWrist ainda não está pareado com a depuração sem fio deste telefone. Toque em Corrigir para pareá-lo; depois o teste é executado novamente</string>
     <string name="selftest_detail_wear_no_service">Não foi possível verificar: este telefone não tem nenhum serviço Wear OS do Google Play Services ou do Wear OS China para ler. Se o Health Monitor do relógio funciona no telefone, ignore isto</string>
     <string name="selftest_detail_wear_watch_not_seen">O Google Play services deste telefone não vê o relógio. Mantenha o relógio por perto, ative o Bluetooth, reinicie o relógio e execute o teste novamente</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">O Wear OS China deste telefone não vê o relógio. Mantenha o relógio por perto, ative o Bluetooth, reinicie o relógio e execute o teste novamente</string>
@@ -781,6 +783,8 @@
     <string name="phoneadb_intro">O modo sem supervisão configura tudo pela **Depuração por Wi-Fi** deste telefone, para que o Android não peça confirmação a cada instalação. Você conecta uma vez e o app lembra. Você precisa estar no Wi-Fi.</string>
     <string name="phoneadb_connect">Conectar com a Depuração por Wi-Fi</string>
     <string name="phoneadb_footer_hint">Esta etapa avança sozinha depois de conectar. Para pulá-la, volte e desative o modo sem supervisão.</string>
+    <string name="phoneadb_intro_selftest">O autoteste lê o que os serviços do Google Play deste telefone sabem sobre o relógio pela **depuração sem fio** deste telefone. Você se conecta uma vez e este app se lembra disso. É preciso estar no Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">Depois de conectado, este passo volta sozinho ao autoteste.</string>
     <string name="unattended_run_title">Modo sem supervisão</string>
     <string name="unattended_run_subtitle">Vamos continuar até que todas as etapas sejam concluídas ou algo falhe</string>
     <string name="unattended_run_badge">Modo sem supervisão em andamento</string>

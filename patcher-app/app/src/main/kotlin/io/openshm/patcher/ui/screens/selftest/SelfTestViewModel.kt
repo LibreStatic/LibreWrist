@@ -25,6 +25,8 @@ import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.AndroidPhoneProbe
 import io.openshm.patcher.device.PhoneGrants
+import io.openshm.patcher.device.SelfAdbTrust
+import io.openshm.patcher.device.SetupProbe
 import io.openshm.patcher.device.SelfAdbController
 import io.openshm.patcher.device.SelfAdbPurpose
 import io.openshm.patcher.device.SelfAdbService
@@ -268,7 +270,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
 
     /** True when the phone's Wear Data Layer now sees [pkg]'s capabilities from the watch. */
     private suspend fun phoneSeesWatchApp(pkg: String): Boolean {
-        val phone = readPhoneWearDump()?.let { parseWearDataLayerDump(it.text) }
+        val phone = (readPhoneWearDump() as? PhoneWearRead.Read)?.let { parseWearDataLayerDump(it.dump.text) }
         val watch = try {
             watchLease.client().shell(WEAR_DUMP_COMMAND).takeIf { it.isSuccess }?.let { parseWearDataLayerDump(it.stdout) }
         } catch (e: IOException) {
@@ -338,9 +340,10 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
      * itself: it never opens settings or asks for a code. Null when another attempt is under way, the user would
      * have to act, it fails or takes over [WEAR_DUMP_WAIT_MS].
      */
-    private suspend fun readPhoneWearDump(): PhoneWearDump? = withContext(Dispatchers.IO) {
+    private suspend fun readPhoneWearDump(): PhoneWearRead = withContext(Dispatchers.IO) {
         val purpose = SelfAdbPurpose.SelfTest
-        if (!SelfAdbController.begin(purpose, this@SelfTestViewModel)) return@withContext null
+        val other = PhoneWearRead.Missed(PhoneAdbMiss.Other)
+        if (!SelfAdbController.begin(purpose, this@SelfTestViewModel)) return@withContext other
         try {
             SelfAdbService.start(getApplication())
             val snapshot = withTimeoutOrNull(WEAR_DUMP_WAIT_MS) {
@@ -348,18 +351,21 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                     it.purpose != purpose || !it.active || it.phase == SelfAdbPhase.Granting || it.phase in USER_PHASES
                 }
             }
-            if (snapshot == null || snapshot.purpose != purpose || snapshot.phase != SelfAdbPhase.Granting) return@withContext null
-            val client = SelfAdbController.takeClient(purpose, this@SelfTestViewModel) ?: return@withContext null
+            if (snapshot == null || snapshot.purpose != purpose) return@withContext other
+            if (snapshot.phase != SelfAdbPhase.Granting) {
+                return@withContext if (snapshot.phase in PAIRING_PHASES) PhoneWearRead.Missed(pairingMiss(SetupProbe.read(getApplication()), SelfAdbTrust.isTrusted(getApplication()))) else other
+            }
+            val client = SelfAdbController.takeClient(purpose, this@SelfTestViewModel) ?: return@withContext other
             // The dump is only parsed in memory, never logged. Output counts even on a non-zero exit: dumpsys
             // prints "No services match" when the service is absent, and that must not look like a failed adb.
             readWearDumpWithFallback { command ->
                 safeWearShell(command, { e -> Log.w(TAG, "reading the phone's Wear Data Layer failed: ${e.javaClass.simpleName}") }) { client.shell(it).stdout }
-            }
+            }?.let { PhoneWearRead.Read(it) } ?: other
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
             Log.w(TAG, "reading the phone's Wear Data Layer failed: ${e.javaClass.simpleName}")
-            null
+            other
         } finally {
             SelfAdbController.finishIfOwned(purpose, this@SelfTestViewModel)
         }
@@ -388,6 +394,9 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         const val REINSTALL_LIMIT_MS = 15 * 60_000L
 
         /** Phases that need the user (a settings screen or a code): the silent attempt gives up there. */
+        /** The attempt stopped to ask the user for pairing (or for Wireless debugging to be turned on). */
+        val PAIRING_PHASES = setOf(SelfAdbPhase.WaitingForService, SelfAdbPhase.WaitingForCode, SelfAdbPhase.WrongCode, SelfAdbPhase.Ambiguous)
+
         val USER_PHASES = setOf(SelfAdbPhase.WaitingForService, SelfAdbPhase.WaitingForCode, SelfAdbPhase.WrongCode, SelfAdbPhase.Ambiguous, SelfAdbPhase.Failed)
     }
 }

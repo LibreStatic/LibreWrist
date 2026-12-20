@@ -464,7 +464,9 @@
     <string name="selftest_detail_skipped_not_installed">تم التخطي، غير مثبَّت</string>
     <string name="selftest_detail_watch_skipped">تم التخطي، الساعة غير متصلة</string>
     <string name="selftest_wear_title">الهاتف يرى Health Monitor الخاص بالساعة</string>
-    <string name="selftest_detail_wear_phone_unavailable">تعذّر الفحص من هذا الهاتف. فعّل التصحيح اللاسلكي على هذا الهاتف ثم شغّل الاختبار مرة أخرى</string>
+    <string name="selftest_detail_wear_phone_unavailable">تعذّر الفحص من هذا الهاتف. انقر على «إصلاح» لربط LibreWrist بالتصحيح اللاسلكي على هذا الهاتف، ثم يُعاد الاختبار</string>
+    <string name="selftest_detail_wear_phone_debugging_off">التصحيح اللاسلكي متوقف على هذا الهاتف. انقر على «إصلاح» لتفعيله وإقران LibreWrist، ثم يُعاد الاختبار</string>
+    <string name="selftest_detail_wear_phone_not_paired">لم يُقرَن LibreWrist بعد بالتصحيح اللاسلكي على هذا الهاتف. انقر على «إصلاح» لإقرانه، ثم يُعاد الاختبار</string>
     <string name="selftest_detail_wear_no_service">تعذّر الفحص: لا توجد على هذا الهاتف خدمة Wear OS من خدمات Google Play أو Wear OS China يمكن قراءتها. إذا كان Health Monitor الخاص بالساعة يعمل على الهاتف، فتجاهل هذا التنبيه</string>
     <string name="selftest_detail_wear_watch_not_seen">خدمات Google Play على هذا الهاتف لا ترى الساعة. أبقِ الساعة قريبة، وفعّل Bluetooth، وأعد تشغيل الساعة ثم شغّل الاختبار مرة أخرى</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China على هذا الهاتف لا ترى الساعة. أبقِ الساعة قريبة، وفعّل Bluetooth، وأعد تشغيل الساعة ثم شغّل الاختبار مرة أخرى</string>
@@ -816,6 +818,8 @@
     <string name="phoneadb_intro">يُجري الوضع التلقائي كل الإعداد عبر **تصحيح الأخطاء اللاسلكي** في هذا الهاتف، فلا يطلب منك Android تأكيد كل تثبيت. تتصل مرة واحدة وسيتذكر التطبيق ذلك. يجب أن تكون متصلاً بشبكة Wi-Fi.</string>
     <string name="phoneadb_connect">الاتصال عبر تصحيح الأخطاء اللاسلكي</string>
     <string name="phoneadb_footer_hint">تنتقل هذه الخطوة تلقائياً بعد الاتصال. لتخطيها، ارجع وأوقف الوضع التلقائي.</string>
+    <string name="phoneadb_intro_selftest">يقرأ الاختبار الذاتي ما تعرفه خدمات Google Play على هذا الهاتف عن الساعة عبر **التصحيح اللاسلكي** لهذا الهاتف. تتصل مرة واحدة ويتذكر هذا التطبيق ذلك. يجب أن تكون متصلًا بشبكة Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">بعد الاتصال، تعود هذه الخطوة إلى الاختبار الذاتي تلقائيًا.</string>
     <string name="unattended_run_title">الوضع غير المراقَب</string>
     <string name="unattended_run_subtitle">سنواصل حتى تكتمل جميع الخطوات أو يحدث خطأ</string>
     <string name="unattended_run_badge">الوضع غير المراقَب قيد التشغيل</string>

@@ -541,7 +541,9 @@
     <string name="selftest_detail_skipped_not_installed">Skipped, not installed</string>
     <string name="selftest_detail_watch_skipped">Skipped, watch not connected</string>
     <string name="selftest_wear_title">Phone sees the watch\'s Health Monitor</string>
-    <string name="selftest_detail_wear_phone_unavailable">Could not check from this phone. Turn on Wireless debugging on this phone and run the test again</string>
+    <string name="selftest_detail_wear_phone_unavailable">Could not check from this phone. Tap Fix to connect LibreWrist to this phone\'s Wireless debugging; the test then runs again</string>
+    <string name="selftest_detail_wear_phone_debugging_off">Wireless debugging is off on this phone. Tap Fix to turn it on and pair LibreWrist; the test then runs again</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist is not paired with this phone\'s Wireless debugging yet. Tap Fix to pair it; the test then runs again</string>
     <string name="selftest_detail_wear_no_service">Could not check: this phone has no Wear OS service from Google Play services or Wear OS China to read. If the watch\'s Health Monitor works on the phone, ignore this</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services on this phone does not see the watch. Keep the watch close, turn Bluetooth on, restart the watch and run the test again</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China on this phone does not see the watch. Keep the watch close, turn Bluetooth on, restart the watch and run the test again</string>
@@ -782,6 +784,8 @@
     <string name="phoneadb_intro">Unattended mode sets everything up through the **Wireless debugging** of this phone, so Android does not ask you to confirm each install. You connect once and this app remembers it. You need to be on Wi-Fi.</string>
     <string name="phoneadb_connect">Connect with Wireless debugging</string>
     <string name="phoneadb_footer_hint">This step moves on by itself once connected. To skip it, go back and turn off unattended mode.</string>
+    <string name="phoneadb_intro_selftest">The self-test reads what this phone\'s Google Play services know about the watch through this phone\'s **Wireless debugging**. You connect once and this app remembers it. You need to be on Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">Once connected, this step goes back to the self-test by itself.</string>
     <string name="unattended_run_title">Unattended mode</string>
     <string name="unattended_run_subtitle">We\'ll keep going until every step is done or something fails</string>
     <string name="unattended_run_badge">Unattended mode running</string>

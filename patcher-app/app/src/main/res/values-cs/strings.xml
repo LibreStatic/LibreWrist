@@ -555,7 +555,9 @@
     <string name="selftest_detail_skipped_not_installed">Přeskočeno, není nainstalováno</string>
     <string name="selftest_detail_watch_skipped">Přeskočeno, hodinky nejsou připojené</string>
     <string name="selftest_wear_title">Telefon vidí Health Monitor v hodinkách</string>
-    <string name="selftest_detail_wear_phone_unavailable">Z tohoto telefonu se nepodařilo zkontrolovat. Zapněte na tomto telefonu bezdrátové ladění a spusťte test znovu</string>
+    <string name="selftest_detail_wear_phone_unavailable">Z tohoto telefonu se nepodařilo zkontrolovat. Klepněte na Opravit a připojte LibreWrist k bezdrátovému ladění tohoto telefonu; test se pak spustí znovu</string>
+    <string name="selftest_detail_wear_phone_debugging_off">Bezdrátové ladění je na tomto telefonu vypnuté. Klepněte na Opravit, zapněte ho a spárujte LibreWrist; test se pak spustí znovu</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist zatím není spárovaný s bezdrátovým laděním tohoto telefonu. Klepněte na Opravit a spárujte ho; test se pak spustí znovu</string>
     <string name="selftest_detail_wear_no_service">Nepodařilo se zkontrolovat: tento telefon nemá žádnou službu Wear OS ze služeb Google Play ani z Wear OS China, kterou by bylo možné přečíst. Pokud Health Monitor hodinek na telefonu funguje, ignorujte to</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services v tomto telefonu hodinky nevidí. Držte hodinky blízko, zapněte Bluetooth, restartujte hodinky a spusťte test znovu</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China v tomto telefonu hodinky nevidí. Držte hodinky blízko, zapněte Bluetooth, restartujte hodinky a spusťte test znovu</string>
@@ -798,6 +800,8 @@
     <string name="phoneadb_intro">Režim bez dohledu vše nastaví přes **Bezdrátové ladění** tohoto telefonu, takže vás Android nežádá o potvrzení každé instalace. Připojíte se jednou a aplikace si to zapamatuje. Musíte být připojeni k Wi-Fi.</string>
     <string name="phoneadb_connect">Připojit přes Bezdrátové ladění</string>
     <string name="phoneadb_footer_hint">Po připojení tento krok pokračuje sám. Chcete-li ho přeskočit, vraťte se zpět a vypněte režim bez dohledu.</string>
+    <string name="phoneadb_intro_selftest">Autotest čte, co služby Google Play v tomto telefonu vědí o hodinkách, přes **bezdrátové ladění** tohoto telefonu. Připojíte se jednou a aplikace si to zapamatuje. Musíte být na Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">Po připojení se tento krok sám vrátí do autotestu.</string>
     <string name="unattended_run_title">Režim bez dohledu</string>
     <string name="unattended_run_subtitle">Budeme pokračovat, dokud nebudou hotové všechny kroky nebo něco neselže</string>
     <string name="unattended_run_badge">Režim bez dohledu běží</string>

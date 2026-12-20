@@ -255,9 +255,12 @@ fun PatcherNavHost(
                     vm.launches.collect { launchSettings(it) }
                 }
                 val whenNotificationsAllowed = rememberNotificationGate()
+                // Opened by the self-test's Fix: only pairs, then back to it (the checks run again there), not on through the setup.
+                val fromSelfTest = remember { navController.previousBackStackEntry?.destination?.route == Route.SelfTest.path }
+                vm.pairOnly = fromSelfTest
                 // The step starts by itself on entering (a paired phone connects with no code).
                 LaunchedEffect(vm) { whenNotificationsAllowed { vm.begin() } }
-                LaunchedEffect(state.done) { if (state.done) next(Route.PhoneAdb) }
+                LaunchedEffect(state.done) { if (state.done) { if (fromSelfTest) back() else next(Route.PhoneAdb) } }
                 PhoneAdbScreen(
                     state,
                     onConnect = { whenNotificationsAllowed { vm.begin() } },
@@ -265,6 +268,7 @@ fun PatcherNavHost(
                     onCancel = vm::cancel,
                     onOpenWirelessDebugging = vm::openWirelessDebugging,
                     onBack = back,
+                    pairOnly = fromSelfTest,
                 )
             }
             composable(Route.Profile.path) {
@@ -861,6 +865,7 @@ internal fun SelfTestFix.route(): Route = when (this) {
     SelfTestFix.WatchGrants -> Route.WatchInstall // applied in place by the self-test; not navigated to
     SelfTestFix.ReinstallWatchApp -> Route.WatchInstall // applied in place by the self-test; not navigated to
     SelfTestFix.Review -> Route.Review
+    SelfTestFix.PhoneAdb -> Route.PhoneAdb
 }
 
 /** Offers the self-test report (plain text) to any app that takes it. */

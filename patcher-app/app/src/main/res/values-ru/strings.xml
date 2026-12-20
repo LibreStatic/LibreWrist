@@ -448,7 +448,9 @@
     <string name="selftest_detail_skipped_not_installed">Пропущено, не установлено</string>
     <string name="selftest_detail_watch_skipped">Пропущено, часы не подключены</string>
     <string name="selftest_wear_title">Телефон видит Health Monitor на часах</string>
-    <string name="selftest_detail_wear_phone_unavailable">Не удалось проверить с этого телефона. Включите отладку по Wi-Fi на этом телефоне и запустите тест снова</string>
+    <string name="selftest_detail_wear_phone_unavailable">Не удалось проверить с этого телефона. Нажмите «Исправить», чтобы подключить LibreWrist к отладке по Wi-Fi на этом телефоне; затем тест запустится снова</string>
+    <string name="selftest_detail_wear_phone_debugging_off">Отладка по Wi-Fi на этом телефоне выключена. Нажмите «Исправить», чтобы включить её и выполнить сопряжение LibreWrist; затем тест запустится снова</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist ещё не сопряжён с отладкой по Wi-Fi на этом телефоне. Нажмите «Исправить», чтобы выполнить сопряжение; затем тест запустится снова</string>
     <string name="selftest_detail_wear_no_service">Не удалось проверить: на этом телефоне нет службы Wear OS из Сервисов Google Play или Wear OS China, которую можно прочитать. Если Health Monitor часов работает на телефоне, игнорируйте это</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services на этом телефоне не видит часы. Держите часы рядом, включите Bluetooth, перезагрузите часы и запустите тест снова</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China на этом телефоне не видит часы. Держите часы рядом, включите Bluetooth, перезагрузите часы и запустите тест снова</string>
@@ -798,6 +800,8 @@
     <string name="phoneadb_intro">Режим без присмотра настраивает всё через **Отладка по Wi-Fi** на этом телефоне, чтобы Android не просил подтверждать каждую установку. Вы подключаетесь один раз, и приложение это запоминает. Нужно быть в сети Wi-Fi.</string>
     <string name="phoneadb_connect">Подключиться через Отладка по Wi-Fi</string>
     <string name="phoneadb_footer_hint">Этот шаг переходит дальше сам после подключения. Чтобы пропустить его, вернитесь и отключите режим без присмотра.</string>
+    <string name="phoneadb_intro_selftest">Самопроверка через **отладку по Wi-Fi** этого телефона считывает, что сервисы Google Play на этом телефоне знают о часах. Подключение нужно один раз, приложение его запомнит. Телефон должен быть подключён к Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">После подключения этот шаг сам вернётся к самопроверке.</string>
     <string name="unattended_run_title">Автономный режим</string>
     <string name="unattended_run_subtitle">Мы продолжим, пока все шаги не будут выполнены или что-то не пойдёт не так</string>
     <string name="unattended_run_badge">Автономный режим запущен</string>

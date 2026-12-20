@@ -1,11 +1,13 @@
 package io.openshm.patcher
 
+import io.openshm.patcher.ui.screens.selftest.PhoneAdbMiss
 import io.openshm.patcher.ui.screens.selftest.WEAR_DUMP_COMMAND
 import io.openshm.patcher.ui.screens.selftest.WEAR_DUMP_COMMAND_CN
 import io.openshm.patcher.ui.screens.selftest.WearDataLayerDump
 import io.openshm.patcher.ui.screens.selftest.WearDataLayerVerdict
 import io.openshm.patcher.ui.screens.selftest.classifyWearDataLayer
 import io.openshm.patcher.ui.screens.selftest.matchesWearPackage
+import io.openshm.patcher.ui.screens.selftest.pairingMiss
 import io.openshm.patcher.ui.screens.selftest.parseWearDataLayerDump
 import io.openshm.patcher.ui.screens.selftest.readWearDumpWithFallback
 import io.openshm.patcher.ui.screens.selftest.safeWearShell
@@ -122,6 +124,23 @@ class WearDataLayerDumpTest {
     @Test
     fun `no phone dump is unavailable, and a dump without the service is told apart`() {
         assertEquals(WearDataLayerVerdict.PhoneUnavailable, verdict(null))
+    }
+
+    @Test
+    fun `a stopped pairing attempt is off only when a setting says so`() {
+        val on = io.openshm.patcher.device.DebugSetupState(developerOptions = true, adbWifi = true)
+        assertEquals(PhoneAdbMiss.WirelessDebuggingOff, pairingMiss(io.openshm.patcher.device.DebugSetupState(adbWifi = false), trusted = true))
+        assertEquals(PhoneAdbMiss.WirelessDebuggingOff, pairingMiss(io.openshm.patcher.device.DebugSetupState(developerOptions = false, adbWifi = true), trusted = false))
+        assertEquals(PhoneAdbMiss.NotPaired, pairingMiss(on, trusted = false))
+        assertEquals(PhoneAdbMiss.NotPaired, pairingMiss(io.openshm.patcher.device.DebugSetupState(), trusted = false))
+        assertEquals(PhoneAdbMiss.Other, pairingMiss(io.openshm.patcher.device.DebugSetupState(debuggingBlocked = true, adbWifi = false), trusted = false))
+    }
+
+    @Test
+    fun `a trusted phone that did not reconnect is not reported as unpaired`() {
+        val on = io.openshm.patcher.device.DebugSetupState(developerOptions = true, adbWifi = true)
+        assertEquals(PhoneAdbMiss.Other, pairingMiss(on, trusted = true))
+        assertEquals(PhoneAdbMiss.Other, pairingMiss(io.openshm.patcher.device.DebugSetupState(), trusted = true))
         assertEquals(WearDataLayerVerdict.NoWearService, verdict("Can't find service\n"))
         assertEquals(WearDataLayerVerdict.NoWearService, verdict("No services match: $WEAR_DUMP_COMMAND_SPEC\n"))
         assertEquals(WearDataLayerVerdict.NoWearService, verdict(""))

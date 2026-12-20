@@ -19,7 +19,9 @@ import io.openshm.patcher.ui.screens.selftest.FileHasher
 import io.openshm.patcher.ui.screens.selftest.InstalledPackage
 import io.openshm.patcher.ui.screens.selftest.ManualAnswersStore
 import io.openshm.patcher.ui.screens.selftest.PackageInspector
+import io.openshm.patcher.ui.screens.selftest.PhoneAdbMiss
 import io.openshm.patcher.ui.screens.selftest.PhoneWearDump
+import io.openshm.patcher.ui.screens.selftest.PhoneWearRead
 import io.openshm.patcher.ui.screens.selftest.ReportHeader
 import io.openshm.patcher.ui.screens.selftest.SelfTestFix
 import io.openshm.patcher.ui.screens.selftest.SelfTestParsers
@@ -102,6 +104,8 @@ private class World(val catalogue: LoadedCatalogue) {
     /** What this phone's Wear Data Layer dump is (null: no phone connection) and what the watch's is (null: the command fails). */
     var phoneWearDump: String? = wearDump()
     var phoneWearDumpFromChina = false
+    /** Why there is no phone dump when [phoneWearDump] is null. */
+    var phoneMiss = PhoneAdbMiss.Other
     var watchWearDump: String? = wearDump(watchIsLocal = true)
     var phoneDumpCalls = 0
 
@@ -202,7 +206,10 @@ private class World(val catalogue: LoadedCatalogue) {
         applied = { applied[it].orEmpty() },
         phoneLeftoverSigner = { if (it in foreignLeftovers) SignerMatch.Foreign else SignerMatch.Ours },
         watchOwnSignatures = { setOf(OWN_WATCH_SIGNER) },
-        phoneWearDump = { phoneDumpCalls++; phoneWearDump?.let { PhoneWearDump(it, phoneWearDumpFromChina) } },
+        phoneWearDump = {
+            phoneDumpCalls++
+            phoneWearDump?.let { PhoneWearRead.Read(PhoneWearDump(it, phoneWearDumpFromChina)) } ?: PhoneWearRead.Missed(phoneMiss)
+        },
     )
 }
 
@@ -249,12 +256,31 @@ class SelfTestRunnerTest {
     }
 
     @Test
-    fun `no phone connection only warns, with no fix`() {
+    fun `no phone connection only warns, and offers this phone's Wireless debugging step`() {
         world.phoneWearDump = null
         val row = run().row("watch-data-layer")
         assertEquals(CheckStatus.Warning, row.status)
         assertEquals(R.string.selftest_detail_wear_phone_unavailable, row.detail?.res)
-        assertNull(row.fix)
+        assertEquals(SelfTestFix.PhoneAdb, row.fix)
+    }
+
+    @Test
+    fun `an unpaired phone says so and offers the pairing step`() {
+        world.phoneWearDump = null
+        world.phoneMiss = PhoneAdbMiss.NotPaired
+        val row = run().row("watch-data-layer")
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_wear_phone_not_paired, row.detail?.res)
+        assertEquals(SelfTestFix.PhoneAdb, row.fix)
+    }
+
+    @Test
+    fun `Wireless debugging off says so and offers the pairing step`() {
+        world.phoneWearDump = null
+        world.phoneMiss = PhoneAdbMiss.WirelessDebuggingOff
+        val row = run().row("watch-data-layer")
+        assertEquals(R.string.selftest_detail_wear_phone_debugging_off, row.detail?.res)
+        assertEquals(SelfTestFix.PhoneAdb, row.fix)
     }
 
     @Test

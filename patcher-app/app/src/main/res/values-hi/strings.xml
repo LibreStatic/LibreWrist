@@ -432,7 +432,9 @@
     <string name="selftest_detail_skipped_not_installed">छोड़ा गया, इंस्टॉल नहीं है</string>
     <string name="selftest_detail_watch_skipped">छोड़ा गया, घड़ी जुड़ी नहीं है</string>
     <string name="selftest_wear_title">फ़ोन को घड़ी का Health Monitor दिखता है</string>
-    <string name="selftest_detail_wear_phone_unavailable">इस फ़ोन से जाँच नहीं हो सकी। इस फ़ोन पर वायरलेस डीबगिंग चालू करें और टेस्ट दोबारा चलाएँ</string>
+    <string name="selftest_detail_wear_phone_unavailable">इस फ़ोन से जाँच नहीं हो सकी। LibreWrist को इस फ़ोन की वायरलेस डीबगिंग से जोड़ने के लिए ठीक करें पर टैप करें; उसके बाद टेस्ट फिर से चलेगा</string>
+    <string name="selftest_detail_wear_phone_debugging_off">इस फ़ोन पर वायरलेस डीबगिंग बंद है। इसे चालू करने और LibreWrist को पेयर करने के लिए ठीक करें पर टैप करें; उसके बाद टेस्ट फिर से चलेगा</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist अभी इस फ़ोन की वायरलेस डीबगिंग से पेयर नहीं है। इसे पेयर करने के लिए ठीक करें पर टैप करें; उसके बाद टेस्ट फिर से चलेगा</string>
     <string name="selftest_detail_wear_no_service">जाँच नहीं हो सकी: इस फ़ोन में Google Play services या Wear OS China की कोई Wear OS सेवा नहीं है जिसे पढ़ा जा सके। अगर घड़ी का Health Monitor फ़ोन पर काम कर रहा है, तो इसे अनदेखा करें</string>
     <string name="selftest_detail_wear_watch_not_seen">इस फ़ोन पर Google Play services को घड़ी नहीं दिख रही। घड़ी को पास रखें, Bluetooth चालू करें, घड़ी को रीस्टार्ट करें और टेस्ट दोबारा चलाएँ</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">इस फ़ोन पर Wear OS China को घड़ी नहीं दिख रही। घड़ी को पास रखें, Bluetooth चालू करें, घड़ी को रीस्टार्ट करें और टेस्ट दोबारा चलाएँ</string>
@@ -780,6 +782,8 @@
     <string name="phoneadb_intro">बिना निगरानी मोड इस फ़ोन की **वायरलेस डीबगिंग** के ज़रिए सब कुछ सेट करता है, ताकि Android हर इंस्टॉल पर पुष्टि न माँगे। आप एक बार कनेक्ट करते हैं और यह ऐप उसे याद रखता है। आपका Wi-Fi पर होना ज़रूरी है।</string>
     <string name="phoneadb_connect">वायरलेस डीबगिंग से कनेक्ट करें</string>
     <string name="phoneadb_footer_hint">कनेक्ट होते ही यह चरण अपने आप आगे बढ़ जाता है। इसे छोड़ने के लिए वापस जाएँ और बिना निगरानी मोड बंद करें।</string>
+    <string name="phoneadb_intro_selftest">सेल्फ़-टेस्ट इस फ़ोन की **वायरलेस डीबगिंग** के ज़रिए पढ़ता है कि इस फ़ोन की Google Play सेवाएँ घड़ी के बारे में क्या जानती हैं। आप एक बार कनेक्ट करते हैं और यह ऐप इसे याद रखता है। आपको Wi-Fi पर होना चाहिए।</string>
+    <string name="phoneadb_footer_hint_selftest">कनेक्ट होने के बाद, यह चरण अपने आप सेल्फ़-टेस्ट पर लौट जाता है।</string>
     <string name="unattended_run_title">अनुपस्थित मोड</string>
     <string name="unattended_run_subtitle">हम तब तक आगे बढ़ते रहेंगे जब तक सभी चरण पूरे नहीं हो जाते या कुछ विफल नहीं हो जाता</string>
     <string name="unattended_run_badge">अनुपस्थित मोड चल रहा है</string>

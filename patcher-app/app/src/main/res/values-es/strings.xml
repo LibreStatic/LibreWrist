@@ -432,7 +432,9 @@
     <string name="selftest_detail_skipped_not_installed">Omitido, no instalada</string>
     <string name="selftest_detail_watch_skipped">Omitido, reloj no conectado</string>
     <string name="selftest_wear_title">El teléfono ve el Health Monitor del reloj</string>
-    <string name="selftest_detail_wear_phone_unavailable">No se pudo comprobar desde este teléfono. Activa la depuración inalámbrica en este teléfono y vuelve a ejecutar la prueba</string>
+    <string name="selftest_detail_wear_phone_unavailable">No se pudo comprobar desde este teléfono. Toca Corregir para conectar LibreWrist a la depuración inalámbrica de este teléfono; después la prueba se vuelve a ejecutar</string>
+    <string name="selftest_detail_wear_phone_debugging_off">La depuración inalámbrica está desactivada en este teléfono. Toca Corregir para activarla y vincular LibreWrist; después la prueba se vuelve a ejecutar</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist todavía no está vinculado con la depuración inalámbrica de este teléfono. Toca Corregir para vincularlo; después la prueba se vuelve a ejecutar</string>
     <string name="selftest_detail_wear_no_service">No se pudo comprobar: este teléfono no tiene ningún servicio de Wear OS de Google Play Services ni de Wear OS China que leer. Si el Health Monitor del reloj funciona en el teléfono, ignóralo</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services de este teléfono no ve el reloj. Mantén el reloj cerca, activa el Bluetooth, reinicia el reloj y vuelve a ejecutar la prueba</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China de este teléfono no ve el reloj. Mantén el reloj cerca, activa el Bluetooth, reinicia el reloj y vuelve a ejecutar la prueba</string>
@@ -780,6 +782,8 @@
     <string name="phoneadb_intro">El modo desatendido lo configura todo mediante la **Depuración inalámbrica** de este teléfono, para que Android no te pida confirmar cada instalación. Te conectas una vez y esta app lo recuerda. Tienes que estar conectado a Wi-Fi.</string>
     <string name="phoneadb_connect">Conectar con la Depuración inalámbrica</string>
     <string name="phoneadb_footer_hint">Este paso avanza solo cuando se conecta. Para omitirlo, vuelve atrás y desactiva el modo desatendido.</string>
+    <string name="phoneadb_intro_selftest">La autoprueba lee lo que los servicios de Google Play de este teléfono saben del reloj a través de la **depuración inalámbrica** de este teléfono. Te conectas una vez y esta app lo recuerda. Tienes que estar en Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">Una vez conectado, este paso vuelve solo a la autoprueba.</string>
     <string name="unattended_run_title">Modo desatendido</string>
     <string name="unattended_run_subtitle">Avanzaremos hasta completar todos los pasos o hasta que algo falle</string>
     <string name="unattended_run_badge">Modo desatendido en curso</string>

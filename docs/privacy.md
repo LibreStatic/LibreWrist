@@ -128,7 +128,9 @@ The self-test also reads Google Play services' Wear Data Layer status (`dumpsys`
 service) from your watch and, over this phone's own Wireless debugging, from this phone, only to
 check that this phone sees the watch app's Wear capabilities. It names other apps, so it is read in
 memory, never logged, stored or put in the report, and it only connects when this phone's Wireless
-debugging connects by itself (it never opens settings or asks for a code).
+debugging connects by itself (it never opens settings or asks for a code). When it cannot connect,
+the row offers **Fix**, which opens the pairing step for this phone's Wireless debugging only when
+you tap it.
 
 Watch-side diagnostics inside the derived apps (our injected code): the ECG adapter writes signal
 statistics to logcat during a measurement, and the SpO2 adapter keeps a short night journal (at most
