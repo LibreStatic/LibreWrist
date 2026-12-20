@@ -565,7 +565,8 @@ A clean client defines its own error reporting; these codes have no meaning to t
     taps Agree or On: accepting the notice and choosing On is the user's decision, and the app shows a
     notice saying so. Opening the license screen (by Enable, or seen in front by the poll) makes one fresh
     read owed; the poll does it once the settings are back in front, keeps it owed across failed reads,
-    and drops it when Health Platform leaves the front. It never reads on every tick, since the relaunch
+    retries a read that finds no log line (or no watch clock) up to 3 times, 10 s apart, and drops it
+    when Health Platform leaves the front. It never reads on every tick, since the relaunch
     flickers the watch. While the answer is pending, the Enable button does not run by itself. Opening the settings from the patcher (the "Open Health Platform settings on
     the watch" button) also does a fresh read. When the layout is unknown, the patcher logs the
     Health Platform version and the settings screen's views (tag `DevMode`, part of the exported logs).

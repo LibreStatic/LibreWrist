@@ -1,6 +1,7 @@
 package io.openshm.patcher.ui.screens.devmode
 
 import android.app.Application
+import android.os.SystemClock
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -45,6 +46,22 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
      * front. Written with [watchLock] held, except the reset in [onContinue].
      */
     private var consentRefreshPending = false
+
+    /** Owed reads that ended Unknown (no watch clock or no log line), and when the next one may run. */
+    private var unknownConsentReads = 0
+    private var nextConsentReadAt = 0L
+
+    private fun oweConsentRefresh() {
+        consentRefreshPending = true
+        unknownConsentReads = 0
+        nextConsentReadAt = 0L
+    }
+
+    private fun dropConsentRefresh() {
+        consentRefreshPending = false
+        unknownConsentReads = 0
+        nextConsentReadAt = 0L
+    }
 
     /** Incremented by [onContinue]: an Enable still running from an ended visit shows no consent notice. */
     @Volatile private var visit = 0
@@ -135,7 +152,7 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         // diagnostic caps. Backgrounding the app does not pass here and keeps them.
         resetDiagnostics()
         visit++
-        consentRefreshPending = false
+        dropConsentRefresh()
         _state.update { it.copy(waitingForConsent = false) }
         val previous = returnTo ?: return
         returnTo = null
@@ -167,23 +184,29 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         logPlatformVersionOnce()
         if (!inFront) {
             // Left Health Platform (e.g. Cancel on the license screen, then BACK): a later return is no answer.
-            consentRefreshPending = false
+            dropConsentRefresh()
             return@withLock false
         }
         // HP 1.8: the user is on the license screen; reading or relaunching the settings now would disturb it.
         if (HealthPlatformDevMode.isLicenseActivity(probe.frontActivity())) {
-            consentRefreshPending = true
+            oweConsentRefresh()
             // Also when the user opened it by hand: an unattended Enable must not reopen the settings over it.
             if (!_state.value.waitingForConsent) _state.update { it.copy(waitingForConsent = true) }
             return@withLock false
         }
         val screen = probe.readScreen()
         if (screen.devModeShown) return@withLock true
-        if (screen.rowLayout && consentRefreshPending) {
+        if (screen.rowLayout && consentRefreshPending && SystemClock.elapsedRealtime() >= nextConsentReadAt) {
             // One fresh read once the license screen is gone (never on every tick, the relaunch flickers the
             // watch). A failed read throws and leaves it owed for the next tick.
             val state = probe.freshState()
-            consentRefreshPending = false
+            if (state == HealthPlatformDevMode.DevModeState.Unknown && ++unknownConsentReads < MAX_UNKNOWN_CONSENT_READS) {
+                // Still owed, but spaced out: each read relaunches the settings and flickers the watch.
+                nextConsentReadAt = SystemClock.elapsedRealtime() + UNKNOWN_CONSENT_RETRY_MS
+                log("developer mode unknown after the license screen, read $unknownConsentReads of $MAX_UNKNOWN_CONSENT_READS")
+                return@withLock false
+            }
+            dropConsentRefresh()
             log("license screen gone, developer mode: $state")
             return@withLock state == HealthPlatformDevMode.DevModeState.On
         }
@@ -261,7 +284,7 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
                 rememberFront()
                 // NeedsConsent: the read is owed even if the user already answered during the settle delay
                 // and the settings are back in front before the next poll.
-                probe.enable().also { if (it == HealthPlatformDevMode.EnableResult.NeedsConsent) consentRefreshPending = true }
+                probe.enable().also { if (it == HealthPlatformDevMode.EnableResult.NeedsConsent) oweConsentRefresh() }
             }
             when (result) {
                 HealthPlatformDevMode.EnableResult.On -> onDetected()
@@ -333,6 +356,9 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         const val POLL_MS = 1_500L
         const val RETRY_MS = 5_000L
         const val OPEN_SETTLE_MS = 1_500L
+        /** Owed developer mode reads that may end Unknown before the poll gives up (Skip for now remains). */
+        const val MAX_UNKNOWN_CONSENT_READS = 3
+        const val UNKNOWN_CONSENT_RETRY_MS = 10_000L
         const val MAX_POLL_DUMPS = 5
         const val MAX_ENABLE_DUMPS = 3
         const val LOG_CHUNK_LINES = 20
