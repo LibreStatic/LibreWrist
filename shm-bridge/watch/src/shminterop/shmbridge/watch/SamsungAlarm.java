@@ -403,8 +403,8 @@ final class SamsungAlarm {
     private static void dismissWhenUp(final Context c, final int gen, final long ringAt,
             final long started, final long deadline, final int attempt, final Runnable then) {
         if (gen != ringGen) return;
-        if (AlarmFork.stoppedAt >= ringAt || alertStartedAt(c) < 0) {
-            Log.i(BridgeHub.TAG, "samsung: the copy or the phone alarm stopped, no dismiss");
+        if (AlarmFork.stoppedAt >= ringAt || !AlarmMirror.syncEnabled(c) || alertStartedAt(c) < 0) {
+            Log.i(BridgeHub.TAG, "samsung: the copy or the phone alarm stopped, or alarm sync is off, no dismiss");
             handlingCopy = false;
             then.run();
             return;

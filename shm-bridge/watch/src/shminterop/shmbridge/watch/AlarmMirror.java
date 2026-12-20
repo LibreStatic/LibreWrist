@@ -164,15 +164,19 @@ public final class AlarmMirror {
             // silence the fork: it is dismissed around the fork's ring.
             SamsungAlarm.onForkRing(c, now, new Runnable() {
                 @Override public void run() {
-                    if (AlarmFork.stoppedAt >= now) {
-                        Log.i(BridgeHub.TAG, "alarm/ring id=" + id + ": the phone stopped before the fork rang");
-                        return;
+                    // Same lock as AlarmFork.stop: a stop from the phone either lands before the
+                    // check or finds the fork ringing and stops it.
+                    synchronized (AlarmFork.class) {
+                        if (AlarmFork.stoppedAt >= now) {
+                            Log.i(BridgeHub.TAG, "alarm/ring id=" + id + ": the phone stopped before the fork rang");
+                            return;
+                        }
+                        if (!syncEnabled(c)) {
+                            Log.i(BridgeHub.TAG, "alarm/ring id=" + id + ": alarm sync was turned off before the fork rang");
+                            return;
+                        }
+                        AlarmFork.ring(c, id, label, canSnooze, ts);
                     }
-                    if (!syncEnabled(c)) {
-                        Log.i(BridgeHub.TAG, "alarm/ring id=" + id + ": alarm sync was turned off before the fork rang");
-                        return;
-                    }
-                    AlarmFork.ring(c, id, label, canSnooze, ts);
                 }
             });
             return;

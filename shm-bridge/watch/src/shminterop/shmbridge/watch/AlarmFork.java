@@ -176,7 +176,7 @@ final class AlarmFork {
     /**
      * Sends {@code /c_alarm/stopped} to the fork: the phone alarm stopped ringing.
      */
-    static void stop(Context c, String id) {
+    static synchronized void stop(Context c, String id) {
         ringing = false;
         stoppedAt = System.currentTimeMillis();
         sendStop(c, id);
@@ -197,7 +197,7 @@ final class AlarmFork {
     }
 
     /** Rings the fork again after {@link #pause}, unless the ring ended meanwhile. */
-    static void resume(Context c) {
+    static synchronized void resume(Context c) {
         if (!ringing) {
             Log.i(BridgeHub.TAG, "fork: not resumed, the ring ended");
             return;
