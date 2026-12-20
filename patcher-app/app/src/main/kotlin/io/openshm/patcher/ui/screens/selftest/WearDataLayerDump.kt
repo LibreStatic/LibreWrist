@@ -216,11 +216,14 @@ internal enum class PhoneAdbMiss {
 
 /**
  * Why an attempt that stopped to ask for pairing missed, from this phone's settings: off only when a setting
- * says so (an unreadable one never claims it), and [PhoneAdbMiss.Other] when a policy blocks debugging.
+ * says so (an unreadable one never claims it), and [PhoneAdbMiss.Other] when a policy blocks debugging. With
+ * Wireless debugging on, [trusted] (this phone already trusts the app's key) means the reconnect failed for
+ * another reason, such as a timeout, so only an untrusted key counts as [PhoneAdbMiss.NotPaired].
  */
-internal fun pairingMiss(state: io.openshm.patcher.device.DebugSetupState): PhoneAdbMiss = when {
+internal fun pairingMiss(state: io.openshm.patcher.device.DebugSetupState, trusted: Boolean): PhoneAdbMiss = when {
     state.debuggingBlocked == true -> PhoneAdbMiss.Other
     state.developerOptions == false || state.adbWifi == false -> PhoneAdbMiss.WirelessDebuggingOff
+    trusted -> PhoneAdbMiss.Other
     else -> PhoneAdbMiss.NotPaired
 }
 

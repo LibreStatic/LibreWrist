@@ -784,6 +784,8 @@
     <string name="phoneadb_intro">Unattended mode sets everything up through the **Wireless debugging** of this phone, so Android does not ask you to confirm each install. You connect once and this app remembers it. You need to be on Wi-Fi.</string>
     <string name="phoneadb_connect">Connect with Wireless debugging</string>
     <string name="phoneadb_footer_hint">This step moves on by itself once connected. To skip it, go back and turn off unattended mode.</string>
+    <string name="phoneadb_intro_selftest">The self-test reads what this phone\'s Google Play services know about the watch through this phone\'s **Wireless debugging**. You connect once and this app remembers it. You need to be on Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">Once connected, this step goes back to the self-test by itself.</string>
     <string name="unattended_run_title">Unattended mode</string>
     <string name="unattended_run_subtitle">We\'ll keep going until every step is done or something fails</string>
     <string name="unattended_run_badge">Unattended mode running</string>

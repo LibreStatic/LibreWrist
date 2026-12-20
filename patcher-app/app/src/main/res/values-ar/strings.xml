@@ -818,6 +818,8 @@
     <string name="phoneadb_intro">يُجري الوضع التلقائي كل الإعداد عبر **تصحيح الأخطاء اللاسلكي** في هذا الهاتف، فلا يطلب منك Android تأكيد كل تثبيت. تتصل مرة واحدة وسيتذكر التطبيق ذلك. يجب أن تكون متصلاً بشبكة Wi-Fi.</string>
     <string name="phoneadb_connect">الاتصال عبر تصحيح الأخطاء اللاسلكي</string>
     <string name="phoneadb_footer_hint">تنتقل هذه الخطوة تلقائياً بعد الاتصال. لتخطيها، ارجع وأوقف الوضع التلقائي.</string>
+    <string name="phoneadb_intro_selftest">يقرأ الاختبار الذاتي ما تعرفه خدمات Google Play على هذا الهاتف عن الساعة عبر **التصحيح اللاسلكي** لهذا الهاتف. تتصل مرة واحدة ويتذكر هذا التطبيق ذلك. يجب أن تكون متصلًا بشبكة Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">بعد الاتصال، تعود هذه الخطوة إلى الاختبار الذاتي تلقائيًا.</string>
     <string name="unattended_run_title">الوضع غير المراقَب</string>
     <string name="unattended_run_subtitle">سنواصل حتى تكتمل جميع الخطوات أو يحدث خطأ</string>
     <string name="unattended_run_badge">الوضع غير المراقَب قيد التشغيل</string>

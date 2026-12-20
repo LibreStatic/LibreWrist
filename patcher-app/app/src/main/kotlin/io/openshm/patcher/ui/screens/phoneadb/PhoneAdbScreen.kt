@@ -37,6 +37,8 @@ fun PhoneAdbScreen(
     onOpenWirelessDebugging: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Opened by the self-test's Fix: pairs and goes back to it, outside unattended mode. */
+    pairOnly: Boolean = false,
 ) {
     val phase = state.phase
     // While the code is asked for, the field comes first and the guide stays below it.
@@ -44,17 +46,17 @@ fun PhoneAdbScreen(
     val guided = askingForCode || phase == SelfAdbPhase.Reconnecting || phase == SelfAdbPhase.WaitingForService
     val step = rememberDebugStep(phase)
     // Blocked: this screen only exists in unattended mode, so the way out is setting the phone up by hand.
-    val wayOut = R.string.setup_blocked_way_out_unattended
+    val wayOut = if (pairOnly) null else R.string.setup_blocked_way_out_unattended
     StepScreenScaffold(
         step = SetupStep.InstallPhone,
         title = stringResource(R.string.phoneadb_title),
         onBack = onBack,
         modifier = modifier,
         numbered = false,
-        footer = { FooterHint(stringResource(R.string.phoneadb_footer_hint)) },
+        footer = { FooterHint(stringResource(if (pairOnly) R.string.phoneadb_footer_hint_selftest else R.string.phoneadb_footer_hint)) },
     ) {
         InstructionText(
-            stringResource(R.string.phoneadb_intro),
+            stringResource(if (pairOnly) R.string.phoneadb_intro_selftest else R.string.phoneadb_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

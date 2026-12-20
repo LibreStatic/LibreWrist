@@ -781,6 +781,8 @@
     <string name="phoneadb_intro">Gözetimsiz mod her şeyi bu telefonun **Kablosuz hata ayıklama** özelliği üzerinden ayarlar; böylece Android her kurulumda onay istemez. Bir kez bağlanırsın ve bu uygulama bunu hatırlar. Wi-Fi\'ye bağlı olmalısın.</string>
     <string name="phoneadb_connect">Kablosuz hata ayıklama ile bağlan</string>
     <string name="phoneadb_footer_hint">Bu adım bağlanınca kendiliğinden ilerler. Atlamak için geri dön ve gözetimsiz modu kapat.</string>
+    <string name="phoneadb_intro_selftest">Kendi kendine test, bu telefonun **kablosuz hata ayıklaması** üzerinden bu telefondaki Google Play hizmetlerinin saat hakkında bildiklerini okur. Bir kez bağlanırsınız ve bu uygulama bunu hatırlar. Wi-Fi\'ye bağlı olmanız gerekir.</string>
+    <string name="phoneadb_footer_hint_selftest">Bağlandıktan sonra bu adım kendiliğinden kendi kendine teste döner.</string>
     <string name="unattended_run_title">Gözetimsiz mod</string>
     <string name="unattended_run_subtitle">Tüm adımlar tamamlanana veya bir şey başarısız olana kadar devam edeceğiz</string>
     <string name="unattended_run_badge">Gözetimsiz mod çalışıyor</string>

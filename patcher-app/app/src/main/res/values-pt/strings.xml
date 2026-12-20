@@ -783,6 +783,8 @@
     <string name="phoneadb_intro">O modo sem supervisão configura tudo pela **Depuração por Wi-Fi** deste telefone, para que o Android não peça confirmação a cada instalação. Você conecta uma vez e o app lembra. Você precisa estar no Wi-Fi.</string>
     <string name="phoneadb_connect">Conectar com a Depuração por Wi-Fi</string>
     <string name="phoneadb_footer_hint">Esta etapa avança sozinha depois de conectar. Para pulá-la, volte e desative o modo sem supervisão.</string>
+    <string name="phoneadb_intro_selftest">O autoteste lê o que os serviços do Google Play deste telefone sabem sobre o relógio pela **depuração sem fio** deste telefone. Você se conecta uma vez e este app se lembra disso. É preciso estar no Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">Depois de conectado, este passo volta sozinho ao autoteste.</string>
     <string name="unattended_run_title">Modo sem supervisão</string>
     <string name="unattended_run_subtitle">Vamos continuar até que todas as etapas sejam concluídas ou algo falhe</string>
     <string name="unattended_run_badge">Modo sem supervisão em andamento</string>

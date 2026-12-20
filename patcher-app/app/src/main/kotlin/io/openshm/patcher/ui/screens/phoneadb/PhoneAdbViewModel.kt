@@ -91,6 +91,12 @@ internal suspend fun grantOwnPermissions(
  * permissions, so later steps do not ask for them. A paired phone reconnects with no code.
  */
 class PhoneAdbViewModel(application: Application) : AndroidViewModel(application) {
+    /**
+     * Opened by the self-test's Fix: only pair, then hand back. The own permissions are not granted here,
+     * since that repair is about the phone check, not unattended setup.
+     */
+    var pairOnly = false
+
     private val _state = MutableStateFlow(PhoneAdbUiState())
     val state: StateFlow<PhoneAdbUiState> = _state.asStateFlow()
 
@@ -131,6 +137,11 @@ class PhoneAdbViewModel(application: Application) : AndroidViewModel(application
             settingsOpened = true
             openWirelessDebugging()
         }
+        if (snapshot.phase == SelfAdbPhase.Granting && pairOnly) {
+            SelfAdbController.finishIfOwned(SelfAdbPurpose.Setup, this)
+            _state.update { it.copy(phase = null, done = true) }
+            return
+        }
         if (snapshot.phase == SelfAdbPhase.Granting) {
             val client = SelfAdbController.takeClient(SelfAdbPurpose.Setup, this) ?: return
             viewModelScope.launch(Dispatchers.IO) {
@@ -145,7 +156,8 @@ class PhoneAdbViewModel(application: Application) : AndroidViewModel(application
                 } catch (e: RuntimeException) {
                     Log.w(TAG, "own permissions not granted", e)
                 } finally {
-                    SelfAdbController.finish()
+                    // Only this attempt: a later one (the self-test's read after a Fix) must not be cleared.
+                    SelfAdbController.finishIfOwned(SelfAdbPurpose.Setup, this@PhoneAdbViewModel)
                     _state.update { it.copy(phase = null, done = true) }
                 }
             }

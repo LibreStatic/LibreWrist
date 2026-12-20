@@ -128,11 +128,19 @@ class WearDataLayerDumpTest {
 
     @Test
     fun `a stopped pairing attempt is off only when a setting says so`() {
-        assertEquals(PhoneAdbMiss.WirelessDebuggingOff, pairingMiss(io.openshm.patcher.device.DebugSetupState(adbWifi = false)))
-        assertEquals(PhoneAdbMiss.WirelessDebuggingOff, pairingMiss(io.openshm.patcher.device.DebugSetupState(developerOptions = false, adbWifi = true)))
-        assertEquals(PhoneAdbMiss.NotPaired, pairingMiss(io.openshm.patcher.device.DebugSetupState(developerOptions = true, adbWifi = true)))
-        assertEquals(PhoneAdbMiss.NotPaired, pairingMiss(io.openshm.patcher.device.DebugSetupState()))
-        assertEquals(PhoneAdbMiss.Other, pairingMiss(io.openshm.patcher.device.DebugSetupState(debuggingBlocked = true, adbWifi = false)))
+        val on = io.openshm.patcher.device.DebugSetupState(developerOptions = true, adbWifi = true)
+        assertEquals(PhoneAdbMiss.WirelessDebuggingOff, pairingMiss(io.openshm.patcher.device.DebugSetupState(adbWifi = false), trusted = true))
+        assertEquals(PhoneAdbMiss.WirelessDebuggingOff, pairingMiss(io.openshm.patcher.device.DebugSetupState(developerOptions = false, adbWifi = true), trusted = false))
+        assertEquals(PhoneAdbMiss.NotPaired, pairingMiss(on, trusted = false))
+        assertEquals(PhoneAdbMiss.NotPaired, pairingMiss(io.openshm.patcher.device.DebugSetupState(), trusted = false))
+        assertEquals(PhoneAdbMiss.Other, pairingMiss(io.openshm.patcher.device.DebugSetupState(debuggingBlocked = true, adbWifi = false), trusted = false))
+    }
+
+    @Test
+    fun `a trusted phone that did not reconnect is not reported as unpaired`() {
+        val on = io.openshm.patcher.device.DebugSetupState(developerOptions = true, adbWifi = true)
+        assertEquals(PhoneAdbMiss.Other, pairingMiss(on, trusted = true))
+        assertEquals(PhoneAdbMiss.Other, pairingMiss(io.openshm.patcher.device.DebugSetupState(), trusted = true))
         assertEquals(WearDataLayerVerdict.NoWearService, verdict("Can't find service\n"))
         assertEquals(WearDataLayerVerdict.NoWearService, verdict("No services match: $WEAR_DUMP_COMMAND_SPEC\n"))
         assertEquals(WearDataLayerVerdict.NoWearService, verdict(""))

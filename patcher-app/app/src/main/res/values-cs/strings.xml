@@ -800,6 +800,8 @@
     <string name="phoneadb_intro">Režim bez dohledu vše nastaví přes **Bezdrátové ladění** tohoto telefonu, takže vás Android nežádá o potvrzení každé instalace. Připojíte se jednou a aplikace si to zapamatuje. Musíte být připojeni k Wi-Fi.</string>
     <string name="phoneadb_connect">Připojit přes Bezdrátové ladění</string>
     <string name="phoneadb_footer_hint">Po připojení tento krok pokračuje sám. Chcete-li ho přeskočit, vraťte se zpět a vypněte režim bez dohledu.</string>
+    <string name="phoneadb_intro_selftest">Autotest čte, co služby Google Play v tomto telefonu vědí o hodinkách, přes **bezdrátové ladění** tohoto telefonu. Připojíte se jednou a aplikace si to zapamatuje. Musíte být na Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">Po připojení se tento krok sám vrátí do autotestu.</string>
     <string name="unattended_run_title">Režim bez dohledu</string>
     <string name="unattended_run_subtitle">Budeme pokračovat, dokud nebudou hotové všechny kroky nebo něco neselže</string>
     <string name="unattended_run_badge">Režim bez dohledu běží</string>

@@ -782,6 +782,8 @@
     <string name="phoneadb_intro">De onbewaakte modus regelt alles via de **Draadloze foutopsporing** van deze telefoon, zodat Android je niet bij elke installatie om bevestiging vraagt. Je verbindt één keer en deze app onthoudt het. Je moet op wifi zitten.</string>
     <string name="phoneadb_connect">Verbinden met Draadloze foutopsporing</string>
     <string name="phoneadb_footer_hint">Deze stap gaat vanzelf verder zodra er verbinding is. Om hem over te slaan ga je terug en zet je de onbewaakte modus uit.</string>
+    <string name="phoneadb_intro_selftest">De zelftest leest via **draadloze foutopsporing** van deze telefoon wat de Google Play-services van deze telefoon over het horloge weten. Je maakt één keer verbinding en deze app onthoudt dat. Je moet op wifi zitten.</string>
+    <string name="phoneadb_footer_hint_selftest">Na het verbinden gaat deze stap vanzelf terug naar de zelftest.</string>
     <string name="unattended_run_title">Onbeheerde modus</string>
     <string name="unattended_run_subtitle">We gaan door tot alle stappen klaar zijn of er iets misgaat</string>
     <string name="unattended_run_badge">Onbeheerde modus actief</string>

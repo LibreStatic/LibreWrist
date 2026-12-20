@@ -782,6 +782,8 @@
     <string name="phoneadb_intro">El modo desatendido lo configura todo mediante la **Depuración inalámbrica** de este teléfono, para que Android no te pida confirmar cada instalación. Te conectas una vez y esta app lo recuerda. Tienes que estar conectado a Wi-Fi.</string>
     <string name="phoneadb_connect">Conectar con la Depuración inalámbrica</string>
     <string name="phoneadb_footer_hint">Este paso avanza solo cuando se conecta. Para omitirlo, vuelve atrás y desactiva el modo desatendido.</string>
+    <string name="phoneadb_intro_selftest">La autoprueba lee lo que los servicios de Google Play de este teléfono saben del reloj a través de la **depuración inalámbrica** de este teléfono. Te conectas una vez y esta app lo recuerda. Tienes que estar en Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">Una vez conectado, este paso vuelve solo a la autoprueba.</string>
     <string name="unattended_run_title">Modo desatendido</string>
     <string name="unattended_run_subtitle">Avanzaremos hasta completar todos los pasos o hasta que algo falle</string>
     <string name="unattended_run_badge">Modo desatendido en curso</string>

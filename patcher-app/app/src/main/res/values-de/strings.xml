@@ -782,6 +782,8 @@
     <string name="phoneadb_intro">Der unbeaufsichtigte Modus richtet alles über das **Debugging über WLAN** dieses Smartphones ein, damit Android dich nicht bei jeder Installation um Bestätigung bittet. Du verbindest einmal und die App merkt es sich. Du musst im WLAN sein.</string>
     <string name="phoneadb_connect">Mit Debugging über WLAN verbinden</string>
     <string name="phoneadb_footer_hint">Dieser Schritt geht nach dem Verbinden von selbst weiter. Um ihn zu überspringen, gehe zurück und schalte den unbeaufsichtigten Modus aus.</string>
+    <string name="phoneadb_intro_selftest">Der Selbsttest liest über das **kabellose Debugging** dieses Telefons, was die Google Play-Dienste dieses Telefons über die Uhr wissen. Du verbindest dich einmal, und diese App merkt es sich. Du musst im WLAN sein.</string>
+    <string name="phoneadb_footer_hint_selftest">Nach dem Verbinden kehrt dieser Schritt von selbst zum Selbsttest zurück.</string>
     <string name="unattended_run_title">Unbeaufsichtigter Modus</string>
     <string name="unattended_run_subtitle">Wir machen weiter, bis alle Schritte erledigt sind oder etwas fehlschlägt</string>
     <string name="unattended_run_badge">Unbeaufsichtigter Modus läuft</string>

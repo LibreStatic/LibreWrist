@@ -800,6 +800,8 @@
     <string name="phoneadb_intro">Tryb bez nadzoru konfiguruje wszystko przez **Debugowanie bezprzewodowe** tego telefonu, dzięki czemu Android nie prosi o potwierdzenie każdej instalacji. Łączysz się raz, a aplikacja to zapamiętuje. Musisz być w sieci Wi-Fi.</string>
     <string name="phoneadb_connect">Połącz przez Debugowanie bezprzewodowe</string>
     <string name="phoneadb_footer_hint">Ten krok przechodzi dalej sam po połączeniu. Aby go pominąć, wróć i wyłącz tryb bez nadzoru.</string>
+    <string name="phoneadb_intro_selftest">Autotest odczytuje przez **debugowanie bezprzewodowe** tego telefonu, co usługi Google Play na tym telefonie wiedzą o zegarku. Łączysz się raz, a ta aplikacja to zapamiętuje. Musisz być w sieci Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">Po połączeniu ten krok sam wraca do autotestu.</string>
     <string name="unattended_run_title">Tryb bez nadzoru</string>
     <string name="unattended_run_subtitle">Będziemy kontynuować, aż wszystkie kroki zostaną ukończone lub coś zawiedzie</string>
     <string name="unattended_run_badge">Tryb bez nadzoru jest aktywny</string>

@@ -25,6 +25,7 @@ import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.AndroidPhoneProbe
 import io.openshm.patcher.device.PhoneGrants
+import io.openshm.patcher.device.SelfAdbTrust
 import io.openshm.patcher.device.SetupProbe
 import io.openshm.patcher.device.SelfAdbController
 import io.openshm.patcher.device.SelfAdbPurpose
@@ -352,7 +353,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             }
             if (snapshot == null || snapshot.purpose != purpose) return@withContext other
             if (snapshot.phase != SelfAdbPhase.Granting) {
-                return@withContext if (snapshot.phase in PAIRING_PHASES) PhoneWearRead.Missed(pairingMiss(SetupProbe.read(getApplication()))) else other
+                return@withContext if (snapshot.phase in PAIRING_PHASES) PhoneWearRead.Missed(pairingMiss(SetupProbe.read(getApplication()), SelfAdbTrust.isTrusted(getApplication()))) else other
             }
             val client = SelfAdbController.takeClient(purpose, this@SelfTestViewModel) ?: return@withContext other
             // The dump is only parsed in memory, never logged. Output counts even on a non-zero exit: dumpsys

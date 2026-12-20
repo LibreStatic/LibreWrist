@@ -782,6 +782,8 @@
     <string name="phoneadb_intro">बिना निगरानी मोड इस फ़ोन की **वायरलेस डीबगिंग** के ज़रिए सब कुछ सेट करता है, ताकि Android हर इंस्टॉल पर पुष्टि न माँगे। आप एक बार कनेक्ट करते हैं और यह ऐप उसे याद रखता है। आपका Wi-Fi पर होना ज़रूरी है।</string>
     <string name="phoneadb_connect">वायरलेस डीबगिंग से कनेक्ट करें</string>
     <string name="phoneadb_footer_hint">कनेक्ट होते ही यह चरण अपने आप आगे बढ़ जाता है। इसे छोड़ने के लिए वापस जाएँ और बिना निगरानी मोड बंद करें।</string>
+    <string name="phoneadb_intro_selftest">सेल्फ़-टेस्ट इस फ़ोन की **वायरलेस डीबगिंग** के ज़रिए पढ़ता है कि इस फ़ोन की Google Play सेवाएँ घड़ी के बारे में क्या जानती हैं। आप एक बार कनेक्ट करते हैं और यह ऐप इसे याद रखता है। आपको Wi-Fi पर होना चाहिए।</string>
+    <string name="phoneadb_footer_hint_selftest">कनेक्ट होने के बाद, यह चरण अपने आप सेल्फ़-टेस्ट पर लौट जाता है।</string>
     <string name="unattended_run_title">अनुपस्थित मोड</string>
     <string name="unattended_run_subtitle">हम तब तक आगे बढ़ते रहेंगे जब तक सभी चरण पूरे नहीं हो जाते या कुछ विफल नहीं हो जाता</string>
     <string name="unattended_run_badge">अनुपस्थित मोड चल रहा है</string>

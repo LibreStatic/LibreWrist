@@ -800,6 +800,8 @@
     <string name="phoneadb_intro">Режим без присмотра настраивает всё через **Отладка по Wi-Fi** на этом телефоне, чтобы Android не просил подтверждать каждую установку. Вы подключаетесь один раз, и приложение это запоминает. Нужно быть в сети Wi-Fi.</string>
     <string name="phoneadb_connect">Подключиться через Отладка по Wi-Fi</string>
     <string name="phoneadb_footer_hint">Этот шаг переходит дальше сам после подключения. Чтобы пропустить его, вернитесь и отключите режим без присмотра.</string>
+    <string name="phoneadb_intro_selftest">Самопроверка через **отладку по Wi-Fi** этого телефона считывает, что сервисы Google Play на этом телефоне знают о часах. Подключение нужно один раз, приложение его запомнит. Телефон должен быть подключён к Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">После подключения этот шаг сам вернётся к самопроверке.</string>
     <string name="unattended_run_title">Автономный режим</string>
     <string name="unattended_run_subtitle">Мы продолжим, пока все шаги не будут выполнены или что-то не пойдёт не так</string>
     <string name="unattended_run_badge">Автономный режим запущен</string>

@@ -791,6 +791,8 @@
     <string name="phoneadb_intro">Le mode autonome configure tout via le **Débogage sans fil** de ce téléphone, pour qu\'Android ne vous demande pas de confirmer chaque installation. Vous vous connectez une fois et l\'appli s\'en souvient. Vous devez être sur le Wi-Fi.</string>
     <string name="phoneadb_connect">Se connecter avec le Débogage sans fil</string>
     <string name="phoneadb_footer_hint">Cette étape avance toute seule une fois connecté. Pour l\'ignorer, revenez en arrière et désactivez le mode autonome.</string>
+    <string name="phoneadb_intro_selftest">L\'autotest lit ce que les services Google Play de ce téléphone savent de la montre via le **débogage sans fil** de ce téléphone. Vous vous connectez une fois et cette appli s\'en souvient. Vous devez être en Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">Une fois connecté, cette étape revient d\'elle-même à l\'autotest.</string>
     <string name="unattended_run_title">Mode sans surveillance</string>
     <string name="unattended_run_subtitle">Nous continuons jusqu\'à ce que toutes les étapes soient terminées ou qu\'une erreur survienne</string>
     <string name="unattended_run_badge">Mode sans surveillance en cours</string>

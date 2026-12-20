@@ -773,6 +773,8 @@
     <string name="phoneadb_intro">无人值守模式通过此手机的**无线调试**完成所有设置，这样 Android 不会在每次安装时要求你确认。你只需连接一次，本应用会记住。你需要连接到 Wi-Fi。</string>
     <string name="phoneadb_connect">使用无线调试连接</string>
     <string name="phoneadb_footer_hint">连接成功后，此步骤会自动继续。若要跳过，请返回并关闭无人值守模式。</string>
+    <string name="phoneadb_intro_selftest">自检会通过这部手机的**无线调试**读取这部手机上的 Google Play 服务对手表的了解情况。只需连接一次，此应用会记住。你需要连接 Wi-Fi。</string>
+    <string name="phoneadb_footer_hint_selftest">连接后，此步骤会自动返回自检。</string>
     <string name="unattended_run_title">无人值守模式</string>
     <string name="unattended_run_subtitle">我们将持续进行，直到所有步骤完成或出现故障</string>
     <string name="unattended_run_badge">无人值守模式运行中</string>

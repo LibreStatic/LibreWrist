@@ -424,9 +424,9 @@
     <string name="selftest_detail_skipped_not_installed">Dilewati, tidak terpasang</string>
     <string name="selftest_detail_watch_skipped">Dilewati, jam tidak terhubung</string>
     <string name="selftest_wear_title">Ponsel melihat Health Monitor di jam</string>
-    <string name="selftest_detail_wear_phone_unavailable">Tidak dapat memeriksa dari ponsel ini. Ketuk Perbaiki untuk menghubungkan LibreWrist ke proses debug nirkabel ponsel ini; setelah itu tes berjalan lagi</string>
-    <string name="selftest_detail_wear_phone_debugging_off">Proses debug nirkabel nonaktif di ponsel ini. Ketuk Perbaiki untuk mengaktifkannya dan menyambungkan LibreWrist; setelah itu tes berjalan lagi</string>
-    <string name="selftest_detail_wear_phone_not_paired">LibreWrist belum disambungkan dengan proses debug nirkabel ponsel ini. Ketuk Perbaiki untuk menyambungkannya; setelah itu tes berjalan lagi</string>
+    <string name="selftest_detail_wear_phone_unavailable">Tidak dapat memeriksa dari ponsel ini. Ketuk Perbaiki untuk menyandingkan LibreWrist dengan proses debug nirkabel ponsel ini; setelah itu tes berjalan lagi</string>
+    <string name="selftest_detail_wear_phone_debugging_off">Proses debug nirkabel nonaktif di ponsel ini. Ketuk Perbaiki untuk mengaktifkannya dan menyandingkan LibreWrist; setelah itu tes berjalan lagi</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist belum disandingkan dengan proses debug nirkabel ponsel ini. Ketuk Perbaiki untuk menyandingkannya; setelah itu tes berjalan lagi</string>
     <string name="selftest_detail_wear_no_service">Tidak dapat memeriksa: ponsel ini tidak memiliki layanan Wear OS dari Google Play Services atau Wear OS China untuk dibaca. Jika Health Monitor jam berfungsi di ponsel, abaikan ini</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services di ponsel ini tidak melihat jam. Dekatkan jam, aktifkan Bluetooth, mulai ulang jam, lalu jalankan tes lagi</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China di ponsel ini tidak melihat jam. Dekatkan jam, aktifkan Bluetooth, mulai ulang jam, lalu jalankan tes lagi</string>
@@ -773,6 +773,8 @@
     <string name="phoneadb_intro">Mode tanpa pengawasan menyiapkan semuanya lewat **Proses debug nirkabel** di ponsel ini, sehingga Android tidak meminta konfirmasi untuk setiap instalasi. Anda cukup terhubung sekali dan aplikasi ini mengingatnya. Anda harus terhubung ke Wi-Fi.</string>
     <string name="phoneadb_connect">Hubungkan dengan Proses debug nirkabel</string>
     <string name="phoneadb_footer_hint">Langkah ini berlanjut sendiri setelah terhubung. Untuk melewatinya, kembali dan matikan mode tanpa pengawasan.</string>
+    <string name="phoneadb_intro_selftest">Tes mandiri membaca apa yang diketahui layanan Google Play di ponsel ini tentang jam tangan melalui **proses debug nirkabel** ponsel ini. Anda menyambungkan sekali dan aplikasi ini mengingatnya. Anda harus terhubung ke Wi-Fi.</string>
+    <string name="phoneadb_footer_hint_selftest">Setelah tersambung, langkah ini kembali sendiri ke tes mandiri.</string>
     <string name="unattended_run_title">Mode tanpa pengawasan</string>
     <string name="unattended_run_subtitle">Kami akan terus berjalan sampai semua langkah selesai atau terjadi kegagalan</string>
     <string name="unattended_run_badge">Mode tanpa pengawasan berjalan</string>
