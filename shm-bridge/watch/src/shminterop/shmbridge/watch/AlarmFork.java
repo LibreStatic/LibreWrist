@@ -202,6 +202,11 @@ final class AlarmFork {
             Log.i(BridgeHub.TAG, "fork: not resumed, the ring ended");
             return;
         }
+        if (!AlarmMirror.syncEnabled(c)) {
+            ringing = false;
+            Log.i(BridgeHub.TAG, "fork: not resumed, alarm sync was turned off");
+            return;
+        }
         Log.i(BridgeHub.TAG, "fork: resume");
         // Same ring: keep the instant it was first sent, which the fallback alarm's coverage reads.
         long ra = ringAt;
