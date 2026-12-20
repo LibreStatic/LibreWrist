@@ -37,7 +37,7 @@ d8 `--classpath`; our classes become `classes.dex` and d8 dexes the jars apart i
 (same layout as the Gradle build). The phone bridge needs none of this.
 
 It signs with the local keystore (`KEYSTORE` in `config.env`, generated if missing).
-`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 19 / 1.18, phone 14 / 1.13).
+`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 21 / 1.19, phone 23 / 1.13).
 Both builds also compile the shared sources in `common/src` (`shminterop.shmbridge.common`: link
 policy, association store, identity keys, TLS).
 Optional `PATCHER_CERT_SHA256`: see "Status provider" below.
