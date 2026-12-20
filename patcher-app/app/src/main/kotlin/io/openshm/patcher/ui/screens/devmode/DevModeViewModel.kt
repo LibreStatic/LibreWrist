@@ -46,6 +46,9 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
      */
     private var consentRefreshPending = false
 
+    /** Incremented by [onContinue]: an Enable still running from an ended visit shows no consent notice. */
+    @Volatile private var visit = 0
+
     /** One watch command at a time: the poll and the buttons share the connection. */
     private val watchLock = Mutex()
 
@@ -131,6 +134,7 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         // Continue ends this visit; Back from the next step reuses this view model, so a revisit gets fresh
         // diagnostic caps. Backgrounding the app does not pass here and keeps them.
         resetDiagnostics()
+        visit++
         consentRefreshPending = false
         _state.update { it.copy(waitingForConsent = false) }
         val previous = returnTo ?: return
@@ -169,6 +173,8 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         // HP 1.8: the user is on the license screen; reading or relaunching the settings now would disturb it.
         if (HealthPlatformDevMode.isLicenseActivity(probe.frontActivity())) {
             consentRefreshPending = true
+            // Also when the user opened it by hand: an unattended Enable must not reopen the settings over it.
+            if (!_state.value.waitingForConsent) _state.update { it.copy(waitingForConsent = true) }
             return@withLock false
         }
         val screen = probe.readScreen()
@@ -249,6 +255,7 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
 
     private suspend fun enable() {
         _state.update { it.copy(checking = true) }
+        val startedVisit = visit
         try {
             val result = watchLock.withLock {
                 rememberFront()
@@ -260,7 +267,10 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
                 HealthPlatformDevMode.EnableResult.On -> onDetected()
                 HealthPlatformDevMode.EnableResult.NeedsConsent -> {
                     log("enable: license screen open on the watch, waiting for the user")
-                    _state.update { it.copy(notice = DevModeNotice.Consent, waitingForConsent = true) }
+                    // The owed read above stays either way; the notice only belongs to the visit that asked.
+                    if (visit == startedVisit) {
+                        _state.update { it.copy(notice = DevModeNotice.Consent, waitingForConsent = true) }
+                    }
                 }
                 HealthPlatformDevMode.EnableResult.NotSeen -> {
                     logScreenAfterEnable("dev mode not seen after the taps")

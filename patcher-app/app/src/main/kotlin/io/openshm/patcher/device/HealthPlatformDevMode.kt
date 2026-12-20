@@ -3,6 +3,7 @@ package io.openshm.patcher.device
 import io.openshm.patcher.adb.AdbClient
 import io.openshm.patcher.engine.HealthPlatform
 import kotlinx.coroutines.delay
+import kotlin.coroutines.cancellation.CancellationException
 
 /**
  * Health Platform developer mode on the watch, driven over watch ADB. The flag itself is internal to the
@@ -172,7 +173,16 @@ class HealthPlatformDevMode(private val platform: HealthPlatform, private val cl
         client().shell("input tap $x $y", TAP_TIMEOUT_MS).requireSuccess("input tap")
         delay(SETTLE_MS)
         // The tap uses unscrolled bounds, so on a long screen it can miss: the notice says what to do then.
-        onDecision("hp18 license screen open: ${isLicenseActivity(frontActivity())}")
+        // Diagnostic only: the tap is done, so a failed read must not hide the license screen from the caller.
+        val front = try {
+            frontActivity()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            onDecision("hp18 front activity read after the row tap failed: ${e.javaClass.simpleName}")
+            null
+        }
+        onDecision("hp18 license screen open: ${isLicenseActivity(front)}")
         return EnableResult.NeedsConsent
     }
 
