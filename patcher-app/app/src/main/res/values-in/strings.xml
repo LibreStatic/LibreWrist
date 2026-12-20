@@ -424,7 +424,9 @@
     <string name="selftest_detail_skipped_not_installed">Dilewati, tidak terpasang</string>
     <string name="selftest_detail_watch_skipped">Dilewati, jam tidak terhubung</string>
     <string name="selftest_wear_title">Ponsel melihat Health Monitor di jam</string>
-    <string name="selftest_detail_wear_phone_unavailable">Tidak dapat memeriksa dari ponsel ini. Aktifkan proses debug nirkabel di ponsel ini lalu jalankan tes lagi</string>
+    <string name="selftest_detail_wear_phone_unavailable">Tidak dapat memeriksa dari ponsel ini. Ketuk Perbaiki untuk menghubungkan LibreWrist ke proses debug nirkabel ponsel ini; setelah itu tes berjalan lagi</string>
+    <string name="selftest_detail_wear_phone_debugging_off">Proses debug nirkabel nonaktif di ponsel ini. Ketuk Perbaiki untuk mengaktifkannya dan menyambungkan LibreWrist; setelah itu tes berjalan lagi</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist belum disambungkan dengan proses debug nirkabel ponsel ini. Ketuk Perbaiki untuk menyambungkannya; setelah itu tes berjalan lagi</string>
     <string name="selftest_detail_wear_no_service">Tidak dapat memeriksa: ponsel ini tidak memiliki layanan Wear OS dari Google Play Services atau Wear OS China untuk dibaca. Jika Health Monitor jam berfungsi di ponsel, abaikan ini</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services di ponsel ini tidak melihat jam. Dekatkan jam, aktifkan Bluetooth, mulai ulang jam, lalu jalankan tes lagi</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China di ponsel ini tidak melihat jam. Dekatkan jam, aktifkan Bluetooth, mulai ulang jam, lalu jalankan tes lagi</string>

@@ -433,7 +433,9 @@
     <string name="selftest_detail_skipped_not_installed">Saltato, non installata</string>
     <string name="selftest_detail_watch_skipped">Saltato, orologio non connesso</string>
     <string name="selftest_wear_title">Il telefono vede Health Monitor dell\'orologio</string>
-    <string name="selftest_detail_wear_phone_unavailable">Impossibile verificare da questo telefono. Attiva il debug wireless su questo telefono ed esegui di nuovo il test</string>
+    <string name="selftest_detail_wear_phone_unavailable">Impossibile verificare da questo telefono. Tocca Correggi per collegare LibreWrist al debug wireless di questo telefono; poi il test viene eseguito di nuovo</string>
+    <string name="selftest_detail_wear_phone_debugging_off">Il debug wireless è disattivato su questo telefono. Tocca Correggi per attivarlo e associare LibreWrist; poi il test viene eseguito di nuovo</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist non è ancora associato al debug wireless di questo telefono. Tocca Correggi per associarlo; poi il test viene eseguito di nuovo</string>
     <string name="selftest_detail_wear_no_service">Impossibile verificare: questo telefono non ha alcun servizio Wear OS di Google Play Services o di Wear OS China da leggere. Se Health Monitor dell\'orologio funziona sul telefono, ignora questo avviso</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services su questo telefono non vede l\'orologio. Tieni l\'orologio vicino, attiva il Bluetooth, riavvia l\'orologio ed esegui di nuovo il test</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China su questo telefono non vede l\'orologio. Tieni l\'orologio vicino, attiva il Bluetooth, riavvia l\'orologio ed esegui di nuovo il test</string>

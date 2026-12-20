@@ -440,7 +440,9 @@
     <string name="selftest_detail_skipped_not_installed">Ignoré, non installée</string>
     <string name="selftest_detail_watch_skipped">Ignoré, montre non connectée</string>
     <string name="selftest_wear_title">Le téléphone voit le Health Monitor de la montre</string>
-    <string name="selftest_detail_wear_phone_unavailable">Impossible de vérifier depuis ce téléphone. Activez le débogage sans fil sur ce téléphone et relancez le test</string>
+    <string name="selftest_detail_wear_phone_unavailable">Impossible de vérifier depuis ce téléphone. Appuyez sur Corriger pour connecter LibreWrist au débogage sans fil de ce téléphone ; le test est ensuite relancé</string>
+    <string name="selftest_detail_wear_phone_debugging_off">Le débogage sans fil est désactivé sur ce téléphone. Appuyez sur Corriger pour l\'activer et associer LibreWrist ; le test est ensuite relancé</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist n\'est pas encore associé au débogage sans fil de ce téléphone. Appuyez sur Corriger pour l\'associer ; le test est ensuite relancé</string>
     <string name="selftest_detail_wear_no_service">Vérification impossible : ce téléphone n\'a aucun service Wear OS de Google Play Services ou de Wear OS China à lire. Si le Health Monitor de la montre fonctionne sur le téléphone, ignorez ceci</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services sur ce téléphone ne voit pas la montre. Gardez la montre à proximité, activez le Bluetooth, redémarrez la montre et relancez le test</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China sur ce téléphone ne voit pas la montre. Gardez la montre à proximité, activez le Bluetooth, redémarrez la montre et relancez le test</string>

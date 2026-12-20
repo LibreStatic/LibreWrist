@@ -424,7 +424,9 @@
     <string name="selftest_detail_skipped_not_installed">건너뜀, 설치되지 않음</string>
     <string name="selftest_detail_watch_skipped">건너뜀, 워치가 연결되지 않음</string>
     <string name="selftest_wear_title">휴대전화가 워치의 Health Monitor를 인식함</string>
-    <string name="selftest_detail_wear_phone_unavailable">이 휴대전화에서는 확인할 수 없습니다. 이 휴대전화에서 무선 디버깅을 켜고 테스트를 다시 실행하세요</string>
+    <string name="selftest_detail_wear_phone_unavailable">이 휴대전화에서는 확인할 수 없습니다. 해결을 탭하여 LibreWrist를 이 휴대전화의 무선 디버깅에 연결하세요. 그런 다음 테스트가 다시 실행됩니다</string>
+    <string name="selftest_detail_wear_phone_debugging_off">이 휴대전화에서 무선 디버깅이 꺼져 있습니다. 해결을 탭하여 켜고 LibreWrist를 페어링하세요. 그런 다음 테스트가 다시 실행됩니다</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist가 아직 이 휴대전화의 무선 디버깅과 페어링되지 않았습니다. 해결을 탭하여 페어링하세요. 그런 다음 테스트가 다시 실행됩니다</string>
     <string name="selftest_detail_wear_no_service">확인할 수 없습니다: 이 휴대전화에는 읽을 수 있는 Google Play 서비스 또는 Wear OS China의 Wear OS 서비스가 없습니다. 워치의 Health Monitor가 휴대전화에서 작동한다면 무시하세요</string>
     <string name="selftest_detail_wear_watch_not_seen">이 휴대전화의 Google Play services가 워치를 인식하지 못합니다. 워치를 가까이 두고 Bluetooth를 켠 다음 워치를 다시 시작하고 테스트를 다시 실행하세요</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">이 휴대전화의 Wear OS China가 워치를 인식하지 못합니다. 워치를 가까이 두고 Bluetooth를 켠 다음 워치를 다시 시작하고 테스트를 다시 실행하세요</string>

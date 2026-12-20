@@ -217,9 +217,9 @@ internal class SelfTestRunner(
     private val watchOwnSignatures: () -> Set<String> = { emptySet() },
     /**
      * The output of [WEAR_DUMP_COMMAND] (or [WEAR_DUMP_COMMAND_CN]) on this phone (over its own Wireless debugging,
-     * silently), or null when no command could be run. Parsed in memory only: it names other apps, so it is never logged or stored.
+     * silently), or why no command could be run. Parsed in memory only: it names other apps, so it is never logged or stored.
      */
-    private val phoneWearDump: suspend () -> PhoneWearDump? = { null },
+    private val phoneWearDump: suspend () -> PhoneWearRead = { PhoneWearRead.Missed(PhoneAdbMiss.Other) },
 ) {
     private val outputs = catalogue.outputs.filter { it.id in outputIds }
 
@@ -564,7 +564,8 @@ internal class SelfTestRunner(
 
     /** The phone's Google Play services must see the capabilities the watch app publishes, or the phone app finds no watch. */
     private suspend fun wearDataLayer(context: RunContext, pkg: String): Outcome {
-        val phoneRaw = withContext(io) { phoneWearDump() }
+        val read = withContext(io) { phoneWearDump() }
+        val phoneRaw = (read as? PhoneWearRead.Read)?.dump
         val phone = phoneRaw?.let { parseWearDataLayerDump(it.text) }
         val china = phoneRaw?.fromWearOsChina == true
         val watch = if (context.watchAvailable()) {
@@ -577,7 +578,18 @@ internal class SelfTestRunner(
             null
         }
         return when (classifyWearDataLayer(pkg, phone, watch)) {
-            WearDataLayerVerdict.PhoneUnavailable -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_wear_phone_unavailable), noFix = true)
+            // The self-test never pairs: the phone's own Wireless debugging step does, and the row is checked again on return.
+            WearDataLayerVerdict.PhoneUnavailable -> Outcome(
+                CheckStatus.Warning,
+                text(
+                    when ((read as? PhoneWearRead.Missed)?.reason) {
+                        PhoneAdbMiss.WirelessDebuggingOff -> R.string.selftest_detail_wear_phone_debugging_off
+                        PhoneAdbMiss.NotPaired -> R.string.selftest_detail_wear_phone_not_paired
+                        else -> R.string.selftest_detail_wear_phone_unavailable
+                    },
+                ),
+                SelfTestFix.PhoneAdb,
+            )
             WearDataLayerVerdict.NoWearService -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_wear_no_service), noFix = true)
             WearDataLayerVerdict.WatchNotSeen -> Outcome(
                 CheckStatus.Failed,

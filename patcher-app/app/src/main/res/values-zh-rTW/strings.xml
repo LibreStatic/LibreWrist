@@ -424,7 +424,9 @@
     <string name="selftest_detail_skipped_not_installed">已略過，未安裝</string>
     <string name="selftest_detail_watch_skipped">已略過，手錶未連線</string>
     <string name="selftest_wear_title">手機能看到手錶的 Health Monitor</string>
-    <string name="selftest_detail_wear_phone_unavailable">無法從這支手機檢查。請在這支手機上開啟無線偵錯，然後重新執行測試</string>
+    <string name="selftest_detail_wear_phone_unavailable">無法從這支手機檢查。輕觸「修正」將 LibreWrist 連線到這支手機的無線偵錯，之後測試會重新執行</string>
+    <string name="selftest_detail_wear_phone_debugging_off">這支手機的無線偵錯已關閉。輕觸「修正」開啟它並配對 LibreWrist，之後測試會重新執行</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist 尚未與這支手機的無線偵錯配對。輕觸「修正」進行配對，之後測試會重新執行</string>
     <string name="selftest_detail_wear_no_service">無法檢查：這支手機上沒有可讀取的 Google Play 服務或 Wear OS China 提供的 Wear OS 服務。如果手錶的 Health Monitor 在手機上能正常使用，請忽略此項</string>
     <string name="selftest_detail_wear_watch_not_seen">這支手機上的 Google Play services 看不到手錶。請讓手錶靠近、開啟藍牙、重新啟動手錶，然後重新執行測試</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">這支手機上的 Wear OS China 看不到手錶。請讓手錶靠近、開啟藍牙、重新啟動手錶，然後重新執行測試</string>

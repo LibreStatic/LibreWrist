@@ -424,7 +424,9 @@
     <string name="selftest_detail_skipped_not_installed">スキップ、未インストール</string>
     <string name="selftest_detail_watch_skipped">スキップ、ウォッチが未接続</string>
     <string name="selftest_wear_title">スマートフォンがウォッチのHealth Monitorを認識</string>
-    <string name="selftest_detail_wear_phone_unavailable">このスマートフォンからは確認できませんでした。このスマートフォンでワイヤレスデバッグをオンにして、テストをもう一度実行してください</string>
+    <string name="selftest_detail_wear_phone_unavailable">このスマートフォンからは確認できませんでした。「修正」をタップして LibreWrist をこのスマートフォンのワイヤレスデバッグに接続してください。その後、テストがもう一度実行されます</string>
+    <string name="selftest_detail_wear_phone_debugging_off">このスマートフォンのワイヤレスデバッグがオフです。「修正」をタップしてオンにし、LibreWrist をペア設定してください。その後、テストがもう一度実行されます</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist はまだこのスマートフォンのワイヤレスデバッグとペア設定されていません。「修正」をタップしてペア設定してください。その後、テストがもう一度実行されます</string>
     <string name="selftest_detail_wear_no_service">確認できませんでした：このスマートフォンには、読み取れる Google Play 開発者サービスまたは Wear OS China の Wear OS サービスがありません。ウォッチの Health Monitor がスマートフォンで動作している場合は、無視してください</string>
     <string name="selftest_detail_wear_watch_not_seen">このスマートフォンのGoogle Play servicesがウォッチを認識していません。ウォッチを近くに置き、Bluetoothをオンにして、ウォッチを再起動し、テストをもう一度実行してください</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">このスマートフォンのWear OS Chinaがウォッチを認識していません。ウォッチを近くに置き、Bluetoothをオンにして、ウォッチを再起動し、テストをもう一度実行してください</string>

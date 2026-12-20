@@ -448,7 +448,9 @@
     <string name="selftest_detail_skipped_not_installed">Пропущено, не встановлено</string>
     <string name="selftest_detail_watch_skipped">Пропущено, годинник не підключено</string>
     <string name="selftest_wear_title">Телефон бачить Health Monitor на годиннику</string>
-    <string name="selftest_detail_wear_phone_unavailable">Не вдалося перевірити з цього телефона. Увімкніть бездротове налагодження на цьому телефоні та запустіть тест знову</string>
+    <string name="selftest_detail_wear_phone_unavailable">Не вдалося перевірити з цього телефона. Натисніть «Виправити», щоб під\'єднати LibreWrist до бездротового налагодження цього телефона; потім тест запуститься знову</string>
+    <string name="selftest_detail_wear_phone_debugging_off">Бездротове налагодження на цьому телефоні вимкнено. Натисніть «Виправити», щоб увімкнути його та створити пару з LibreWrist; потім тест запуститься знову</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist ще не створив пару з бездротовим налагодженням цього телефона. Натисніть «Виправити», щоб створити пару; потім тест запуститься знову</string>
     <string name="selftest_detail_wear_no_service">Не вдалося перевірити: на цьому телефоні немає служби Wear OS із Сервісів Google Play або Wear OS China, яку можна прочитати. Якщо Health Monitor годинника працює на телефоні, проігноруйте це</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services на цьому телефоні не бачить годинник. Тримайте годинник поруч, увімкніть Bluetooth, перезавантажте годинник і запустіть тест знову</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China на цьому телефоні не бачить годинник. Тримайте годинник поруч, увімкніть Bluetooth, перезавантажте годинник і запустіть тест знову</string>

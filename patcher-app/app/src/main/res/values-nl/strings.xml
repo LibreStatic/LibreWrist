@@ -432,7 +432,9 @@
     <string name="selftest_detail_skipped_not_installed">Overgeslagen, niet geïnstalleerd</string>
     <string name="selftest_detail_watch_skipped">Overgeslagen, horloge niet verbonden</string>
     <string name="selftest_wear_title">Telefoon ziet de Health Monitor van het horloge</string>
-    <string name="selftest_detail_wear_phone_unavailable">Controleren vanaf deze telefoon is niet gelukt. Schakel draadloze foutopsporing in op deze telefoon en voer de test opnieuw uit</string>
+    <string name="selftest_detail_wear_phone_unavailable">Controleren vanaf deze telefoon is niet gelukt. Tik op Oplossen om LibreWrist te verbinden met draadloze foutopsporing van deze telefoon; daarna wordt de test opnieuw uitgevoerd</string>
+    <string name="selftest_detail_wear_phone_debugging_off">Draadloze foutopsporing staat uit op deze telefoon. Tik op Oplossen om het in te schakelen en LibreWrist te koppelen; daarna wordt de test opnieuw uitgevoerd</string>
+    <string name="selftest_detail_wear_phone_not_paired">LibreWrist is nog niet gekoppeld aan draadloze foutopsporing van deze telefoon. Tik op Oplossen om het te koppelen; daarna wordt de test opnieuw uitgevoerd</string>
     <string name="selftest_detail_wear_no_service">Controleren niet gelukt: deze telefoon heeft geen Wear OS-service van Google Play Services of Wear OS China om uit te lezen. Als de Health Monitor van het horloge op de telefoon werkt, kun je dit negeren</string>
     <string name="selftest_detail_wear_watch_not_seen">Google Play services op deze telefoon ziet het horloge niet. Houd het horloge dichtbij, zet Bluetooth aan, herstart het horloge en voer de test opnieuw uit</string>
     <string name="selftest_detail_wear_watch_not_seen_cn">Wear OS China op deze telefoon ziet het horloge niet. Houd het horloge dichtbij, zet Bluetooth aan, herstart het horloge en voer de test opnieuw uit</string>
