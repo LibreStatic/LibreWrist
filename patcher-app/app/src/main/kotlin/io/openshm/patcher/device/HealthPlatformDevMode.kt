@@ -216,14 +216,6 @@ class HealthPlatformDevMode(private val platform: HealthPlatform, private val cl
         internal fun isLicenseActivity(activity: String?): Boolean =
             className(activity)?.let { it.endsWith(LICENSE_ACTIVITY_SUFFIX) } == true
 
-        /**
-         * The user just answered the license dialog: the front activity went from the license screen
-         * back to the settings. Time for one fresh state read.
-         */
-        internal fun consentAnswered(previous: String?, current: String?, platform: HealthPlatform): Boolean =
-            isLicenseActivity(previous) && className(current)?.substringAfterLast('.') ==
-                platform.settingsComponent.substringAfter('/').substringAfterLast('.')
-
         /** BACK presses at most: the settings screen, plus Health Platform screens left under it. */
         private const val MAX_BACKS = 4
 

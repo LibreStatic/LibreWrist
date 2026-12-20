@@ -52,6 +52,11 @@ data class DevModeUiState(
     val notice: DevModeNotice? = null,
     /** Show the success overlay once, then move on. */
     val celebrate: Boolean = false,
+    /**
+     * HP 1.8: Enable opened the license screen and the user's answer on the watch is pending. The Enable
+     * button then stops running by itself, so an unattended run does not reopen the settings over it.
+     */
+    val waitingForConsent: Boolean = false,
 )
 
 /** A short dialog answering a button press; [NotYet] means turning it on for the user failed. */
@@ -124,7 +129,7 @@ fun DevModeScreen(
                     PrimaryAction(
                         stringResource(if (state.checking) R.string.devmode_enabling else R.string.devmode_enable),
                         { onEvent(DevModeEvent.Enable) },
-                        enabled = !state.checking, accent = Accent.Tertiary, auto = true,
+                        enabled = !state.checking, accent = Accent.Tertiary, auto = !state.waitingForConsent,
                     )
                     QuietAction(stringResource(R.string.devmode_skip), onContinue, accent = Accent.Tertiary)
                 }

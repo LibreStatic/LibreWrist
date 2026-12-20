@@ -380,7 +380,7 @@
     <string name="devmode_watch_unreachable">Brak połączenia z zegarkiem, ponawiam</string>
     <string name="devmode_look_title">Spójrz na zegarek</string>
     <string name="devmode_look_message">Ustawienia Health Platform są otwarte na zegarku. Dotykaj tytułu raz za razem, aż pojawi się [Dev mode]. Na nowszych zegarkach zamiast tego pojawia się pozycja Tryb programisty: dotknij jej, dotknij Zgadzam się, a potem wybierz Wł. (lub Tak). Na większości zegarków ten ekran wykryje to sam. Jeśli zegarek pokazuje Tryb programisty jako włączony, a ten ekran tego nie wykrywa, dotknij Pomiń na razie.</string>
-    <string name="devmode_consent_message">Na zegarku dotknij Tryb programisty, jeśli jego informacja nie jest jeszcze otwarta (w razie potrzeby przewiń w dół), potem dotknij Zgadzam się i wybierz Wł. (lub Tak). Ten ekran wykryje to sam.</string>
+    <string name="devmode_consent_message">Na zegarku dotknij Tryb programisty, jeśli jego informacja nie jest jeszcze otwarta (w razie potrzeby przewiń w dół), potem dotknij Zgadzam się i wybierz Wł. (lub Tak). Ten ekran wykryje to sam. Jeśli zegarek pokazuje Tryb programisty jako włączony, a ten ekran tego nie wykrywa, dotknij Pomiń na razie.</string>
     <string name="devmode_not_yet_title">Nie udało się włączyć automatycznie</string>
     <string name="devmode_not_yet_message">[Dev mode] nie pojawił się w ustawieniach Health Platform na zegarku. Odblokuj zegarek i spróbuj ponownie albo sam dotknij tytułu 10 razy z rzędu. Jeśli zegarek pokazuje Tryb programisty jako włączony, a ten ekran tego nie wykrywa, dotknij Pomiń na razie.</string>
     <string name="devmode_unreachable_title">Brak połączenia z zegarkiem</string>

@@ -359,7 +359,7 @@
     <string name="devmode_watch_unreachable">Jam tidak terjangkau, mencoba lagi</string>
     <string name="devmode_look_title">Lihat jam Anda</string>
     <string name="devmode_look_message">Pengaturan Health Platform terbuka di jam tangan. Ketuk judul berulang kali sampai [Dev mode] muncul. Di jam tangan yang lebih baru, item Mode pengembang muncul sebagai gantinya: ketuk item itu, ketuk Setuju, lalu pilih Aktif (atau Ya). Layar ini mengenalinya sendiri di sebagian besar jam tangan. Jika jam tangan menampilkan Mode pengembang sebagai Aktif tetapi layar ini tidak mengenalinya, ketuk Lewati dulu.</string>
-    <string name="devmode_consent_message">Di jam tangan, ketuk Mode pengembang jika pemberitahuannya belum terbuka (gulir ke bawah jika perlu), lalu ketuk Setuju dan pilih Aktif (atau Ya). Layar ini mengenalinya sendiri.</string>
+    <string name="devmode_consent_message">Di jam tangan, ketuk Mode pengembang jika pemberitahuannya belum terbuka (gulir ke bawah jika perlu), lalu ketuk Setuju dan pilih Aktif (atau Ya). Layar ini mengenalinya sendiri. Jika jam tangan menampilkan Mode pengembang sebagai Aktif tetapi layar ini tidak mengenalinya, ketuk Lewati dulu.</string>
     <string name="devmode_not_yet_title">Tidak bisa mengaktifkan sendiri</string>
     <string name="devmode_not_yet_message">[Dev mode] tidak muncul di pengaturan Health Platform pada jam tangan. Buka kunci jam tangan lalu coba lagi, atau ketuk judul 10 kali berturut-turut sendiri. Jika jam tangan menampilkan Mode pengembang sebagai Aktif tetapi layar ini tidak mengenalinya, ketuk Lewati dulu.</string>
     <string name="devmode_unreachable_title">Jam tidak terjangkau</string>

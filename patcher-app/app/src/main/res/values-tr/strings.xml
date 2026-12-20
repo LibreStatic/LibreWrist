@@ -365,7 +365,7 @@
     <string name="devmode_watch_unreachable">Saate ulaşılamıyor, yeniden deneniyor</string>
     <string name="devmode_look_title">Saatinize bakın</string>
     <string name="devmode_look_message">Health Platform ayarları saatte açık. [Dev mode] görünene kadar başlığa defalarca dokunun. Daha yeni saatlerde bunun yerine Geliştirici modu öğesi görünür: ona dokunun, Kabul et\'e dokunun, ardından Açık\'ı (veya Evet\'i) seçin. Bu ekran çoğu saatte bunu kendisi fark eder. Saat Geliştirici modunu Açık gösteriyor ama bu ekran bunu fark etmiyorsa Şimdilik atla\'ya dokunun.</string>
-    <string name="devmode_consent_message">Saatte, bildirimi henüz açık değilse Geliştirici modu\'na dokunun (gerekirse aşağı kaydırın), sonra Kabul et\'e dokunup Açık\'ı (veya Evet\'i) seçin. Bu ekran bunu kendisi fark eder.</string>
+    <string name="devmode_consent_message">Saatte, bildirimi henüz açık değilse Geliştirici modu\'na dokunun (gerekirse aşağı kaydırın), sonra Kabul et\'e dokunup Açık\'ı (veya Evet\'i) seçin. Bu ekran bunu kendisi fark eder. Saat Geliştirici modunu Açık gösteriyor ama bu ekran bunu fark etmiyorsa Şimdilik atla\'ya dokunun.</string>
     <string name="devmode_not_yet_title">Kendiliğinden açılamadı</string>
     <string name="devmode_not_yet_message">[Dev mode], saatteki Health Platform ayarlarında görünmedi. Saatin kilidini açıp yeniden deneyin ya da başlığa art arda 10 kez kendiniz dokunun. Saat Geliştirici modunu Açık gösteriyor ama bu ekran bunu fark etmiyorsa Şimdilik atla\'ya dokunun.</string>
     <string name="devmode_unreachable_title">Saate ulaşılamıyor</string>

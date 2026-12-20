@@ -186,14 +186,9 @@ class HealthPlatformDevModeTest {
     }
 
     @Test
-    fun consentAnsweredOnlyWhenLicenseGivesWayToTheSettings() {
+    fun licenseActivityIsRecognisedByItsClass() {
         val license = "com.samsung.android.service.health/.wear.settings.home.LicenseActivity"
         val settings = "com.samsung.android.service.health/.wear.settings.home.SettingsMainActivity"
-        assertTrue(HealthPlatformDevMode.consentAnswered(license, settings, platform))
-        assertFalse(HealthPlatformDevMode.consentAnswered(settings, settings, platform))
-        assertFalse(HealthPlatformDevMode.consentAnswered(license, license, platform))
-        assertFalse(HealthPlatformDevMode.consentAnswered(null, settings, platform))
-        assertFalse(HealthPlatformDevMode.consentAnswered(license, null, platform))
         assertTrue(HealthPlatformDevMode.isLicenseActivity(license))
         assertFalse(HealthPlatformDevMode.isLicenseActivity(settings))
         assertFalse(HealthPlatformDevMode.isLicenseActivity(null))

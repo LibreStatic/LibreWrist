@@ -563,9 +563,10 @@ A clean client defines its own error reporting; these codes have no meaning to t
   - Detection: Enable reads the state that way; if it is on, done. Otherwise it shows the row (title taps,
     only while the row is hidden) and taps the row, which opens the license screen. The patcher never
     taps Agree or On: accepting the notice and choosing On is the user's decision, and the app shows a
-    notice saying so. While polling, one fresh read is done when the front activity goes from the
-    license screen back to the settings (the user answered), never on every tick, since the relaunch
-    flickers the watch. Opening the settings from the patcher (the "Open Health Platform settings on
+    notice saying so. Opening the license screen (by Enable, or seen in front by the poll) makes one fresh
+    read owed; the poll does it once the settings are back in front, keeps it owed across failed reads,
+    and drops it when Health Platform leaves the front. It never reads on every tick, since the relaunch
+    flickers the watch. While the answer is pending, the Enable button does not run by itself. Opening the settings from the patcher (the "Open Health Platform settings on
     the watch" button) also does a fresh read. When the layout is unknown, the patcher logs the
     Health Platform version and the settings screen's views (tag `DevMode`, part of the exported logs).
 - On change the service sends a package-scoped broadcast to itself,

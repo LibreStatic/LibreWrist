@@ -38,8 +38,13 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
     private val probe = HealthPlatformDevMode(platform) { watchLease.client() }
         .also { it.onDecision = { msg -> Log.i(TAG, msg) } }
 
-    /** The Health Platform screen in front at the last poll tick (HP 1.8: to see the license screen being answered). */
-    private var previousFront: String? = null
+    /**
+     * HP 1.8: one fresh developer mode read is owed, because Enable opened the license screen or a poll saw
+     * it in front. The poll does that read once the settings are back in front. It stays owed across failed
+     * reads (a dropped connection), and is cleared after a definite read or when Health Platform leaves the
+     * front. Written with [watchLock] held, except the reset in [onContinue].
+     */
+    private var consentRefreshPending = false
 
     /** One watch command at a time: the poll and the buttons share the connection. */
     private val watchLock = Mutex()
@@ -126,7 +131,8 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         // Continue ends this visit; Back from the next step reuses this view model, so a revisit gets fresh
         // diagnostic caps. Backgrounding the app does not pass here and keeps them.
         resetDiagnostics()
-        previousFront = null
+        consentRefreshPending = false
+        _state.update { it.copy(waitingForConsent = false) }
         val previous = returnTo ?: return
         returnTo = null
         viewModelScope.launch {
@@ -157,20 +163,22 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         logPlatformVersionOnce()
         if (!inFront) {
             // Left Health Platform (e.g. Cancel on the license screen, then BACK): a later return is no answer.
-            previousFront = null
+            consentRefreshPending = false
             return@withLock false
         }
-        val front = probe.frontActivity()
-        val previous = previousFront
-        previousFront = front
         // HP 1.8: the user is on the license screen; reading or relaunching the settings now would disturb it.
-        if (HealthPlatformDevMode.isLicenseActivity(front)) return@withLock false
+        if (HealthPlatformDevMode.isLicenseActivity(probe.frontActivity())) {
+            consentRefreshPending = true
+            return@withLock false
+        }
         val screen = probe.readScreen()
         if (screen.devModeShown) return@withLock true
-        if (screen.rowLayout && HealthPlatformDevMode.consentAnswered(previous, front, platform)) {
-            // One fresh read, only when the user has just answered the dialog (never on every tick).
+        if (screen.rowLayout && consentRefreshPending) {
+            // One fresh read once the license screen is gone (never on every tick, the relaunch flickers the
+            // watch). A failed read throws and leaves it owed for the next tick.
             val state = probe.freshState()
-            log("license answered, developer mode: $state")
+            consentRefreshPending = false
+            log("license screen gone, developer mode: $state")
             return@withLock state == HealthPlatformDevMode.DevModeState.On
         }
         logUnseenScreenOnPoll()
@@ -244,15 +252,15 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         try {
             val result = watchLock.withLock {
                 rememberFront()
-                probe.enable().also {
-                    if (it == HealthPlatformDevMode.EnableResult.NeedsConsent) previousFront = probe.frontActivity()
-                }
+                // NeedsConsent: the read is owed even if the user already answered during the settle delay
+                // and the settings are back in front before the next poll.
+                probe.enable().also { if (it == HealthPlatformDevMode.EnableResult.NeedsConsent) consentRefreshPending = true }
             }
             when (result) {
                 HealthPlatformDevMode.EnableResult.On -> onDetected()
                 HealthPlatformDevMode.EnableResult.NeedsConsent -> {
                     log("enable: license screen open on the watch, waiting for the user")
-                    _state.update { it.copy(notice = DevModeNotice.Consent) }
+                    _state.update { it.copy(notice = DevModeNotice.Consent, waitingForConsent = true) }
                 }
                 HealthPlatformDevMode.EnableResult.NotSeen -> {
                     logScreenAfterEnable("dev mode not seen after the taps")
@@ -290,7 +298,9 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
     private fun onDetected() {
         record("developer mode seen on the watch")
         _state.update {
-            if (it.detected) it else it.copy(detected = true, notice = null, celebrate = true, watchReachable = true)
+            if (it.detected) it else it.copy(
+                detected = true, notice = null, celebrate = true, watchReachable = true, waitingForConsent = false,
+            )
         }
     }
 
