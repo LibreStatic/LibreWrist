@@ -9,7 +9,8 @@ import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
- * Stages the real bridge APKs (built by `:app:buildBridge{Phone,Watch}Apk`) with a dotted prefix of
+ * Stages the real bridge APKs (built by `:app:buildBridge{Phone,Watch}Apk`) and injection dex files
+ * (`:app:buildWatchModDex`, `:app:buildAlarmForkDex`) with a dotted prefix of
  * three parts, like the app does on the phone, so every compiled class of our own code must still
  * assemble after the rename (javac-made names such as enum switch maps included). Skipped when the
  * own-code build has not run; `:engine:test` runs after it whenever both are in one Gradle run.
@@ -18,6 +19,7 @@ class RealOwnAppTest {
     private val dir = Files.createTempDirectory("real-own-app").toFile()
     private val catalogue = Catalogue.parse(File(System.getProperty("shm.repoRoot"), "catalogue/catalogue.json").readText())
     private val apps = File(System.getProperty("shm.ownCodeApps") ?: "/nonexistent")
+    private val injections = File(System.getProperty("shm.ownCodeInjections") ?: "/nonexistent")
 
     @After fun tearDown() {
         dir.deleteRecursively()
@@ -46,4 +48,15 @@ class RealOwnAppTest {
     @Test fun thePhoneBridgeStagesWithADottedPrefix() = build("bridge-phone", "shm-bridge-phone.apk", "ab".repeat(32))
 
     @Test fun theWatchBridgeStagesWithADottedPrefix() = build("bridge-watch", "shm-bridge-watch.apk", null)
+
+    private fun stageInjection(name: String) {
+        val dex = File(injections, "$name.dex")
+        assumeTrue("own-code dex not built: $dex", dex.isFile)
+        val classes = DexInjection(dex.readBytes(), "io.openshm.u29b49c").classes()
+        DexTree.buildDex(classes, 26)
+    }
+
+    @Test fun theWatchModInjectionStagesWithADottedPrefix() = stageInjection("watch-mod")
+
+    @Test fun theAlarmForkInjectionStagesWithADottedPrefix() = stageInjection("alarm-fork")
 }

@@ -24,8 +24,9 @@ class PrefixStager(val prefix: String) {
      * `.sparse-switch` entry whose key is the hash of the first `const-string` after its label
      * gets the hash of the staged string, and the table is re-sorted (keys must ascend). A table
      * where only some entries fit (an int switch in a method that also hashes strings) fails, as
-     * does a new hash collision; one where none fit is left alone, unless one of its keys is the
-     * hash of a renamed string (see [requireNoStaleKeys]). Only the first string of a label is
+     * does a new hash collision; one where none fit, or where no recognised case string was renamed,
+     * is left alone, unless one of its keys is the hash of a renamed string (see
+     * [requireNoStaleKeys]). Only the first string of a label is
      * looked at, so colliding strings in one label are not re-verified.
      *
      * d8 also names desugared lambdas after the class (`lambda$run$0$shminterop-shmbridge-X`, the
@@ -108,6 +109,10 @@ class PrefixStager(val prefix: String) {
             entries.add(Entry(label, key, newKey))
         }
         if (matched == 0) return
+        // No case string was renamed: every key is still right. d8 may reuse a register that
+        // already holds a case string (no const-string after that label), so not every entry is
+        // recognised; requireNoStaleKeys still checks the whole table.
+        if (entries.all { it.newKey == null || it.newKey == it.key }) return
         if (matched != entries.size) throw PatchFailure("staging: a sparse-switch mixes String hashes and other keys")
         val sorted = entries.sortedBy { it.newKey!! }
         if (sorted.map { it.newKey }.toSet().size != sorted.size) throw PatchFailure("staging: renaming creates a String hash collision in a switch")

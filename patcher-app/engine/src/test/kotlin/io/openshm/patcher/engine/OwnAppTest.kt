@@ -404,6 +404,15 @@ $entries
         assertTrue(staged, "0x5 -> :sswitch_0" in staged && "0x9 -> :sswitch_1" in staged)
     }
 
+    @Test fun aSwitchWhoseStringsAreNotRenamedIsLeftAloneWhenALabelReusesARegister() {
+        // d8 reuses a register that already holds a case string: one label has no const-string
+        val src = switchClass("in", "plain").replace(Regex("    (:sswitch_\\d)\n    const-string v1, \"in\"\n"), "    $1\n")
+        assertTrue(src, "\"in\"" !in src)
+        val staged = PrefixStager(prefix).smali(src)
+        val table = { s: String -> s.lines().dropWhile { it.trim() != ".sparse-switch" }.takeWhile { it.trim() != ".end sparse-switch" } }
+        assertEquals(table(src), table(staged))
+    }
+
     @Test fun anUnrecognisedStringSwitchFailsInsteadOfKeepingStaleKeys() {
         // every string load is too far from its label for rehash to tie it to the case
         val src = switchClass("shminterop.ALARM", "plain")
