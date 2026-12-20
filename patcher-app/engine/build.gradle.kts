@@ -72,6 +72,11 @@ tasks.test {
     // part of the same run.
     systemProperty("shm.ownCodeApps", rootProject.projectDir.resolve("app/build/intermediates/ownCode/owncode/apps").absolutePath)
     systemProperty("shm.ownCodeInjections", rootProject.projectDir.resolve("app/build/intermediates/ownCode/owncode/injections").absolutePath)
+    // Re-run those tests when the own-code outputs appear or change (empty trees when not built).
+    inputs.files(fileTree(rootProject.projectDir.resolve("app/build/intermediates/ownCode/owncode/apps")))
+        .withPropertyName("ownCodeApps").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(fileTree(rootProject.projectDir.resolve("app/build/intermediates/ownCode/owncode/injections")))
+        .withPropertyName("ownCodeInjections").withPathSensitivity(PathSensitivity.RELATIVE)
     mustRunAfter(":app:buildBridgePhoneApk", ":app:buildBridgeWatchApk", ":app:buildWatchModDex", ":app:buildAlarmForkDex")
     // The tests read the committed catalogue and its signature: re-run them when it changes.
     inputs.dir(rootProject.projectDir.parentFile.resolve("catalogue")).withPropertyName("catalogue")
