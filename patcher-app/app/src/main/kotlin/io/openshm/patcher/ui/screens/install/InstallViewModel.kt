@@ -457,7 +457,7 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
         prefix = { SetupSession.state.value.packagePrefix },
         lockPrefix = { SetupSession.update { it.copy(prefixLocked = true) } },
         onInstalled = { id ->
-            SetupSession.update { it.copy(restoredOutputs = it.restoredOutputs - id) }
+            SetupSession.update { it.copy(restoredOutputs = it.restoredOutputs - id, forceInstall = it.forceInstall - id) }
             journalInstall(application, Device.Watch, id)
         },
         log = { Log.w("BridgeStart", it) },
@@ -484,6 +484,7 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
         consented = { InstallConsent.covers(runConsentItems()) },
         journal = PrefsSetupJournal.get(application),
         apkIdentity = { apk -> archiveIdentity(application, apk) },
+        forceInstall = { SetupSession.state.value.forceInstall },
     )
 
     init {

@@ -150,6 +150,8 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             return null
         }
         rerunOnResume = true
+        val forced = forcedOutputsFor(rowId, fix)
+        if (forced.isNotEmpty()) SetupSession.update { it.copy(forceInstall = it.forceInstall + forced) }
         return fix
     }
 

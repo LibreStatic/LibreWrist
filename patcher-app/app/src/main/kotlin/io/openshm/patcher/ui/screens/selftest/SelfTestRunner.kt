@@ -166,6 +166,17 @@ internal fun watchGrantsRowId(outputId: String) = "watch-grants-$outputId"
 /** The output id of a [watchGrantsRowId] row, or null for other rows. */
 internal fun outputOfWatchGrantsRow(rowId: String): String? = rowId.removePrefix("watch-grants-").takeIf { it != rowId }
 
+/** The output id of a `watch-pkg-<id>` package row, or null for other rows. */
+internal fun outputOfWatchPackageRow(rowId: String): String? = rowId.removePrefix("watch-pkg-").takeIf { it != rowId }
+
+/**
+ * The outputs whose install must not take the same-versionCode shortcut when the Fix of [rowId] runs: the
+ * package row of a watch app (its bytes differ from the build, or it must be repaired), nothing else.
+ * The phone install has no such shortcut: it only skips byte-identical copies.
+ */
+internal fun forcedOutputsFor(rowId: String, fix: SelfTestFix): Set<String> =
+    if (fix == SelfTestFix.InstallWatch) setOfNotNull(outputOfWatchPackageRow(rowId)) else emptySet()
+
 /** The watch could not be reached at all, as opposed to a command that ran and went wrong. */
 private fun IOException.isLinkFailure(): Boolean =
     this !is AdbException || this is AdbException.ConnectionFailed || this is AdbException.Discovery ||

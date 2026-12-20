@@ -492,6 +492,36 @@ class WatchInstallRunnerTest {
     }
 
     @Test
+    fun aRepairRunSendsAnOwnAppWithTheSameVersionCodeAndSigner() = runBlocking {
+        // The self-test saw other bytes than the build: its Fix forces the install past the versionCode shortcut.
+        val device = identityDevice()
+        val s = state(item("a", required))
+        WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, { logged += it }, { pauses += it },
+            apkIdentity = { ApkIdentity(7, setOf("s1")) }, isOwnApp = { true }, forceInstall = { setOf("a") }).run(s)
+        assertEquals(listOf("a.apk"), device.installed)
+        assertTrue(s.value.done)
+        assertTrue(logged.none { "same signer" in it })
+    }
+
+    @Test
+    fun aRepairRunOfAnotherOutputStillSkipsTheSameVersionCode() = runBlocking {
+        val device = identityDevice()
+        val s = state(item("a", required))
+        WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, { logged += it }, { pauses += it },
+            apkIdentity = { ApkIdentity(7, setOf("s1")) }, isOwnApp = { true }, forceInstall = { setOf("b") }).run(s)
+        assertTrue(device.installed.isEmpty())
+    }
+
+    @Test
+    fun aRepairRunStillSkipsIdenticalBytes() = runBlocking {
+        val device = identityDevice().apply { upToDate += "$prefix.a" }
+        val s = state(item("a", required))
+        WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, { logged += it }, { pauses += it },
+            apkIdentity = { ApkIdentity(7, setOf("s1")) }, isOwnApp = { true }, forceInstall = { setOf("a") }).run(s)
+        assertTrue(device.installed.isEmpty())
+    }
+
+    @Test
     fun aVendorBasedAppWithTheSameVersionCodeAndSignerIsStillSentWhenTheBytesDiffer() = runBlocking {
         // A patched vendor app keeps the vendor's versionCode: only the bytes tell a patch change apart.
         val device = identityDevice()

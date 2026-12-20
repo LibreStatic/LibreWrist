@@ -72,6 +72,8 @@ internal class WatchInstallRunner(
     private val isOwnApp: (String) -> Boolean = { id ->
         AppCatalogue.current.outputs.firstOrNull { it.id == id }?.let { it.inputId == null && it.chinaInputId == null } == true
     },
+    /** Outputs a repair wants sent even with the same versionCode and signer (the self-test says the bytes differ); only identical bytes skip them. */
+    private val forceInstall: () -> Set<String> = { emptySet() },
 ) {
     private var locked = false
 
@@ -235,8 +237,9 @@ internal class WatchInstallRunner(
             return markInstalled(state, index)
         }
         // Only our own apps: their versionCode changes with every release. A patched vendor app keeps
-        // the vendor's versionCode, so a patch change would look up to date.
-        val identity = if (!isOwnApp(item.outputId)) null else try {
+        // the vendor's versionCode, so a patch change would look up to date. A repair skips this shortcut:
+        // the self-test found different bytes, so an unchanged versionCode must not keep the old copy.
+        val identity = if (!isOwnApp(item.outputId) || item.outputId in forceInstall()) null else try {
             sameIdentity(item.packageName, file)
         } catch (e: IOException) {
             null // the install below reports a broken link

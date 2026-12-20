@@ -899,4 +899,18 @@ class SelfTestSupportTest {
         )
         assertTrue(report.contains("not available"))
     }
+
+    @Test
+    fun `the Fix of a watch package row forces that output's install`() {
+        val forced = io.openshm.patcher.ui.screens.selftest.forcedOutputsFor("watch-pkg-bridge-watch", SelfTestFix.InstallWatch)
+        assertEquals(setOf("bridge-watch"), forced)
+    }
+
+    @Test
+    fun `other fixes force nothing`() {
+        val f = io.openshm.patcher.ui.screens.selftest.forcedOutputsFor("watch-leftovers", SelfTestFix.InstallWatch)
+        assertTrue(f.isEmpty())
+        assertTrue(io.openshm.patcher.ui.screens.selftest.forcedOutputsFor("phone-pkg-bridge-phone", SelfTestFix.InstallPhone).isEmpty())
+        assertTrue(io.openshm.patcher.ui.screens.selftest.forcedOutputsFor("watch-pkg-bridge-watch", SelfTestFix.WatchGrants).isEmpty())
+    }
 }

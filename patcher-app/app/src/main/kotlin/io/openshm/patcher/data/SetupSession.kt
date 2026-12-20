@@ -32,6 +32,9 @@ data class SessionState(
     val skippedApps: Set<String> = emptySet(),
     /** Ids of the outputs the user restored (removed) from Home; they stay out of Home and the self-test until installed again. */
     val restoredOutputs: Set<String> = emptySet(),
+    /** Ids of the outputs a repair (the self-test's Fix) wants installed even when the watch copy has the same versionCode
+     *  and signer. Not stored: it only lives until the install that repairs them. */
+    val forceInstall: Set<String> = emptySet(),
 ) {
     /** The outputs of this setup (see [LoadedCatalogue.selectedOutputs]), in the catalogue `installOrder` order. */
     val outputIds: List<String>
