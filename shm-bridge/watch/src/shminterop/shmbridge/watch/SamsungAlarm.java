@@ -316,6 +316,8 @@ final class SamsungAlarm {
 
     /** A copy is being handled for the current ring (late looks do not start a second round). */
     private static volatile boolean handlingCopy;
+    /** Bumped on each {@code alarm/ring}: steps still pending for an earlier ring stop there. */
+    private static volatile int ringGen;
 
     /**
      * {@code alarm/ring} with the fork. Samsung's app may ring its own copy of the phone alarm, which
@@ -332,6 +334,7 @@ final class SamsungAlarm {
      */
     static void onForkRing(final Context c, final long ringAt, final Runnable ringFork) {
         handlingCopy = false;
+        final int gen = ++ringGen;
         if (!hasUsageAccess(c)) {
             Log.i(BridgeHub.TAG, "samsung: no usage access (appops GET_USAGE_STATS), copies not checked");
             ringFork.run();
@@ -339,11 +342,12 @@ final class SamsungAlarm {
         }
         main.postDelayed(new Runnable() {
             @Override public void run() {
+                if (gen != ringGen) return;
                 long started = copyStartedAt(c, ringAt);
                 if (started >= 0) {
                     handlingCopy = true;
                     Log.i(BridgeHub.TAG, "samsung: Samsung's alarm rings a copy of the phone's → dismiss, then the fork rings");
-                    dismissWhenUp(c, started, System.currentTimeMillis() + COPY_UP_MAX_MS, 0, new Runnable() {
+                    dismissWhenUp(c, gen, ringAt, started, System.currentTimeMillis() + COPY_UP_MAX_MS, 0, new Runnable() {
                         @Override public void run() {
                             handlingCopy = false;
                             ringFork.run();
@@ -354,7 +358,7 @@ final class SamsungAlarm {
                 ringFork.run();
                 for (long d : COPY_LATE_MS) {
                     main.postDelayed(new Runnable() {
-                        @Override public void run() { lateCopy(c, ringAt); }
+                        @Override public void run() { if (gen == ringGen) lateCopy(c, gen, ringAt); }
                     }, d);
                 }
             }
@@ -362,7 +366,7 @@ final class SamsungAlarm {
     }
 
     /** A copy that started after the fork rang. */
-    private static void lateCopy(final Context c, long ringAt) {
+    private static void lateCopy(final Context c, final int gen, long ringAt) {
         if (handlingCopy || !AlarmFork.isRinging()) return;
         long started = copyStartedAt(c, ringAt);
         if (started < 0) return;
@@ -387,16 +391,28 @@ final class SamsungAlarm {
                 }
             };
         }
-        dismissWhenUp(c, started, System.currentTimeMillis() + COPY_UP_MAX_MS, 0, done);
+        dismissWhenUp(c, gen, ringAt, started, System.currentTimeMillis() + COPY_UP_MAX_MS, 0, done);
     }
 
-    /** Dismisses the copy once its alert screen is up (or at {@code deadline}), checks it, then {@code then}. */
-    private static void dismissWhenUp(final Context c, final long started, final long deadline,
-            final int attempt, final Runnable then) {
+    /**
+     * Dismisses the copy once its alert screen is up (or at {@code deadline}), checks it, then
+     * {@code then}. Steps for an earlier ring stop silently; {@code then} still runs when the copy
+     * or the phone alarm stopped meanwhile, and its own checks decide (a {@code DISMISS_ALARM} with
+     * nothing ringing would open Samsung's alarm list over the fork).
+     */
+    private static void dismissWhenUp(final Context c, final int gen, final long ringAt,
+            final long started, final long deadline, final int attempt, final Runnable then) {
+        if (gen != ringGen) return;
+        if (AlarmFork.stoppedAt >= ringAt || alertStartedAt(c) < 0) {
+            Log.i(BridgeHub.TAG, "samsung: the copy or the phone alarm stopped, no dismiss");
+            handlingCopy = false;
+            then.run();
+            return;
+        }
         boolean up = alertShownSince(c, started);
         if (!up && System.currentTimeMillis() < deadline) {
             main.postDelayed(new Runnable() {
-                @Override public void run() { dismissWhenUp(c, started, deadline, attempt, then); }
+                @Override public void run() { dismissWhenUp(c, gen, ringAt, started, deadline, attempt, then); }
             }, COPY_POLL_MS);
             return;
         }
@@ -404,11 +420,12 @@ final class SamsungAlarm {
         command(c, false);
         main.postDelayed(new Runnable() {
             @Override public void run() {
+                if (gen != ringGen) return;
                 if (alertStartedAt(c) < 0) {
                     Log.i(BridgeHub.TAG, "samsung: copy dismissed");
                 } else if (attempt == 0) {
                     Log.w(BridgeHub.TAG, "samsung: the copy still rings, retrying the dismiss");
-                    dismissWhenUp(c, started, System.currentTimeMillis() + COPY_UP_MAX_MS, 1, then);
+                    dismissWhenUp(c, gen, ringAt, started, System.currentTimeMillis() + COPY_UP_MAX_MS, 1, then);
                     return;
                 } else {
                     Log.w(BridgeHub.TAG, "samsung: the copy still rings after a retry");

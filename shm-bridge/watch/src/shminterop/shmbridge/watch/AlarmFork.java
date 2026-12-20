@@ -39,13 +39,15 @@ final class AlarmFork {
     /** The fork is ringing: set on ring, cleared on stop and on the user's dismiss or snooze. */
     private static volatile boolean ringing;
     /** Arguments of the last ring, to ring again after {@link #pause}. */
-    private static String lastId, lastLabel;
-    private static boolean lastCanSnooze;
-    private static long lastTs;
+    private static volatile String lastId, lastLabel;
+    private static volatile boolean lastCanSnooze;
+    private static volatile long lastTs;
     /** Last {@link #stop}: a ring that the bridge delays is not started after it. */
     static volatile long stoppedAt;
     /** Until then the fork's actions are ignored: the bridge stopped it on purpose ({@link #pause}). */
     private static volatile long quietUntil;
+    /** The dismiss that follows {@link #pause} has not arrived yet: only that one is ignored. */
+    private static volatile boolean quietDismissPending;
     /** The fork's dismiss after a stop arrives within this time. */
     private static final long QUIET_MS = 3000;
 
@@ -188,6 +190,7 @@ final class AlarmFork {
      * dismiss that follows the stop is not forwarded to the phone.
      */
     static void pause(Context c) {
+        quietDismissPending = true;
         quietUntil = System.currentTimeMillis() + QUIET_MS;
         Log.i(BridgeHub.TAG, "fork: pause");
         sendStop(c, phoneId);
@@ -200,7 +203,10 @@ final class AlarmFork {
             return;
         }
         Log.i(BridgeHub.TAG, "fork: resume");
+        // Same ring: keep the instant it was first sent, which the fallback alarm's coverage reads.
+        long ra = ringAt;
         ring(c, lastId, lastLabel, lastCanSnooze, lastTs);
+        if (ra > 0) ringAt = ra;
     }
 
     private static void sendStop(Context c, String id) {
@@ -223,11 +229,15 @@ final class AlarmFork {
      * {@code /w_alarm/dismiss} and {@code /w_alarm/snooze} into messages to the phone.
      */
     static void onForkAction(Context c, String path, String data) {
-        if (System.currentTimeMillis() < quietUntil) {
+        boolean userAction = "/w_alarm/dismiss".equals(path) || "/w_alarm/snooze".equals(path);
+        if (System.currentTimeMillis() < quietUntil && (!userAction || quietDismissPending)) {
+            // Only the fork's own dismiss after the pause is dropped: a dismiss or snooze on the
+            // resumed alert is the user's and goes to the phone.
+            if (userAction) quietDismissPending = false;
             Log.i(BridgeHub.TAG, "fork: " + path + " ignored, the bridge stopped the fork");
             return;
         }
-        if ("/w_alarm/dismiss".equals(path) || "/w_alarm/snooze".equals(path)) ringing = false;
+        if (userAction) ringing = false;
         String pid = phoneId;
         if (pid == null) {
             if (localRing) {
