@@ -1,0 +1,10 @@
+{
+  "bridge-phone": {
+    "sourceSha256": "9f35c2c18534015a7eea062b6593ea0fec6ae0b166fd9ea5062b717d32204b9f",
+    "versionCode": 23
+  },
+  "bridge-watch": {
+    "sourceSha256": "97a66dbd43b5a3f8308bf06b9f1476835fc679716c05a42dd162fc78f11bbd2f",
+    "versionCode": 21
+  }
+}
