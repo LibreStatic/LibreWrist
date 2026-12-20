@@ -140,6 +140,60 @@ class HealthPlatformDevModeTest {
         assertEquals("\u2026 5 more", lines.last())
     }
 
+    @Test
+    fun isDevModeParsedFromLogcat() {
+        assertEquals(true, HealthPlatformDevMode.parseIsDevMode("D/SHS#SettingsMainActivity( 1): initDevView: isDevMode: true\n"))
+        assertEquals(false, HealthPlatformDevMode.parseIsDevMode("D/SHS#SettingsMainActivity( 1): initDevView: isDevMode: false\n"))
+    }
+
+    @Test
+    fun lastIsDevModeLineWins() {
+        val log = "D/SHS#SettingsMainActivity( 1): initDevView: isDevMode: true\n" +
+            "D/SHS#SettingsMainActivity( 1): initDevView: isDevMode: false\n"
+        assertEquals(false, HealthPlatformDevMode.parseIsDevMode(log))
+    }
+
+    @Test
+    fun isDevModeNullWithoutALine() {
+        assertNull(HealthPlatformDevMode.parseIsDevMode(""))
+        assertNull(HealthPlatformDevMode.parseIsDevMode("--------- beginning of main\n"))
+        assertNull(HealthPlatformDevMode.parseIsDevMode("D/SHS#SettingsMainActivity( 1): initDevView: other\n"))
+        assertNull(HealthPlatformDevMode.parseIsDevMode("D/Other( 1): isDevMode: true\n"))
+    }
+
+    @Test
+    fun rowLayoutDetectedWhileTheRowIsHidden() {
+        val screen = HealthPlatformDevMode.parseSettingsScreen(TOP_18.replace(ROW_LINE, ROW_LINE.replace(" V.ED", " G.ED")), platform)
+        assertTrue(screen.rowLayout)
+        assertNull(screen.devModeRowCenter)
+        assertFalse(screen.devModeShown)
+        assertEquals(224 to 43, screen.titleCenter)
+    }
+
+    @Test
+    fun visibleRowCentreIsAbsolute() {
+        val screen = HealthPlatformDevMode.parseSettingsScreen(TOP_18, platform)
+        assertTrue(screen.rowLayout)
+        // content 0,0; container 10,100; row 20,40-420,100 inside it: centre (10+220, 100+70)
+        assertEquals(230 to 170, screen.devModeRowCenter)
+    }
+
+    @Test
+    fun version17ScreenHasNoRowLayout() {
+        val screen = HealthPlatformDevMode.parseSettingsScreen(TOP_ON, platform)
+        assertFalse(screen.rowLayout)
+        assertNull(screen.devModeRowCenter)
+    }
+
+    @Test
+    fun licenseActivityIsRecognisedByItsClass() {
+        val license = "com.samsung.android.service.health/.wear.settings.home.LicenseActivity"
+        val settings = "com.samsung.android.service.health/.wear.settings.home.SettingsMainActivity"
+        assertTrue(HealthPlatformDevMode.isLicenseActivity(license))
+        assertFalse(HealthPlatformDevMode.isLicenseActivity(settings))
+        assertFalse(HealthPlatformDevMode.isLicenseActivity(null))
+    }
+
     private companion object {
         const val SUBTITLE_LINE = "          android.widget.TextView{54b4675 V.ED..... ........ 170,87-279,117 #7f0a0098 app:id/dev_mode_subtitle}\n"
         const val OTHER_ACTIVITY = "TASK 1 id=2\n" +
@@ -149,6 +203,20 @@ class HealthPlatformDevModeTest {
             "        android.widget.FrameLayout{a V.E...... ........ 0,0-450,450 #1020002 android:id/content}\n" +
             "          android.widget.TextView{b VFED..C.. ........ 102,0-347,87 #1020016 android:id/title}\n" +
             "          android.widget.TextView{c V.ED..... ........ 170,87-279,117 #7f0a0098 app:id/dev_mode_subtitle}\n"
+        const val ROW_LINE =
+            "            android.widget.LinearLayout{f V.ED..... ........ 20,40-420,100 #7f0a0050 app:id/developer_mode_button}\n"
+
+        /** HP 1.8: no subtitle; a feature container at (10,100) holds the developer-mode row. */
+        const val TOP_18 = OTHER_ACTIVITY +
+            "TASK 2 id=3\n" +
+            "  ACTIVITY com.samsung.android.service.health/.wear.settings.home.SettingsMainActivity 2 pid=3\n" +
+            "    View Hierarchy:\n" +
+            "      DecorView@2[SettingsMainActivity]\n" +
+            "        android.widget.FrameLayout{d V.E...... ........ 0,0-450,450 #1020002 android:id/content}\n" +
+            "          android.widget.TextView{d64d9ac VFED..C.. ........ 102,0-347,87 #7f0a019c app:id/title}\n" +
+            "          android.widget.LinearLayout{c V.E...... ........ 10,100-440,300 #7f0a0060 app:id/feature_mode_container}\n" +
+            ROW_LINE
+
         const val TOP_ON = OTHER_ACTIVITY +
             "TASK 2 id=3\n" +
             "  ACTIVITY com.samsung.android.service.health/.wear.settings.home.SettingsMainActivity 2 pid=3\n" +

@@ -15,6 +15,7 @@ import shminterop.hsdk.PpgWireDump;
 import shminterop.hsdk.ServiceProtocol;
 import shminterop.spo2.SpO2Adapter;
 import shminterop.spo2.SysProp;
+import shminterop.watch.DevModeNotice;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -258,6 +259,8 @@ public final class BpAdapter {
         if (gen != measurement.get()) return;
         if (error == HealthError.SDK_POLICY_ERROR && GREEN_ONLY.equals(channels)) {
             log("SDK_POLICY_ERROR with green only: Health Platform developer mode is probably off");
+            // Otherwise the calibration only times out (#83).
+            if (running.get()) DevModeNotice.show(appContext(), "BP");
             return;
         }
         if (!running.get() || !retryWithGreenOnly(error, channels)) return;

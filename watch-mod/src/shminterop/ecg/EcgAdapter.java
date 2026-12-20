@@ -11,6 +11,7 @@ import shminterop.hsdk.EcgBatch;
 import shminterop.hsdk.EcgSample;
 import shminterop.hsdk.EcgTracker;
 import shminterop.hsdk.HealthError;
+import shminterop.watch.DevModeNotice;
 
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -73,6 +74,8 @@ public final class EcgAdapter {
     static volatile long lastRealMs;
     static ScheduledExecutorService keepalive;
     static final AtomicInteger seq = new AtomicInteger(0);
+    /** Incremented by every start(): a late callback from an earlier tracker is told apart by it. */
+    static final AtomicInteger session = new AtomicInteger(0);
     static final LeadDebouncer LEAD = new LeadDebouncer(EcgAdapter::log);
     static final BeatMonitor BEATS = new BeatMonitor();
 
@@ -90,6 +93,7 @@ public final class EcgAdapter {
         statBatches = 0;
         lastRealMs = 0L;
         synchronized (DELIVERY_LOCK) { LEAD.reset(); BEATS.reset(); BASELINE.reset(); lastLead = 5; }
+        final int gen = session.incrementAndGet();
         Context ctx = appContext();
         log("start: sink=" + listener + " ctx=" + ctx);
         if (ctx == null) {
@@ -97,7 +101,7 @@ public final class EcgAdapter {
             return true;
         }
         try {
-            tracker = new EcgTracker(ctx, new Conn());
+            tracker = new EcgTracker(ctx, new Conn(gen));
             tracker.start();
         } catch (Throwable t) {
             log("connect failed: " + t);
@@ -128,6 +132,13 @@ public final class EcgAdapter {
     // ---------------------------------------------------------------- service events
 
     static final class Conn implements EcgTracker.Listener {
+        /** The start() this tracker belongs to. */
+        private final int gen;
+
+        Conn(int gen) {
+            this.gen = gen;
+        }
+
         @Override public void onArmed() {
             log("tracker armed");
         }
@@ -146,6 +157,11 @@ public final class EcgAdapter {
 
         @Override public void onError(HealthError error) {
             log("onError " + error);
+            // Refused by the service policy: Health Platform developer mode is off, and the
+            // keepalive alone would only show it as a finger that is never detected (#83).
+            if (error == HealthError.SDK_POLICY_ERROR && running.get() && gen == session.get()) {
+                DevModeNotice.show(appContext(), "ECG");
+            }
         }
 
         @Override public void onBatch(EcgBatch batch) {

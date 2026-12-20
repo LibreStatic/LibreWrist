@@ -52,10 +52,15 @@ data class DevModeUiState(
     val notice: DevModeNotice? = null,
     /** Show the success overlay once, then move on. */
     val celebrate: Boolean = false,
+    /**
+     * HP 1.8: Enable opened the license screen and the user's answer on the watch is pending. The Enable
+     * button then stops running by itself, so an unattended run does not reopen the settings over it.
+     */
+    val waitingForConsent: Boolean = false,
 )
 
 /** A short dialog answering a button press; [NotYet] means turning it on for the user failed. */
-enum class DevModeNotice { LookAtWatch, NotYet, Unreachable }
+enum class DevModeNotice { LookAtWatch, Consent, NotYet, Unreachable }
 
 sealed interface DevModeEvent {
     data object OpenHealthPlatformSettings : DevModeEvent
@@ -124,7 +129,7 @@ fun DevModeScreen(
                     PrimaryAction(
                         stringResource(if (state.checking) R.string.devmode_enabling else R.string.devmode_enable),
                         { onEvent(DevModeEvent.Enable) },
-                        enabled = !state.checking, accent = Accent.Tertiary, auto = true,
+                        enabled = !state.checking, accent = Accent.Tertiary, auto = !state.waitingForConsent,
                     )
                     QuietAction(stringResource(R.string.devmode_skip), onContinue, accent = Accent.Tertiary)
                 }
@@ -174,6 +179,7 @@ fun DevModeScreen(
 private fun DevModeNoticeDialog(notice: DevModeNotice, onDismiss: () -> Unit) {
     val (icon, title, text) = when (notice) {
         DevModeNotice.LookAtWatch -> Triple(Icons.Rounded.Watch, R.string.devmode_look_title, R.string.devmode_look_message)
+        DevModeNotice.Consent -> Triple(Icons.Rounded.Watch, R.string.devmode_look_title, R.string.devmode_consent_message)
         DevModeNotice.NotYet -> Triple(Icons.Rounded.TouchApp, R.string.devmode_not_yet_title, R.string.devmode_not_yet_message)
         DevModeNotice.Unreachable -> Triple(Icons.Rounded.WifiOff, R.string.devmode_unreachable_title, R.string.devmode_unreachable_message)
     }
@@ -187,7 +193,7 @@ private fun DevModeNoticeDialog(notice: DevModeNotice, onDismiss: () -> Unit) {
         text = { Text(stringResource(text), style = MaterialTheme.typography.bodyLarge) },
         confirmButton = {
             val label = stringResource(R.string.outcome_acknowledge)
-            if (notice == DevModeNotice.LookAtWatch) {
+            if (notice == DevModeNotice.LookAtWatch || notice == DevModeNotice.Consent) {
                 AutoTextButton(label, onDismiss, auto = freeRunActive)
             } else {
                 TextButton(onClick = onDismiss) { Text(label) }
