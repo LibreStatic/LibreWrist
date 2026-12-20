@@ -49,7 +49,8 @@ import java.util.Set;
  *   <li><b>Watch-only copy:</b> Samsung's app may hold its own copy of a phone alarm (e.g. left over
  *   from a Samsung phone) that rings next to the fork. Its alert posts no visible notification,
  *   so {@link SamsungAlarmListener} misses it; {@link #dismissDuplicate} reads the usage events of
- *   its alert service instead (appop {@code GET_USAGE_STATS}).</li>
+ *   its alert service instead (appop {@code GET_USAGE_STATS}). With the fork it is handled
+ *   on {@code alarm/ring} ({@link #onForkRing}) and again on {@code alarm/stop}.</li>
  * </ul>
  */
 final class SamsungAlarm {
@@ -301,6 +302,150 @@ final class SamsungAlarm {
     /** Second look, in case the start event was not recorded yet. */
     static final long COPY_RECHECK_MS = 4000;
 
+    /** Samsung's alert screen: {@code DISMISS_ALARM} only reaches it, as a local broadcast. */
+    static final String ALERT_ACTIVITY = PKG + ".activity.AlarmAlertActivity";
+    /** Wait after {@code alarm/ring} before the fork rings, so a copy firing at the same second shows first. */
+    static final long COPY_WAIT_MS = 1500;
+    /** Looks for a copy that starts after the fork rang (the watch clock may lag the phone's). */
+    static final long[] COPY_LATE_MS = {3000, 7000};
+    /** How long to wait for the copy's alert screen before dismissing anyway. */
+    static final long COPY_UP_MAX_MS = 3000;
+    static final long COPY_POLL_MS = 250;
+    /** Check after a dismiss that the copy's alert service stopped. */
+    static final long COPY_VERIFY_MS = 1500;
+
+    /** A copy is being handled for the current ring (late looks do not start a second round). */
+    private static volatile boolean handlingCopy;
+    /** Bumped on each {@code alarm/ring}: steps still pending for an earlier ring stop there. */
+    private static volatile int ringGen;
+
+    /**
+     * {@code alarm/ring} with the fork. Samsung's app may ring its own copy of the phone alarm, which
+     * takes the audio focus and silences the fork. {@code DISMISS_ALARM} reaches only the copy's
+     * alert screen, and Android does not create that screen while the fork's alert covers it: the
+     * dismiss is then lost and the copy keeps ringing out of sight. So:
+     * <ul>
+     *   <li>copy already ringing: it is dismissed first (once its screen is up), then the fork rings;</li>
+     *   <li>otherwise the fork rings and a late copy is looked for. Its screen opens over the fork's,
+     *   so it is dismissed and the fork's alert is brought back on top. If its screen did not open
+     *   (it started while the fork's alert was opening), the fork steps aside until it is dismissed.</li>
+     * </ul>
+     * Without usage access the fork rings right away and copies are only handled on {@code alarm/stop}.
+     */
+    static void onForkRing(final Context c, final long ringAt, final Runnable ringFork) {
+        handlingCopy = false;
+        final int gen = ++ringGen;
+        if (!hasUsageAccess(c)) {
+            Log.i(BridgeHub.TAG, "samsung: no usage access (appops GET_USAGE_STATS), copies not checked");
+            ringFork.run();
+            return;
+        }
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (gen != ringGen) return;
+                long started = copyStartedAt(c, ringAt);
+                if (started >= 0) {
+                    handlingCopy = true;
+                    Log.i(BridgeHub.TAG, "samsung: Samsung's alarm rings a copy of the phone's → dismiss, then the fork rings");
+                    dismissWhenUp(c, gen, ringAt, started, System.currentTimeMillis() + COPY_UP_MAX_MS, 0, new Runnable() {
+                        @Override public void run() {
+                            handlingCopy = false;
+                            ringFork.run();
+                        }
+                    });
+                    return;
+                }
+                ringFork.run();
+                for (long d : COPY_LATE_MS) {
+                    main.postDelayed(new Runnable() {
+                        @Override public void run() { if (gen == ringGen) lateCopy(c, gen, ringAt); }
+                    }, d);
+                }
+            }
+        }, COPY_WAIT_MS);
+    }
+
+    /** A copy that started after the fork rang. */
+    private static void lateCopy(final Context c, final int gen, long ringAt) {
+        if (handlingCopy || !AlarmFork.isRinging()) return;
+        long started = copyStartedAt(c, ringAt);
+        if (started < 0) return;
+        handlingCopy = true;
+        Runnable done;
+        if (alertShownSince(c, started)) {
+            Log.i(BridgeHub.TAG, "samsung: Samsung's alarm rings a copy of the phone's over the fork → dismiss");
+            // DISMISS_ALARM opens Samsung's app over the fork's alert: bring the alert back.
+            done = new Runnable() {
+                @Override public void run() {
+                    handlingCopy = false;
+                    AlarmFork.front(c);
+                }
+            };
+        } else {
+            Log.i(BridgeHub.TAG, "samsung: Samsung's copy rings behind the fork's alert → the fork steps aside to dismiss it");
+            AlarmFork.pause(c);
+            done = new Runnable() {
+                @Override public void run() {
+                    handlingCopy = false;
+                    AlarmFork.resume(c);
+                }
+            };
+        }
+        dismissWhenUp(c, gen, ringAt, started, System.currentTimeMillis() + COPY_UP_MAX_MS, 0, done);
+    }
+
+    /**
+     * Dismisses the copy once its alert screen is up (or at {@code deadline}), checks it, then
+     * {@code then}. Steps for an earlier ring stop silently; {@code then} still runs when the copy
+     * or the phone alarm stopped meanwhile, and its own checks decide (a {@code DISMISS_ALARM} with
+     * nothing ringing would open Samsung's alarm list over the fork).
+     */
+    private static void dismissWhenUp(final Context c, final int gen, final long ringAt,
+            final long started, final long deadline, final int attempt, final Runnable then) {
+        if (gen != ringGen) return;
+        if (AlarmFork.stoppedAt >= ringAt || !AlarmMirror.syncEnabled(c) || alertStartedAt(c) < 0) {
+            Log.i(BridgeHub.TAG, "samsung: the copy or the phone alarm stopped, or alarm sync is off, no dismiss");
+            handlingCopy = false;
+            then.run();
+            return;
+        }
+        boolean up = alertShownSince(c, started);
+        if (!up && System.currentTimeMillis() < deadline) {
+            main.postDelayed(new Runnable() {
+                @Override public void run() { dismissWhenUp(c, gen, ringAt, started, deadline, attempt, then); }
+            }, COPY_POLL_MS);
+            return;
+        }
+        if (!up) Log.i(BridgeHub.TAG, "samsung: the copy's alert screen did not show, dismiss anyway");
+        command(c, false);
+        main.postDelayed(new Runnable() {
+            @Override public void run() {
+                if (gen != ringGen) return;
+                if (alertStartedAt(c) < 0) {
+                    Log.i(BridgeHub.TAG, "samsung: copy dismissed");
+                } else if (attempt == 0) {
+                    Log.w(BridgeHub.TAG, "samsung: the copy still rings, retrying the dismiss");
+                    dismissWhenUp(c, gen, ringAt, started, System.currentTimeMillis() + COPY_UP_MAX_MS, 1, then);
+                    return;
+                } else {
+                    Log.w(BridgeHub.TAG, "samsung: the copy still rings after a retry");
+                }
+                then.run();
+            }
+        }, COPY_VERIFY_MS);
+    }
+
+    /** Start of a Samsung ring that is a copy of the phone's ring at {@code ringAt}, otherwise -1. */
+    private static long copyStartedAt(Context c, long ringAt) {
+        long started = alertStartedAt(c);
+        if (started < 0) return -1;
+        if (started < ringAt - COPY_BEFORE_MS) {
+            Log.i(BridgeHub.TAG, "samsung: Samsung's alarm rings since before the phone's, left alone");
+            return -1;
+        }
+        return started;
+    }
+
     /**
      * {@code alarm/stop}: if Samsung's app is ringing a copy of the phone alarm (it started around
      * the phone's ring at {@code ringAt}), it is dismissed (also when the phone snoozed: the fork
@@ -330,6 +475,26 @@ final class SamsungAlarm {
         Log.i(BridgeHub.TAG, "samsung: Samsung's alarm rings a copy of the phone's → dismiss");
         command(c, false);
         return true;
+    }
+
+    /** Whether Samsung's alert screen was resumed at or after {@code since} (it exists, so a dismiss reaches it). */
+    static boolean alertShownSince(Context c, long since) {
+        try {
+            UsageStatsManager usm = c.getSystemService(UsageStatsManager.class);
+            long now = System.currentTimeMillis();
+            UsageEvents events = usm.queryEvents(since, now + 1000);
+            UsageEvents.Event e = new UsageEvents.Event();
+            while (events != null && events.hasNextEvent()) {
+                events.getNextEvent(e);
+                if (e.getEventType() == UsageEvents.Event.ACTIVITY_RESUMED
+                        && PKG.equals(e.getPackageName()) && ALERT_ACTIVITY.equals(e.getClassName())) {
+                    return true;
+                }
+            }
+        } catch (Exception ex) {
+            Log.w(BridgeHub.TAG, "samsung: usage events: " + ex);
+        }
+        return false;
     }
 
     /** Start time of Samsung's alert service if it is running now, otherwise -1. */

@@ -36,6 +36,20 @@ final class AlarmFork {
     static volatile long ringAt;
     /** The fork's ring in progress is the bridge's own fallback alarm (no phone id). */
     static volatile boolean localRing;
+    /** The fork is ringing: set on ring, cleared on stop and on the user's dismiss or snooze. */
+    private static volatile boolean ringing;
+    /** Arguments of the last ring, to ring again after {@link #pause}. */
+    private static volatile String lastId, lastLabel;
+    private static volatile boolean lastCanSnooze;
+    private static volatile long lastTs;
+    /** Last {@link #stop}: a ring that the bridge delays is not started after it. */
+    static volatile long stoppedAt;
+    /** Until then the fork's actions are ignored: the bridge stopped it on purpose ({@link #pause}). */
+    private static volatile long quietUntil;
+    /** The dismiss that follows {@link #pause} has not arrived yet: only that one is ignored. */
+    private static volatile boolean quietDismissPending;
+    /** The fork's dismiss after a stop arrives within this time. */
+    private static final long QUIET_MS = 3000;
 
     private AlarmFork() {}
 
@@ -103,9 +117,13 @@ final class AlarmFork {
             // snz == 0 or snzCount == 0 (snzCount works as "snoozes left", 1 = last ring);
             // snzDuration >= 1000 is a custom duration in minutes (1000 + min); snzRepeat is an
             // index + 2 into {3, 5, forever}. The phone's Clock app governs the real snooze.
+            // CAlarmService times the alert out at second 58 of the alert minute while snoozes
+            // are left, and at minute + 4 (about 5 min) on the last ring. snzCount = 1 takes the
+            // long timeout and keeps the snooze button, so the fork keeps ringing while the phone
+            // does (Google Clock rings for minutes, not 58 s); alarm/stop ends it earlier.
             item.put("snzDuration", 1000 + (int) (AlarmMirror.SNOOZE_MS / 60_000L));
             item.put("snzRepeat", 4);
-            item.put("snzCount", canSnooze ? 5 : 0);
+            item.put("snzCount", canSnooze ? 1 : 0);
             item.put("alarmSoundType", 0);
             item.put("dailyBr", 1);
             item.put("rep", 1);
@@ -127,6 +145,11 @@ final class AlarmFork {
             phoneId = id;
             localRing = id == null;
             ringAt = System.currentTimeMillis();
+            ringing = true;
+            lastId = id;
+            lastLabel = label;
+            lastCanSnooze = canSnooze;
+            lastTs = ts;
             Log.i(BridgeHub.TAG, "fork: ring id=" + id);
         } catch (Exception e) {
             Log.w(BridgeHub.TAG, "fork: ring failed: " + e);
@@ -134,9 +157,64 @@ final class AlarmFork {
     }
 
     /**
+     * Sends {@code /c_alarm/front} to the fork: brings its ringing alert back on top (another app,
+     * e.g. Samsung's Alarm app after a dismiss, covered it). Does nothing when no ring is active.
+     */
+    static void front(Context c) {
+        if (!ringing) return;
+        try {
+            c.startActivity(new Intent()
+                    .setComponent(LINK_ACTIVITY)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra("path", "/c_alarm/front"));
+            Log.i(BridgeHub.TAG, "fork: front");
+        } catch (Exception e) {
+            Log.w(BridgeHub.TAG, "fork: front failed: " + e);
+        }
+    }
+
+    /**
      * Sends {@code /c_alarm/stopped} to the fork: the phone alarm stopped ringing.
      */
-    static void stop(Context c, String id) {
+    static synchronized void stop(Context c, String id) {
+        ringing = false;
+        stoppedAt = System.currentTimeMillis();
+        sendStop(c, id);
+    }
+
+    static boolean isRinging() { return ringing; }
+
+    /**
+     * Stops the fork's alert for a moment without ending the ring, so a copy in Samsung's Alarm app
+     * that rings behind it gets its alert screen (see {@link SamsungAlarm#onForkRing}). The fork's
+     * dismiss that follows the stop is not forwarded to the phone.
+     */
+    static void pause(Context c) {
+        quietDismissPending = true;
+        quietUntil = System.currentTimeMillis() + QUIET_MS;
+        Log.i(BridgeHub.TAG, "fork: pause");
+        sendStop(c, phoneId);
+    }
+
+    /** Rings the fork again after {@link #pause}, unless the ring ended meanwhile. */
+    static synchronized void resume(Context c) {
+        if (!ringing) {
+            Log.i(BridgeHub.TAG, "fork: not resumed, the ring ended");
+            return;
+        }
+        if (!AlarmMirror.syncEnabled(c)) {
+            ringing = false;
+            Log.i(BridgeHub.TAG, "fork: not resumed, alarm sync was turned off");
+            return;
+        }
+        Log.i(BridgeHub.TAG, "fork: resume");
+        // Same ring: keep the instant it was first sent, which the fallback alarm's coverage reads.
+        long ra = ringAt;
+        ring(c, lastId, lastLabel, lastCanSnooze, lastTs);
+        if (ra > 0) ringAt = ra;
+    }
+
+    private static void sendStop(Context c, String id) {
         try {
             Intent i = new Intent(ACTION_IN)
                     .setPackage(FORK_PKG)
@@ -156,6 +234,15 @@ final class AlarmFork {
      * {@code /w_alarm/dismiss} and {@code /w_alarm/snooze} into messages to the phone.
      */
     static void onForkAction(Context c, String path, String data) {
+        boolean userAction = "/w_alarm/dismiss".equals(path) || "/w_alarm/snooze".equals(path);
+        if (System.currentTimeMillis() < quietUntil && (!userAction || quietDismissPending)) {
+            // Only the fork's own dismiss after the pause is dropped: a dismiss or snooze on the
+            // resumed alert is the user's and goes to the phone.
+            if (userAction) quietDismissPending = false;
+            Log.i(BridgeHub.TAG, "fork: " + path + " ignored, the bridge stopped the fork");
+            return;
+        }
+        if (userAction) ringing = false;
         String pid = phoneId;
         if (pid == null) {
             if (localRing) {

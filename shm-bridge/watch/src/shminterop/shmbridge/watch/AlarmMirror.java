@@ -150,17 +150,35 @@ public final class AlarmMirror {
     }
 
     /** {@code alarm/ring} from the phone. */
-    static void onPhoneRing(Context c, String id, String label, boolean canSnooze) {
+    static void onPhoneRing(final Context c, final String id, final String label, final boolean canSnooze) {
         if (!syncEnabled(c)) {
             Log.i(BridgeHub.TAG, "alarm/ring ignored: alarm sync is off");
             return;
         }
-        long now = System.currentTimeMillis();
-        long ts = prefs(c).getLong(K_T, now);
+        final long now = System.currentTimeMillis();
+        final long ts = prefs(c).getLong(K_T, now);
         prefs(c).edit().putLong(K_RING_AT, now).apply();
         Log.i(BridgeHub.TAG, "alarm/ring id=" + id + " canSnooze=" + canSnooze);
         if (AlarmFork.enabled(c)) {
-            AlarmFork.ring(c, id, label, canSnooze, ts);
+            // A copy of this alarm in Samsung's own Alarm app would take the audio focus and
+            // silence the fork: it is dismissed around the fork's ring.
+            SamsungAlarm.onForkRing(c, now, new Runnable() {
+                @Override public void run() {
+                    // Same lock as AlarmFork.stop: a stop from the phone either lands before the
+                    // check or finds the fork ringing and stops it.
+                    synchronized (AlarmFork.class) {
+                        if (AlarmFork.stoppedAt >= now) {
+                            Log.i(BridgeHub.TAG, "alarm/ring id=" + id + ": the phone stopped before the fork rang");
+                            return;
+                        }
+                        if (!syncEnabled(c)) {
+                            Log.i(BridgeHub.TAG, "alarm/ring id=" + id + ": alarm sync was turned off before the fork rang");
+                            return;
+                        }
+                        AlarmFork.ring(c, id, label, canSnooze, ts);
+                    }
+                }
+            });
             return;
         }
         AlarmRinger.start(c, true, id, label, canSnooze);
