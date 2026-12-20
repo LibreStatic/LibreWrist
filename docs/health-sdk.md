@@ -48,4 +48,10 @@ from the Health Platform settings screen by tapping one element of that screen 1
 the absence of `SDK_POLICY_ERROR`. See section 8 of the protocol document. This is a manual step
 on the watch.
 
+When the ECG tracker, or the blood pressure tracker with green light only, is refused with
+`SDK_POLICY_ERROR` while a measurement runs, the watch Health Monitor shows a short toast saying that
+developer mode is off (`shminterop.watch.DevModeNotice`, at most once every 30 seconds, in the
+patcher's languages). Without it the refusal only shows as an ECG that never detects the finger or a
+blood pressure calibration that times out (#83). The background trackers (SpO2, IHRN) do not show it.
+
 Everything runs between the phone and the watch; no PC is involved.

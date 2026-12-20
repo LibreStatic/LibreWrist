@@ -10,11 +10,36 @@ import kotlinx.coroutines.delay
  * while the mode is on, and turned on by tapping that title several times (docs/health-tracking-protocol.md
  * §8). Both are found by view id, so the watch's language does not matter. The package, screen, view ids
  * and tap count are the catalogue's `platform.healthPlatform`.
+ *
+ * HP 1.8 layout facts (docs/health-tracking-protocol.md §8), which are constants here and not catalogue
+ * fields: the subtitle is gone. Under the title there is a `feature_mode_container` holding a
+ * `developer_mode_button` row ([ROW_ID]), present in the hierarchy at any visibility. The title taps only
+ * show or hide that row, not the mode. Tapping the row opens `LicenseActivity` ([LICENSE_ACTIVITY_SUFFIX]),
+ * a license notice with Agree / Cancel; Agree opens an On / Off dialog, and the answer toggles the real
+ * flag. The flag cannot be read, but `SettingsMainActivity.onCreate` logs `initDevView: isDevMode: <bool>`
+ * (tag [LOG_TAG], Log.d), so the state is read by recreating the settings (new task, clear task) and
+ * reading that line. The patcher never taps Agree or On: accepting the notice is the user's decision.
  */
 class HealthPlatformDevMode(private val platform: HealthPlatform, private val client: suspend () -> AdbClient) {
 
     /** What the settings screen shows, read from its view hierarchy. */
-    data class SettingsScreen(val devModeShown: Boolean, val titleCenter: Pair<Int, Int>?)
+    data class SettingsScreen(
+        val devModeShown: Boolean,
+        val titleCenter: Pair<Int, Int>?,
+        /** The HP 1.8 developer-mode row exists (at any visibility). */
+        val rowLayout: Boolean = false,
+        /** Absolute centre of the HP 1.8 developer-mode row while it is visible. */
+        val devModeRowCenter: Pair<Int, Int>? = null,
+    )
+
+    /** Developer mode as far as it can be told. [Unknown]: HP 1.8 layout but no `isDevMode` log line. */
+    enum class DevModeState { On, Off, Unknown }
+
+    /** What [enable] ended with. [NeedsConsent]: the license screen is open on the watch, waiting for the user. */
+    enum class EnableResult { On, NeedsConsent, NotSeen }
+
+    /** Receives the branch decisions of the HP 1.8 path, for the app's log. */
+    var onDecision: (String) -> Unit = {}
 
     /** Wakes the watch and brings up the Health Platform settings screen. */
     suspend fun openSettings() {
@@ -68,22 +93,92 @@ class HealthPlatformDevMode(private val platform: HealthPlatform, private val cl
         parseVersionName(client().shell("dumpsys package ${platform.packageName}", DUMP_TIMEOUT_MS).stdout)
 
     /**
-     * Turns developer mode on: opens the settings, and only if the mode is not shown already, taps
-     * the title `taps` times, then reads the screen again. The taps toggle the flag, so they are
-     * never sent while the mode is on. Returns whether the mode is shown at the end.
+     * Opens the settings and returns the developer-mode state (see [readDevModeState]).
      */
-    suspend fun enable(): Boolean {
+    suspend fun openAndReadState(): DevModeState {
+        openSettings()
+        delay(SETTLE_MS)
+        return readDevModeState()
+    }
+
+    /**
+     * The developer-mode state, with the settings in front. HP 1.7: the subtitle shows it. HP 1.8 (row
+     * layout): [readIsDevModeFresh]; [DevModeState.Unknown] when the log has no line.
+     */
+    suspend fun readDevModeState(): DevModeState {
+        val screen = readScreen()
+        if (!screen.rowLayout) return if (screen.devModeShown) DevModeState.On else DevModeState.Off
+        return freshState()
+    }
+
+    /** HP 1.8 state through [readIsDevModeFresh]; call only on the row layout. */
+    suspend fun freshState(): DevModeState {
+        val isDevMode = readIsDevModeFresh()
+        onDecision("hp18 isDevMode=${isDevMode ?: "no log line"}")
+        return when (isDevMode) {
+            true -> DevModeState.On
+            false -> DevModeState.Off
+            null -> DevModeState.Unknown
+        }
+    }
+
+    /**
+     * Recreates the settings screen (new task, clear task: `onCreate` runs and logs `isDevMode`) and
+     * returns the value of the last such line logged since the relaunch, or null when there is none.
+     * The cut-off is the watch's own clock, read just before, so the clock difference with the phone
+     * does not matter; the lines of earlier launches are older than that.
+     */
+    suspend fun readIsDevModeFresh(): Boolean? {
+        val adb = client()
+        adb.shell("input keyevent KEYCODE_WAKEUP")
+        val since = adb.shell("date '+%m-%d %H:%M:%S.000'").stdout.trim()
+        adb.shell("am start -W -f $FLAGS_NEW_CLEAR_TASK -a ${platform.settingsAction} -n ${platform.settingsComponent}")
+            .requireSuccess("am start")
+        delay(SETTLE_MS)
+        val cutoff = if (DATE_TIME.matches(since)) "-T '$since' " else ""
+        val log = adb.shell("logcat -d -v brief $cutoff-s '$LOG_TAG:D'", DUMP_TIMEOUT_MS).stdout
+        return parseIsDevMode(log)
+    }
+
+    /**
+     * Turns developer mode on. HP 1.7: opens the settings, and only if the mode is not shown already, taps
+     * the title `taps` times, then reads the screen again; the taps toggle the flag, so they are never sent
+     * while the mode is on. HP 1.8: if the log says on, [EnableResult.On]; otherwise the row is shown (title
+     * taps, only while it is hidden) and tapped, which opens the license screen: [EnableResult.NeedsConsent].
+     */
+    suspend fun enable(): EnableResult {
         openSettings()
         delay(SETTLE_MS)
         val before = readScreen()
-        if (before.devModeShown) return true
-        val (x, y) = before.titleCenter ?: throw TitleNotFound()
+        if (!before.rowLayout) {
+            if (before.devModeShown) return EnableResult.On
+            tapTitleAndRead(before)
+            return if (readScreen().devModeShown) EnableResult.On else EnableResult.NotSeen
+        }
+        onDecision("hp18 layout")
+        if (freshState() == DevModeState.On) return EnableResult.On
+        var screen = readScreen()
+        if (screen.devModeRowCenter == null) {
+            onDecision("hp18 row hidden, tapping the title")
+            tapTitleAndRead(screen)
+            screen = readScreen()
+        }
+        val (x, y) = screen.devModeRowCenter ?: return EnableResult.NotSeen
+        onDecision("hp18 tapping the developer mode row")
+        client().shell("input tap $x $y", TAP_TIMEOUT_MS).requireSuccess("input tap")
+        delay(SETTLE_MS)
+        // The tap uses unscrolled bounds, so on a long screen it can miss: the notice says what to do then.
+        onDecision("hp18 license screen open: ${isLicenseActivity(frontActivity())}")
+        return EnableResult.NeedsConsent
+    }
+
+    private suspend fun tapTitleAndRead(screen: SettingsScreen) {
+        val (x, y) = screen.titleCenter ?: throw TitleNotFound()
         client().shell(
             "for i in \$(seq ${platform.taps}); do input tap $x $y; done",
             TAP_TIMEOUT_MS,
         ).requireSuccess("input tap")
         delay(SETTLE_MS)
-        return readScreen().devModeShown
     }
 
     /** The settings screen did not show its title (locked watch, screen off, or a changed layout). */
@@ -94,6 +189,36 @@ class HealthPlatformDevMode(private val platform: HealthPlatform, private val cl
         private const val TAP_TIMEOUT_MS = 30_000L
         private const val SETTLE_MS = 1_500L
         private const val BACK_SETTLE_MS = 700L
+
+        /** HP 1.8: the developer-mode row, its license screen, and the log line `onCreate` writes. */
+        const val ROW_ID = "app:id/developer_mode_button"
+        const val LICENSE_ACTIVITY_SUFFIX = ".wear.settings.home.LicenseActivity"
+        const val LOG_TAG = "SHS#SettingsMainActivity"
+        const val LOG_MESSAGE_PREFIX = "initDevView: isDevMode: "
+
+        /** `am start -f`: FLAG_ACTIVITY_NEW_TASK | FLAG_ACTIVITY_CLEAR_TASK. */
+        private const val FLAGS_NEW_CLEAR_TASK = "0x10008000"
+
+        private val DATE_TIME = Regex("""\d\d-\d\d \d\d:\d\d:\d\d\.\d{3}""")
+        private val IS_DEV_MODE = Regex("""\Q$LOG_MESSAGE_PREFIX\E(true|false)""")
+
+        /** The value of the last `initDevView: isDevMode:` line in [logcat], or null when there is none. */
+        internal fun parseIsDevMode(logcat: String): Boolean? =
+            IS_DEV_MODE.findAll(logcat).lastOrNull()?.groupValues?.get(1)?.toBooleanStrict()
+
+        private fun className(activity: String?): String? = activity?.substringAfter('/', "")?.ifEmpty { null }
+
+        /** Whether [activity] ("package/class") is the HP 1.8 license screen. */
+        internal fun isLicenseActivity(activity: String?): Boolean =
+            className(activity)?.let { it.endsWith(LICENSE_ACTIVITY_SUFFIX) } == true
+
+        /**
+         * The user just answered the license dialog: the front activity went from the license screen
+         * back to the settings. Time for one fresh state read.
+         */
+        internal fun consentAnswered(previous: String?, current: String?, platform: HealthPlatform): Boolean =
+            isLicenseActivity(previous) && className(current)?.substringAfterLast('.') ==
+                platform.settingsComponent.substringAfter('/').substringAfterLast('.')
 
         /** BACK presses at most: the settings screen, plus Health Platform screens left under it. */
         private const val MAX_BACKS = 4
@@ -118,14 +243,20 @@ class HealthPlatformDevMode(private val platform: HealthPlatform, private val cl
         internal fun parseSettingsScreen(dumpsysTop: String, platform: HealthPlatform): SettingsScreen {
             var shown = false
             var title: Pair<Int, Int>? = null
+            var row = false
+            var rowCenter: Pair<Int, Int>? = null
             forEachView(dumpsysTop, platform) { v ->
                 when (v.id) {
                     platform.devModeViewId -> if (v.visible) shown = true
                     platform.titleViewId -> if (v.visible) title = (v.left + v.right) / 2 to (v.top + v.bottom) / 2
+                    ROW_ID -> {
+                        row = true
+                        if (v.visible) rowCenter = (v.left + v.right) / 2 to (v.top + v.bottom) / 2
+                    }
                     else -> {}
                 }
             }
-            return SettingsScreen(shown, title)
+            return SettingsScreen(shown, title, row, rowCenter)
         }
 
         /** One view line of the Health Platform activity, with absolute bounds and its nesting level. */

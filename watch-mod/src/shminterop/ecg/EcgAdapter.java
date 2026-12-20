@@ -11,6 +11,7 @@ import shminterop.hsdk.EcgBatch;
 import shminterop.hsdk.EcgSample;
 import shminterop.hsdk.EcgTracker;
 import shminterop.hsdk.HealthError;
+import shminterop.watch.DevModeNotice;
 
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -146,6 +147,9 @@ public final class EcgAdapter {
 
         @Override public void onError(HealthError error) {
             log("onError " + error);
+            // Refused by the service policy: Health Platform developer mode is off, and the
+            // keepalive alone would only show it as a finger that is never detected (#83).
+            if (error == HealthError.SDK_POLICY_ERROR && running.get()) DevModeNotice.show(appContext(), "ECG");
         }
 
         @Override public void onBatch(EcgBatch batch) {

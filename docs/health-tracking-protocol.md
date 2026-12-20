@@ -541,10 +541,33 @@ A clean client defines its own error reporting; these codes have no meaning to t
   absent, since the taps toggle). It does not use UI Automator: ending a UI Automator session
   re-applies the user rotation, and on a watch worn with the button on the right that flips the
   screen upside down after every dump.
-- Health Platform 1.8.00.07 (One UI Watch 9) shows a "Developer mode" window with On/Off choices
-  instead. The patcher does not detect it yet. When it does not see the mode, it logs the Health
-  Platform version and the settings screen's views (tag `DevMode`, part of the exported logs) so the
-  layout can be added.
+- Health Platform 1.8.00.07 (One UI Watch 9) has no subtitle. The patcher knows this layout by view
+  ids that are constants in `HealthPlatformDevMode` (not catalogue fields):
+  - Under the title there is `app:id/feature_mode_container` (gone by default), holding
+    `app:id/developer_mode_button` (a row, text "Developer mode"), `app:id/feature_button` and
+    `app:id/version_text`. The container and the row exist in the hierarchy at any visibility, so the
+    presence of the row identifies this layout.
+  - 10 title taps, each within 10 s of the previous, toggle only the row's visibility
+    (`dev_button_visible`), not the mode. While the mode is on the row is always visible, so a visible
+    row says nothing about On/Off.
+  - Tapping the row opens `.wear.settings.home.LicenseActivity` (license notice, buttons
+    `app:id/btn_agree` / Cancel). Agree opens an On / Off dialog; the answer toggles the real flag if
+    needed, LicenseActivity finishes and the watch returns to `SettingsMainActivity` (onResume only).
+  - The flag lives in private storage, but `SettingsMainActivity.onCreate` always logs
+    `initDevView: isDevMode: true|false` (tag `SHS#SettingsMainActivity`, Log.d, which reaches the
+    watch's logcat on user builds). It is logged only in onCreate and the activity is `singleTop`, so a
+    plain `am start` does not log again. The patcher recreates it with
+    `am start -W -f 0x10008000 ...` (NEW_TASK | CLEAR_TASK), after reading the watch clock
+    (`date '+%m-%d %H:%M:%S.000'`), and reads `logcat -d -v brief -T '<clock>' -s 'SHS#SettingsMainActivity:D'`;
+    the last matching line wins, none means unknown.
+  - Detection: Enable reads the state that way; if it is on, done. Otherwise it shows the row (title taps,
+    only while the row is hidden) and taps the row, which opens the license screen. The patcher never
+    taps Agree or On: accepting the notice and choosing On is the user's decision, and the app shows a
+    notice saying so. While polling, one fresh read is done when the front activity goes from the
+    license screen back to the settings (the user answered), never on every tick, since the relaunch
+    flickers the watch. Opening the settings from the patcher (the "Open Health Platform settings on
+    the watch" button) also does a fresh read. When the layout is unknown, the patcher logs the
+    Health Platform version and the settings screen's views (tag `DevMode`, part of the exported logs).
 - On change the service sends a package-scoped broadcast to itself,
   `com.samsung.android.service.health.intent.action.SETTINGS_CHANGED_DEV_MODE`, with boolean extra
   `is_enabled`. Other apps cannot receive it, so a client cannot observe the flag directly. The only
