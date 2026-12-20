@@ -57,10 +57,12 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         nextConsentReadAt = 0L
     }
 
+    /** Also ends the wait for consent, so the Enable button can run by itself again (an Off answer, a Cancel). */
     private fun dropConsentRefresh() {
         consentRefreshPending = false
         unknownConsentReads = 0
         nextConsentReadAt = 0L
+        if (_state.value.waitingForConsent) _state.update { it.copy(waitingForConsent = false) }
     }
 
     /** Incremented by [onContinue]: an Enable still running from an ended visit shows no consent notice. */
@@ -153,7 +155,6 @@ class DevModeViewModel(application: Application) : AndroidViewModel(application)
         resetDiagnostics()
         visit++
         dropConsentRefresh()
-        _state.update { it.copy(waitingForConsent = false) }
         val previous = returnTo ?: return
         returnTo = null
         viewModelScope.launch {
