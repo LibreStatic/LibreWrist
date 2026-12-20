@@ -68,9 +68,11 @@ tasks.test {
     // Heap for the equivalence oracle, which handles whole APKs; the Gradle daemon stays small.
     maxHeapSize = System.getenv("SHM_TEST_HEAP") ?: "3g"
     systemProperty("shm.repoRoot", rootProject.projectDir.parentFile.absolutePath)
-    // The real bridge APKs for RealOwnAppTest, when the own-code build is part of the same run.
+    // The real bridge APKs and injection dex files for RealOwnAppTest, when the own-code build is
+    // part of the same run.
     systemProperty("shm.ownCodeApps", rootProject.projectDir.resolve("app/build/intermediates/ownCode/owncode/apps").absolutePath)
-    mustRunAfter(":app:buildBridgePhoneApk", ":app:buildBridgeWatchApk")
+    systemProperty("shm.ownCodeInjections", rootProject.projectDir.resolve("app/build/intermediates/ownCode/owncode/injections").absolutePath)
+    mustRunAfter(":app:buildBridgePhoneApk", ":app:buildBridgeWatchApk", ":app:buildWatchModDex", ":app:buildAlarmForkDex")
     // The tests read the committed catalogue and its signature: re-run them when it changes.
     inputs.dir(rootProject.projectDir.parentFile.resolve("catalogue")).withPropertyName("catalogue")
     for (name in oracleVariables) {
