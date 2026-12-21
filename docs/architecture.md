@@ -131,9 +131,11 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   Live notification history uses Android’s trigger for these wide gaps, even during confirmation,
   so a late ringing notification cannot become a pre-alert merely by crossing the cutoff.
   A newly settled wide gap gets one extra read after 10 seconds to catch delayed writes
-  without a callback. Timer re-reads (the 1.5-second retry and the 10-second read) never add
-  a trigger to the live history, so they cannot turn a late genuine ring into a pre-alert,
-  and they resend only a changed time, so they do not replace a snooze kept on the watch.
+  without a callback. A callback or hello request stays pending through the 1.5-second retry,
+  which then records and sends like that request. The 10-second read alone never adds a
+  trigger to the live history, so it cannot turn a late genuine ring into a pre-alert, and it
+  sends only a time the watch has not accepted yet, so it does not replace a snooze kept on
+  the watch. A refused send is not counted as sent.
   Cancellation clears confirmation state. No prior schedule is persisted
   as evidence of an edit: enabling Bedtime can also move Android’s next event earlier.
   A persistently stale setting cannot be distinguished from a silent reminder by time alone.

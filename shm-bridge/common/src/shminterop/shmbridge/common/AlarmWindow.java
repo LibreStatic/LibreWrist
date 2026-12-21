@@ -54,14 +54,17 @@ public final class AlarmWindow {
         private boolean followUpPending;
 
         /**
-         * Whether to send {@code ringTime} to the watch. A timer re-read sends only a changed time:
-         * the watch keeps a local snooze in the same alarm slot, and resending an unchanged time
-         * would replace it. Callback and hello reads always send.
+         * Whether to send {@code ringTime} to the watch. A timer re-read sends only a time the watch
+         * has not received: the watch keeps a local snooze in the same alarm slot, and resending an
+         * unchanged time would replace it. Callback and hello requests always send.
          */
-        public boolean publish(long ringTime, boolean timer) {
-            if (timer && ringTime == published) return false;
+        public boolean shouldSend(long ringTime, boolean timer) {
+            return !timer || ringTime != published;
+        }
+
+        /** Call only after the send was accepted, so a refused send is retried. */
+        public void sent(long ringTime) {
             published = ringTime;
-            return true;
         }
 
         /** One extra read per wide-gap pair in case the vendor write arrives without a callback. */

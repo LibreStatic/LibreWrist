@@ -108,13 +108,16 @@ public final class AlarmWindowTest {
 
     static void timerReadsResendOnlyChanges() {
         AlarmWindow.ScheduleCheck check = new AlarmWindow.ScheduleCheck();
-        eq(true, check.publish(T, false), "first send");
-        eq(false, check.publish(T, true), "follow-up keeps a watch snooze");
-        eq(true, check.publish(T, false), "hello resends");
-        eq(true, check.publish(T - H, true), "delayed edit sent");
-        eq(true, check.publish(0, true), "cancel sent");
-        eq(false, check.publish(0, true), "cancel not repeated");
-        eq(true, new AlarmWindow.ScheduleCheck().publish(T, true), "restart sends");
+        eq(true, check.shouldSend(T, true), "nothing sent yet");
+        eq(true, check.shouldSend(T, false), "first request");
+        eq(true, check.shouldSend(T, true), "refused send is retried");
+        check.sent(T);
+        eq(false, check.shouldSend(T, true), "follow-up keeps a watch snooze");
+        eq(true, check.shouldSend(T, false), "hello resends");
+        eq(true, check.shouldSend(T - H, true), "delayed edit sent");
+        check.sent(0);
+        eq(false, check.shouldSend(0, true), "cancel not repeated");
+        eq(true, check.shouldSend(T, true), "new time after cancel");
     }
 
     static void changingSchedule() {
