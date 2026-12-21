@@ -93,6 +93,30 @@ public final class AlarmWindowTest {
         eq(false, new AlarmWindow.ScheduleCheck().ready(bedtime, T, 0), "restart");
     }
 
+    static void preAlertBoundary() {
+        long post = T + 5000;
+        long[] gaps = {AlarmWindow.PRE_ALERT_MAX_MS - 1, AlarmWindow.PRE_ALERT_MAX_MS,
+                AlarmWindow.PRE_ALERT_MAX_MS + 1};
+        Verdict[] want = {Verdict.EARLY, Verdict.EARLY, Verdict.MATCH};
+        for (int i = 0; i < gaps.length; i++) {
+            AlarmWindow w = new AlarmWindow();
+            w.record(AlarmWindow.notificationTrigger(T, T + gaps[i]), T - MIN);
+            eq(want[i], w.decide(post, post), "live, gap " + gaps[i]);
+            eq(want[i], w.decide(post, T + MIN), "replay, gap " + gaps[i]);
+        }
+    }
+
+    static void timerReadsResendOnlyChanges() {
+        AlarmWindow.ScheduleCheck check = new AlarmWindow.ScheduleCheck();
+        eq(true, check.publish(T, false), "first send");
+        eq(false, check.publish(T, true), "follow-up keeps a watch snooze");
+        eq(true, check.publish(T, false), "hello resends");
+        eq(true, check.publish(T - H, true), "delayed edit sent");
+        eq(true, check.publish(0, true), "cancel sent");
+        eq(false, check.publish(0, true), "cancel not repeated");
+        eq(true, new AlarmWindow.ScheduleCheck().publish(T, true), "restart sends");
+    }
+
     static void changingSchedule() {
         AlarmWindow.ScheduleCheck check = new AlarmWindow.ScheduleCheck();
         long wait = AlarmWindow.ScheduleCheck.SETTLE_MS;
@@ -230,6 +254,8 @@ public final class AlarmWindowTest {
         k.run("live ring after wide gap", AlarmWindowTest::liveRingAfterWideGap);
         k.run("bedtime after morning alarm", AlarmWindowTest::bedtimeAfterMorningAlarm);
         k.run("changing Xiaomi schedule", AlarmWindowTest::changingSchedule);
+        k.run("pre-alert boundary, live and replay", AlarmWindowTest::preAlertBoundary);
+        k.run("timer re-reads resend only changes", AlarmWindowTest::timerReadsResendOnlyChanges);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
         k.run("old entries are pruned", AlarmWindowTest::pruning);

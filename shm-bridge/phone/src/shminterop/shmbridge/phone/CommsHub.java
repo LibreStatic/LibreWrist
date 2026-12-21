@@ -91,9 +91,11 @@ final class CommsHub implements BridgeLink.Listener {
     /** ids of ringing alarms (notification of the Clock app). */
     private final Set<String> ringing = ConcurrentHashMap.newKeySet();
     // Accessed only on the hub handler. The retry re-reads both sources, never a captured time.
+    // Timer re-reads never add to the alarm history: a trigger learned there, before a callback
+    // reported it, could mark a late genuine ring as a reminder. They resend only a changed time.
     private final AlarmWindow.ScheduleCheck scheduleCheck = new AlarmWindow.ScheduleCheck();
-    private final Runnable verifySchedule = this::sendAlarmNext;
-    private final Runnable retrySchedule = this::sendAlarmNext;
+    private final Runnable verifySchedule = () -> sendAlarmNext(true);
+    private final Runnable retrySchedule = () -> sendAlarmNext(true);
     /** Clock notifications found to be pre-alarm reminders: id -> post time of that occurrence. */
     private final Map<String, Long> earlyPosts = new ConcurrentHashMap<>();
     private volatile String callState = "idle";
@@ -608,6 +610,10 @@ final class CommsHub implements BridgeLink.Listener {
      * 1 h and 15 min ahead look like the ring otherwise.</p>
      */
     void sendAlarmNext() {
+        sendAlarmNext(false);
+    }
+
+    private void sendAlarmNext(boolean timer) {
         handler.post(() -> {
             try {
                 AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
@@ -619,7 +625,7 @@ final class CommsHub implements BridgeLink.Listener {
                 long t = clock ? clockTriggerTime(ai, owner) : 0;
                 handler.removeCallbacks(retrySchedule);
                 long reported = clock ? ai.getTriggerTime() : 0;
-                if (clock) recordClockAlarm(owner, reported, t);
+                if (clock) recordClockAlarm(owner, reported, t, !timer);
                 else if (ai == null) forgetFutureClockAlarms();
                 if (t - reported <= AlarmWindow.PRE_ALERT_MAX_MS) handler.removeCallbacks(verifySchedule);
                 if (!scheduleCheck.ready(reported, t, android.os.SystemClock.elapsedRealtime())) {
@@ -629,6 +635,11 @@ final class CommsHub implements BridgeLink.Listener {
                 if (scheduleCheck.takeFollowUp()) {
                     handler.removeCallbacks(verifySchedule);
                     handler.postDelayed(verifySchedule, 10_000L);
+                }
+                if (!scheduleCheck.publish(t, timer)) {
+                    Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t))
+                            + " unchanged on re-read, not resent");
+                    return;
                 }
                 o.put("t", t > 0 ? (Object) t : JSONObject.NULL);
                 send(P + "alarm/next", o);
@@ -682,8 +693,10 @@ final class CommsHub implements BridgeLink.Listener {
         }
     }
 
-    private void recordClockAlarm(String owner, long reported, long resolved) {
+    /** {@code learn} false (timer re-reads): only forget cancelled triggers, never add one. */
+    private void recordClockAlarm(String owner, long reported, long resolved, boolean learn) {
         long t = AlarmWindow.notificationTrigger(reported, resolved);
+        if (t != 0 && !learn) return;
         AlarmWindow w = clockAlarms(owner);
         if (t == 0) w.forgetFuture(System.currentTimeMillis());
         else w.record(t, System.currentTimeMillis());
@@ -706,7 +719,7 @@ final class CommsHub implements BridgeLink.Listener {
             String owner = ai == null || ai.getShowIntent() == null
                     ? null : ai.getShowIntent().getCreatorPackage();
             if (owner != null && NotifCodec.isClockPackage(owner, clockPackage())) {
-                recordClockAlarm(owner, ai.getTriggerTime(), clockTriggerTime(ai, owner));
+                recordClockAlarm(owner, ai.getTriggerTime(), clockTriggerTime(ai, owner), true);
             } else if (ai == null) {
                 forgetFutureClockAlarms();
             }
