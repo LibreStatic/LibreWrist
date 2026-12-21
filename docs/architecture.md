@@ -130,7 +130,11 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   times again after 1.5 seconds before publishing, to avoid transient mismatches during edits.
   Live notification history uses Android’s trigger for these wide gaps, even during confirmation,
   so a late ringing notification cannot become a pre-alert merely by crossing the cutoff.
-  A persistently stale setting cannot be distinguished from a silent reminder by time alone.
+  If Android moves earlier while the same wake-up time remains more than 65 minutes
+  ahead, the bridge immediately prefers Android for offline scheduling. It retains the
+  last accepted Xiaomi pair across restarts until the conflict clears. Enabling Bedtime
+  after setting a morning alarm can look identical to an earlier edit and may ring early
+  in this case. Without prior evidence, a stale first snapshot still looks like Bedtime.
 - Watch → phone: `alarm/snooze`, `alarm/dismiss` (the phone tries the Clock app notification
   action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM`, and finally `cancelNotification`).
 - UI priority on the watch: Alarm fork → `AlarmRinger` (our own fallback).

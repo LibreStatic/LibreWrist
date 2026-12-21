@@ -620,9 +620,20 @@ final class CommsHub implements BridgeLink.Listener {
                 long reported = clock ? ai.getTriggerTime() : 0;
                 if (clock) recordClockAlarm(owner, reported, t);
                 else if (ai == null) forgetFutureClockAlarms();
+                long candidate = t;
+                SharedPreferences sp = prefs(ctx);
+                boolean xiaomi = XIAOMI_CLOCK.equals(owner);
+                if (xiaomi) {
+                    t = AlarmWindow.offlineTrigger(reported, candidate,
+                            sp.getLong("xiaomiReported", 0), sp.getLong("xiaomiResolved", 0));
+                }
                 if (!scheduleCheck.ready(reported, t, android.os.SystemClock.elapsedRealtime())) {
                     handler.postDelayed(retrySchedule, AlarmWindow.ScheduleCheck.SETTLE_MS);
                     return;
+                }
+                // Never overwrite the evidence of a stale value with the disputed pair.
+                if (xiaomi && t == candidate) {
+                    sp.edit().putLong("xiaomiReported", reported).putLong("xiaomiResolved", t).apply();
                 }
                 o.put("t", t > 0 ? (Object) t : JSONObject.NULL);
                 send(P + "alarm/next", o);

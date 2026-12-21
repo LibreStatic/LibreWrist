@@ -47,6 +47,18 @@ public final class AlarmWindow {
         return resolved - reported > PRE_ALERT_MAX_MS ? reported : resolved;
     }
 
+    /**
+     * If Android moved earlier but the wake-up time did not change, another identical
+     * read cannot confirm the edit. Prefer a possible early ring to missing an offline alarm.
+     * Keep the last accepted pair untouched until the conflict clears, even across restarts.
+     */
+    public static long offlineTrigger(long reported, long resolved, long previousReported,
+                                      long previousResolved) {
+        if (resolved - reported > PRE_ALERT_MAX_MS && previousResolved == resolved
+                && reported < previousReported) return reported;
+        return resolved;
+    }
+
     /** Independent Android and Xiaomi updates can briefly expose different schedules. */
     public static final class ScheduleCheck {
         public static final long SETTLE_MS = 1500L;

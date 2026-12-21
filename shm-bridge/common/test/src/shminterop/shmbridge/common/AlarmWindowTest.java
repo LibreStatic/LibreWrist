@@ -64,8 +64,27 @@ public final class AlarmWindowTest {
         w.record(AlarmWindow.notificationTrigger(T, resolved), T - MIN);
         eq(Verdict.MATCH, w.decide(T + 5000, T + 5000), "late live ring crosses cutoff");
         eq(Verdict.MATCH, w.decide(T + 5000, T + MIN), "replay remains a ring");
+        long edge = T + AlarmWindow.PRE_ALERT_MAX_MS;
+        eq(edge, AlarmWindow.notificationTrigger(T, edge), "inclusive pre-alert limit");
+        eq(T, AlarmWindow.notificationTrigger(T, edge + 1), "one millisecond beyond limit");
+        w.record(AlarmWindow.notificationTrigger(T, edge + 1), T + 5000);
+        eq(Verdict.MATCH, w.decide(T + 5000, T + MIN), "live refresh preserves the ring");
         eq(T + H, AlarmWindow.notificationTrigger(T, T + H), "ordinary pre-alert");
         eq(0L, AlarmWindow.notificationTrigger(T, 0), "explicit clear");
+    }
+
+    static void staleOfflineSchedule() {
+        long earlier = T - 3 * H;
+        long selected = AlarmWindow.offlineTrigger(earlier, T, T, T);
+        eq(earlier, selected, "unchanged old wake-up cannot mask an earlier edit");
+        eq(true, new AlarmWindow.ScheduleCheck().ready(earlier, selected, 0),
+                "restart with saved pair publishes earlier time immediately");
+        eq(earlier, AlarmWindow.offlineTrigger(earlier, T, T - H, T), "previous pre-alert");
+        eq(T, AlarmWindow.offlineTrigger(earlier, T, 0, 0), "first bedtime observation");
+        eq(T, AlarmWindow.offlineTrigger(earlier, T, earlier, T), "stable bedtime");
+        eq(T + H, AlarmWindow.offlineTrigger(earlier, T + H, T, T), "changed wake-up");
+        eq(T, AlarmWindow.offlineTrigger(T - H, T, T, T), "normal pre-alert");
+        eq(0L, AlarmWindow.offlineTrigger(earlier, 0, T, T), "bedtime only");
     }
 
     static void changingSchedule() {
@@ -203,6 +222,7 @@ public final class AlarmWindowTest {
         k.run("cancelled alarm forgotten", AlarmWindowTest::cancelledAlarmForgotten);
         k.run("far trigger is not a pre-alert", AlarmWindowTest::farTriggerIsNotAPreAlert);
         k.run("live ring after wide gap", AlarmWindowTest::liveRingAfterWideGap);
+        k.run("stale offline schedule", AlarmWindowTest::staleOfflineSchedule);
         k.run("changing Xiaomi schedule", AlarmWindowTest::changingSchedule);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
