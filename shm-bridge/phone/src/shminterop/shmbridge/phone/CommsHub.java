@@ -92,6 +92,7 @@ final class CommsHub implements BridgeLink.Listener {
     private final Set<String> ringing = ConcurrentHashMap.newKeySet();
     // Accessed only on the hub handler. The retry re-reads both sources, never a captured time.
     private final AlarmWindow.ScheduleCheck scheduleCheck = new AlarmWindow.ScheduleCheck();
+    private final Runnable verifySchedule = this::sendAlarmNext;
     private final Runnable retrySchedule = this::sendAlarmNext;
     /** Clock notifications found to be pre-alarm reminders: id -> post time of that occurrence. */
     private final Map<String, Long> earlyPosts = new ConcurrentHashMap<>();
@@ -620,20 +621,14 @@ final class CommsHub implements BridgeLink.Listener {
                 long reported = clock ? ai.getTriggerTime() : 0;
                 if (clock) recordClockAlarm(owner, reported, t);
                 else if (ai == null) forgetFutureClockAlarms();
-                long candidate = t;
-                SharedPreferences sp = prefs(ctx);
-                boolean xiaomi = XIAOMI_CLOCK.equals(owner);
-                if (xiaomi) {
-                    t = AlarmWindow.offlineTrigger(reported, candidate,
-                            sp.getLong("xiaomiReported", 0), sp.getLong("xiaomiResolved", 0));
-                }
+                if (t - reported <= AlarmWindow.PRE_ALERT_MAX_MS) handler.removeCallbacks(verifySchedule);
                 if (!scheduleCheck.ready(reported, t, android.os.SystemClock.elapsedRealtime())) {
                     handler.postDelayed(retrySchedule, AlarmWindow.ScheduleCheck.SETTLE_MS);
                     return;
                 }
-                // Never overwrite the evidence of a stale value with the disputed pair.
-                if (xiaomi && t == candidate) {
-                    sp.edit().putLong("xiaomiReported", reported).putLong("xiaomiResolved", t).apply();
+                if (scheduleCheck.takeFollowUp()) {
+                    handler.removeCallbacks(verifySchedule);
+                    handler.postDelayed(verifySchedule, 10_000L);
                 }
                 o.put("t", t > 0 ? (Object) t : JSONObject.NULL);
                 send(P + "alarm/next", o);

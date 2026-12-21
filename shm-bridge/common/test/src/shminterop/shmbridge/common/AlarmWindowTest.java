@@ -73,18 +73,24 @@ public final class AlarmWindowTest {
         eq(0L, AlarmWindow.notificationTrigger(T, 0), "explicit clear");
     }
 
-    static void staleOfflineSchedule() {
-        long earlier = T - 3 * H;
-        long selected = AlarmWindow.offlineTrigger(earlier, T, T, T);
-        eq(earlier, selected, "unchanged old wake-up cannot mask an earlier edit");
-        eq(true, new AlarmWindow.ScheduleCheck().ready(earlier, selected, 0),
-                "restart with saved pair publishes earlier time immediately");
-        eq(earlier, AlarmWindow.offlineTrigger(earlier, T, T - H, T), "previous pre-alert");
-        eq(T, AlarmWindow.offlineTrigger(earlier, T, 0, 0), "first bedtime observation");
-        eq(T, AlarmWindow.offlineTrigger(earlier, T, earlier, T), "stable bedtime");
-        eq(T + H, AlarmWindow.offlineTrigger(earlier, T + H, T, T), "changed wake-up");
-        eq(T, AlarmWindow.offlineTrigger(T - H, T, T, T), "normal pre-alert");
-        eq(0L, AlarmWindow.offlineTrigger(earlier, 0, T, T), "bedtime only");
+    static void bedtimeAfterMorningAlarm() {
+        AlarmWindow.ScheduleCheck check = new AlarmWindow.ScheduleCheck();
+        long wait = AlarmWindow.ScheduleCheck.SETTLE_MS;
+        long bedtime = T - 9 * H; // 22:00 before a 07:00 wake-up
+        eq(true, check.ready(T - H, T, 0), "06:00 pre-alert");
+        long fallback = AlarmWindow.realTrigger(bedtime, T);
+        eq(T, fallback, "22:00 bedtime never replaces 07:00");
+        eq(false, check.ready(bedtime, fallback, 1), "confirm bedtime");
+        eq(true, check.ready(bedtime, fallback, wait + 1), "morning fallback");
+        eq(true, check.takeFollowUp(), "verify a possible delayed edit");
+        eq(true, check.ready(bedtime, fallback, wait + 2), "unchanged");
+        eq(false, check.takeFollowUp(), "no polling loop");
+        eq(true, check.ready(bedtime, bedtime, wait + 3), "vendor confirms real edit");
+        eq(false, check.ready(bedtime, T, wait + 4), "new conflict");
+        eq(true, check.ready(0, 0, wait + 5), "cancel all");
+        eq(false, check.takeFollowUp(), "cancel retires evidence");
+        eq(false, check.ready(bedtime, T, 3 * wait), "same pair needs fresh confirmation");
+        eq(false, new AlarmWindow.ScheduleCheck().ready(bedtime, T, 0), "restart");
     }
 
     static void changingSchedule() {
@@ -222,7 +228,7 @@ public final class AlarmWindowTest {
         k.run("cancelled alarm forgotten", AlarmWindowTest::cancelledAlarmForgotten);
         k.run("far trigger is not a pre-alert", AlarmWindowTest::farTriggerIsNotAPreAlert);
         k.run("live ring after wide gap", AlarmWindowTest::liveRingAfterWideGap);
-        k.run("stale offline schedule", AlarmWindowTest::staleOfflineSchedule);
+        k.run("bedtime after morning alarm", AlarmWindowTest::bedtimeAfterMorningAlarm);
         k.run("changing Xiaomi schedule", AlarmWindowTest::changingSchedule);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
