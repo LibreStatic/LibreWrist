@@ -34,14 +34,33 @@ public final class AlarmWindow {
     public static final long PRE_ALERT_MAX_MS = 65 * 60 * 1000L;
 
     /**
-     * The real alarm time from the reported alarm clock and a vendor's own "next alarm" value
-     * ({@code 0} when absent). A vendor value from just after the reported trigger up to
-     * {@link #PRE_ALERT_MAX_MS} later means the reported trigger is a pre-alert; anything else
-     * (absent, earlier, or much later and so stale or unrelated) keeps the reported trigger.
+     * Xiaomi schedules silent bedtime events as alarm clocks, potentially hours before
+     * the actual ring. Only an explicit zero means no ring; negative means unavailable.
+     * Never move a trigger backwards on a stale setting.
      */
     public static long realTrigger(long reported, long vendor) {
-        if (vendor > reported && vendor - reported <= PRE_ALERT_MAX_MS) return vendor;
-        return reported;
+        return vendor == 0 || vendor > reported ? vendor : reported;
+    }
+
+    /** A distant wake-up time can drive offline scheduling, but cannot disprove a live ring. */
+    public static long notificationTrigger(long reported, long resolved) {
+        return resolved - reported > PRE_ALERT_MAX_MS ? reported : resolved;
+    }
+
+    /** Independent Android and Xiaomi updates can briefly expose different schedules. */
+    public static final class ScheduleCheck {
+        public static final long SETTLE_MS = 1500L;
+        private long reported, resolved, since;
+
+        /** Require the same wide-gap pair on a later read, not just duplicate broadcasts. */
+        public boolean ready(long androidTime, long ringTime, long elapsed) {
+            if (androidTime != reported || ringTime != resolved) {
+                reported = androidTime;
+                resolved = ringTime;
+                since = elapsed;
+            }
+            return ringTime - androidTime <= PRE_ALERT_MAX_MS || elapsed - since >= SETTLE_MS;
+        }
     }
 
     public enum Verdict {

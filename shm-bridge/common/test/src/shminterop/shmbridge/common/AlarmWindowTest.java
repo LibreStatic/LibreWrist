@@ -56,13 +56,39 @@ public final class AlarmWindowTest {
         eq(Verdict.MATCH, w.decide(snooze), "snoozed ring");
     }
 
+    static void liveRingAfterWideGap() {
+        AlarmWindow w = new AlarmWindow();
+        long vendor = T + AlarmWindow.PRE_ALERT_MAX_MS + 1000;
+        long resolved = AlarmWindow.realTrigger(T, vendor);
+        eq(vendor, resolved, "offline candidate");
+        w.record(AlarmWindow.notificationTrigger(T, resolved), T - MIN);
+        eq(Verdict.MATCH, w.decide(T + 5000, T + 5000), "late live ring crosses cutoff");
+        eq(Verdict.MATCH, w.decide(T + 5000, T + MIN), "replay remains a ring");
+        eq(T + H, AlarmWindow.notificationTrigger(T, T + H), "ordinary pre-alert");
+        eq(0L, AlarmWindow.notificationTrigger(T, 0), "explicit clear");
+    }
+
+    static void changingSchedule() {
+        AlarmWindow.ScheduleCheck check = new AlarmWindow.ScheduleCheck();
+        long wait = AlarmWindow.ScheduleCheck.SETTLE_MS;
+        eq(true, check.ready(T, T, 0), "original alarm");
+        eq(false, check.ready(T - 3 * H, T, 1), "old vendor time after edit");
+        eq(false, check.ready(T - 3 * H, T, 2), "duplicate broadcast");
+        eq(true, check.ready(T - 3 * H, T - 3 * H, 3), "corrected time immediately");
+        eq(false, check.ready(T - 8 * H, T, 4), "bedtime needs confirmation");
+        eq(false, check.ready(T - 8 * H, T + H, wait + 4), "changed vendor restarts check");
+        eq(true, check.ready(T - 8 * H, T + H, 2 * wait + 4), "stable bedtime");
+        eq(true, check.ready(T - 8 * H, 0, 2 * wait + 5), "clear immediately");
+    }
+
     static void realTriggerFromVendorValue() {
         eq(T, AlarmWindow.realTrigger(T - H, T), "1 h pre-alert reported");
         eq(T, AlarmWindow.realTrigger(T - 15 * MIN, T), "15 min pre-alert reported");
         eq(T, AlarmWindow.realTrigger(T, T), "real alarm reported");
-        eq(T, AlarmWindow.realTrigger(T, 0), "no vendor value");
+        eq(T, AlarmWindow.realTrigger(T, -1), "no vendor value");
+        eq(0L, AlarmWindow.realTrigger(T, 0), "bedtime only");
         eq(T, AlarmWindow.realTrigger(T, T - H), "stale vendor value before the trigger");
-        eq(T, AlarmWindow.realTrigger(T, T + 3 * H), "vendor value too far ahead");
+        eq(T, AlarmWindow.realTrigger(T - 7 * H - 45 * MIN, T), "bedtime before morning ring");
     }
 
     static void movedAlarmIsDropped() {
@@ -176,6 +202,8 @@ public final class AlarmWindowTest {
         k.run("replay judged by post time", AlarmWindowTest::replayJudgedByPostTime);
         k.run("cancelled alarm forgotten", AlarmWindowTest::cancelledAlarmForgotten);
         k.run("far trigger is not a pre-alert", AlarmWindowTest::farTriggerIsNotAPreAlert);
+        k.run("live ring after wide gap", AlarmWindowTest::liveRingAfterWideGap);
+        k.run("changing Xiaomi schedule", AlarmWindowTest::changingSchedule);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
         k.run("old entries are pruned", AlarmWindowTest::pruning);
