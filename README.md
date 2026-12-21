@@ -669,10 +669,10 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
   - **Workaround:** none known.
 - :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))
   - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
-- :mag: **The watch alarm rings when the Bedtime reminder of Xiaomi's Clock app starts, on Xiaomi phones with HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
-  - **Status:** not confirmed yet. With Bedtime turned on, Xiaomi's Clock app also sets its Bedtime reminder as a system alarm clock, and the watch rang at the reminder time (23:45) instead of only at the alarm. The reporter's device log and `dumpsys alarm` show it. The 1-hour early ring reported first in this issue was fixed in 0.13.26, and the reporter confirmed the fix.
-  - **Also reported:** after a cleanup tool cleared LibreWrist's storage, LibreWrist started the setup from the beginning although the patched apps were still installed.
-  - **Also reported:** the self-test row "Phone sees the watch's Health Monitor" asks to turn on Wireless debugging on a phone from mainland China, where Wear OS China, not Google Play services, links the watch. Since 0.14.2 the self-test also reads Wear OS China and says when this phone has no Wear service to read, instead of blaming Wireless debugging. On Android 17 the same warning can also come from [#77](https://github.com/LibreStatic/LibreWrist/issues/77).
+- :construction: **Xiaomi Clock's silent Bedtime reminder rings the watch on HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
+  - **Status:** fix in progress for 0.15.9 (phone bridge 1.14). Xiaomi registers the reminder as an alarm, even when no wake-up alarm is set. The bridge now checks Xiaomi's separate wake-up time. The reporter confirmed the earlier fix for one-hour pre-alerts.
+  - **Workaround:** turn off the Bedtime reminder in Xiaomi Clock, leaving the wake-up alarm enabled.
+
 - :mag: **Samsung Health+ starts the Vitals baseline from zero after a reinstall** ([#73](https://github.com/LibreStatic/LibreWrist/issues/73))
   - **Status:** not confirmed yet. After Samsung Health+ is rebuilt or installed again, the 7-night Vitals baseline does not count the nights that were already synced, so it needs 7 new nights. The reporter got the past nights counted in a local build that also adds the synced history of the past 28 days to the baseline.
 - :mag: **On Android 17 the patcher says Developer options are hidden and cannot pair with this phone's Wireless debugging** ([#77](https://github.com/LibreStatic/LibreWrist/issues/77))
