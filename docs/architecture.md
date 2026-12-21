@@ -135,7 +135,9 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   which then records and sends like that request. The 10-second read alone never adds a
   trigger to the live history, so it cannot turn a late genuine ring into a pre-alert, and it
   sends only a time the watch has not accepted yet, so it does not replace a snooze kept on
-  the watch. A refused send is not counted as sent.
+  the watch with the same time. A changed time still replaces such a snooze, as any changed
+  schedule does: the watch has a single alarm slot. A refused send is not counted as sent. A
+  pair that starts settling cancels an older pending follow-up.
   Cancellation clears confirmation state. No prior schedule is persisted
   as evidence of an edit: enabling Bedtime can also move Android’s next event earlier.
   A persistently stale setting cannot be distinguished from a silent reminder by time alone.

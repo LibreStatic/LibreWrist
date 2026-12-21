@@ -634,6 +634,8 @@ final class CommsHub implements BridgeLink.Listener {
                 else if (ai == null) forgetFutureClockAlarms();
                 if (t - reported <= AlarmWindow.PRE_ALERT_MAX_MS) handler.removeCallbacks(verifySchedule);
                 if (!scheduleCheck.ready(reported, t, android.os.SystemClock.elapsedRealtime())) {
+                    // A new pair settles on its own: an older follow-up must not run before the retry.
+                    handler.removeCallbacks(verifySchedule);
                     handler.postDelayed(retrySchedule, AlarmWindow.ScheduleCheck.SETTLE_MS);
                     return;
                 }
