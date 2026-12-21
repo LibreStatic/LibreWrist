@@ -56,6 +56,19 @@ public final class AlarmWindowTest {
         eq(Verdict.MATCH, w.decide(snooze), "snoozed ring");
     }
 
+    static void changingSchedule() {
+        AlarmWindow.ScheduleCheck check = new AlarmWindow.ScheduleCheck();
+        long wait = AlarmWindow.ScheduleCheck.SETTLE_MS;
+        eq(true, check.ready(T, T, 0), "original alarm");
+        eq(false, check.ready(T - 3 * H, T, 1), "old vendor time after edit");
+        eq(false, check.ready(T - 3 * H, T, 2), "duplicate broadcast");
+        eq(true, check.ready(T - 3 * H, T - 3 * H, 3), "corrected time immediately");
+        eq(false, check.ready(T - 8 * H, T, 4), "bedtime needs confirmation");
+        eq(false, check.ready(T - 8 * H, T + H, wait + 4), "changed vendor restarts check");
+        eq(true, check.ready(T - 8 * H, T + H, 2 * wait + 4), "stable bedtime");
+        eq(true, check.ready(T - 8 * H, 0, 2 * wait + 5), "clear immediately");
+    }
+
     static void realTriggerFromVendorValue() {
         eq(T, AlarmWindow.realTrigger(T - H, T), "1 h pre-alert reported");
         eq(T, AlarmWindow.realTrigger(T - 15 * MIN, T), "15 min pre-alert reported");
@@ -177,6 +190,7 @@ public final class AlarmWindowTest {
         k.run("replay judged by post time", AlarmWindowTest::replayJudgedByPostTime);
         k.run("cancelled alarm forgotten", AlarmWindowTest::cancelledAlarmForgotten);
         k.run("far trigger is not a pre-alert", AlarmWindowTest::farTriggerIsNotAPreAlert);
+        k.run("changing Xiaomi schedule", AlarmWindowTest::changingSchedule);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
         k.run("old entries are pruned", AlarmWindowTest::pruning);

@@ -42,6 +42,22 @@ public final class AlarmWindow {
         return vendor == 0 || vendor > reported ? vendor : reported;
     }
 
+    /** Independent Android and Xiaomi updates can briefly expose different schedules. */
+    public static final class ScheduleCheck {
+        public static final long SETTLE_MS = 1500L;
+        private long reported, resolved, since;
+
+        /** Require the same wide-gap pair on a later read, not just duplicate broadcasts. */
+        public boolean ready(long androidTime, long ringTime, long elapsed) {
+            if (androidTime != reported || ringTime != resolved) {
+                reported = androidTime;
+                resolved = ringTime;
+                since = elapsed;
+            }
+            return ringTime - androidTime <= PRE_ALERT_MAX_MS || elapsed - since >= SETTLE_MS;
+        }
+    }
+
     public enum Verdict {
         /** Inside the window of a known alarm: a real ring. */
         MATCH,

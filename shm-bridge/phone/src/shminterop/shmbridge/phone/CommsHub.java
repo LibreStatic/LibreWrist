@@ -90,6 +90,9 @@ final class CommsHub implements BridgeLink.Listener {
     private final Map<String, String> keys = new ConcurrentHashMap<>();
     /** ids of ringing alarms (notification of the Clock app). */
     private final Set<String> ringing = ConcurrentHashMap.newKeySet();
+    // Accessed only on the hub handler. The retry re-reads both sources, never a captured time.
+    private final AlarmWindow.ScheduleCheck scheduleCheck = new AlarmWindow.ScheduleCheck();
+    private final Runnable retrySchedule = this::sendAlarmNext;
     /** Clock notifications found to be pre-alarm reminders: id -> post time of that occurrence. */
     private final Map<String, Long> earlyPosts = new ConcurrentHashMap<>();
     private volatile String callState = "idle";
@@ -613,6 +616,12 @@ final class CommsHub implements BridgeLink.Listener {
                 boolean clock = owner != null && NotifCodec.isClockPackage(owner, clockPackage());
                 JSONObject o = new JSONObject();
                 long t = clock ? clockTriggerTime(ai, owner) : 0;
+                handler.removeCallbacks(retrySchedule);
+                long reported = clock ? ai.getTriggerTime() : 0;
+                if (!scheduleCheck.ready(reported, t, android.os.SystemClock.elapsedRealtime())) {
+                    handler.postDelayed(retrySchedule, AlarmWindow.ScheduleCheck.SETTLE_MS);
+                    return;
+                }
                 o.put("t", t > 0 ? (Object) t : JSONObject.NULL);
                 if (clock) recordClockAlarm(owner, t);
                 else if (ai == null) forgetFutureClockAlarms();  // no alarm clock at all

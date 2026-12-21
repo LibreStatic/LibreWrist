@@ -126,7 +126,9 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   real time from `Settings.Global` `next_alarm_clock_long` when later, even across a silent
   bedtime reminder. Explicit zero clears the mirrored alarm; missing, unreadable or older
   values keep Android's time. The bridge observes the setting because editing the morning
-  alarm need not change Android's next event while bedtime is pending.
+  alarm need not change Android's next event while bedtime is pending. For gaps over 65 minutes it reads both
+  times again after 1.5 seconds before publishing, to avoid transient mismatches during edits.
+  A persistently stale setting cannot be distinguished from a silent reminder by time alone.
 - Watch → phone: `alarm/snooze`, `alarm/dismiss` (the phone tries the Clock app notification
   action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM`, and finally `cancelNotification`).
 - UI priority on the watch: Alarm fork → `AlarmRinger` (our own fallback).
