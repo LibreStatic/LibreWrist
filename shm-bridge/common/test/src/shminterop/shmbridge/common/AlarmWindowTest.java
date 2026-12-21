@@ -60,9 +60,10 @@ public final class AlarmWindowTest {
         eq(T, AlarmWindow.realTrigger(T - H, T), "1 h pre-alert reported");
         eq(T, AlarmWindow.realTrigger(T - 15 * MIN, T), "15 min pre-alert reported");
         eq(T, AlarmWindow.realTrigger(T, T), "real alarm reported");
-        eq(T, AlarmWindow.realTrigger(T, 0), "no vendor value");
+        eq(T, AlarmWindow.realTrigger(T, -1), "no vendor value");
+        eq(0L, AlarmWindow.realTrigger(T, 0), "bedtime only");
         eq(T, AlarmWindow.realTrigger(T, T - H), "stale vendor value before the trigger");
-        eq(T, AlarmWindow.realTrigger(T, T + 3 * H), "vendor value too far ahead");
+        eq(T, AlarmWindow.realTrigger(T - 7 * H - 45 * MIN, T), "bedtime before morning ring");
     }
 
     static void movedAlarmIsDropped() {

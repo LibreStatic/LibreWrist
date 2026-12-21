@@ -98,7 +98,7 @@ final class CommsHub implements BridgeLink.Listener {
     private static final String K_CLOCK_HIST = "clockAlarmHist:";
     private static final String K_CLOCK_OWNERS = "clockAlarmOwners";
     /** Settings.Global key where Xiaomi's Clock keeps the real next alarm time (epoch ms, 0 = none). */
-    private static final String NEXT_ALARM_LONG = "next_alarm_clock_long";
+    static final String NEXT_ALARM_LONG = "next_alarm_clock_long";
     /** Package of Xiaomi's Clock app (the AOSP name; AOSP's Clock does not write the setting). */
     private static final String XIAOMI_CLOCK = "com.android.deskclock";
     /**
@@ -613,11 +613,11 @@ final class CommsHub implements BridgeLink.Listener {
                 boolean clock = owner != null && NotifCodec.isClockPackage(owner, clockPackage());
                 JSONObject o = new JSONObject();
                 long t = clock ? clockTriggerTime(ai, owner) : 0;
-                o.put("t", clock ? (Object) t : JSONObject.NULL);
+                o.put("t", t > 0 ? (Object) t : JSONObject.NULL);
                 if (clock) recordClockAlarm(owner, t);
                 else if (ai == null) forgetFutureClockAlarms();  // no alarm clock at all
                 send(P + "alarm/next", o);
-                Log.i(TAG, "alarm/next t=" + (ai == null ? "null" : String.valueOf(clock ? t : ai.getTriggerTime()))
+                Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t))
                         + (clock && t != ai.getTriggerTime() ? " (alarm clock " + ai.getTriggerTime() + " is a pre-alert)" : "")
                         + " owner=" + owner + (ai != null && !clock ? " (not the Clock app, not mirrored)" : ""));
             } catch (Exception e) {
@@ -626,25 +626,18 @@ final class CommsHub implements BridgeLink.Listener {
         });
     }
 
-    /**
-     * The real time of the Clock app's next alarm. Xiaomi's Clock registers its pre-alerts
-     * (1 h and 15 min ahead) with setAlarmClock too, so getNextAlarmClock() reports the pre-alert;
-     * it keeps the real time in Settings.Global next_alarm_clock_long. That value is used when it
-     * lies shortly after the reported trigger (see AlarmWindow#realTrigger), the reported trigger
-     * otherwise, and always on Clock apps without the setting.
-     */
+    /** Only Xiaomi Clock supplies this setting. AOSP shares its package but lacks the key. */
     private long clockTriggerTime(AlarmManager.AlarmClockInfo ai, String owner) {
         long reported = ai.getTriggerTime();
-        // Only Xiaomi's Clock writes the setting; another Clock app's alarm keeps its own time.
         if (!XIAOMI_CLOCK.equals(owner)) return reported;
-        long vendor = 0;
         try {
-            vendor = android.provider.Settings.Global.getLong(ctx.getContentResolver(), NEXT_ALARM_LONG, 0);
-        } catch (Exception e) {  // absent, unreadable (SecurityException) or not a number
-            if (e instanceof SecurityException) Log.w(TAG, "alarm/next: " + NEXT_ALARM_LONG + " not readable");
-            vendor = 0;
+            long vendor = android.provider.Settings.Global.getLong(
+                    ctx.getContentResolver(), NEXT_ALARM_LONG, -1L);
+            return AlarmWindow.realTrigger(reported, vendor);
+        } catch (SecurityException e) {
+            Log.w(TAG, "alarm/next: " + NEXT_ALARM_LONG + " not readable");
+            return reported;
         }
-        return AlarmWindow.realTrigger(reported, vendor);
     }
 
     private AlarmWindow clockAlarms(String pkg) {
@@ -676,7 +669,8 @@ final class CommsHub implements BridgeLink.Listener {
 
     private void recordClockAlarm(String owner, long t) {
         AlarmWindow w = clockAlarms(owner);
-        w.record(t, System.currentTimeMillis());
+        if (t == 0) w.forgetFuture(System.currentTimeMillis());
+        else w.record(t, System.currentTimeMillis());
         saveClockAlarms(owner, w);
     }
 

@@ -76,3 +76,27 @@ adb logcat -v epoch -s ClockSim SHMBridgeComms
   reminder logs `alarm/seen` and `alarm/early ... pre-alarm
   reminder, not mirrored` (no ring, no ordinary notification); `alarm/ring` appears only for the notification posted at T
   (and after a snooze). Keep both leads above 2 min: closer than that counts as the ring.
+
+## Silent bedtime (#57)
+
+After the emulator setup above, run one case at a time. Each replaces the previous schedule.
+
+```bash
+sim=com.android.deskclock/test.deskclock.sim.MainActivity
+adb shell am start -n "$sim" --el bedtime_s 90
+adb shell settings get global next_alarm_clock_long
+adb shell dumpsys alarm | grep -E 'SLEEP_ALARM_NOTIFICATION|com.android.deskclock'
+```
+
+Android should report bedtime in 90 seconds, but the setting should point to a ring
+7 h 45 min after bedtime (with 1 h and 15 min pre-alerts). The bridge should mirror the morning ring, not bedtime. Check its initial alarm/next before bedtime, not just the update
+afterwards. At bedtime ClockSim only logs the event: no ringing notification. The watch
+should remain silent. There is no need to wait overnight.
+
+To model bedtime without a real alarm (explicit zero on HyperOS 4), run the following instead. Check the setting again and expect 0.
+
+```bash
+adb shell am start -n "$sim" --el bedtime_s 90 --ez bedtime_only true
+```
+
+Clean up after either case with `adb shell am start -n "$sim" --ez cancel true`.

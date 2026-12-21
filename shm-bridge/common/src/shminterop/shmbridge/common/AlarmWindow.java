@@ -34,14 +34,12 @@ public final class AlarmWindow {
     public static final long PRE_ALERT_MAX_MS = 65 * 60 * 1000L;
 
     /**
-     * The real alarm time from the reported alarm clock and a vendor's own "next alarm" value
-     * ({@code 0} when absent). A vendor value from just after the reported trigger up to
-     * {@link #PRE_ALERT_MAX_MS} later means the reported trigger is a pre-alert; anything else
-     * (absent, earlier, or much later and so stale or unrelated) keeps the reported trigger.
+     * Xiaomi schedules silent bedtime events as alarm clocks, potentially hours before
+     * the actual ring. Only an explicit zero means no ring; negative means unavailable.
+     * Never move a trigger backwards on a stale setting.
      */
     public static long realTrigger(long reported, long vendor) {
-        if (vendor > reported && vendor - reported <= PRE_ALERT_MAX_MS) return vendor;
-        return reported;
+        return vendor == 0 || vendor > reported ? vendor : reported;
     }
 
     public enum Verdict {

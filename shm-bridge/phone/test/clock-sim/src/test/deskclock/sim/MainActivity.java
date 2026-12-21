@@ -35,6 +35,12 @@ public final class MainActivity extends Activity {
             Sim.log("cancelled everything");
             return "Cancelled";
         }
+        long bedtime = i.getLongExtra("bedtime_s", 0);
+        if (bedtime > 0) {
+            boolean only = i.getBooleanExtra("bedtime_only", false);
+            Sim.bedtime(this, bedtime, only);
+            return "Silent bedtime in " + bedtime + " s" + (only ? " only" : ", alarm 7 h 45 min later");
+        }
         long delay = i.getLongExtra("delay_s", 300);
         long l1 = i.getLongExtra("lead1_s", 240);
         long l2 = i.getLongExtra("lead2_s", 180);

@@ -34,6 +34,7 @@ public class CommsService extends Service {
     static volatile boolean running;
 
     private BroadcastReceiver alarmRx;
+    private android.database.ContentObserver clockSettingObserver;
     private TelephonyCallback callCb;
 
     @Override
@@ -82,6 +83,19 @@ public class CommsService extends Service {
         IntentFilter f = new IntentFilter(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED);
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(alarmRx, f, Context.RECEIVER_NOT_EXPORTED);
         else registerReceiver(alarmRx, f);
+        // Bedtime can stay the earliest Android alarm while the morning ring changes.
+        clockSettingObserver = new android.database.ContentObserver(null) {
+            @Override public void onChange(boolean selfChange) {
+                hub.sendAlarmNext();
+            }
+        };
+        try {
+            getContentResolver().registerContentObserver(
+                    android.provider.Settings.Global.getUriFor(CommsHub.NEXT_ALARM_LONG),
+                    false, clockSettingObserver);
+        } catch (SecurityException ignored) {
+            clockSettingObserver = null;  // Android alarm broadcasts still work.
+        }
         hub.sendAlarmNext();  // records the current next alarm, set while the service was down
     }
 
@@ -115,6 +129,7 @@ public class CommsService extends Service {
     public void onDestroy() {
         // the hub and the link stay alive as long as the process lives (the listener uses them);
         // here only the service's own observers are released
+        if (clockSettingObserver != null) getContentResolver().unregisterContentObserver(clockSettingObserver);
         try { if (alarmRx != null) unregisterReceiver(alarmRx); } catch (Exception ignored) {}
         try {
             if (callCb != null && Build.VERSION.SDK_INT >= 31) {

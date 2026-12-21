@@ -23,6 +23,8 @@ final class Sim {
     static final int NOTIF_ID = 42;
     static final String NOTIF_TAG = "alarm";
 
+    static final String ACTION_BEDTIME = "com.android.deskclock.SLEEP_ALARM_NOTIFICATION";
+    static final int RC_BEDTIME = 8;
     static final String ACTION_SHOW = "test.deskclock.sim.SHOW";
     static final String ACTION_RING = "test.deskclock.sim.RING";
     static final String ACTION_REMIND = "test.deskclock.sim.REMIND";
@@ -78,8 +80,23 @@ final class Sim {
         log("scheduled T=" + t + " lead1=" + l1 + " lead2=" + l2 + " now=" + now);
     }
 
+    static void bedtime(Context c, long delayS, boolean only) {
+        long at = System.currentTimeMillis() + delayS * 1000L;
+        if (only) {
+            cancelAll(c);
+        } else {
+            // Keep the original 23:45 -> 07:30 gap even in a short emulator run.
+            schedule(c, delayS + 27900, 3600, 900);
+        }
+        c.getSystemService(AlarmManager.class).setAlarmClock(
+                new AlarmManager.AlarmClockInfo(at, showPi(c)),
+                receiverPi(c, RC_BEDTIME, ACTION_BEDTIME, at));
+        log("silent bedtime at=" + at + " only=" + only);
+    }
+
     static void cancelAll(Context c) {
         AlarmManager am = c.getSystemService(AlarmManager.class);
+        am.cancel(receiverPi(c, RC_BEDTIME, ACTION_BEDTIME, 0));
         am.cancel(receiverPi(c, RC_RING, ACTION_RING, 0));
         am.cancel(receiverPi(c, RC_REMIND1, ACTION_REMIND, 0));
         am.cancel(receiverPi(c, RC_REMIND2, ACTION_REMIND, 0));
