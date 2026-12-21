@@ -618,13 +618,13 @@ final class CommsHub implements BridgeLink.Listener {
                 long t = clock ? clockTriggerTime(ai, owner) : 0;
                 handler.removeCallbacks(retrySchedule);
                 long reported = clock ? ai.getTriggerTime() : 0;
+                if (clock) recordClockAlarm(owner, reported, t);
+                else if (ai == null) forgetFutureClockAlarms();
                 if (!scheduleCheck.ready(reported, t, android.os.SystemClock.elapsedRealtime())) {
                     handler.postDelayed(retrySchedule, AlarmWindow.ScheduleCheck.SETTLE_MS);
                     return;
                 }
                 o.put("t", t > 0 ? (Object) t : JSONObject.NULL);
-                if (clock) recordClockAlarm(owner, t);
-                else if (ai == null) forgetFutureClockAlarms();  // no alarm clock at all
                 send(P + "alarm/next", o);
                 Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t))
                         + (clock && t != ai.getTriggerTime() ? " (alarm clock " + ai.getTriggerTime() + " is a pre-alert)" : "")
@@ -676,7 +676,8 @@ final class CommsHub implements BridgeLink.Listener {
         }
     }
 
-    private void recordClockAlarm(String owner, long t) {
+    private void recordClockAlarm(String owner, long reported, long resolved) {
+        long t = AlarmWindow.notificationTrigger(reported, resolved);
         AlarmWindow w = clockAlarms(owner);
         if (t == 0) w.forgetFuture(System.currentTimeMillis());
         else w.record(t, System.currentTimeMillis());
@@ -699,7 +700,7 @@ final class CommsHub implements BridgeLink.Listener {
             String owner = ai == null || ai.getShowIntent() == null
                     ? null : ai.getShowIntent().getCreatorPackage();
             if (owner != null && NotifCodec.isClockPackage(owner, clockPackage())) {
-                recordClockAlarm(owner, clockTriggerTime(ai, owner));
+                recordClockAlarm(owner, ai.getTriggerTime(), clockTriggerTime(ai, owner));
             } else if (ai == null) {
                 forgetFutureClockAlarms();
             }

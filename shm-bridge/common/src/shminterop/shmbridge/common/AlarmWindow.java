@@ -42,6 +42,11 @@ public final class AlarmWindow {
         return vendor == 0 || vendor > reported ? vendor : reported;
     }
 
+    /** A distant wake-up time can drive offline scheduling, but cannot disprove a live ring. */
+    public static long notificationTrigger(long reported, long resolved) {
+        return resolved - reported > PRE_ALERT_MAX_MS ? reported : resolved;
+    }
+
     /** Independent Android and Xiaomi updates can briefly expose different schedules. */
     public static final class ScheduleCheck {
         public static final long SETTLE_MS = 1500L;

@@ -128,6 +128,8 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   values keep Android's time. The bridge observes the setting because editing the morning
   alarm need not change Android's next event while bedtime is pending. For gaps over 65 minutes it reads both
   times again after 1.5 seconds before publishing, to avoid transient mismatches during edits.
+  Live notification history uses Android’s trigger for these wide gaps, even during confirmation,
+  so a late ringing notification cannot become a pre-alert merely by crossing the cutoff.
   A persistently stale setting cannot be distinguished from a silent reminder by time alone.
 - Watch → phone: `alarm/snooze`, `alarm/dismiss` (the phone tries the Clock app notification
   action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM`, and finally `cancelNotification`).

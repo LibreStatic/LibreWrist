@@ -56,6 +56,18 @@ public final class AlarmWindowTest {
         eq(Verdict.MATCH, w.decide(snooze), "snoozed ring");
     }
 
+    static void liveRingAfterWideGap() {
+        AlarmWindow w = new AlarmWindow();
+        long vendor = T + AlarmWindow.PRE_ALERT_MAX_MS + 1000;
+        long resolved = AlarmWindow.realTrigger(T, vendor);
+        eq(vendor, resolved, "offline candidate");
+        w.record(AlarmWindow.notificationTrigger(T, resolved), T - MIN);
+        eq(Verdict.MATCH, w.decide(T + 5000, T + 5000), "late live ring crosses cutoff");
+        eq(Verdict.MATCH, w.decide(T + 5000, T + MIN), "replay remains a ring");
+        eq(T + H, AlarmWindow.notificationTrigger(T, T + H), "ordinary pre-alert");
+        eq(0L, AlarmWindow.notificationTrigger(T, 0), "explicit clear");
+    }
+
     static void changingSchedule() {
         AlarmWindow.ScheduleCheck check = new AlarmWindow.ScheduleCheck();
         long wait = AlarmWindow.ScheduleCheck.SETTLE_MS;
@@ -190,6 +202,7 @@ public final class AlarmWindowTest {
         k.run("replay judged by post time", AlarmWindowTest::replayJudgedByPostTime);
         k.run("cancelled alarm forgotten", AlarmWindowTest::cancelledAlarmForgotten);
         k.run("far trigger is not a pre-alert", AlarmWindowTest::farTriggerIsNotAPreAlert);
+        k.run("live ring after wide gap", AlarmWindowTest::liveRingAfterWideGap);
         k.run("changing Xiaomi schedule", AlarmWindowTest::changingSchedule);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
