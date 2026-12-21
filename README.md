@@ -671,6 +671,7 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
   - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
 - :hourglass_flowing_sand: **Xiaomi Clock's silent Bedtime reminder rings the watch on HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
   - **Status:** fix released in 0.15.11 (phone bridge 1.14), awaiting confirmation on HyperOS 4. Xiaomi registers the reminder as an alarm, even when no wake-up alarm is set. The bridge now checks Xiaomi's separate wake-up time. The reporter confirmed the earlier fix for one-hour pre-alerts.
+  - **Update:** after updating LibreWrist, rebuild and install the **phone bridge** on the phone. Updating the patcher alone does not replace the bridge. No watch rebuild is needed for this fix.
   - **Workaround:** turn off the Bedtime reminder in Xiaomi Clock, leaving the wake-up alarm enabled.
 
 - :mag: **Samsung Health+ starts the Vitals baseline from zero after a reinstall** ([#73](https://github.com/LibreStatic/LibreWrist/issues/73))
