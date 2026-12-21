@@ -670,7 +670,7 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
 - :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))
   - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
 - :construction: **Xiaomi Clock's silent Bedtime reminder rings the watch on HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
-  - **Status:** fix in progress for 0.15.10 (phone bridge 1.14). Xiaomi registers the reminder as an alarm, even when no wake-up alarm is set. The bridge now checks Xiaomi's separate wake-up time. The reporter confirmed the earlier fix for one-hour pre-alerts.
+  - **Status:** fix in progress for 0.15.11 (phone bridge 1.14). Xiaomi registers the reminder as an alarm, even when no wake-up alarm is set. The bridge now checks Xiaomi's separate wake-up time. The reporter confirmed the earlier fix for one-hour pre-alerts.
   - **Workaround:** turn off the Bedtime reminder in Xiaomi Clock, leaving the wake-up alarm enabled.
 
 - :mag: **Samsung Health+ starts the Vitals baseline from zero after a reinstall** ([#73](https://github.com/LibreStatic/LibreWrist/issues/73))
