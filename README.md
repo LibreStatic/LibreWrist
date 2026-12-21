@@ -38,22 +38,18 @@ redistributed.
 > [!NOTE]
 > **LibreWrist is not Dante's SHM MOD.** SHM MOD keeps Samsung's own sensors and adapters as they
 > are; LibreWrist replaces them with its own, so their algorithms and results differ. LibreWrist is
-> verified on **One UI 8 Watch (Wear OS 6, Android 16 / API 36)**; older releases are untested.
+> developed on **One UI 8 Watch (Wear OS 6)**, and users also run it on **One UI 9 Watch (Wear OS
+> 7)**. See [Compatibility](#compatibility) for every setup reported so far.
 
-| Tested setup | Version |
-|---|---|
-| Watch | Galaxy Watch5 Pro (SM-R920), One UI 8 Watch, firmware `R920XXS2DZG3` (security patch 2026-08-05) |
-| Health Platform on the watch | 1.7.00.05 |
-| Samsung Health Monitor | 1.5.2.009 (watch), 1.5.3.011 (phone) |
-| Samsung Health (built as Samsung Health+, optional) | 7.2.0.045 (phone; China build 7.1.4.004) |
-| Phone | Motorola razr fold (non-Samsung) |
-
-The patcher recognizes the watch plugin of every Galaxy Watch family, and includes a fix for the
-watch SHM closing on open on the Galaxy Watch8. The patcher UI is available in English and 18 other languages, and
-the bridge texts into the same 88 locales as the call notice.
+The patcher UI is available in English and 18 other languages, and the bridge texts into the same
+88 locales as the call notice.
 
 ## Contents
 
+- [Compatibility](#compatibility)
+  - [Requirements](#requirements)
+  - [By software version](#by-software-version)
+  - [Reported setups](#reported-setups)
 - [Quick start video](#quick-start-video)
 - [Getting started: the patcher app](#getting-started-the-patcher-app)
 - [Walkthrough](#walkthrough)
@@ -79,6 +75,99 @@ the bridge texts into the same 88 locales as the call notice.
 - [Tests](#tests)
 - [Scope](#scope)
 - [Licence](#licence)
+
+## Compatibility
+
+### Requirements
+
+- **Phone:** Android 12 (API 31) or newer. LibreWrist is made for non-Samsung phones. It also helps
+  on a Samsung phone when Samsung Health Monitor is not offered for it, for example when the phone
+  and the watch come from different regions.
+- **Watch:** a Galaxy Watch with Wear OS 3 or newer. The patcher has two watch profiles, **Wear OS 3
+  or 4** and **Wear OS 5 or newer**, and recognizes the watch plugin of every Galaxy Watch family.
+
+The maintainer's reference setup, where every feature is tested before a release:
+
+| Reference setup | Version |
+|---|---|
+| Watch | Galaxy Watch5 Pro (SM-R920), One UI 8 Watch, firmware `R920XXS2DZG3` (security patch 2026-08-05) |
+| Health Platform on the watch | 1.7.00.05 |
+| Samsung Health Monitor | 1.5.2.009 (watch), 1.5.3.011 (phone) |
+| Samsung Health (built as Samsung Health+, optional) | 7.2.0.045 (phone; China build 7.1.4.004) |
+| Phone | Motorola razr fold (non-Samsung) |
+
+### By software version
+
+✅ works · ⚠️ works, with an open issue on some devices · ❔ no reports yet · ❌ not supported
+
+| Watch software | Status | Notes |
+|---|---|---|
+| One UI 9 Watch (Wear OS 7, Health Platform 1.8) | ⚠️ | Users report ECG and blood pressure working on the Galaxy Watch8 Classic, IHRN and sleep apnea on the Watch Ultra 2, and a smooth fresh install on the Galaxy Watch8. Health Platform 1.8 no longer turns developer mode on with 10 taps on the title; since 0.15.5 the patcher turns it on in another way ([#83](https://github.com/LibreStatic/LibreWrist/issues/83)). After the update from One UI 8 Watch, the patched apps kept working for one user; for another, ECG and blood pressure stopped until a reinstall ([discussion #39](https://github.com/LibreStatic/LibreWrist/discussions/39)). Open: the Galaxy Watch9 has no working report yet ([#35](https://github.com/LibreStatic/LibreWrist/issues/35); a question in [discussion #56](https://github.com/LibreStatic/LibreWrist/discussions/56)). |
+| One UI 8 Watch (Wear OS 6, Android 16 / API 36, Health Platform 1.7) | ✅ | The maintainer's reference, and most user reports. Open: blood pressure calibration on the Galaxy Watch8 Classic ([#42](https://github.com/LibreStatic/LibreWrist/issues/42)). |
+| One UI 6 Watch (Wear OS 5) | ❔ | Uses the **Wear OS 5 or newer** profile. No reports. |
+| One UI Watch 3 to 5 (Wear OS 3 or 4) | ❔ | Uses the **Wear OS 3 or 4** profile. No reports. |
+
+| Phone software | Status | Notes |
+|---|---|---|
+| Android 17 | ⚠️ | Reported on One UI 9 (Galaxy S24), HyperOS 4 (Xiaomi 17 Ultra) and a Pixel 8 Pro. On the Pixel the patcher says Developer options are hidden and cannot pair with the phone's own Wireless debugging ([#77](https://github.com/LibreStatic/LibreWrist/issues/77)). |
+| Android 16 | ⚠️ | Reported on OxygenOS 16 (OnePlus 13), One UI 8 (Galaxy A56) and a Unihertz Titan 2. On HyperOS (Xiaomi 13T Pro), Wireless debugging pairs but the connection fails ([#85](https://github.com/LibreStatic/LibreWrist/issues/85)). |
+| Android 15 | ✅ | Reported on HyperOS 3 (Xiaomi 12). |
+| Android 13 | ⚠️ | On MIUI (Redmi Note 11 Pro 5G), Google Play Protect blocks the patcher install ([#31](https://github.com/LibreStatic/LibreWrist/issues/31)). |
+| Android 12 | ✅ | Since 0.11.7. Before that, building Samsung Health+ failed on Android 12 ([#41](https://github.com/LibreStatic/LibreWrist/issues/41)). |
+| Android 11 or older | ❌ | Not supported: the patcher needs Android 12 (API 31). |
+
+Phone-side problems that do not depend on the Android version: Google Play Protect can block the
+patcher install on some phones ([#31](https://github.com/LibreStatic/LibreWrist/issues/31)), and the alarm bridge follows each brand's clock app, so
+clock apps that work differently need their own fix (Xiaomi Clock [#54](https://github.com/LibreStatic/LibreWrist/issues/54) [#57](https://github.com/LibreStatic/LibreWrist/issues/57), OnePlus Clock
+[#78](https://github.com/LibreStatic/LibreWrist/issues/78)).
+
+### Reported setups
+
+These come from users, in [issues](https://github.com/LibreStatic/LibreWrist/issues) and
+[discussions](https://github.com/LibreStatic/LibreWrist/discussions). The maintainer has not checked
+them, except for the reference setup. Rows are grouped by One UI Watch version, newest first, then
+by watch model. A blank cell means the feature was not reported. To add your setup, post it in
+[discussion #16](https://github.com/LibreStatic/LibreWrist/discussions/16).
+
+✅ works · ⚠️ works in part, or fixed and waiting for the reporter to confirm · ❌ does not work
+
+| Watch | One UI Watch | Phone | ECG | BP | IHRN | Apnea | Bridge | Notes | Source |
+|---|---|---|:-:|:-:|:-:|:-:|:-:|---|---|
+| Galaxy Watch9 (China) | 9 | not given | ❌ | | | | | The phone's Health Monitor does not find the watch. The developer mode step also stopped; the patcher handles it since 0.15.5. Open. | [#35](https://github.com/LibreStatic/LibreWrist/issues/35) |
+| Galaxy Watch8 Classic (SM-L500, Canada) | 9 | Galaxy Z Fold8 Ultra (Hong Kong) | ✅ | ✅ | | | | Kept working after the update from One UI 8 Watch, without patching again. | [#37](https://github.com/LibreStatic/LibreWrist/issues/37), [discussion #39](https://github.com/LibreStatic/LibreWrist/discussions/39) |
+| Galaxy Watch8 (SM-L330) | 9 | not given | | | | | | Fresh install, "smooth as butter". Features not listed. | [discussion #39](https://github.com/LibreStatic/LibreWrist/discussions/39) |
+| Galaxy Watch8 (SM-L330) | 9 | Pixel 8 Pro (Android 17) | | | | | | The patcher says Developer options are hidden and cannot pair with the phone's Wireless debugging. Open. | [#77](https://github.com/LibreStatic/LibreWrist/issues/77) |
+| Galaxy Watch Ultra 2 | 9 | Oppo Find X9 Ultra (ColorOS) | | | ✅ | ✅ | | "Everything is working", without listing ECG and BP. IHRN needed the app updates offered by the patcher. Apnea uses about 50 % of the battery a night. | [#26](https://github.com/LibreStatic/LibreWrist/issues/26), [discussion #28](https://github.com/LibreStatic/LibreWrist/discussions/28) |
+| Galaxy Watch Ultra 2 | 9 | Unihertz Titan 2 (Android 16) | | | | | | Samsung keeps showing "session expired" after signing in again. Open. | [#50](https://github.com/LibreStatic/LibreWrist/issues/50) |
+| Galaxy Watch (model not given) | 9 | not given | ✅ | ✅ | | | | ECG stopped after the update; a reinstall fixed it. A later build stopped ECG and BP again (BP calibration timed out at 25 %) until developer mode was turned on, which the patcher does since 0.15.5. Sleep data syncs. | [discussion #39](https://github.com/LibreStatic/LibreWrist/discussions/39), [#83](https://github.com/LibreStatic/LibreWrist/issues/83) |
+| Galaxy Watch8 Classic (SM-L505U, US) | 8 (later Android 17) | Honor 600e | ✅ | ❌ | | | | Blood pressure calibration stops at 99 % with an SQI error. Open. | [#42](https://github.com/LibreStatic/LibreWrist/issues/42) |
+| Galaxy Watch8 (SM-L320, 40 mm) | 8 | Galaxy A56 (One UI 8) | | | | ✅ | | The recording drew too much battery; fixed in 0.11.3. | [#27](https://github.com/LibreStatic/LibreWrist/issues/27) |
+| Galaxy Watch Ultra (2025) | 8 | Galaxy S24 (One UI 9, Android 17) | ✅ | | | | | ECG syncs to the phone and exports as PDF, also with ADB and Wireless debugging off. BP, IHRN and apnea show up but were not tested yet (0.11.7). | [discussion #16](https://github.com/LibreStatic/LibreWrist/discussions/16) |
+| Galaxy Watch7 (SM-L300) | 8 | Xiaomi 12 (HyperOS 3, Android 15) | | ✅ | | ✅ | | Overnight drain down to about 3.7 % an hour, and BP during an apnea recording, both since 0.11.3. Samsung Health+ syncs once its health data consent is on. | [#27](https://github.com/LibreStatic/LibreWrist/issues/27), [#44](https://github.com/LibreStatic/LibreWrist/issues/44), [#9](https://github.com/LibreStatic/LibreWrist/issues/9) |
+| Galaxy Watch7 (44 mm) | 8 | Xiaomi 15 (HyperOS 4) | | | | | ⚠️ | The alarm rang 15 minutes early; fixed in 0.13.26. | [#54](https://github.com/LibreStatic/LibreWrist/issues/54) |
+| Galaxy Watch7 (SM-L315U) | 8 | OnePlus 12 (ColorOS, China) | | | | | ⚠️ | Alarms from Google Clock ring on the watch; alarms from OnePlus Clock do not (it uses Live Updates). | [#78](https://github.com/LibreStatic/LibreWrist/issues/78) |
+| Galaxy Watch7 | 8 | Realme 14 Pro+ 5G | ✅ | ✅ | | | | BP calibrated (0.9.3). | [discussion #16](https://github.com/LibreStatic/LibreWrist/discussions/16) |
+| Galaxy Watch7 | 8 | Redmi Note 11 Pro 5G (MIUI, Android 13) | ❌ | ❌ | ❌ | ❌ | ❌ | Google Play Protect blocks the patcher install. Open. | [#34](https://github.com/LibreStatic/LibreWrist/issues/34), [#31](https://github.com/LibreStatic/LibreWrist/issues/31) |
+| Galaxy Watch5 Pro (SM-R920) | 8 | Motorola razr fold | ✅ | ✅ | ✅ | ✅ | ✅ | Maintainer's reference setup. | [Reference setup](#requirements) |
+| Galaxy Watch5 Pro | 8 | Realme RMX3851 | ❌ | ❌ | ❌ | ❌ | ❌ | Google Play Protect blocks the patcher install. Open. | [#31](https://github.com/LibreStatic/LibreWrist/issues/31) |
+| Galaxy Watch4 Classic (SM-R890, China) | 8 | Xiaomi / Redmi | ✅ | ✅ | | | | BP calibration stuck at 0 %; fixed in 0.3.8. | [#2](https://github.com/LibreStatic/LibreWrist/issues/2) |
+| Galaxy Watch8 (SM-L330, China) | not given | Xiaomi 17 Ultra (HyperOS 4, Android 17) | | | | | ⚠️ | Health Monitor installs and passes the self-test. The alarm rang 1 hour early; the reporter confirmed the fix on 0.14.2. Xiaomi Clock's Bedtime reminder still rings the watch. Open. | [#57](https://github.com/LibreStatic/LibreWrist/issues/57) |
+| Galaxy Watch8 | not given | not given | | | | | | Setup completes, with Samsung Health+. Vascular load and antioxidant index do not work in Samsung Health+. | [#11](https://github.com/LibreStatic/LibreWrist/issues/11) |
+| Galaxy Watch8 Classic | not given | Galaxy A73 | | | | | | Samsung Health+ did not show the watch as connected (see [#9](https://github.com/LibreStatic/LibreWrist/issues/9)). | [#24](https://github.com/LibreStatic/LibreWrist/issues/24) |
+| Galaxy Watch Ultra 2025 LTE (SM-L705F, Saudi Arabia) | not given | Galaxy S26 Ultra (France) | ✅ | ✅ | | | | The Samsung Health+ sign-in works since a later patch. | [#19](https://github.com/LibreStatic/LibreWrist/issues/19), [#9](https://github.com/LibreStatic/LibreWrist/issues/9) |
+| Galaxy Watch Ultra 2 | not given | OnePlus 13 (OxygenOS 16, Android 16) | | ✅ | | | | BP readings reach the phone's Health Monitor; copying them to Samsung Health+ is a feature request. | [#40](https://github.com/LibreStatic/LibreWrist/issues/40) |
+| Galaxy Watch Ultra 2 | not given | Pixel 11 Pro XL | | | | | | "Working extremely well". Features not listed. | [#43](https://github.com/LibreStatic/LibreWrist/issues/43) |
+| Galaxy Watch Ultra 2 | not given | Pixel 6 Pro | | | | | | Samsung Health+ asked for an account with the Local-only option; fixed in 0.13.11. | [#32](https://github.com/LibreStatic/LibreWrist/issues/32) |
+| Galaxy Watch Ultra (1st generation) | not given | not given | | | ⚠️ | ⚠️ | | IHRN notified too often before LibreWrist's own IHRN adapter. Apnea said there was not enough data. | [#5](https://github.com/LibreStatic/LibreWrist/issues/5), [#13](https://github.com/LibreStatic/LibreWrist/issues/13) |
+| Galaxy Watch7 | not given | Xiaomi 13 | | | | | | Setup went smoothly (0.9.0), with China mode. Features not listed. | [discussion #18](https://github.com/LibreStatic/LibreWrist/discussions/18) |
+| Galaxy Watch7 (China) | not given | Xiaomi 14 Ultra (HyperOS, China) | | | | | ✅ | Health Monitor with a China-region Samsung account since 0.7.1. The Clock's "upcoming alarm" reminder rang the watch; fixed. | [#8](https://github.com/LibreStatic/LibreWrist/issues/8), [#10](https://github.com/LibreStatic/LibreWrist/issues/10) |
+| Galaxy Watch7 (China) | not given | not given | | | | ❌ | | The watch records SpO2 but gives no apnea result, and does not last the night. Open. | [#55](https://github.com/LibreStatic/LibreWrist/issues/55) |
+| Galaxy Watch7 | not given | Realme (with Health Connect) | | ✅ | | | | BP works. | [#40](https://github.com/LibreStatic/LibreWrist/issues/40) |
+| Galaxy Watch7 | not given | phone with a Chinese system and SIM | | | | | | The Samsung Health+ fitness page went blank with a Chinese SIM. Closed. | [#53](https://github.com/LibreStatic/LibreWrist/issues/53) |
+| not given | not given | Xiaomi 13T Pro (HyperOS, Android 16) | | | | | | Wireless debugging pairs, but the connection then fails. Open. | [#85](https://github.com/LibreStatic/LibreWrist/issues/85) |
+| not given | not given | MIUI 13 (China, Android 12) | | | | | | The patcher could not build Samsung Health+; fixed in 0.11.7. | [#41](https://github.com/LibreStatic/LibreWrist/issues/41) |
+
+[↑ Back to contents](#contents)
 
 ## Quick start video
 
