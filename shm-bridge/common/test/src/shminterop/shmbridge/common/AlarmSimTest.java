@@ -43,7 +43,7 @@ public final class AlarmSimTest {
 
     // ------------------------------------------------------------------ records for the model
 
-    enum K { NEXT, RING_IN, SNOOZE, RECEIVER, LOCAL_RING, CRASH, REFUSED_ARM, OFF, BOOT, RINGER_ON, RINGER_OFF, START_FAILED }
+    enum K { NEXT, RING_IN, SNOOZE, RECEIVER, LOCAL_RING, CRASH, REFUSED_ARM, OFF, BOOT, RINGER_ON, RINGER_OFF, START_FAILED, START_SENT }
 
     static final class Rec {
         final K k;
@@ -85,6 +85,7 @@ public final class AlarmSimTest {
         /** The fork's reports of failed starts never arrive, and how long the next one takes (-1: random). */
         boolean loseFailReports;
         long forcedReportDelay = -1;
+        long forcedStartDelay = -1;
         /** When the newest of the watch's rings whose Snooze was handled had started. */
         long snoozedStartedAt = Long.MIN_VALUE;
 
@@ -249,7 +250,7 @@ public final class AlarmSimTest {
          * user acted on {@code meant} (-1: a bridge that restarted, or a script, does not say).
          */
         void phoneAction(String id, long named, long meant, boolean snooze) {
-            // As CommsHub: PhoneGate.sameRing for the ring that is live now.
+            // As CommsHub: RingBook.check for the ring that is live now.
             if (!id.equals(phoneRingId) || named != 0 && named != phoneRing) return;
             if (meant >= 0 && meant != phoneRing) violation("an action on ring " + meant + " reached a later ring of " + id);
             if (snooze) setTruth(now + AlarmCore.SNOOZE_MS);
@@ -463,7 +464,23 @@ public final class AlarmSimTest {
         /** The start the bridge just recorded ({@link ForkOwner#start}) reaches the fork. */
         void forkShow(int kind, String id, long ring, long alert, long fire) {
             final long start = owner.start();
-            if (!shown.mayStart(start)) return;
+            // The activity start and a stop's broadcast travel apart: either can arrive first.
+            final long travel = forcedStartDelay >= 0 ? forcedStartDelay : chance(0.05) ? rand(10, 300) : 0;
+            forcedStartDelay = -1;
+            final int sentDeaths = deaths;
+            if (travel == 0) forkStart(kind, id, ring, alert, start, fire, false);
+            else {
+                if (kind == 1) rec(K.START_SENT, fire);
+                at(now + travel, () -> forkStart(kind, id, ring, alert, start, fire, deaths != sentDeaths));
+            }
+        }
+
+        /** {@code sinceDied}: the bridge process died while the start was on its way, so the new one does not know it. */
+        void forkStart(int kind, String id, long ring, long alert, long start, long fire, boolean sinceDied) {
+            if (!shown.mayStart(alert, start)) {
+                if (shown.skipped(alert) && !loseFailReports) at(now + rand(10, 300), () -> forkStartFailed(kind, id, ring, start, fire));
+                return;
+            }
             if (failNextStart || chance(pStartFail)) {
                 failNextStart = false;
                 // The alert on screen stays. The fork reports a name it did not already show.
@@ -480,7 +497,7 @@ public final class AlarmSimTest {
             screenId = id;
             screenRing = ring;
             screenStartedAt = now;
-            screenAliveAcrossCrash = false;
+            screenAliveAcrossCrash = sinceDied;
             final int g = ++screenGen;
             if (!autoUser) return;
             // The user reacts to this alert, or it times out after about 5 min.
@@ -687,7 +704,8 @@ public final class AlarmSimTest {
      * time of its fire unless a crash, a refused arming or a reboot came in between.
      */
     static final class Model {
-        static final long FAIL_REPORT = 500;
+        /** A start that is on its way, and the report if it fails, take less than this. */
+        static final long FAIL_REPORT = 700;
 
         static final class Occ {
             final long at;
@@ -753,13 +771,13 @@ public final class AlarmSimTest {
                         boolean live = r.at >= r.v - AlarmSlot.EARLY_FIRE_MS;
                         boolean p = live && pending(phone) && phone.at == o;
                         boolean sn = live && pending(snooze) && snooze.at == o;
-                        boolean rang = false, crashed = false, startFailed = false;
+                        boolean rang = false, crashed = false, later = false;
                         for (int j = i + 1; j < trace.size() && trace.get(j).at == r.at && trace.get(j).k != K.RECEIVER; j++) {
                             if (trace.get(j).k == K.LOCAL_RING && trace.get(j).v == r.v) rang = true;
                             if (trace.get(j).k == K.CRASH && trace.get(j).v == 1) crashed = true;
-                            if (trace.get(j).k == K.START_FAILED && trace.get(j).v == r.v) startFailed = true;
+                            if ((trace.get(j).k == K.START_FAILED || trace.get(j).k == K.START_SENT) && trace.get(j).v == r.v) later = true;
                         }
-                        for (int j = i + 1; startFailed && j < trace.size() && trace.get(j).at <= r.at + FAIL_REPORT; j++) {
+                        for (int j = i + 1; later && j < trace.size() && trace.get(j).at <= r.at + FAIL_REPORT; j++) {
                             K k = trace.get(j).k;
                             if (k == K.LOCAL_RING || k == K.RING_IN) rang = true;
                             if (k == K.CRASH || k == K.OFF) crashed = true;
@@ -1189,14 +1207,16 @@ public final class AlarmSimTest {
         ShownAlert s = new ShownAlert();
         s.started(1, 10);
         check(!s.stop(2, 20), "a stop for an alert not seen yet leaves the one showing");
-        check(!s.mayStart(20) && s.mayStart(30), "and that start does not ring");
+        check(!s.mayStart(2, 20) && s.mayStart(2, 30) && s.mayStart(1, 20), "and that start does not ring");
+        check(s.skipped(2) && !s.skipped(1), "the bridge hears of it, since the other alert still shows");
         check(!s.failed(1, 11) && s.stop(1, 11), "a failed replay leaves its alert to the replay's stop");
         s.started(1, 40);
-        check(s.stop(1, 50) && !s.mayStart(50), "a stop that overtakes a replay ends the alert, and the replay stays silent");
+        check(s.stop(1, 50) && !s.mayStart(1, 50) && !s.mayStart(1, 45), "a stop that overtakes a replay ends the alert, and the replay stays silent");
+        check(!s.skipped(1), "nothing shows, so there is no alert to give back");
         s.started(3, 60);
         s.started(3, 70);
         check(!s.stop(3, 60), "a pause's late stop leaves the alert the bridge started again");
-        check(s.mayStart(0) && s.stop(0, 0), "an unnamed stop ends whatever shows");
+        check(s.mayStart(1, 0) && s.stop(0, 0), "an unnamed stop ends whatever shows");
     }
 
     static void actionStaysWithItsRingOfAReusedId() {
@@ -1289,15 +1309,75 @@ public final class AlarmSimTest {
         }
     }
 
+    static void stopBeforeItsStartGivesTheAlertBack() {
+        // p1 is on screen. p2's stop reaches the fork before p2's start, which then does not ring: p1
+        // still shows, and its own stop, before or after, ends it.
+        for (long wait : new long[]{0, 5 * S}) {
+            Sim sim = quiet(true);
+            sim.watchPhoneRing("p1");
+            sim.runUntil(sim.now + 5 * S);
+            sim.forcedStartDelay = 500;
+            sim.watchPhoneRing("p2");
+            sim.runUntil(sim.now + 50);
+            sim.watchPhoneStop("p2");
+            sim.runUntil(sim.now + 50 + wait);
+            eq("p1", sim.screenId, "p1 stays on screen");
+            sim.watchPhoneStop("p1");
+            sim.runUntil(sim.now + 15 * S);
+            eq(0, sim.screenKind, "p1's stop ends its alert, wait " + wait);
+            check(!sim.ringerOn, "p2 is over: nothing rings it");
+            check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+        }
+    }
+
+    static void stopOvertakesSeveralReplays() {
+        // Two replays of p1 are on their way when its stop arrives: neither rings.
+        Sim sim = quiet(true);
+        sim.watchPhoneRing("p1", 1);
+        sim.runUntil(sim.now + 5 * S);
+        for (int i = 0; i < 2; i++) {
+            sim.forcedStartDelay = 500;
+            sim.watchPhoneRing("p1", 1);
+            sim.runUntil(sim.now + 10);
+        }
+        sim.watchPhoneStop("p1", 1);
+        sim.runUntil(sim.now + 15 * S);
+        eq(0, sim.screenKind, "p1 stays silent after its stop");
+        check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+    }
+
+    static void failedReplayAfterTheSnoozeStaysSilent() {
+        // p1's replay is on its way when the user snoozes p1, then fails: the Snooze was handled.
+        Sim sim = quiet(true);
+        sim.watchPhoneRing("p1", 1);
+        sim.runUntil(sim.now + 5 * S);
+        sim.forcedStartDelay = 500;
+        sim.failNextStart = true;
+        sim.watchPhoneRing("p1", 1);
+        sim.forcedActionDelay = 50;
+        sim.forkUserAction(sim.screenGen, true);
+        sim.runUntil(sim.now + 5 * S);
+        check(!sim.ringerOn, "the snoozed ring does not ring again");
+        check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+    }
+
     static void downgradeAndBackKeepsTheSnooze() {
-        // 1.19 left an overdue snooze; 1.18 then saved its own snooze in the phone's slot. AlarmMirror
-        // finds 1.18's armed fire and reports the state as not migrated.
+        // 1.19 left a snooze, overdue or not; 1.18 then saved its own, newer one in the phone's slot.
+        // AlarmMirror finds 1.18's armed fire and reports the state as not migrated.
+        for (long left : new long[]{T0 - H, T0 + 3 * MIN}) {
+            AlarmCore.State s = new AlarmCore.State();
+            s.snooze = left;
+            s.t = T0 + 8 * MIN;
+            AlarmCore.phoneUpdate(s, T0 + 9 * H, T0);
+            eq(T0 + 9 * H, s.t, "the phone's alarm");
+            eq(T0 + 8 * MIN, s.snooze, "1.18's snooze is kept apart from it");
+        }
+        // The time 1.18 saved cannot be a snooze: the one 1.19 left stays.
         AlarmCore.State s = new AlarmCore.State();
-        s.snooze = T0 - H;
-        s.t = T0 + 8 * MIN;
+        s.snooze = T0 + 3 * MIN;
+        s.t = T0 + 5 * H;
         AlarmCore.phoneUpdate(s, T0 + 9 * H, T0);
-        eq(T0 + 9 * H, s.t, "the phone's alarm");
-        eq(T0 + 8 * MIN, s.snooze, "1.18's snooze is kept apart from it");
+        eq(T0 + 3 * MIN, s.snooze, "1.19's snooze is kept");
     }
 
     static void manyFailedStartsKeepTheAlertShowing() {
@@ -1551,6 +1631,9 @@ public final class AlarmSimTest {
         k.run("a sync of two live rings keeps their names", AlarmSimTest::syncOfTwoLiveRingsKeepsTheirNames);
         k.run("overlapping failed starts give the alert back", AlarmSimTest::overlappingFailedStartsGiveTheAlertBack);
         k.run("a refused start keeps what a stop ends", AlarmSimTest::refusedStartKeepsTheStopTarget);
+        k.run("a stop that overtakes its start gives the alert back", AlarmSimTest::stopBeforeItsStartGivesTheAlertBack);
+        k.run("a stop that overtakes several replays silences them", AlarmSimTest::stopOvertakesSeveralReplays);
+        k.run("a replay that fails after the Snooze stays silent", AlarmSimTest::failedReplayAfterTheSnoozeStaysSilent);
         k.run("a downgrade to 1.18 and back keeps its snooze", AlarmSimTest::downgradeAndBackKeepsTheSnooze);
         k.run("many overlapping failed starts keep the alert showing", AlarmSimTest::manyFailedStartsKeepTheAlertShowing);
         k.run("a failed start does not bring a replaced alert back", AlarmSimTest::failedStartKeepsAReplacedAlertGone);

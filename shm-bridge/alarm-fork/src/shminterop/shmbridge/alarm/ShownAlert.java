@@ -1,11 +1,14 @@
 package shminterop.shmbridge.alarm;
 
+import java.util.HashMap;
+import java.util.Map;
+
 /**
  * Which of the bridge's starts the alert on screen belongs to, free of Android ({@link Link} sends
  * the intents to Samsung's app; the bridge's host simulation drives this class too). A stop names
- * the alert it ends and its last start, and is checked when it is carried out: a late or delayed stop never ends a
- * newer alert, and one that overtakes its start keeps that start from ringing. 0 names nothing (an
- * older bridge): such a stop ends whatever shows, as before.
+ * the alert it ends and its last start, and is checked when it is carried out: a late or delayed stop
+ * never ends a newer alert, and one that overtakes starts of its alert keeps them from ringing. 0
+ * names nothing (an older bridge): such a stop ends whatever shows, as before.
  */
 public final class ShownAlert {
 
@@ -15,14 +18,24 @@ public final class ShownAlert {
     private long showing;
     /** The last start of the alert showing (a replay is a newer start of the same alert). */
     private long start;
-    /** The last start a stop named. */
-    private long stopped;
+    /** How long a start can still arrive after the stop that ended it. Starts are named by their time. */
+    private static final long KEEP_MS = 60_000L;
+    /** The last start that a stop ended, by alert: any start up to it that arrives later is over too. */
+    private final Map<Long, Long> stopped = new HashMap<>();
 
     public synchronized long alert() { return alert; }
 
-    /** Whether {@code start} may still ring: not when its stop arrived first. */
-    public synchronized boolean mayStart(long start) {
-        return start == 0 || start != stopped;
+    /** Whether {@code start} of {@code alert} may still ring: not when a stop that ends it arrived first. */
+    public synchronized boolean mayStart(long alert, long start) {
+        return start == 0 || start > stopped.getOrDefault(alert, 0L);
+    }
+
+    /**
+     * A start of {@code alert} was dropped because its stop arrived first. Returns whether the bridge
+     * has to know: when another alert still shows, which the bridge took for replaced.
+     */
+    public synchronized boolean skipped(long alert) {
+        return showing != 0 && alert != showing;
     }
 
     /** {@code start} went through and shows {@code alert}. */
@@ -50,7 +63,10 @@ public final class ShownAlert {
      * yet, but not when the bridge started it again after the stop (a pause).
      */
     public synchronized boolean stop(long alert, long start) {
-        if (start != 0) stopped = start;
+        if (start != 0) {
+            stopped.values().removeIf(s -> start - s > KEEP_MS);
+            stopped.merge(alert, start, Math::max);
+        }
         if (start != 0 && showing != 0 && (alert != showing || start < this.start)) return false;
         showing = 0;
         return true;

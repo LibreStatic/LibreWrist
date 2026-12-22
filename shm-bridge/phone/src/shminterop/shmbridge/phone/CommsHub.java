@@ -89,15 +89,13 @@ final class CommsHub implements BridgeLink.Listener {
     static final int SYNC_MAX_POSTS = 40;
     /** id → key of the mirrored notifications (for dismiss/action/reply/open). */
     private final Map<String, String> keys = new ConcurrentHashMap<>();
-    /** An alarm action waits this long, this often, for the events of a newer notification ({@link PhoneGate#checkRing}). */
+    /** An alarm action waits this long, this often, for the events of a newer notification ({@link RingBook#check}). */
     private static final int RING_WAITS = 5;
     private static final long RING_WAIT_MS = 100;
 
-    /**
-     * ids of ringing alarms (notification of the Clock app) and the ring each one is on. The Clock
-     * app may reuse the id for its next ring.
-     */
-    private final Map<String, PhoneGate.Ring> ringing = new ConcurrentHashMap<>();
+    /** The Clock alarms ringing now, by notification id. Every change is saved ({@link #saveRings}). */
+    private final RingBook ringing = new RingBook();
+    private static final String K_RINGS = "rings";
     // Accessed only on the hub handler. The retry re-reads both sources, never a captured time.
     // A callback or hello request stays pending across the settling retry, which then reads and
     // sends like that request. The 10-second follow-up alone never adds to the alarm history (a
@@ -136,6 +134,7 @@ final class CommsHub implements BridgeLink.Listener {
         this.handler = new Handler(ht.getLooper());
         SharedPreferences sp = prefs(app);
         NotifCodec.initSalt(app);
+        ringing.restore(sp.getString(K_RINGS, null));
         this.link = new BridgeLink(this, BridgeLink.rfcomm(app));
         policy.setOwnCaps(parseCaps(sp.getString("caps", DEFAULT_CAPS)));
         Log.i(TAG, "config: " + link.describe() + ", caps " + policy.ownCaps());
@@ -319,7 +318,7 @@ final class CommsHub implements BridgeLink.Listener {
         Log.i(TAG, "rx " + path + " (" + data.length + " B)" + (o.has("id") ? " id=" + o.optString("id") : ""));
         if (!LinkPolicy.HELLO.equals(sub)) {
             String id = o.optString("id", "");
-            String why = PhoneGate.check(sub, id, keys.containsKey(id), ringing.containsKey(id),
+            String why = PhoneGate.check(sub, id, keys.containsKey(id), ringing.rings(id),
                     sub != null && sub.startsWith("call/") && isCallRinging());
             if (why != null) {
                 Log.i(TAG, "rx " + path + (id.isEmpty() ? "" : " id=" + id) + " refused: " + why);
@@ -481,20 +480,22 @@ final class CommsHub implements BridgeLink.Listener {
                 if (NotifCodec.isRingingAlarm(sbn, clockPackage())) {
                     // Only a new occurrence is checked by time: an id already ringing keeps
                     // ringing until the Clock app drops it, as before.
-                    if (!ringing.containsKey(id) && !ringAllowed(sbn, id)) {
+                    if (!ringing.rings(id) && !ringAllowed(sbn, id)) {
                         // A pre-alarm reminder: neither a ring nor an ordinary notification (its
                         // Snooze/Dismiss actions belong to the alarm capability).
                         if (keys.remove(id) != null) sendRemove(id, "cancel");
                         return;
                     }
                     keys.put(id, sbn.getKey());
-                    if (ringPosted(id, sbn)) {
-                        send(P + "alarm/ring", NotifCodec.alarmRing(sbn, ringing.get(id).name));
+                    boolean ring = ringing.posted(id, sbn.getPostTime());
+                    saveRings();
+                    if (ring) {
+                        send(P + "alarm/ring", NotifCodec.alarmRing(sbn, ringing.name(id)));
                         Log.i(TAG, "alarm/ring id=" + id + " pkg=" + sbn.getPackageName());
                     }
                     return;
                 }
-                if (ringing.remove(id) != null) sendAlarmStop(id);  // same key, no longer ringing (e.g. snoozed)
+                if (ringEnded(id)) sendAlarmStop(id);  // same key, no longer ringing (e.g. snoozed)
                 if (!policy.allows(LinkPolicy.NOTIF)) return;
                 if (!NotifCodec.passes(ctx, sbn, rm)) {
                     if (keys.remove(id) != null) sendRemove(id, "cancel");  // no longer qualifies
@@ -515,7 +516,7 @@ final class CommsHub implements BridgeLink.Listener {
         handler.post(() -> {
             String id = NotifCodec.idOf(sbn.getKey());
             earlyPosts.remove(id);
-            if (ringing.remove(id) != null) {
+            if (ringEnded(id)) {
                 sendAlarmStop(id);
                 keys.remove(id);
                 return;
@@ -536,7 +537,22 @@ final class CommsHub implements BridgeLink.Listener {
     }
 
     void onListenerConnected() {
-        handler.post(this::sendNotifSync);
+        handler.post(() -> {
+            // The link may still be down after a process restart: take the live rings up again before
+            // their next events, which can change the post time that tells they are the same.
+            BridgeNotificationListener l = BridgeNotificationListener.instance;
+            try {
+                StatusBarNotification[] act = l == null ? null : l.getActiveNotifications();
+                if (act != null) for (StatusBarNotification s : act) {
+                    if (NotifCodec.isRingingAlarm(s, clockPackage())) {
+                        ringing.seenAgain(NotifCodec.idOf(s.getKey()), s.getPostTime());
+                    }
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "rings: " + e.getClass().getSimpleName());
+            }
+            sendNotifSync();
+        });
     }
 
     private void sendRemove(String id, String why) {
@@ -569,10 +585,11 @@ final class CommsHub implements BridgeLink.Listener {
                 for (StatusBarNotification s : act) {
                     String id = NotifCodec.idOf(s.getKey());
                     if (NotifCodec.isRingingAlarm(s, clockPackage())) {
-                        if (!ringing.containsKey(id) && !ringAllowed(s, id)) continue;  // reminder: not mirrored
+                        if (!ringing.rings(id) && !ringAllowed(s, id)) continue;  // reminder: not mirrored
                         keys.put(id, s.getKey());
-                        ringPosted(id, s);
-                        send(P + "alarm/ring", NotifCodec.alarmRing(s, ringing.get(id).name));
+                        ringing.seen(id, s.getPostTime());
+                        saveRings();
+                        send(P + "alarm/ring", NotifCodec.alarmRing(s, ringing.name(id)));
                         continue;
                     }
                     if (!policy.allows(LinkPolicy.NOTIF) || !NotifCodec.passes(ctx, s, rm)) continue;
@@ -755,11 +772,16 @@ final class CommsHub implements BridgeLink.Listener {
         return true;
     }
 
-    /** Records a ringing alarm's notification; true when it is a new ring, not an update of the live one. */
-    private boolean ringPosted(String id, StatusBarNotification s) {
-        PhoneGate.Ring r = ringing.get(id);
-        ringing.put(id, r == null ? new PhoneGate.Ring(s.getPostTime(), s.getPostTime()) : r.postedAgain(s.getPostTime()));
-        return r == null;
+    /** {@code id} no longer rings; true when it did. */
+    private boolean ringEnded(String id) {
+        if (!ringing.removed(id)) return false;
+        saveRings();
+        return true;
+    }
+
+    /** So that a ring keeps its name if this process dies: the watch's action names it. */
+    private void saveRings() {
+        prefs(ctx).edit().putString(K_RINGS, ringing.save()).apply();
     }
 
     private void sendAlarmStop(String id) {
@@ -778,7 +800,8 @@ final class CommsHub implements BridgeLink.Listener {
      * alarm is still ringing; if so, it moves on to the next one. {@code named} is the ring the user
      * acted on (0 from an older watch bridge: the one ringing now); every step checks it again, so
      * neither a late action nor a retry reaches a later ring under the same id. {@code waits}: how
-     * often this step waited for the events of a notification newer than the last one handled.
+     * often this step waited for the events of a notification newer than the last one handled. If
+     * none explains it, the action is not applied and the watch rings again, under a new name.
      */
     private void alarmControl(final String id, final long named, final boolean snooze, final int step, final int waits) {
         final String what = snooze ? "alarm/snooze" : "alarm/dismiss";
@@ -788,18 +811,27 @@ final class CommsHub implements BridgeLink.Listener {
             else Log.i(TAG, what + " id=" + id + ": resolved at step " + step);
             return;
         }
-        PhoneGate.Ring known = ringing.get(id);
-        PhoneGate.RingCheck check = PhoneGate.checkRing(known, named, s.getPostTime());
-        if (check == PhoneGate.RingCheck.OVER) {
+        RingBook.Check check = ringing.check(id, named, s.getPostTime());
+        if (check == RingBook.Check.OVER) {
             Log.i(TAG, what + " id=" + id + (step == 0 ? ": that ring is over" : ": resolved at step " + step));
             return;
         }
-        final long ring = known.name;
-        if (check == PhoneGate.RingCheck.WAIT && waits < RING_WAITS) {
-            handler.postDelayed(() -> alarmControl(id, ring, snooze, step, waits + 1), RING_WAIT_MS);
+        final long ring = ringing.name(id);
+        if (check == RingBook.Check.WAIT) {
+            if (waits < RING_WAITS) {
+                handler.postDelayed(() -> alarmControl(id, ring, snooze, step, waits + 1), RING_WAIT_MS);
+                return;
+            }
+            Log.w(TAG, what + " id=" + id + ": the notification changed without an event, the watch rings again");
+            ringing.renamed(id, s.getPostTime());
+            saveRings();
+            try {
+                send(P + "alarm/ring", NotifCodec.alarmRing(s, ringing.name(id)));
+            } catch (org.json.JSONException e) {
+                Log.w(TAG, "alarm/ring: " + e.getClass().getSimpleName());
+            }
             return;
         }
-        // Still newer after the wait: its events were handled long ago and the ring did not change.
         boolean tried = false;
         switch (step) {
             case 0: {

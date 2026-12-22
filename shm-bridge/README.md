@@ -393,6 +393,7 @@ shm-bridge/
 │       ├── BridgeLink.java       # session loop + framing + keepalive
 │       ├── RfcommServer.java     # RFCOMM servers per association state + TLS handshake
 │       ├── PhoneGate.java        # hello acceptance and operation checks (pure Java)
+│       ├── RingBook.java         # the Clock alarms ringing now and their names (pure Java)
 │       ├── CommsHub.java         # dispatch, state, capabilities, peer hello tracking
 │       ├── StatusProvider.java   # status ContentProvider (signature permission) + provisioning call
 │       ├── BridgeNotificationListener.java, NotifCodec.java, CallNotice.java

@@ -224,7 +224,7 @@ public final class ForkOwner {
      * The fork took {@code start} but could not ring its alert, so it still shows what it showed
      * before: the last alert whose own start did not fail either is the current one again. A start
      * followed by a newer one of the same alert changes nothing: the newer one's own outcome counts.
-     * A ring that a later ring replaced, or that the phone stopped, is over.
+     * A ring that a later ring replaced, that the phone stopped or that the user acted on is over.
      */
     public synchronized Failed startFailed(long start, long now) {
         Alert failed = null;
@@ -240,7 +240,7 @@ public final class ForkOwner {
             cur.ringing = false;
             stopSentAt = now;
         }
-        return new Failed(stop, !failed.stopped);
+        return new Failed(stop, failed.ringing);
     }
 
     /** The fork was stopped for a moment: whatever the current alert replaced is no longer showing. */

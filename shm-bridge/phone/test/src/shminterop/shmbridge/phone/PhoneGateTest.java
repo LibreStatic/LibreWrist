@@ -29,18 +29,6 @@ public final class PhoneGateTest {
         }
     }
 
-    static void alarmActionNeedsItsRing() {
-        PhoneGate.Ring r = new PhoneGate.Ring(100, 100);
-        eq(PhoneGate.RingCheck.RUN, PhoneGate.checkRing(r, 100, 100), "the ring the user acted on");
-        eq(PhoneGate.RingCheck.OVER, PhoneGate.checkRing(new PhoneGate.Ring(200, 200), 100, 200), "a later ring under the same id");
-        eq(PhoneGate.RingCheck.OVER, PhoneGate.checkRing(null, 100, 100), "nothing rings");
-        eq(PhoneGate.RingCheck.RUN, PhoneGate.checkRing(r, 0, 100), "an older watch bridge names no ring");
-        // The active notification is newer than the last one handled: it may be the next ring.
-        eq(PhoneGate.RingCheck.WAIT, PhoneGate.checkRing(r, 100, 150), "wait for its events");
-        eq(PhoneGate.RingCheck.RUN, PhoneGate.checkRing(r.postedAgain(150), 100, 150), "it was an update of the same ring");
-        eq(PhoneGate.RingCheck.OVER, PhoneGate.checkRing(new PhoneGate.Ring(150, 150), 100, 150), "it was the next ring");
-    }
-
     static void callOpsOnlyWhileRinging() {
         for (String op : new String[] {"call/answer", "call/reject"}) {
             check(PhoneGate.check(op, "", false, false, false) != null, op + ": no ringing call (idle or active) refused");
@@ -76,7 +64,6 @@ public final class PhoneGateTest {
         TestKit k = new TestKit("PhoneGateTest");
         k.run("notification ops need an id this phone mirrored", PhoneGateTest::notifOpsNeedMirroredId);
         k.run("alarm ops need a ringing alarm", PhoneGateTest::alarmOpsNeedRingingAlarm);
-        k.run("an alarm action applies only to its own ring", PhoneGateTest::alarmActionNeedsItsRing);
         k.run("call ops only while ringing", PhoneGateTest::callOpsOnlyWhileRinging);
         k.run("unknown ops refused", PhoneGateTest::unknownOpsRefused);
         k.run("salted notification ids", PhoneGateTest::saltedIds);

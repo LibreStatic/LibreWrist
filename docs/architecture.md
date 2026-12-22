@@ -184,7 +184,7 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
   - Fork → bridge: `/w_alarm/dismiss|snooze`, with the `alert` extra that the start named.
     A late action still goes to the alert it was taken on, even after the next ring took the
     fork. A replay of a live phone ring keeps its name, and an action on a phone ring the phone
-    has already ended is not sent. `/w_alarm/failed` names a start (the `start` extra) that failed
+    has already ended is not sent. `/w_alarm/failed` names a start (the `start` extra) that failed, or was dropped after its stop,
     inside the fork: the alert it replaced is still showing and is the current one again, and
     `AlarmRinger` rings the one that failed.
   - Samsung's dismiss only reaches its alert screen. So a copy that is already ringing is dismissed

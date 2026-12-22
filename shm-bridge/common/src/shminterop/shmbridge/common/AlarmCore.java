@@ -79,15 +79,15 @@ public final class AlarmCore {
      * within one snooze of now may be such a snooze: it is copied to the snooze slot and marked, so
      * the first phone update can settle it ({@link AlarmSlot#keepLegacyCopy}). Until then, if it was
      * the phone's alarm, both fire together and are consumed once. Every event that changes the saved
-     * occurrences runs this first. After a downgrade to 1.18 and back it runs again: a snooze saved
-     * before the downgrade that is long overdue gives way.
+     * occurrences runs this first. After a downgrade to 1.18 and back it runs again: the time 1.18
+     * saved is the newer choice, so it replaces a snooze left from before the downgrade.
      *
      * @return the copied time, or 0
      */
     public static long migrate(State s, long now) {
         if (s.slots) return 0;
         s.slots = true;
-        if ((s.snooze <= 0 || AlarmSlot.stale(s.snooze, now)) && AlarmSlot.maybeLegacySnooze(s.t, now, SNOOZE_MS)) {
+        if (AlarmSlot.maybeLegacySnooze(s.t, now, SNOOZE_MS)) {
             s.snooze = s.t;
             s.legacy = true;
             return s.t;

@@ -66,8 +66,9 @@ public final class Link {
         try {
             switch (path) {
                 case "/c_alarm/started":
-                    if (!sShown.mayStart(start)) {
+                    if (!sShown.mayStart(alert, start)) {
                         Log.i(TAG, "start " + start + " was already stopped");
+                        if (sShown.skipped(alert)) outFailed(c, alert, start);
                         break;
                     }
                     cancelPendingKill();
@@ -79,10 +80,7 @@ public final class Link {
                         Log.e(TAG, "start failed", e);
                         // The bridge already gave the alert to this ring: it takes that back. A replay
                         // of the alert already showing changed nothing.
-                        if (sShown.failed(alert, start)) {
-                            out(c, new Intent().putExtra(EXTRA_PATH, PATH_FAILED)
-                                    .putExtra(EXTRA_ALERT, alert).putExtra(EXTRA_START, start));
-                        }
+                        if (sShown.failed(alert, start)) outFailed(c, alert, start);
                     }
                     break;
                 case "/c_alarm/stopped": {
@@ -222,6 +220,11 @@ public final class Link {
         out(c, new Intent().putExtra(EXTRA_PATH, path)
                 .putExtra(EXTRA_DATA, data)
                 .putExtra(EXTRA_ALERT, sShown.alert()));
+    }
+
+    private static void outFailed(Context c, long alert, long start) {
+        out(c, new Intent().putExtra(EXTRA_PATH, PATH_FAILED)
+                .putExtra(EXTRA_ALERT, alert).putExtra(EXTRA_START, start));
     }
 
     private static void out(Context c, Intent i) {
