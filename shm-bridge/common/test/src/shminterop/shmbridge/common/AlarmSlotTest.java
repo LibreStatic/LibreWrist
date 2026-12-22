@@ -50,21 +50,33 @@ public final class AlarmSlotTest {
         check(!AlarmSlot.stale(0, fire + H), "unset");
     }
 
-    static void staleFireIsDropped() {
-        long oldFire = AlarmSlot.fireAt(T), newFire = AlarmSlot.fireAt(T + 30 * MIN);
-        check(AlarmSlot.current(oldFire, oldFire, oldFire), "fire for the armed occurrence");
-        check(AlarmSlot.current(oldFire, oldFire, oldFire + 10 * MIN), "late delivery of the armed occurrence");
-        check(!AlarmSlot.current(oldFire, newFire, oldFire), "dispatched before a replacement");
-        check(!AlarmSlot.current(oldFire, 0, oldFire), "dispatched before the alarm was cleared");
+    static void fireNeedsItsOccurrence() {
+        long t2 = T + 30 * MIN, oldFire = AlarmSlot.fireAt(T), newFire = AlarmSlot.fireAt(t2);
+        check(AlarmSlot.current(oldFire, T, 0, oldFire), "fire for the saved phone occurrence");
+        check(AlarmSlot.current(oldFire, 0, T, oldFire), "fire for the saved snooze");
+        check(AlarmSlot.current(oldFire, T, 0, oldFire + 10 * MIN), "late delivery");
+        check(AlarmSlot.current(oldFire, t2, T, oldFire), "phone time changed, the snooze is still saved");
+        check(!AlarmSlot.current(oldFire, t2, 0, oldFire), "dispatched before a replacement");
+        check(!AlarmSlot.current(oldFire, 0, 0, oldFire), "dispatched before the alarm was cleared");
+        check(!AlarmSlot.current(oldFire, 0, 0, oldFire + 1), "second delivery after the first was consumed");
         // The intent's extras were already updated to the replacement when the old alarm went off.
-        check(!AlarmSlot.current(newFire, newFire, oldFire), "replacement's time delivered early");
-        check(AlarmSlot.current(newFire, newFire, newFire - AlarmSlot.EARLY_FIRE_MS), "edge of early delivery");
-        check(!AlarmSlot.current(newFire, newFire, newFire - AlarmSlot.EARLY_FIRE_MS - 1), "past the edge");
+        check(!AlarmSlot.current(newFire, t2, 0, oldFire), "replacement's time delivered early");
+        check(AlarmSlot.current(newFire, t2, 0, newFire - AlarmSlot.EARLY_FIRE_MS), "edge of early delivery");
+        check(!AlarmSlot.current(newFire, t2, 0, newFire - AlarmSlot.EARLY_FIRE_MS - 1), "past the edge");
     }
 
     static void legacyFireRings() {
-        check(AlarmSlot.current(0, AlarmSlot.fireAt(T), T), "armed by an earlier version");
-        check(AlarmSlot.current(0, 0, T), "earlier version, nothing saved");
+        check(AlarmSlot.current(0, T, 0, T), "armed by an earlier version");
+        check(AlarmSlot.current(0, 0, 0, T), "earlier version, nothing saved");
+    }
+
+    static void legacySnoozeKeptOnUpgrade() {
+        long now = T - 5 * MIN, snoozeMs = 10 * MIN;
+        check(AlarmSlot.maybeLegacySnooze(T, now, snoozeMs), "within a snooze of now");
+        check(AlarmSlot.maybeLegacySnooze(now + snoozeMs, now, snoozeMs), "edge");
+        check(!AlarmSlot.maybeLegacySnooze(now + snoozeMs + 1, now, snoozeMs), "too far to be a snooze");
+        check(!AlarmSlot.maybeLegacySnooze(T, T + G, snoozeMs), "fire time passed");
+        check(!AlarmSlot.maybeLegacySnooze(0, now, snoozeMs), "unset");
     }
 
     public static void main(String[] args) {
@@ -73,8 +85,9 @@ public final class AlarmSlotTest {
         k.run("phone updates keep a watch-only snooze", AlarmSlotTest::phoneUpdateKeepsTheSnooze);
         k.run("overdue occurrences stay until consumed", AlarmSlotTest::overdueOccurrencesStayUntilConsumed);
         k.run("re-arm drops only stale occurrences", AlarmSlotTest::reArmDropsOnlyStaleOccurrences);
-        k.run("stale fire is dropped", AlarmSlotTest::staleFireIsDropped);
+        k.run("a fire needs its saved occurrence", AlarmSlotTest::fireNeedsItsOccurrence);
         k.run("fire armed by an earlier version rings", AlarmSlotTest::legacyFireRings);
+        k.run("a possible 1.18 snooze is kept on upgrade", AlarmSlotTest::legacySnoozeKeptOnUpgrade);
         System.exit(k.finish());
     }
 }

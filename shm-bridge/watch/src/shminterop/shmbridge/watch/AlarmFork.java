@@ -34,6 +34,11 @@ final class AlarmFork {
     static volatile String phoneId;
     /** Instant at which the ring was sent to the fork. */
     static volatile long ringAt;
+    /**
+     * Instant at which a phone ring (one with an id) was sent to the fork. The fallback alarm's
+     * coverage reads only this: the watch's own fallback and snooze rings belong to other occurrences.
+     */
+    static volatile long phoneRingAt;
     /** The fork's ring in progress is the bridge's own fallback alarm (no phone id). */
     static volatile boolean localRing;
     /** The fork is ringing: set on ring, cleared on stop and on the user's dismiss or snooze. */
@@ -56,12 +61,12 @@ final class AlarmFork {
     // ---- coverage -----------------------------------------------------------------------
 
     /**
-     * For the own fallback alarm: has the fork already rung (or is it ringing) for {@code t}?
-     * If the ring was sent to the fork at an instant close to {@code t}, the local alarm is
-     * suppressed.
+     * For the own fallback alarm: has the fork already rung (or is it ringing) a phone ring for
+     * {@code t}? If a phone ring was sent to the fork at an instant close to {@code t}, the local
+     * alarm is suppressed. The watch's own rings do not count: they belong to other occurrences.
      */
     static boolean coveredByFork(long t) {
-        long ra = ringAt;
+        long ra = phoneRingAt;
         return ra > 0 && ra >= t - 60_000L;
     }
 
@@ -145,6 +150,7 @@ final class AlarmFork {
             phoneId = id;
             localRing = id == null;
             ringAt = System.currentTimeMillis();
+            if (id != null) phoneRingAt = ringAt;
             ringing = true;
             lastId = id;
             lastLabel = label;
@@ -209,9 +215,10 @@ final class AlarmFork {
         }
         Log.i(BridgeHub.TAG, "fork: resume");
         // Same ring: keep the instant it was first sent, which the fallback alarm's coverage reads.
-        long ra = ringAt;
+        long ra = ringAt, pra = phoneRingAt;
         ring(c, lastId, lastLabel, lastCanSnooze, lastTs);
         if (ra > 0) ringAt = ra;
+        if (pra > 0) phoneRingAt = pra;
     }
 
     private static void sendStop(Context c, String id) {

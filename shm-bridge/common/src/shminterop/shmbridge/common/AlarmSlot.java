@@ -15,9 +15,10 @@ package shminterop.shmbridge.common;
  * delivers it at once) rather than dropped. Only a re-arm after boot or an update drops an
  * occurrence, and only one that is {@link #STALE_MS} overdue.</p>
  *
- * <p>Each arming records its fire time, and the fire carries the time it was armed for. A fire
- * that was already dispatched when a newer occurrence replaced it no longer matches and is
- * dropped, so it cannot ring early or clear its successor.</p>
+ * <p>A fire carries the fire time it was armed for, which names its occurrence. A fire whose
+ * occurrence is no longer saved (consumed, replaced or cleared) is dropped, so a fire that was
+ * already dispatched cannot ring early, ring twice or clear its successor. Nothing else is taken
+ * as proof: a saved arming would not show that the platform accepted it.</p>
  */
 public final class AlarmSlot {
 
@@ -58,15 +59,26 @@ public final class AlarmSlot {
     }
 
     /**
-     * Whether a delivered fire belongs to the occurrence armed now.
+     * Whether a delivered fire belongs to an occurrence that is still saved.
      *
-     * @param fired the fire time the fire carries; 0 for one armed by a version that did not record it
-     * @param armed the fire time saved by the last arming; 0 when nothing is armed
-     * @param now   the delivery time
+     * @param fired  the fire time the fire carries; 0 for one armed by a version that did not record it
+     * @param t      the saved phone occurrence, 0 if none
+     * @param snooze the saved watch-only snooze, 0 if none
+     * @param now    the delivery time
      */
-    public static boolean current(long fired, long armed, long now) {
+    public static boolean current(long fired, long t, long snooze, long now) {
         // Armed by an earlier version: there is nothing to compare, so it rings as it did then.
         if (fired == 0) return true;
-        return fired == armed && now >= fired - EARLY_FIRE_MS;
+        long at = fired - GRACE_MS;
+        return at > 0 && (at == t || at == snooze) && now >= fired - EARLY_FIRE_MS;
+    }
+
+    /**
+     * Upgrade from a version that kept a watch-only snooze in the phone's slot: whether the saved
+     * phone time {@code t} may be such a snooze and must also be kept as one. A snooze is never
+     * more than {@code snoozeMs} ahead of the moment it was set.
+     */
+    public static boolean maybeLegacySnooze(long t, long now, long snoozeMs) {
+        return live(t, now) && t <= now + snoozeMs;
     }
 }

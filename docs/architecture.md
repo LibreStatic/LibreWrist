@@ -112,13 +112,17 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   to the Clock app, since other apps' `setAlarmClock()` never post a ring. The watch keeps the
   snooze of a ring that happened only on the watch apart from `t`: `alarm/next` replaces or
   clears only `t`, and the single platform alarm is armed for the earlier of the two. Each fire
-  carries the fire time it was armed for, and a fire that no longer matches the current arming
-  is dropped, so a fire dispatched before a replacement neither rings early nor clears it. An
-  unchanged `t` leaves the arming alone. Reaching a fire time is not taken as delivery: an
-  occurrence leaves only when its fire is consumed or `alarm/next` replaces it, and an overdue
-  one is armed again so the platform delivers it at once; only a re-arm after boot or an update
-  drops occurrences more than 10 min overdue. A watch-only snooze is not judged covered by the
-  fork's last ring, which may be the watch's own fallback; a phone ring still covers it), `alarm/ring` (the watch
+  carries the fire time it was armed for, which names its occurrence, and a fire whose
+  occurrence is no longer saved is dropped, so a fire dispatched before a replacement neither
+  rings early, rings twice nor clears it. An unchanged `t` keeps its occurrence; the watch
+  still asks Android again, since nothing saved proves an earlier arming was accepted. Reaching
+  a fire time is not taken as delivery: an occurrence leaves only when its fire is consumed or
+  `alarm/next` replaces it, and an overdue one is armed again so the platform delivers it at
+  once; only a re-arm after boot or an update drops occurrences more than 10 min overdue. The
+  fallback counts only phone rings sent to the fork as coverage, never the watch's own rings.
+  On the first re-arm after an upgrade from watch bridge 1.18, which kept such a snooze in the
+  phone's slot, a saved time within one snooze of now is kept as a snooze too. Phone bridge 1.15
+  can send these updates without a new callback, so it needs watch bridge 1.19), `alarm/ring` (the watch
   uses its `ts`, the notification's post time, as the alert's time, not the saved slot, which a
   newer `alarm/next` may have moved on),
   `alarm/stop`. Time window: the phone only sends `alarm/ring` when the Clock notification is
