@@ -299,12 +299,14 @@ final class NotifCodec {
         return null;
     }
 
-    static JSONObject alarmRing(StatusBarNotification sbn) throws JSONException {
+    /** {@code ring} names this ring of the id: the watch sends it back with the user's action. */
+    static JSONObject alarmRing(StatusBarNotification sbn, long ring) throws JSONException {
         Notification n = sbn.getNotification();
         Bundle ex = n.extras == null ? new Bundle() : n.extras;
         JSONObject o = new JSONObject();
         o.put("id", idOf(sbn.getKey()));
         o.put("ts", sbn.getPostTime());
+        o.put("ring", ring);
         String label = str(ex.getCharSequence(Notification.EXTRA_TITLE), 128);
         if (label != null && !label.isEmpty()) o.put("label", label);
         o.put("canSnooze", actionIndex(n, SNOOZE) >= 0);

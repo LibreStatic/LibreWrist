@@ -31,7 +31,10 @@ final class AlarmFork {
     static final String ACTION_OUT = "shminterop.shmbridge.alarm.OUT";
     /** Long extra: the alert's name, sent with {@code /c_alarm/started} and echoed in the fork's actions. */
     static final String EXTRA_ALERT = "alert";
-    /** Long extra: this start, sent with {@code /c_alarm/started} and named in {@code /w_alarm/failed}. */
+    /**
+     * Long extra: this start, sent with {@code /c_alarm/started} and named in {@code /w_alarm/failed};
+     * with {@code /c_alarm/stopped}, the start to end, so a late stop never ends a newer alert.
+     */
     static final String EXTRA_START = "start";
     static final ComponentName LINK_ACTIVITY =
             new ComponentName(FORK_PKG, "shminterop.shmbridge.alarm.LinkActivity");
@@ -42,10 +45,11 @@ final class AlarmFork {
     private static final class Ring {
         final String id, label;
         final boolean canSnooze;
-        final long ts, alert;
+        final long ring, ts, alert;
 
-        Ring(String id, String label, boolean canSnooze, long ts, long alert) {
+        Ring(String id, long ring, String label, boolean canSnooze, long ts, long alert) {
             this.id = id;
+            this.ring = ring;
             this.label = label;
             this.canSnooze = canSnooze;
             this.ts = ts;
@@ -85,7 +89,7 @@ final class AlarmFork {
      */
     static synchronized boolean ringLocalIfFree(Context c, long ts) {
         if (!OWNER.freeForLocal(System.currentTimeMillis())) return false;
-        return ring(c, null, null, true, ts);
+        return ring(c, null, 0, null, true, ts);
     }
 
     // ---- enablement ---------------------------------------------------------------------
@@ -116,13 +120,14 @@ final class AlarmFork {
      * Sends {@code /c_alarm/started} to the fork: the phone alarm started ringing.
      *
      * @param id    phone alarm id (string, hashed to int for alarmItem)
+     * @param ring  the phone's name for this ring of the id (0: not named)
      * @param label alarm label (null -> localized {@code alarm_title})
      * @param canSnooze whether the alarm can be snoozed
      * @param ts    fire instant (epoch ms)
      * @return false when the start could not be handed to the fork: nothing rings there
      */
-    static synchronized boolean ring(Context c, String id, String label, boolean canSnooze, long ts) {
-        return ring(c, new Ring(id, label, canSnooze, ts, OWNER.nextAlert(id, System.currentTimeMillis())));
+    static synchronized boolean ring(Context c, String id, long ring, String label, boolean canSnooze, long ts) {
+        return ring(c, new Ring(id, ring, label, canSnooze, ts, OWNER.nextAlert(id, ring, System.currentTimeMillis())));
     }
 
     private static boolean ring(Context c, Ring r) {
@@ -178,7 +183,7 @@ final class AlarmFork {
                     .putExtra(EXTRA_ALERT, r.alert)
                     .putExtra(EXTRA_START, start);
             c.startActivity(i);
-            OWNER.rang(id, System.currentTimeMillis(), r.alert, start);
+            OWNER.rang(id, r.ring, System.currentTimeMillis(), r.alert, start);
             if (last == null || last.alert != r.alert) replaced = last;
             last = r;
             Log.i(BridgeHub.TAG, "fork: ring id=" + id);
@@ -267,7 +272,8 @@ final class AlarmFork {
             Intent i = new Intent(ACTION_IN)
                     .setPackage(FORK_PKG)
                     .putExtra("path", "/c_alarm/stopped")
-                    .putExtra("data", "");
+                    .putExtra("data", "")
+                    .putExtra(EXTRA_START, OWNER.start());
             c.sendBroadcast(i, PERM);
             Log.i(BridgeHub.TAG, "fork: stop id=" + id);
         } catch (Exception e) {
@@ -293,7 +299,7 @@ final class AlarmFork {
 
     /** The bridge's own ringer rings what the fork could not; its actions and stops have their own origin and id. */
     private static void ringInstead(Context c, Ring r) {
-        if (AlarmMirror.syncEnabled(c)) AlarmRinger.start(c, r.id != null, r.id, r.label, r.canSnooze);
+        if (AlarmMirror.syncEnabled(c)) AlarmRinger.start(c, r.id != null, r.id, r.ring, r.label, r.canSnooze);
     }
 
     /**
@@ -322,7 +328,7 @@ final class AlarmFork {
                 Log.i(BridgeHub.TAG, "fork: " + path + " on the local alarm");
                 return;
             case PHONE:
-                BridgeHub.get(c).send(snooze ? "alarm/snooze" : "alarm/dismiss", BridgeHub.obj("id", a.id));
+                BridgeHub.get(c).send(snooze ? "alarm/snooze" : "alarm/dismiss", AlarmMirror.ringRef(a.id, a.ring));
                 Log.i(BridgeHub.TAG, "fork: " + (snooze ? "snooze" : "dismiss") + " -> phone id=" + a.id);
                 return;
             default:

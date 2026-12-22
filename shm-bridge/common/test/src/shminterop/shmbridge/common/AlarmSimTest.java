@@ -3,6 +3,8 @@ package shminterop.shmbridge.common;
 import static shminterop.shmbridge.common.TestKit.check;
 import static shminterop.shmbridge.common.TestKit.eq;
 
+import shminterop.shmbridge.alarm.ShownAlert;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -91,6 +93,8 @@ public final class AlarmSimTest {
         final AlarmNextPublisher pub = new AlarmNextPublisher();
         int retryTok, followTok;
         String phoneRingId;
+        /** The live ring's name: the Clock app may reuse its id for the next one. */
+        long phoneRing;
         int ringSeq, truthGen;
         long truthChangedAt;
 
@@ -114,13 +118,17 @@ public final class AlarmSimTest {
         String screenId;
         long screenStartedAt;
         int screenGen;
-        /** The alert's name the bridge sent with the start, echoed in the user's action. */
-        long screenAlert;
-        /** When the phone last ended each ring (its alarm/stop reached the watch), by id. */
+        long screenRing;
+        /** The fork's own record of what it shows: the real class. */
+        final ShownAlert shown = new ShownAlert();
+        /** A stop's broadcast reaches the fork late, past the bridge's own 2.5 s wait (-1: random). */
+        long forcedStopDelay = -1;
+        /** When the phone ended each ring (its alarm/stop reached the watch), by id and ring. */
         final Map<String, Long> phoneStopAt = new HashMap<>();
         boolean screenAliveAcrossCrash;
         boolean ringerOn, ringerFromPhone;
         String ringerId;
+        long ringerRing;
         int ringerGen;
 
         Sim(long seed, boolean fork, boolean xiaomi) {
@@ -214,25 +222,34 @@ public final class AlarmSimTest {
 
         void phoneRings(long t) {
             if (truth != t) return;
-            final String id = "r" + (++ringSeq);
+            final String id = chance(0.5) ? "clock" : "r" + ringSeq;
+            ringSeq++;
+            if (id.equals(phoneRingId)) phoneRingEnds(id, phoneRing);
+            final long ring = now;
             phoneRingId = id;
-            if (!chance(pRingFrameLost)) sendToWatch(() -> watchPhoneRing(id));
+            phoneRing = ring;
+            if (!chance(pRingFrameLost)) sendToWatch(() -> watchPhoneRing(id, ring));
             // The Clock app moves its next alarm on as soon as it fires.
             setTruth(chance(0.7) ? t + DAY : 0);
-            at(now + rand(30 * S, 10 * MIN), () -> phoneRingEnds(id));
+            at(now + rand(30 * S, 10 * MIN), () -> phoneRingEnds(id, ring));
         }
 
-        void phoneRingEnds(String id) {
-            if (!id.equals(phoneRingId)) return;
+        void phoneRingEnds(String id, long ring) {
+            if (!id.equals(phoneRingId) || ring != phoneRing) return;
             phoneRingId = null;
-            sendToWatch(() -> watchPhoneStop(id));
+            sendToWatch(() -> watchPhoneStop(id, ring));
         }
 
-        /** {@code alarm/snooze} or {@code alarm/dismiss} from the watch. */
-        void phoneAction(String id, boolean snooze) {
-            if (!id.equals(phoneRingId)) return;
+        /**
+         * {@code alarm/snooze} or {@code alarm/dismiss} from the watch, naming {@code named}; the
+         * user acted on {@code meant} (-1: a bridge that restarted, or a script, does not say).
+         */
+        void phoneAction(String id, long named, long meant, boolean snooze) {
+            // As CommsHub: PhoneGate.sameRing for the ring that is live now.
+            if (!id.equals(phoneRingId) || named != 0 && named != phoneRing) return;
+            if (meant >= 0 && meant != phoneRing) violation("an action on ring " + meant + " reached a later ring of " + id);
             if (snooze) setTruth(now + AlarmCore.SNOOZE_MS);
-            phoneRingEnds(id);
+            phoneRingEnds(id, phoneRing);
         }
 
         // ---- link
@@ -265,7 +282,14 @@ public final class AlarmSimTest {
             up = true;
             linkGen++;
             // The watch's hello: the phone answers with its state, alarm/next included.
-            at(now + rand(50, 400), () -> { if (up) phoneRead(false); });
+            at(now + rand(50, 400), () -> {
+                if (!up) return;
+                phoneRead(false);
+                // The state sync replays the live ring.
+                final String id = phoneRingId;
+                final long ring = phoneRing;
+                if (id != null) sendToWatch(() -> watchPhoneRing(id, ring));
+            });
         }
 
         // ---- watch: AlarmMirror
@@ -379,35 +403,32 @@ public final class AlarmSimTest {
             arm(s);
         }
 
-        void watchPhoneRing(String id) {
+        void watchPhoneRing(String id) { watchPhoneRing(id, 0); }
+
+        void watchPhoneRing(String id, long ring) {
             rec(K.RING_IN, 0);
             AlarmCore.State s = disk.copy();
             AlarmCore.phoneRing(s, now);
             commit(s);
             if (fork) {
-                forkShow(2, id, owner.rang(id, now));
+                forkShow(2, id, ring, owner.rang(id, ring, now), 0);
             } else {
-                ringerStart(true, id);
+                ringerStart(true, id, ring);
             }
         }
 
-        void watchPhoneStop(String id) {
-            phoneStopAt.put(id, now);
+        void watchPhoneStop(String id) { watchPhoneStop(id, 0); }
+
+        /** {@code ring}: which ring of the id ended (the frame does not say). */
+        void watchPhoneStop(String id, long ring) {
+            phoneStopAt.put(id + "/" + ring, now);
             if (fork) {
                 int sentForGen = screenGen;
-                int kindAtSend = screenKind;
-                String idAtSend = screenId;
-                if (owner.stop(id, now) == ForkOwner.Stop.SENT) {
-                    // The bridge's stop must target the alert on screen (F1).
-                    if (kindAtSend == 1 && !screenAliveAcrossCrash) violation("phone stop " + id + " sent to the watch's own ring");
-                    if (kindAtSend == 2 && !id.equals(idAtSend) && !screenAliveAcrossCrash) {
-                        violation("phone stop " + id + " sent to phone alert " + idAtSend);
-                    }
-                    forkStop(sentForGen);
-                }
+                boolean onScreen = screenKind == 2 && id.equals(screenId) && ring == screenRing;
+                if (owner.stop(id, now) == ForkOwner.Stop.SENT) forkStop(sentForGen, id, owner.start());
                 // F4. Whatever was started since, the alert of the ring that ended goes away.
-                if (kindAtSend == 2 && id.equals(idAtSend) && !screenAliveAcrossCrash) {
-                    at(now + 3 * S, () -> {
+                if (onScreen && !screenAliveAcrossCrash) {
+                    at(now + 10 * S, () -> {
                         if (screenGen == sentForGen && screenKind != 0 && !screenAliveAcrossCrash) {
                             violation("phone alert " + id + " still on screen after its stop");
                         }
@@ -423,35 +444,36 @@ public final class AlarmSimTest {
         void localRing(long fire) {
             if (fork && owner.freeForLocal(now)) {
                 // F2. After a process death the bridge no longer knows the fork's owner (pre-existing, excused).
-                if (screenKind == 2 && !screenAliveAcrossCrash) violation("local ring took over phone alert " + screenId);
-                forkShow(1, null, owner.rang(null, now), fire);
+                boolean over = phoneStopAt.getOrDefault(screenId + "/" + screenRing, Long.MIN_VALUE) >= screenStartedAt;
+                if (screenKind == 2 && !over && !screenAliveAcrossCrash) violation("local ring took over phone alert " + screenId);
+                forkShow(1, null, 0, owner.rang(null, 0, now), fire);
             } else {
                 rec(K.LOCAL_RING, fire);
-                ringerStart(false, null);
+                ringerStart(false, null, 0);
             }
         }
 
         // ---- fork app
 
-        void forkShow(int kind, String id, long alert) { forkShow(kind, id, alert, 0); }
-
         /** The start the bridge just recorded ({@link ForkOwner#start}) reaches the fork. */
-        void forkShow(int kind, String id, long alert, long fire) {
+        void forkShow(int kind, String id, long ring, long alert, long fire) {
+            final long start = owner.start();
+            if (!shown.mayStart(start)) return;
             if (failNextStart || chance(pStartFail)) {
                 failNextStart = false;
                 // The alert on screen stays. The fork reports a name it did not already show.
                 if (kind == 1) rec(K.START_FAILED, fire);
-                final long start = owner.start();
                 final long delay = forcedReportDelay >= 0 ? forcedReportDelay : rand(10, 300);
                 forcedReportDelay = -1;
-                boolean showing = screenKind != 0 && alert == screenAlert;
-                if (!showing && !loseFailReports) at(now + delay, () -> forkStartFailed(kind, id, start, fire));
+                boolean report = shown.failed(alert, start);
+                if (report && !loseFailReports) at(now + delay, () -> forkStartFailed(kind, id, ring, start, fire));
                 return;
             }
             if (kind == 1) rec(K.LOCAL_RING, fire);
             screenKind = kind;
-            screenAlert = alert;
+            shown.started(alert, start);
             screenId = id;
+            screenRing = ring;
             screenStartedAt = now;
             screenAliveAcrossCrash = false;
             final int g = ++screenGen;
@@ -462,7 +484,7 @@ public final class AlarmSimTest {
                 final boolean snooze = chance(0.6);
                 at(now + react, () -> forkUserAction(g, snooze));
             } else {
-                at(now + 5 * MIN, () -> { if (screenGen == g) screenKind = 0; });
+                at(now + 5 * MIN, () -> { if (screenGen == g) { screenKind = 0; shown.acted(); } });
             }
         }
 
@@ -470,39 +492,46 @@ public final class AlarmSimTest {
         void forkShowAt(int kind, String id, long startedAt) {
             boolean auto = autoUser;
             autoUser = false;
-            forkShow(kind, id, owner.rang(id, now));
+            forkShow(kind, id, 0, owner.rang(id, 0, now), 0);
             autoUser = auto;
             screenStartedAt = startedAt;
         }
 
         /** The fork's report of a failed start reaches the bridge. */
-        void forkStartFailed(int kind, String id, long start, long fire) {
+        void forkStartFailed(int kind, String id, long ring, long start, long fire) {
             if (!deviceOn) return;
             ensureProcess();
             ForkOwner.Failed f = owner.startFailed(start, now);
-            if (f.sendStop) forkStop(screenGen);
+            if (f.sendStop) forkStop(screenGen, owner.phoneId(), owner.start());
             if (f.ringInstead) {
                 if (kind == 1) rec(K.LOCAL_RING, fire);
-                ringerStart(kind == 2, id);
+                ringerStart(kind == 2, id, ring);
             }
         }
 
-        /** The fork applies a stop up to 2 s after its last start, to whatever alert it shows then. */
-        void forkStop(int sentForGen) {
-            long when = Math.max(now, screenStartedAt + 2 * S);
-            at(when, () -> {
-                if (screenKind == 0) return;
-                if (screenGen != sentForGen && !screenAliveAcrossCrash) violation("delayed stop ended a newer alert"); // F1
+        /** The fork carries a stop out up to 2 s after its last start, only on the start it names. */
+        void forkStop(int sentForGen, String id, long start) {
+            long delivery = forcedStopDelay >= 0 ? forcedStopDelay : chance(0.05) ? rand(S, 5 * S) : 0;
+            forcedStopDelay = -1;
+            at(now + delivery, () -> at(Math.max(now, screenStartedAt + 2 * S), () -> {
+                if (!shown.stop(start) || screenKind == 0) return;
+                if (!screenAliveAcrossCrash) { // F1
+                    if (screenKind == 1) violation("phone stop " + id + " ended the watch's own ring");
+                    else if (!id.equals(screenId)) violation("phone stop " + id + " ended phone alert " + screenId);
+                    else if (screenGen != sentForGen) violation("delayed stop ended a newer alert");
+                }
                 screenKind = 0;
-            });
+            }));
         }
 
         void forkUserAction(int g, boolean snooze) {
             if (screenGen != g || screenKind == 0) return;
             int kind = screenKind;
             String id = screenId;
-            long alert = screenAlert;
+            long ring = screenRing;
+            long alert = shown.alert();
             long startedAt = screenStartedAt;
+            shown.acted();
             screenKind = 0;
             // The fork's broadcast reaches the bridge later: a ring may take the fork meanwhile.
             final boolean knownAtTap = !screenAliveAcrossCrash;
@@ -510,10 +539,10 @@ public final class AlarmSimTest {
             long delay = forcedActionDelay >= 0 ? forcedActionDelay
                     : chance(0.9) ? rand(10, 300) : rand(300, 3 * S);
             forcedActionDelay = -1;
-            at(now + delay, () -> forkActionArrives(kind, id, alert, startedAt, snooze, knownAtTap && deaths == deathsAtTap));
+            at(now + delay, () -> forkActionArrives(kind, id, ring, alert, startedAt, snooze, knownAtTap && deaths == deathsAtTap));
         }
 
-        void forkActionArrives(int kind, String id, long alert, long startedAt, boolean snooze, boolean known) {
+        void forkActionArrives(int kind, String id, long ring, long alert, long startedAt, boolean snooze, boolean known) {
             if (!deviceOn) return;
             ensureProcess(); // the fork's broadcast starts the bridge
             ForkOwner.Action a = owner.userAction(snooze, alert);
@@ -524,27 +553,29 @@ public final class AlarmSimTest {
             if (kind == 1 && snooze && a.route == ForkOwner.Route.LOCAL) snoozedStartedAt = startedAt;
             // A phone alert's action goes to that phone alarm, unless the phone already ended the
             // ring the user saw: sending it then could reach a later ring under the same id.
-            boolean ended = phoneStopAt.getOrDefault(id == null ? "" : id, Long.MIN_VALUE) >= startedAt;
+            boolean ended = phoneStopAt.getOrDefault(id + "/" + ring, Long.MIN_VALUE) >= startedAt;
             if (kind == 2 && known && ended && a.route != ForkOwner.Route.NONE) {
                 violation("phone alert " + id + "'s action sent after the phone ended its ring");
             }
-            if (kind == 2 && known && !ended && (a.route != ForkOwner.Route.PHONE || !id.equals(a.id))) {
+            if (kind == 2 && known && !ended && (a.route != ForkOwner.Route.PHONE || !id.equals(a.id) || a.ring != ring)) {
                 violation("phone alert " + id + "'s action routed to " + a.route + " " + a.id);
             }
             if (a.route == ForkOwner.Route.LOCAL && snooze) watchSnooze();
             if (a.route == ForkOwner.Route.PHONE) {
                 final String pid = a.id;
-                sendToPhone(() -> phoneAction(pid, snooze));
+                final long named = a.ring;
+                sendToPhone(() -> phoneAction(pid, named, known && kind == 2 ? ring : -1, snooze));
             }
         }
 
         // ---- AlarmRinger (its own origin and id rules)
 
-        void ringerStart(boolean phone, String id) {
+        void ringerStart(boolean phone, String id, long ring) {
             if (ringerOn) {
                 if (phone) {
                     ringerFromPhone = true;
                     ringerId = id;
+                    ringerRing = ring;
                 }
                 return;
             }
@@ -552,6 +583,7 @@ public final class AlarmSimTest {
             rec(K.RINGER_ON, 0);
             ringerFromPhone = phone;
             ringerId = phone ? id : null;
+            ringerRing = phone ? ring : 0;
             final int g = ++ringerGen;
             if (!autoUser) return;
             long react = rand(5 * S, 12 * MIN);
@@ -580,8 +612,9 @@ public final class AlarmSimTest {
             if (ringerGen != g || !ringerOn) return;
             boolean phone = ringerFromPhone;
             final String id = ringerId;
+            final long ring = ringerRing;
             ringerStop();
-            if (phone && id != null) sendToPhone(() -> phoneAction(id, snooze));
+            if (phone && id != null) sendToPhone(() -> phoneAction(id, ring, ring, snooze));
             else if (snooze) watchSnooze();
         }
 
@@ -597,6 +630,7 @@ public final class AlarmSimTest {
             owner = new ForkOwner();
             deaths++;
             screenKind = 0;
+            shown.acted();
             at(now + offFor, () -> {
                 deviceOn = true;
                 alive = true;
@@ -1056,7 +1090,7 @@ public final class AlarmSimTest {
         eq(ForkOwner.Kind.LOCAL, sim.owner.kind(), "the watch's ring keeps the fork");
         check(sim.violations.isEmpty(), "no action for an ended ring: " + sim.violations);
         // A start that fails changes nothing: the owner changes only in rang().
-        long name = sim.owner.nextAlert("p3", sim.now);
+        long name = sim.owner.nextAlert("p3", 0, sim.now);
         check(name > 0, "a name is offered");
         eq(ForkOwner.Kind.LOCAL, sim.owner.kind(), "a failed start leaves the owner");
     }
@@ -1122,6 +1156,65 @@ public final class AlarmSimTest {
         sim.runUntil(sim.now + 5 * S);
         check(!sim.ringerOn, "nothing rings after p1's stop");
         check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+    }
+
+    static void lateForkStopKeepsANewerAlert() {
+        // p1's stop reaches the fork 4 s late: the watch's own ring has taken the fork by then.
+        Sim sim = quiet(true);
+        sim.watchPhoneRing("p1");
+        sim.runUntil(sim.now + 5 * S);
+        sim.forcedStopDelay = 4 * S;
+        sim.watchPhoneStop("p1");
+        sim.runUntil(sim.now + 3 * S);
+        sim.localRing();
+        eq(1, sim.screenKind, "the watch's own ring took the fork");
+        sim.runUntil(sim.now + 5 * S);
+        eq(1, sim.screenKind, "p1's late stop leaves it ringing");
+        check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+        // A stop that overtakes its start: the start does not ring. An older bridge names nothing.
+        ShownAlert s = new ShownAlert();
+        s.started(1, 10);
+        check(!s.stop(20), "a stop for a start not seen yet leaves the alert showing");
+        check(!s.mayStart(20) && s.mayStart(30), "and that start does not ring");
+        check(!s.failed(1, 11) && s.stop(11), "a failed replay leaves its alert to the replay's stop");
+        s.started(2, 30);
+        check(s.mayStart(0) && s.stop(0), "an unnamed stop ends whatever shows");
+    }
+
+    static void actionStaysWithItsRingOfAReusedId() {
+        // The Clock reuses the id for its next ring. The action on the first ring crosses its stop on
+        // the link, and reaches the phone when the next ring is live.
+        Sim sim = quiet(true);
+        sim.phoneRingId = "clock";
+        sim.phoneRing = 100;
+        sim.watchPhoneRing("clock", 100);
+        sim.forcedActionDelay = 10;
+        sim.forkUserAction(sim.screenGen, false);
+        sim.runUntil(sim.now + 11);
+        sim.phoneRing = 200;
+        sim.runUntil(sim.now + 2 * S);
+        eq("clock", sim.phoneRingId, "the next ring still rings");
+        // Its stop was lost with the link: the next ring is another alert, with its own action.
+        sim.watchPhoneRing("clock", 200);
+        ForkOwner.Action a = sim.owner.userAction(false, sim.shown.alert());
+        check(a.route == ForkOwner.Route.PHONE && a.ring == 200, "the action names the next ring");
+        check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+    }
+
+    static void syncOfTwoLiveRingsKeepsTheirNames() {
+        // Two Clock rings are live; the user acts on the one showing while a sync replays both.
+        Sim sim = quiet(true);
+        sim.watchPhoneRing("a", 1);
+        sim.watchPhoneRing("b", 2);
+        sim.forcedActionDelay = 2 * S;
+        sim.forkUserAction(sim.screenGen, false);
+        for (int i = 0; i < 2; i++) {
+            sim.runUntil(sim.now + 300);
+            sim.watchPhoneRing("a", 1);
+            sim.watchPhoneRing("b", 2);
+        }
+        sim.runUntil(sim.now + 3 * S);
+        check(sim.violations.isEmpty(), "b's action still reaches b: " + sim.violations);
     }
 
     static void forkLateReportKeepsANewerStart() {
@@ -1306,6 +1399,9 @@ public final class AlarmSimTest {
         k.run("each of the watch's rings in the fork has its own name", AlarmSimTest::forkLocalRingsHaveTheirOwnNames);
         k.run("a start that fails inside the fork gives the alert back", AlarmSimTest::forkFailedStartGivesTheAlertBack);
         k.run("a failed start the phone already stopped stays silent", AlarmSimTest::failedStartStoppedByThePhoneStaysSilent);
+        k.run("a late stop leaves a newer alert in the fork", AlarmSimTest::lateForkStopKeepsANewerAlert);
+        k.run("an action stays with its ring when the id is reused", AlarmSimTest::actionStaysWithItsRingOfAReusedId);
+        k.run("a sync of two live rings keeps their names", AlarmSimTest::syncOfTwoLiveRingsKeepsTheirNames);
         k.run("a late failure report keeps a newer start", AlarmSimTest::forkLateReportKeepsANewerStart);
         k.run("an older ring's late Snooze keeps the newer one", AlarmSimTest::forkOlderSnoozeKeepsTheNewer);
         k.run("a local ring the fork cannot start rings in AlarmRinger", AlarmSimTest::failedLocalStartStillRings);

@@ -47,6 +47,15 @@ final class PhoneGate {
         return check(sub, id, mirrored, ringingAlarm, callRinging);
     }
 
+    /**
+     * Whether an action named for {@code named} is for the ring {@code current} of the same id
+     * (null: not ringing). The Clock reuses ids, so an action or a retry can outlive its ring.
+     * 0 is an older watch bridge, which names no ring.
+     */
+    static boolean sameRing(Long current, long named) {
+        return current != null && (named == 0 || named == current);
+    }
+
     /** Null when the operation may run, else the reason it is refused (for the log). */
     static String check(String sub, String id, boolean mirrored, boolean ringingAlarm, boolean callRinging) {
         if (sub == null) return "outside the channel";

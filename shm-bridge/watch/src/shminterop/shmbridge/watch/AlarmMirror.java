@@ -216,7 +216,7 @@ public final class AlarmMirror {
             return;
         }
         // Without the fork, while it belongs to a phone alert, or if it does not start: the bridge's own ringer.
-        AlarmRinger.start(c, false, null, null, true);
+        AlarmRinger.start(c, false, null, 0, null, true);
     }
 
     /** Records an {@code alarm/ring}, under the lock that {@link #onFire} reads it with. */
@@ -230,10 +230,11 @@ public final class AlarmMirror {
      * {@code alarm/ring} from the phone. {@code postTime} is the ring's own time (the Clock
      * notification's post time, 0 if the phone did not send it). It is used for the fork's alert
      * rather than the saved slot, which a newer {@code alarm/next} may already have moved to the
-     * next occurrence.
+     * next occurrence. {@code ring} is the phone's name for this ring (0 from an older phone bridge),
+     * sent back with the user's action ({@link #ringRef}).
      */
-    static void onPhoneRing(final Context c, final String id, final String label, final boolean canSnooze,
-                            long postTime) {
+    static void onPhoneRing(final Context c, final String id, final long ring, final String label,
+                            final boolean canSnooze, long postTime) {
         if (!syncEnabled(c)) {
             Log.i(BridgeHub.TAG, "alarm/ring ignored: alarm sync is off");
             return;
@@ -258,15 +259,20 @@ public final class AlarmMirror {
                             Log.i(BridgeHub.TAG, "alarm/ring id=" + id + ": alarm sync was turned off before the fork rang");
                             return;
                         }
-                        if (!AlarmFork.ring(c, id, label, canSnooze, ts)) {
-                            AlarmRinger.start(c, true, id, label, canSnooze);
+                        if (!AlarmFork.ring(c, id, ring, label, canSnooze, ts)) {
+                            AlarmRinger.start(c, true, id, ring, label, canSnooze);
                         }
                     }
                 }
             });
             return;
         }
-        AlarmRinger.start(c, true, id, label, canSnooze);
+        AlarmRinger.start(c, true, id, ring, label, canSnooze);
+    }
+
+    /** The body of {@code alarm/snooze|dismiss}: the Clock reuses ids, so it names the ring too. */
+    static org.json.JSONObject ringRef(String id, long ring) {
+        return ring == 0 ? BridgeHub.obj("id", id) : BridgeHub.obj("id", id, "ring", ring);
     }
 
     /** {@code alarm/stop} from the phone. */

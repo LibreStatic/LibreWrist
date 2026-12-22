@@ -35,6 +35,8 @@ public final class AlarmRinger {
     static volatile boolean ringing;
     static volatile boolean fromPhone;
     static volatile String phoneId;
+    /** The phone's name for that ring (0: not named). */
+    private static volatile long phoneRing;
     static volatile String label;
     static volatile boolean canSnooze = true;
 
@@ -61,20 +63,22 @@ public final class AlarmRinger {
 
     static void clearUi(UiListener l) { if (ui == l) ui = null; }
 
-    static void start(Context c, final boolean phone, final String id, final String lbl, final boolean snoozable) {
+    static void start(Context c, final boolean phone, final String id, final long ring, final String lbl,
+                      final boolean snoozable) {
         final Context ctx = c.getApplicationContext();
         main.post(new Runnable() {
-            @Override public void run() { startNow(ctx, phone, id, lbl, snoozable); }
+            @Override public void run() { startNow(ctx, phone, id, ring, lbl, snoozable); }
         });
     }
 
-    private static void startNow(Context c, boolean phone, String id, String lbl, boolean snoozable) {
+    private static void startNow(Context c, boolean phone, String id, long ring, String lbl, boolean snoozable) {
         appCtx = c;
         if (ringing) {
             if (phone) {
                 // Adoption: the phone's ring takes over the ringer that is already sounding (local or previous).
                 fromPhone = true;
                 phoneId = id;
+                phoneRing = ring;
                 if (lbl != null) label = lbl;
                 canSnooze = snoozable;
                 Log.i(BridgeHub.TAG, "alarm already ringing: adopts phone id=" + id);
@@ -86,6 +90,7 @@ public final class AlarmRinger {
         ringing = true;
         fromPhone = phone;
         phoneId = phone ? id : null;
+        phoneRing = phone ? ring : 0;
         label = lbl;
         canSnooze = snoozable;
         try {
@@ -113,7 +118,7 @@ public final class AlarmRinger {
                 if (!ringing) return;
                 if (fromPhone && phoneId != null) {
                     BridgeHub.get(ctx).send(snooze ? "alarm/snooze" : "alarm/dismiss",
-                            BridgeHub.obj("id", phoneId));
+                            AlarmMirror.ringRef(phoneId, phoneRing));
                 } else if (snooze) {
                     AlarmMirror.snoozeLocal(ctx);
                 }

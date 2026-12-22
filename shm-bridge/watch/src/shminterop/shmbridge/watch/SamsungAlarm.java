@@ -206,7 +206,7 @@ final class SamsungAlarm {
                     Log.i(BridgeHub.TAG, "samsung: Samsung's is snoozed; it will ring again by itself");
                 } else if (id.equals(phoneId)) {
                     Log.i(BridgeHub.TAG, "samsung: Samsung's did not ring, the own one rings");
-                    AlarmRinger.start(c, true, id, label, canSnooze);
+                    AlarmRinger.start(c, true, id, 0, label, canSnooze);
                 }
             }
         }, AlarmMirror.GRACE_MS);
