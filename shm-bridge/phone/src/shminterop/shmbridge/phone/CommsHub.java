@@ -97,6 +97,9 @@ final class CommsHub implements BridgeLink.Listener {
     // the watch has not received.
     private final AlarmWindow.ScheduleCheck scheduleCheck = new AlarmWindow.ScheduleCheck();
     private boolean alarmRequestPending;
+    // A refused send of a callback or hello request: the next read sends even an unchanged time,
+    // but this never lets a timer read learn history.
+    private boolean alarmSendPending;
     // Both run the read directly on the hub handler, so removeCallbacks cancels them completely.
     private final Runnable verifySchedule = () -> readAlarmNext(true);
     private final Runnable retrySchedule = () -> readAlarmNext(true);
@@ -646,14 +649,16 @@ final class CommsHub implements BridgeLink.Listener {
                     handler.postDelayed(verifySchedule, 10_000L);
                 }
                 alarmRequestPending = false;
-                if (!scheduleCheck.shouldSend(t, !request)) {
+                boolean force = request || alarmSendPending;
+                if (!scheduleCheck.shouldSend(t, !force)) {
                     Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t))
                             + " unchanged on re-read, not resent");
                     return;
                 }
                 o.put("t", t > 0 ? (Object) t : JSONObject.NULL);
-                if (send(P + "alarm/next", o)) scheduleCheck.sent(t);
-                else if (request) alarmRequestPending = true; // the next read retries the request
+                boolean accepted = send(P + "alarm/next", o);
+                if (accepted) scheduleCheck.sent(t);
+                alarmSendPending = !accepted && force;
                 Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t))
                         + (clock && t != ai.getTriggerTime() ? " (alarm clock " + ai.getTriggerTime() + " is a pre-alert)" : "")
                         + " owner=" + owner + (ai != null && !clock ? " (not the Clock app, not mirrored)" : ""));
