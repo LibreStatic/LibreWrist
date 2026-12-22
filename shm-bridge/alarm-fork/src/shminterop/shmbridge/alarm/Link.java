@@ -36,7 +36,7 @@ public final class Link {
     static final String EXTRA_ALERT = "alert";
     /**
      * Long extra: the bridge's name for one start (a replay starts the same alert again), echoed in
-     * {@link #PATH_FAILED}; in a {@code stopped}, the start it ends.
+     * {@link #PATH_FAILED}; in a {@code stopped}, the last start of the alert it ends.
      */
     static final String EXTRA_START = "start";
     /** Tells the bridge that the named start did not go through (not one of Samsung's paths). */
@@ -59,7 +59,7 @@ public final class Link {
 
     /**
      * Dispatches an incoming message. {@code alert} and {@code start} name the alert and the start of
-     * a {@code started}, {@code start} also the one a {@code stopped} ends (0 otherwise); {@code done} is called when finished (for goAsync).
+     * a {@code started}, or the ones a {@code stopped} ends (0 otherwise); {@code done} is called when finished (for goAsync).
      */
     static void dispatch(Context c, String path, String data, long alert, long start, Runnable done) {
         Log.i(TAG, "in " + path);
@@ -89,7 +89,7 @@ public final class Link {
                     long delay = getLastStarted() + 2000 - System.currentTimeMillis();
                     Runnable r = () -> {
                         // Asked now, not on arrival: a newer alert may show by the time this runs.
-                        if (!sShown.stop(start)) {
+                        if (!sShown.stop(alert, start)) {
                             Log.i(TAG, "stop of start " + start + ": another alert shows, kept");
                             done.run();
                             return;

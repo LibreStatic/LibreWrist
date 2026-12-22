@@ -113,6 +113,8 @@ public final class ForkOwner {
     private Alert cur;
     /** The last name and start given: they only grow. */
     private long lastName, lastStart;
+    /** The last alert the user ended while it was the current one, so it did show. */
+    private long endedAlert, endedStart;
     private long ringAt, phoneRingAt, stoppedAt, stopSentAt;
 
     public synchronized Kind kind() { return cur == null ? Kind.NONE : cur.kind; }
@@ -124,11 +126,17 @@ public final class ForkOwner {
     /** The current alert's name (0: none). */
     public synchronized long alert() { return cur == null ? 0 : cur.name; }
 
+    /** The current alert's last start (0: none). */
+    public synchronized long start() { return cur == null ? 0 : cur.start; }
+
     /**
-     * The start a stop of the current alert names: its last one, or without a current alert the last
-     * start of all (0 when this process started none, so the fork may show an alert it does not know).
+     * The alert and the start that a stop sent now ends: the current one's, or without a current
+     * alert those of the last one the user ended (nothing of this process shows, and a late stop must
+     * not end a newer alert). 0 and 0 when there is neither: the fork may show an alert from before a
+     * process death, and the stop ends whatever shows. A start that failed changes neither.
      */
-    public synchronized long start() { return cur == null ? lastStart : cur.start; }
+    public synchronized long stopAlert() { return cur == null ? endedAlert : cur.name; }
+    public synchronized long stopStart() { return cur == null ? endedStart : cur.start; }
 
     /** When the last ring was sent to the fork. */
     public synchronized long ringAt() { return ringAt; }
@@ -292,6 +300,8 @@ public final class ForkOwner {
             if (a.kind == Kind.LOCAL || !snooze) {
                 alerts.remove(a);
                 cur = null;
+                endedAlert = a.name;
+                endedStart = a.start;
             }
         }
         if (a.kind == Kind.LOCAL) return new Action(Route.LOCAL, null, 0);

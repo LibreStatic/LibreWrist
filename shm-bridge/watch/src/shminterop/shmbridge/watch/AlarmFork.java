@@ -35,7 +35,7 @@ final class AlarmFork {
     static final String EXTRA_ALERT = "alert";
     /**
      * Long extra: this start, sent with {@code /c_alarm/started} and named in {@code /w_alarm/failed};
-     * with {@code /c_alarm/stopped}, the start to end, so a late stop never ends a newer alert.
+     * with {@code /c_alarm/stopped}, the last start of the alert to end, so a late stop never ends a newer one.
      */
     static final String EXTRA_START = "start";
     static final ComponentName LINK_ACTIVITY =
@@ -276,7 +276,8 @@ final class AlarmFork {
                     .setPackage(FORK_PKG)
                     .putExtra("path", "/c_alarm/stopped")
                     .putExtra("data", "")
-                    .putExtra(EXTRA_START, OWNER.start());
+                    .putExtra(EXTRA_ALERT, OWNER.stopAlert())
+                    .putExtra(EXTRA_START, OWNER.stopStart());
             c.sendBroadcast(i, PERM);
             Log.i(BridgeHub.TAG, "fork: stop id=" + id);
         } catch (Exception e) {

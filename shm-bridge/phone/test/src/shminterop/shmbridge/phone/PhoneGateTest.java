@@ -30,10 +30,15 @@ public final class PhoneGateTest {
     }
 
     static void alarmActionNeedsItsRing() {
-        check(PhoneGate.sameRing(100L, 100), "the ring the user acted on");
-        check(!PhoneGate.sameRing(200L, 100), "a later ring under the same id");
-        check(!PhoneGate.sameRing(null, 100) && !PhoneGate.sameRing(null, 0), "nothing rings");
-        check(PhoneGate.sameRing(200L, 0), "an older watch bridge names no ring");
+        PhoneGate.Ring r = new PhoneGate.Ring(100, 100);
+        eq(PhoneGate.RingCheck.RUN, PhoneGate.checkRing(r, 100, 100), "the ring the user acted on");
+        eq(PhoneGate.RingCheck.OVER, PhoneGate.checkRing(new PhoneGate.Ring(200, 200), 100, 200), "a later ring under the same id");
+        eq(PhoneGate.RingCheck.OVER, PhoneGate.checkRing(null, 100, 100), "nothing rings");
+        eq(PhoneGate.RingCheck.RUN, PhoneGate.checkRing(r, 0, 100), "an older watch bridge names no ring");
+        // The active notification is newer than the last one handled: it may be the next ring.
+        eq(PhoneGate.RingCheck.WAIT, PhoneGate.checkRing(r, 100, 150), "wait for its events");
+        eq(PhoneGate.RingCheck.RUN, PhoneGate.checkRing(r.postedAgain(150), 100, 150), "it was an update of the same ring");
+        eq(PhoneGate.RingCheck.OVER, PhoneGate.checkRing(new PhoneGate.Ring(150, 150), 100, 150), "it was the next ring");
     }
 
     static void callOpsOnlyWhileRinging() {

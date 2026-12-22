@@ -3,7 +3,7 @@ package shminterop.shmbridge.alarm;
 /**
  * Which of the bridge's starts the alert on screen belongs to, free of Android ({@link Link} sends
  * the intents to Samsung's app; the bridge's host simulation drives this class too). A stop names
- * the start it ends, and is checked when it is carried out: a late or delayed stop never ends a
+ * the alert it ends and its last start, and is checked when it is carried out: a late or delayed stop never ends a
  * newer alert, and one that overtakes its start keeps that start from ringing. 0 names nothing (an
  * older bridge): such a stop ends whatever shows, as before.
  */
@@ -44,10 +44,14 @@ public final class ShownAlert {
         return start != 0;
     }
 
-    /** Whether a stop naming {@code start} ends what shows now; asked when the stop is carried out. */
-    public synchronized boolean stop(long start) {
+    /**
+     * Whether a stop of {@code alert}, up to its start {@code start}, ends what shows now; asked when
+     * the stop is carried out. It ends that alert also when its last start, a replay, has not arrived
+     * yet, but not when the bridge started it again after the stop (a pause).
+     */
+    public synchronized boolean stop(long alert, long start) {
         if (start != 0) stopped = start;
-        if (start != 0 && showing != 0 && start != this.start) return false;
+        if (start != 0 && showing != 0 && (alert != showing || start < this.start)) return false;
         showing = 0;
         return true;
     }

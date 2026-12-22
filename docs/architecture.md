@@ -177,8 +177,8 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
 - Fork ⇄ bridge (local intents, protected by the signature permission
   `<prefix>.shmbridge.permission.ALARM_LINK`):
   - Bridge → fork: `/c_alarm/started` and `/c_alarm/front` (startActivity to `LinkActivity`),
-    `/c_alarm/stopped|muted|snoozeChanged` (broadcast to `LinkReceiver`). `stopped` names the start
-    it ends (the `start` extra), checked when it is carried out. `front` brings the
+    `/c_alarm/stopped|muted|snoozeChanged` (broadcast to `LinkReceiver`). `stopped` names the alert
+    it ends and its last start (the `alert` and `start` extras), checked when it is carried out. `front` brings the
     ringing alert back on top after the bridge dismisses a copy of the alarm in Samsung's Alarm
     app, because the dismiss opens that app over the alert.
   - Fork → bridge: `/w_alarm/dismiss|snooze`, with the `alert` extra that the start named.

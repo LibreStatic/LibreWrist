@@ -42,7 +42,7 @@ public final class AlarmMirror {
     static final String PREFS = "bridge_alarm";
     static final String K_T = "t";            // the phone's next alarm instant (epoch ms)
     static final String K_SNOOZE = "snooze";  // snooze of a watch-only ring (epoch ms)
-    static final String K_FIRE = "fire";      // armed fire, written by 1.18 and earlier; only removed now
+    static final String K_FIRE = "fire";      // armed fire, written by 1.18 and earlier; only removed now, so it tells that one ran last
     static final String K_SLOTS = "slots";    // set once the snooze has its own slot (1.19 on)
     static final String K_LEGACY = "legacySnooze"; // the snooze is a 1.18 time that may be the phone's alarm
     static final String K_RING_AT = "ringAt"; // last alarm/ring received (epoch ms)
@@ -89,7 +89,8 @@ public final class AlarmMirror {
         AlarmCore.State s = new AlarmCore.State();
         s.t = p.getLong(K_T, 0);
         s.snooze = p.getLong(K_SNOOZE, 0);
-        s.slots = p.getBoolean(K_SLOTS, false);
+        // After a downgrade to 1.18 and back, the mark is still there but the saved time is 1.18's.
+        s.slots = p.getBoolean(K_SLOTS, false) && !p.contains(K_FIRE);
         s.legacy = p.getBoolean(K_LEGACY, false);
         s.ringAt = p.getLong(K_RING_AT, 0);
         return s;

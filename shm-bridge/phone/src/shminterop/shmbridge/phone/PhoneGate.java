@@ -47,13 +47,31 @@ final class PhoneGate {
         return check(sub, id, mirrored, ringingAlarm, callRinging);
     }
 
+    /** A live ring as the hub has seen it: its name (the post time it was first seen with) and its last post. */
+    static final class Ring {
+        final long name, posted;
+
+        Ring(long name, long posted) {
+            this.name = name;
+            this.posted = posted;
+        }
+
+        /** The same ring, posted again (the Clock app updates its notification). */
+        Ring postedAgain(long posted) { return new Ring(name, posted); }
+    }
+
+    /** What to do with an alarm action, or its next step. */
+    enum RingCheck { RUN, OVER, WAIT }
+
     /**
-     * Whether an action named for {@code named} is for the ring {@code current} of the same id
-     * (null: not ringing). The Clock reuses ids, so an action or a retry can outlive its ring.
-     * 0 is an older watch bridge, which names no ring.
+     * Checks an action on the ring {@code named} (0: an older watch bridge names none) against the
+     * ring the hub knows under that id and the post time of the notification active now. The
+     * notification can be newer than the hub's record, whose events are still queued: it may already
+     * be the next ring, so the action waits until they were handled.
      */
-    static boolean sameRing(Long current, long named) {
-        return current != null && (named == 0 || named == current);
+    static RingCheck checkRing(Ring known, long named, long activePosted) {
+        if (known == null || named != 0 && named != known.name) return RingCheck.OVER;
+        return activePosted == known.posted ? RingCheck.RUN : RingCheck.WAIT;
     }
 
     /** Null when the operation may run, else the reason it is refused (for the log). */

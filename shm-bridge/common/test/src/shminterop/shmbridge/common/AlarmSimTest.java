@@ -430,7 +430,7 @@ public final class AlarmSimTest {
             if (fork) {
                 int sentForGen = screenGen;
                 boolean onScreen = screenKind == 2 && id.equals(screenId) && ring == screenRing;
-                if (owner.stop(id, now) == ForkOwner.Stop.SENT) forkStop(sentForGen, id, owner.start());
+                if (owner.stop(id, now) == ForkOwner.Stop.SENT) forkStop(sentForGen, id, owner.stopAlert(), owner.stopStart());
                 // F4. Whatever was started since, the alert of the ring that ended goes away.
                 if (onScreen && !screenAliveAcrossCrash) {
                     at(now + 10 * S, () -> {
@@ -507,7 +507,7 @@ public final class AlarmSimTest {
             if (!deviceOn) return;
             ensureProcess();
             ForkOwner.Failed f = owner.startFailed(start, now);
-            if (f.sendStop) forkStop(screenGen, owner.phoneId(), owner.start());
+            if (f.sendStop) forkStop(screenGen, owner.phoneId(), owner.stopAlert(), owner.stopStart());
             if (f.ringInstead) {
                 if (kind == 1) rec(K.LOCAL_RING, fire);
                 ringerStart(kind == 2, id, ring);
@@ -515,11 +515,11 @@ public final class AlarmSimTest {
         }
 
         /** The fork carries a stop out up to 2 s after its last start, only on the start it names. */
-        void forkStop(int sentForGen, String id, long start) {
+        void forkStop(int sentForGen, String id, long alert, long start) {
             long delivery = forcedStopDelay >= 0 ? forcedStopDelay : chance(0.05) ? rand(S, 5 * S) : 0;
             forcedStopDelay = -1;
             at(now + delivery, () -> at(Math.max(now, screenStartedAt + 2 * S), () -> {
-                if (!shown.stop(start) || screenKind == 0) return;
+                if (!shown.stop(alert, start) || screenKind == 0) return;
                 if (!screenAliveAcrossCrash) { // F1
                     if (screenKind == 1) violation("phone stop " + id + " ended the watch's own ring");
                     else if (!id.equals(screenId)) violation("phone stop " + id + " ended phone alert " + screenId);
@@ -1188,11 +1188,15 @@ public final class AlarmSimTest {
         // A stop that overtakes its start: the start does not ring. An older bridge names nothing.
         ShownAlert s = new ShownAlert();
         s.started(1, 10);
-        check(!s.stop(20), "a stop for a start not seen yet leaves the alert showing");
+        check(!s.stop(2, 20), "a stop for an alert not seen yet leaves the one showing");
         check(!s.mayStart(20) && s.mayStart(30), "and that start does not ring");
-        check(!s.failed(1, 11) && s.stop(11), "a failed replay leaves its alert to the replay's stop");
-        s.started(2, 30);
-        check(s.mayStart(0) && s.stop(0), "an unnamed stop ends whatever shows");
+        check(!s.failed(1, 11) && s.stop(1, 11), "a failed replay leaves its alert to the replay's stop");
+        s.started(1, 40);
+        check(s.stop(1, 50) && !s.mayStart(50), "a stop that overtakes a replay ends the alert, and the replay stays silent");
+        s.started(3, 60);
+        s.started(3, 70);
+        check(!s.stop(3, 60), "a pause's late stop leaves the alert the bridge started again");
+        check(s.mayStart(0) && s.stop(0, 0), "an unnamed stop ends whatever shows");
     }
 
     static void actionStaysWithItsRingOfAReusedId() {
@@ -1261,6 +1265,39 @@ public final class AlarmSimTest {
                 check(sim.violations.isEmpty(), "no violation: " + sim.violations);
             }
         }
+    }
+
+    static void refusedStartKeepsTheStopTarget() {
+        // The bridge restarts while the fork shows p1. Then a start of p1 is refused by Android, or fails
+        // inside the fork: p1's stop still ends the alert this process does not know.
+        for (boolean refused : new boolean[]{true, false}) {
+            Sim sim = quiet(true);
+            sim.watchPhoneRing("p1", 1);
+            sim.runUntil(sim.now + 5 * S);
+            sim.owner = new ForkOwner();
+            sim.screenAliveAcrossCrash = true;
+            if (refused) {
+                sim.owner.nextStart(sim.now);
+            } else {
+                sim.failNextStart = true;
+                sim.watchPhoneRing("p2", 2);
+                sim.runUntil(sim.now + S);
+            }
+            sim.watchPhoneStop("p1", 1);
+            sim.runUntil(sim.now + 5 * S);
+            eq(0, sim.screenKind, "p1's stop ends its alert, refused=" + refused);
+        }
+    }
+
+    static void downgradeAndBackKeepsTheSnooze() {
+        // 1.19 left an overdue snooze; 1.18 then saved its own snooze in the phone's slot. AlarmMirror
+        // finds 1.18's armed fire and reports the state as not migrated.
+        AlarmCore.State s = new AlarmCore.State();
+        s.snooze = T0 - H;
+        s.t = T0 + 8 * MIN;
+        AlarmCore.phoneUpdate(s, T0 + 9 * H, T0);
+        eq(T0 + 9 * H, s.t, "the phone's alarm");
+        eq(T0 + 8 * MIN, s.snooze, "1.18's snooze is kept apart from it");
     }
 
     static void manyFailedStartsKeepTheAlertShowing() {
@@ -1513,6 +1550,8 @@ public final class AlarmSimTest {
         k.run("an action stays with its ring when the id is reused", AlarmSimTest::actionStaysWithItsRingOfAReusedId);
         k.run("a sync of two live rings keeps their names", AlarmSimTest::syncOfTwoLiveRingsKeepsTheirNames);
         k.run("overlapping failed starts give the alert back", AlarmSimTest::overlappingFailedStartsGiveTheAlertBack);
+        k.run("a refused start keeps what a stop ends", AlarmSimTest::refusedStartKeepsTheStopTarget);
+        k.run("a downgrade to 1.18 and back keeps its snooze", AlarmSimTest::downgradeAndBackKeepsTheSnooze);
         k.run("many overlapping failed starts keep the alert showing", AlarmSimTest::manyFailedStartsKeepTheAlertShowing);
         k.run("a failed start does not bring a replaced alert back", AlarmSimTest::failedStartKeepsAReplacedAlertGone);
         k.run("a button of AlarmRinger acts on the ring it showed", AlarmSimTest::ringerActionStaysWithItsOwner);
