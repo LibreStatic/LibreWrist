@@ -97,8 +97,9 @@ final class CommsHub implements BridgeLink.Listener {
     // the watch has not received.
     private final AlarmWindow.ScheduleCheck scheduleCheck = new AlarmWindow.ScheduleCheck();
     private boolean alarmRequestPending;
-    private final Runnable verifySchedule = () -> sendAlarmNext(true);
-    private final Runnable retrySchedule = () -> sendAlarmNext(true);
+    // Both run the read directly on the hub handler, so removeCallbacks cancels them completely.
+    private final Runnable verifySchedule = () -> readAlarmNext(true);
+    private final Runnable retrySchedule = () -> readAlarmNext(true);
     /** Clock notifications found to be pre-alarm reminders: id -> post time of that occurrence. */
     private final Map<String, Long> earlyPosts = new ConcurrentHashMap<>();
     private volatile String callState = "idle";
@@ -613,11 +614,12 @@ final class CommsHub implements BridgeLink.Listener {
      * 1 h and 15 min ahead look like the ring otherwise.</p>
      */
     void sendAlarmNext() {
-        sendAlarmNext(false);
+        handler.post(() -> readAlarmNext(false));
     }
 
-    private void sendAlarmNext(boolean timer) {
-        handler.post(() -> {
+    /** Runs on the hub handler. {@code timer}: the settling retry or the 10-second follow-up. */
+    private void readAlarmNext(boolean timer) {
+        {
             if (!timer) alarmRequestPending = true;
             boolean request = alarmRequestPending;
             try {
@@ -651,13 +653,14 @@ final class CommsHub implements BridgeLink.Listener {
                 }
                 o.put("t", t > 0 ? (Object) t : JSONObject.NULL);
                 if (send(P + "alarm/next", o)) scheduleCheck.sent(t);
+                else if (request) alarmRequestPending = true; // the next read retries the request
                 Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t))
                         + (clock && t != ai.getTriggerTime() ? " (alarm clock " + ai.getTriggerTime() + " is a pre-alert)" : "")
                         + " owner=" + owner + (ai != null && !clock ? " (not the Clock app, not mirrored)" : ""));
             } catch (Exception e) {
                 Log.w(TAG, "alarm/next: " + e.getClass().getSimpleName());
             }
-        });
+        }
     }
 
     /** Only Xiaomi Clock supplies this setting. AOSP shares its package but lacks the key. */
