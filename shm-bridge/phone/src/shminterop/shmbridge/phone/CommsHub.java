@@ -96,10 +96,10 @@ final class CommsHub implements BridgeLink.Listener {
     // trigger learned there could mark a late genuine ring as a reminder) and sends only a time
     // the watch has not received.
     private final AlarmWindow.ScheduleCheck scheduleCheck = new AlarmWindow.ScheduleCheck();
+    // A refused send is not marked as sent, so a later read still sends a changed time. An
+    // unchanged time is sent again only for a callback or a new hello, never by a timer read:
+    // a repeat of a time the watch already reached would drop a snooze kept on the watch.
     private boolean alarmRequestPending;
-    // A refused send of a callback or hello request: the next read sends even an unchanged time,
-    // but this never lets a timer read learn history.
-    private boolean alarmSendPending;
     // Both run the read directly on the hub handler, so removeCallbacks cancels them completely.
     private final Runnable verifySchedule = () -> readAlarmNext(true);
     private final Runnable retrySchedule = () -> readAlarmNext(true);
@@ -649,8 +649,7 @@ final class CommsHub implements BridgeLink.Listener {
                     handler.postDelayed(verifySchedule, 10_000L);
                 }
                 alarmRequestPending = false;
-                boolean force = request || alarmSendPending;
-                if (!scheduleCheck.shouldSend(t, !force)) {
+                if (!scheduleCheck.shouldSend(t, !request)) {
                     Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t))
                             + " unchanged on re-read, not resent");
                     return;
@@ -658,7 +657,6 @@ final class CommsHub implements BridgeLink.Listener {
                 o.put("t", t > 0 ? (Object) t : JSONObject.NULL);
                 boolean accepted = send(P + "alarm/next", o);
                 if (accepted) scheduleCheck.sent(t);
-                alarmSendPending = !accepted && force;
                 Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t))
                         + (clock && t != ai.getTriggerTime() ? " (alarm clock " + ai.getTriggerTime() + " is a pre-alert)" : "")
                         + " owner=" + owner + (ai != null && !clock ? " (not the Clock app, not mirrored)" : ""));
