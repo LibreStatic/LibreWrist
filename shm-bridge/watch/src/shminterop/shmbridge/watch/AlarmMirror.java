@@ -215,7 +215,7 @@ public final class AlarmMirror {
         if (AlarmFork.enabled(c) && AlarmFork.ringLocalIfFree(c, r.t > 0 ? r.t : System.currentTimeMillis())) {
             return;
         }
-        // Without the fork, or while it belongs to a phone alert: the bridge's own ringer.
+        // Without the fork, while it belongs to a phone alert, or if it does not start: the bridge's own ringer.
         AlarmRinger.start(c, false, null, null, true);
     }
 
@@ -258,7 +258,9 @@ public final class AlarmMirror {
                             Log.i(BridgeHub.TAG, "alarm/ring id=" + id + ": alarm sync was turned off before the fork rang");
                             return;
                         }
-                        AlarmFork.ring(c, id, label, canSnooze, ts);
+                        if (!AlarmFork.ring(c, id, label, canSnooze, ts)) {
+                            AlarmRinger.start(c, true, id, label, canSnooze);
+                        }
                     }
                 }
             });

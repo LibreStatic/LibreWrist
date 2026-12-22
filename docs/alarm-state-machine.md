@@ -66,14 +66,18 @@ is free. A phone `alarm/stop` reaches the fork only while the alert is that phon
 ring names its alert, and the fork echoes that name in the user's Snooze or Dismiss, which may
 reach the bridge after the next ring took the alert. A replay of a live phone ring (the phone
 resends active rings when it syncs) keeps the alert's name. Each of the watch's own rings is another
-occurrence and gets a new name. The action goes to the owner of the
+occurrence and gets a new name. Once a newer one of them was snoozed, an action on the older one is
+ignored: the watch keeps one snooze, the newer choice. The action goes to the owner of the
 alert it names: the current one, or the one the last ring replaced. It is not sent for an older
 alert, or for a phone ring that the phone has already ended (its `alarm/stop` arrived), since a
 later ring may reuse the id on the phone. The owner changes only once the start was handed to the
 fork, so a failed start leaves the alert that is still showing as it was. A start can still fail
-inside the fork (Samsung's alarm service does not start). The fork then reports the name
-(`/w_alarm/failed`), and the bridge gives the alert back to the owner it replaced. If the phone
-stopped that owner's ring in between, the bridge sends the stop then.
+inside the fork (Samsung's alarm service does not start). Every start has its own identity, also a replay
+that keeps the alert's name. The fork reports the start that failed (`/w_alarm/failed`), unless its
+alert is showing already, and the bridge gives the alert back to the owner it replaced. If the phone
+stopped that owner's ring in between, the bridge sends the stop then. `AlarmRinger` rings the ring
+that failed, unless the phone stopped it or a later ring took the fork. A report on a start that a
+newer start of the same alert followed is ignored.
 
 ## Invariants
 
@@ -108,7 +112,8 @@ stopped that owner's ring in between, the bridge sends the stop then.
     ring never takes over a phone alert, and not within 2.5 s of a stop (the fork applies a stop up
     to 2 s after its last start). An action reaches the owner of the alert it was taken on, and is
     never sent for a phone ring the phone has ended. The alert of a phone ring that ended goes away,
-    also when a later start failed inside the fork.
+    also when a later start failed inside the fork. A ring the fork reports it could not start rings
+    in `AlarmRinger`.
 
 ## Tests
 
@@ -129,12 +134,14 @@ historical finding. `AlarmSlotTest` and `AlarmWindowTest` cover the helpers. Run
   fallback before it fires. This is pre-existing.
 - After a bridge process death, the bridge no longer knows who owns the fork's alert: a phone stop
   may end it and a local ring may take it over. This is pre-existing and not made worse here.
-- An Alarm fork built before 0.15.28 names no alert and reports no failed start, so its actions go
+- An Alarm fork built before 0.15.29 names no alert and reports no failed start, so its actions go
   to the current owner. The
   next build rebuilds the fork, since its injected code changed.
 - The fork names the new alert once it has handed the start to Samsung's alarm service, which
   shows it a moment later. An action taken on the old alert in that moment names the new one.
-  A failure of that service after Android accepted its start is not reported.
+  A failure of that service after Android accepted its start is not reported, and a report is lost
+  if the bridge process dies before it arrives: that ring is then silent, as before 0.15.29.
+  A phone stop for that ring in the moment before the report arrives also ends the alert showing.
 - An action and the phone's `alarm/stop` can cross on the link. If the phone then reuses the id
   for a new ring before the action arrives, the action reaches that ring. Both happen within the
   link's latency; this is pre-existing.

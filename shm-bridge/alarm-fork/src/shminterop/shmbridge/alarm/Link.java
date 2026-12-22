@@ -34,7 +34,9 @@ public final class Link {
     static final String EXTRA_DATA = "data";
     /** Long extra: the bridge's name for the alert it starts, echoed in what the app sends back. */
     static final String EXTRA_ALERT = "alert";
-    /** Tells the bridge that the named alert's start did not go through (not one of Samsung's paths). */
+    /** Long extra: the bridge's name for one start (a replay starts the same alert again), echoed in {@link #PATH_FAILED}. */
+    static final String EXTRA_START = "start";
+    /** Tells the bridge that the named start did not go through (not one of Samsung's paths). */
     static final String PATH_FAILED = "/w_alarm/failed";
 
     // AlarmWatch 1.3.05.5 (obfuscated)
@@ -49,14 +51,16 @@ public final class Link {
     private static Runnable sKillRunnable;
     /** The alert of the last start: the user's action names it, so the bridge routes it to that alert's owner. */
     private static volatile long sAlert;
+    /** The alert still showing: {@link #sAlert} until it is stopped or the user acts on it, then 0. */
+    private static volatile long sShowing;
 
     private Link() {}
 
     /**
-     * Dispatches an incoming message. {@code alert} names the alert of a start (0 otherwise);
-     * {@code done} is called when finished (for goAsync).
+     * Dispatches an incoming message. {@code alert} and {@code start} name the alert and the start of
+     * a {@code started} (0 otherwise); {@code done} is called when finished (for goAsync).
      */
-    static void dispatch(Context c, String path, String data, long alert, Runnable done) {
+    static void dispatch(Context c, String path, String data, long alert, long start, Runnable done) {
         Log.i(TAG, "in " + path);
         try {
             switch (path) {
@@ -66,16 +70,21 @@ public final class Link {
                         started(c, data);
                         // Only a start that went through replaces the alert the user may still act on.
                         sAlert = alert;
+                        sShowing = alert;
                     } catch (Exception e) {
                         Log.e(TAG, "start failed", e);
                         // The bridge already gave the alert to this ring: it takes that back. A replay
                         // of the alert already showing changed nothing.
-                        if (alert != 0 && alert != sAlert) out(c, PATH_FAILED, "", alert);
+                        if (start != 0 && alert != sShowing) {
+                            out(c, new Intent().putExtra(EXTRA_PATH, PATH_FAILED)
+                                    .putExtra(EXTRA_ALERT, alert).putExtra(EXTRA_START, start));
+                        }
                     }
                     break;
                 case "/c_alarm/stopped": {
                     long delay = getLastStarted() + 2000 - System.currentTimeMillis();
                     Runnable r = () -> {
+                        sShowing = 0;
                         try { local(c, new Intent(PFX + "C_ACTION_ALARM_COMMON_STOP_ALERT_AND_SERVICE")); }
                         catch (Exception e) { Log.e(TAG, "stop local", e); }
                         try { local(c, new Intent(PFX + "C_ACTION_LOCAL_ALARM_STOP_ALERT_SERVICE")); }
@@ -200,15 +209,14 @@ public final class Link {
      * instead of sending it to the Wear nodes, it hands it to the bridge.
      */
     public static void send(Context c, String path, String data) {
-        out(c, path, data, sAlert);
+        if ("/w_alarm/dismiss".equals(path) || "/w_alarm/snooze".equals(path)) sShowing = 0;
+        out(c, new Intent().putExtra(EXTRA_PATH, path)
+                .putExtra(EXTRA_DATA, data)
+                .putExtra(EXTRA_ALERT, sAlert));
     }
 
-    private static void out(Context c, String path, String data, long alert) {
-        Log.i(TAG, "out " + path + " " + data);
-        Intent i = new Intent(ACTION_OUT).setPackage(BRIDGE_PKG)
-                .putExtra(EXTRA_PATH, path)
-                .putExtra(EXTRA_DATA, data)
-                .putExtra(EXTRA_ALERT, alert);
-        c.sendBroadcast(i, PERM);
+    private static void out(Context c, Intent i) {
+        Log.i(TAG, "out " + i.getStringExtra(EXTRA_PATH) + " " + i.getStringExtra(EXTRA_DATA));
+        c.sendBroadcast(i.setAction(ACTION_OUT).setPackage(BRIDGE_PKG), PERM);
     }
 }
