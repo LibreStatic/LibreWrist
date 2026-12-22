@@ -113,7 +113,12 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   snooze of a ring that happened only on the watch apart from `t`: `alarm/next` replaces or
   clears only `t`, and the single platform alarm is armed for the earlier of the two. Each fire
   carries the fire time it was armed for, and a fire that no longer matches the current arming
-  is dropped, so a fire dispatched before a replacement neither rings early nor clears it), `alarm/ring` (the watch
+  is dropped, so a fire dispatched before a replacement neither rings early nor clears it. An
+  unchanged `t` leaves the arming alone. Reaching a fire time is not taken as delivery: an
+  occurrence leaves only when its fire is consumed or `alarm/next` replaces it, and an overdue
+  one is armed again so the platform delivers it at once; only a re-arm after boot or an update
+  drops occurrences more than 10 min overdue. A watch-only snooze is not judged covered by the
+  fork's last ring, which may be the watch's own fallback; a phone ring still covers it), `alarm/ring` (the watch
   uses its `ts`, the notification's post time, as the alert's time, not the saved slot, which a
   newer `alarm/next` may have moved on),
   `alarm/stop`. Time window: the phone only sends `alarm/ring` when the Clock notification is
@@ -140,7 +145,9 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   without a callback. A callback or hello request stays pending through the 1.5-second retry,
   which then records and sends like that request. The 10-second read alone never adds a
   trigger to the live history, so it cannot turn a late genuine ring into a pre-alert, and it
-  sends only a time the watch has not accepted yet. A watch-only snooze is safe either way: the
+  sends only a time the phone's link queue has not accepted yet (accepted means queued, not
+  written; if a queued frame is discarded before it is written, the next hello asks for the time
+  again). A watch-only snooze is safe either way: the
   watch keeps it apart from the phone's alarm. A refused send is not counted as sent, so a later read still sends a changed
   time; an unchanged time is sent again only for a callback or a new hello, never by a timer read. A
   pair that starts settling cancels an older pending follow-up.

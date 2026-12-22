@@ -76,50 +76,60 @@ public final class AlarmMirror {
         }
     }
 
-    /** {@code alarm/next}: replaces the phone's alarm; {@code t == null} clears it. A watch-only snooze is kept. */
+    /**
+     * {@code alarm/next}: replaces the phone's alarm; {@code t == null} clears it. A watch-only
+     * snooze is kept. An unchanged time changes nothing, so its fire stays valid even when due; a
+     * different time, or a time already past on the watch, replaces it and its fire is dropped.
+     */
     static synchronized void setNext(Context c, Long t) {
         if (!syncEnabled(c)) {
             Log.i(BridgeHub.TAG, "alarm/next ignored: alarm sync is off");
             return;
         }
-        if (t == null || t <= 0) {
-            prefs(c).edit().remove(K_T).apply();
-            Log.i(BridgeHub.TAG, "alarm/next: no alarm");
-        } else {
-            Log.i(BridgeHub.TAG, "alarm/next: t=" + t + " (in " + ((t - System.currentTimeMillis()) / 1000) + " s)");
-            prefs(c).edit().putLong(K_T, t).apply();
+        SharedPreferences p = prefs(c);
+        long now = System.currentTimeMillis();
+        long next = t == null || t <= 0 ? 0 : t;
+        if (next == p.getLong(K_T, 0)) {
+            Log.i(BridgeHub.TAG, "alarm/next: t=" + (next == 0 ? "null" : String.valueOf(next)) + " unchanged");
+            return;
         }
-        arm(c);
+        if (next == 0) {
+            p.edit().remove(K_T).apply();
+            Log.i(BridgeHub.TAG, "alarm/next: no alarm");
+        } else if (!AlarmSlot.live(next, now)) {
+            p.edit().remove(K_T).apply();
+            Log.i(BridgeHub.TAG, "alarm/next: t=" + next + " in the past: not scheduled");
+        } else {
+            Log.i(BridgeHub.TAG, "alarm/next: t=" + next + " (in " + ((next - now) / 1000) + " s)");
+            p.edit().putLong(K_T, next).apply();
+        }
+        arm(c, false);
     }
 
     /**
-     * Arms the managed alarm for the earlier live occurrence (the phone's alarm or a watch-only
-     * snooze), GRACE after its instant, and drops occurrences whose fire time has passed. With
-     * nothing live it cancels the managed alarm.
+     * Arms the managed alarm for the earlier occurrence (the phone's alarm or a watch-only snooze),
+     * GRACE after its instant. An overdue occurrence is armed too: its fire was not consumed, so the
+     * platform delivers it at once. With no occurrence it cancels the managed alarm. Unless
+     * {@code force}, an arming that is already in place is left alone, so a due fire on its way is
+     * not delivered twice.
      */
-    static synchronized void arm(Context c) {
+    static synchronized void arm(Context c, boolean force) {
         if (!syncEnabled(c)) return;
         SharedPreferences p = prefs(c);
-        long now = System.currentTimeMillis();
         long t = p.getLong(K_T, 0), snooze = p.getLong(K_SNOOZE, 0);
-        SharedPreferences.Editor e = p.edit();
-        if (t > 0 && !AlarmSlot.live(t, now)) {
-            e.remove(K_T);
-            Log.i(BridgeHub.TAG, "alarm in the past: not scheduled");
-        }
-        if (snooze > 0 && !AlarmSlot.live(snooze, now)) e.remove(K_SNOOZE);
-        long at = AlarmSlot.next(t, snooze, now);
+        long at = AlarmSlot.next(t, snooze);
         if (at == 0) {
-            e.remove(K_FIRE).apply();
+            p.edit().remove(K_FIRE).apply();
             cancel(c);
             return;
         }
         long fire = AlarmSlot.fireAt(at);
+        if (!force && fire == p.getLong(K_FIRE, 0)) return;
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         if (!am.canScheduleExactAlarms()) {
             Log.w(BridgeHub.TAG, "no exact-alarm permission (USE_EXACT_ALARM / appop SCHEDULE_EXACT_ALARM)");
         }
-        e.putLong(K_FIRE, fire).apply();
+        p.edit().putLong(K_FIRE, fire).apply();
         try {
             am.setAlarmClock(new AlarmManager.AlarmClockInfo(fire, showIntent(c)), fireIntent(c, fire));
             Log.i(BridgeHub.TAG, "local alarm scheduled: fire=" + fire + (at == snooze ? " (watch snooze)" : ""));
@@ -139,13 +149,27 @@ public final class AlarmMirror {
     /** BOOT_COMPLETED / MY_PACKAGE_REPLACED / exact-alarm permission change. */
     static synchronized void rearm(Context c) {
         if (!syncEnabled(c)) return;
-        long t = prefs(c).getLong(K_T, 0), snooze = prefs(c).getLong(K_SNOOZE, 0);
+        SharedPreferences p = prefs(c);
+        long now = System.currentTimeMillis();
+        long t = p.getLong(K_T, 0), snooze = p.getLong(K_SNOOZE, 0);
+        SharedPreferences.Editor e = p.edit();
+        if (AlarmSlot.stale(t, now)) {
+            e.remove(K_T);
+            t = 0;
+        }
+        if (AlarmSlot.stale(snooze, now)) {
+            e.remove(K_SNOOZE);
+            snooze = 0;
+        }
+        e.apply();
         if (t <= 0 && snooze <= 0) {
             Log.i(BridgeHub.TAG, "re-arm: no saved alarm");
+            arm(c, true);
             return;
         }
         Log.i(BridgeHub.TAG, "re-arm of the saved alarm t=" + t + " snooze=" + snooze);
-        arm(c);
+        // The platform alarm may be gone (reboot): set it again even if the saved arming matches.
+        arm(c, true);
     }
 
     /**
@@ -162,16 +186,19 @@ public final class AlarmMirror {
         }
         long t = armed > 0 ? armed - GRACE_MS : 0;
         long ringAt = p.getLong(K_RING_AT, 0);
+        boolean phone = t > 0 && p.getLong(K_T, 0) == t;
         SharedPreferences.Editor e = p.edit().remove(K_FIRE);
-        if (t > 0 && p.getLong(K_T, 0) == t) e.remove(K_T);
+        if (phone) e.remove(K_T);
         if (t > 0 && p.getLong(K_SNOOZE, 0) == t) e.remove(K_SNOOZE);
         e.apply();
-        arm(c); // the other occurrence, if there is one
+        arm(c, false); // the other occurrence, if there is one
         if (AlarmRinger.isRinging()) {
             Log.i(BridgeHub.TAG, "local alarm suppressed: already ringing");
             return;
         }
-        if (t > 0 && AlarmFork.coveredByFork(t)) {
+        // The fork also records the watch's own fallback rings, so for a watch-only snooze its
+        // time says nothing about this occurrence; a phone ring (ringAt) still covers either.
+        if (phone && AlarmFork.coveredByFork(t)) {
             Log.i(BridgeHub.TAG, "local alarm suppressed: the fork rang");
             return;
         }
@@ -249,7 +276,7 @@ public final class AlarmMirror {
         long t = System.currentTimeMillis() + SNOOZE_MS - GRACE_MS;
         Log.i(BridgeHub.TAG, "local alarm snoozed " + (SNOOZE_MS / 60000) + " min");
         prefs(c).edit().putLong(K_SNOOZE, t).apply();
-        arm(c);
+        arm(c, false);
     }
 
     private static Intent fireBase(Context c) {

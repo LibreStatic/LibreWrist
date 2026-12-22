@@ -7,7 +7,13 @@ package shminterop.shmbridge.common;
  * <p>The watch arms one platform alarm but keeps two occurrences: the phone's next alarm
  * ({@code alarm/next}) and the snooze of a ring that happened only on the watch. A phone update
  * replaces only the phone's occurrence, so it never drops a watch-only snooze; the platform
- * alarm is armed for whichever live occurrence comes first.</p>
+ * alarm is armed for whichever occurrence comes first.</p>
+ *
+ * <p>An occurrence leaves only when its fire is consumed or the phone replaces it. Reaching its
+ * fire time proves nothing: the fire may still be queued, or the platform alarm may have been
+ * busy with the other occurrence. An overdue occurrence is therefore armed again (the platform
+ * delivers it at once) rather than dropped. Only a re-arm after boot or an update drops an
+ * occurrence, and only one that is {@link #STALE_MS} overdue.</p>
  *
  * <p>Each arming records its fire time, and the fire carries the time it was armed for. A fire
  * that was already dispatched when a newer occurrence replaced it no longer matches and is
@@ -22,6 +28,8 @@ public final class AlarmSlot {
      * the time it carries was dispatched for an older arming while the newer one was being set.
      */
     public static final long EARLY_FIRE_MS = 1000;
+    /** A re-arm after boot or an update drops an occurrence whose fire time passed this long ago. */
+    public static final long STALE_MS = 10 * 60 * 1000L;
 
     private AlarmSlot() {}
 
@@ -30,19 +38,23 @@ public final class AlarmSlot {
         return t + GRACE_MS;
     }
 
-    /** The occurrence {@code t} can still be armed: it is set and its fire time has not passed. */
+    /** A new phone time {@code t} is worth keeping: it is set and its fire time has not passed. */
     public static boolean live(long t, long now) {
         return t > 0 && fireAt(t) > now;
     }
 
+    /** A re-arm after boot or an update drops the occurrence {@code t}: its fire is {@link #STALE_MS} overdue. */
+    public static boolean stale(long t, long now) {
+        return t > 0 && now - fireAt(t) >= STALE_MS;
+    }
+
     /**
-     * The occurrence to arm: the earlier live one of the phone's alarm {@code t} and the watch-only
-     * snooze {@code snooze}, or 0 when neither is live.
+     * The occurrence to arm: the earlier one of the phone's alarm {@code t} and the watch-only
+     * snooze {@code snooze}, overdue or not, or 0 when neither is set.
      */
-    public static long next(long t, long snooze, long now) {
-        boolean phone = live(t, now), watch = live(snooze, now);
-        if (phone && watch) return Math.min(t, snooze);
-        return phone ? t : watch ? snooze : 0;
+    public static long next(long t, long snooze) {
+        if (t > 0 && snooze > 0) return Math.min(t, snooze);
+        return t > 0 ? t : Math.max(snooze, 0);
     }
 
     /**
