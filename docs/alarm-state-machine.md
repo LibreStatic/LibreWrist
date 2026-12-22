@@ -65,7 +65,7 @@ no arming.
 ## Fork: alert owner
 
 `ForkOwner` holds one current owner: nobody, the watch's own ring, or one phone alarm by id, plus
-whether the alert is sounding, and a short history of the alerts before it. A phone ring takes the alert, and so does a local ring when the fork
+whether the alert is sounding, and a history of the alerts replaced in the last minute. A phone ring takes the alert, and so does a local ring when the fork
 is free. A phone `alarm/stop` reaches the fork only while the alert is that phone alarm's. Each
 ring names its alert, and the fork echoes that name in the user's Snooze or Dismiss, which may
 reach the bridge after the next ring took the alert. A replay of a live phone ring (the phone
@@ -153,14 +153,14 @@ historical finding. `AlarmSlotTest` and `AlarmWindowTest` cover the helpers. Run
   fallback before it fires. This is pre-existing.
 - After a bridge process death, the bridge no longer knows who owns the fork's alert: a phone stop
   may end it and a local ring may take it over. This is pre-existing and not made worse here.
-- An Alarm fork built before 0.15.31 names no alert, compares no stop and reports no failed start,
+- An Alarm fork built before 0.15.32 names no alert, compares no stop and reports no failed start,
   so its actions go to the current owner, and a stop that reaches it more than 2.5 s late can end a
   newer alert. The
   next build rebuilds the fork, since its injected code changed.
 - The fork names the new alert once it has handed the start to Samsung's alarm service, which
   shows it a moment later. An action taken on the old alert in that moment names the new one.
   A failure of that service after Android accepted its start is not reported, and a report is lost
-  if the bridge process dies before it arrives: that ring is then silent, as before 0.15.31.
+  if the bridge process dies before it arrives: that ring is then silent, as before 0.15.32.
 - An action from a watch bridge older than 1.19 names no ring: the phone takes it for the one
   ringing when it arrives.
 - Right after an upgrade from watch bridge 1.18, a saved phone alarm due within 10 min may be a

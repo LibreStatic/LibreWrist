@@ -1263,6 +1263,30 @@ public final class AlarmSimTest {
         }
     }
 
+    static void manyFailedStartsKeepTheAlertShowing() {
+        // However many starts fail before their reports arrive, the alert showing is not forgotten.
+        Sim sim = quiet(true);
+        sim.localRing();
+        int shown = sim.screenGen;
+        for (int i = 0; i < 20; i++) {
+            sim.failNextStart = true;
+            sim.forcedReportDelay = 2 * S;
+            sim.watchPhoneRing("p" + i, i + 1);
+            sim.runUntil(sim.now + 50);
+        }
+        sim.runUntil(sim.now + 3 * S);
+        eq(ForkOwner.Kind.LOCAL, sim.owner.kind(), "the watch's own ring is current again");
+        sim.forkUserAction(shown, true);
+        sim.runUntil(sim.now + 5 * S);
+        check(sim.disk.snooze > 0, "and its Snooze counts");
+        // The history does not grow: a replaced alert is dropped after a minute.
+        long a = sim.owner.rang("a", 101, sim.now);
+        long b = sim.owner.rang("b", 102, sim.now);
+        sim.owner.rang("c", 103, sim.now + 2 * MIN);
+        check(!sim.owner.knows(a) && sim.owner.knows(b), "a was replaced 2 min ago, b just now");
+        check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+    }
+
     static void failedStartKeepsAReplacedAlertGone() {
         // b replaced a on screen and the user dismissed b. c then fails to start: nothing shows, so a
         // does not come back as the current alert.
@@ -1489,6 +1513,7 @@ public final class AlarmSimTest {
         k.run("an action stays with its ring when the id is reused", AlarmSimTest::actionStaysWithItsRingOfAReusedId);
         k.run("a sync of two live rings keeps their names", AlarmSimTest::syncOfTwoLiveRingsKeepsTheirNames);
         k.run("overlapping failed starts give the alert back", AlarmSimTest::overlappingFailedStartsGiveTheAlertBack);
+        k.run("many overlapping failed starts keep the alert showing", AlarmSimTest::manyFailedStartsKeepTheAlertShowing);
         k.run("a failed start does not bring a replaced alert back", AlarmSimTest::failedStartKeepsAReplacedAlertGone);
         k.run("a button of AlarmRinger acts on the ring it showed", AlarmSimTest::ringerActionStaysWithItsOwner);
         k.run("a late failure report keeps a newer start", AlarmSimTest::forkLateReportKeepsANewerStart);

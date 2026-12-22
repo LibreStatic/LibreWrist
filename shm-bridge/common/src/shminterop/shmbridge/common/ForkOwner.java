@@ -78,6 +78,8 @@ public final class ForkOwner {
         boolean ringing;
         /** A phone {@code alarm/stop} for its id arrived: the ring the user saw is over on the phone. */
         boolean stopped;
+        /** When a later start took over (0: it is the current one). */
+        long replacedAt;
         /** A later alert is known to have shown, or the fork was stopped: this one no longer shows. */
         boolean gone;
 
@@ -95,12 +97,16 @@ public final class ForkOwner {
         }
     }
 
-    /** Alerts kept: far more than can wait for an action or for a failure report at once. */
-    private static final int MAX_ALERTS = 8;
+    /**
+     * How long an alert is kept after a later start took over. A failure report and a user action
+     * arrive well within it, so by then the later one did show and nothing names this one any more.
+     */
+    static final long KEEP_MS = 60_000L;
 
     /**
      * The alerts that a user action, a replay or a failure report can still name, by the order of
-     * their last start. An alert leaves when its action is handled or its start failed.
+     * their last start. An alert leaves when its action is handled, its start failed, or a later
+     * start took over {@link #KEEP_MS} ago.
      */
     private final List<Alert> alerts = new ArrayList<>();
     /** The alert the bridge takes for the one showing: the last start that did not fail, null if none. */
@@ -176,8 +182,10 @@ public final class ForkOwner {
         a.start = start;
         a.ringing = true;
         a.gone = false;
+        a.replacedAt = 0;
+        if (cur != null && cur != a) cur.replacedAt = now;
+        alerts.removeIf(x -> x.replacedAt > 0 && now - x.replacedAt > KEEP_MS);
         alerts.add(a);
-        if (alerts.size() > MAX_ALERTS) alerts.remove(0);
         cur = a;
         lastName = Math.max(lastName, alert);
         ringAt = now;
@@ -190,6 +198,9 @@ public final class ForkOwner {
         rang(id, ring, now, alert, nextStart(now));
         return alert;
     }
+
+    /** Whether {@code alert} can still become the current one or be named. */
+    public synchronized boolean knows(long alert) { return named(alert) != null; }
 
     private Alert named(long name) {
         for (Alert a : alerts) if (a.name == name) return a;
@@ -215,6 +226,7 @@ public final class ForkOwner {
         if (failed != cur) return new Failed(false, false);
         cur = null;
         for (Alert a : alerts) if (!a.gone) cur = a;
+        if (cur != null) cur.replacedAt = 0;
         boolean stop = ringing() && cur.stopped;
         if (stop) {
             cur.ringing = false;

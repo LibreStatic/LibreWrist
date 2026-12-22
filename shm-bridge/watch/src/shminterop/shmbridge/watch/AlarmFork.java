@@ -10,7 +10,7 @@ import org.json.JSONObject;
 import shminterop.shmbridge.common.ForkOwner;
 
 import java.util.Calendar;
-import java.util.LinkedHashMap;
+import java.util.HashMap;
 import java.util.Map;
 
 /**
@@ -60,12 +60,10 @@ final class AlarmFork {
     }
 
     /**
-     * The rings {@link ForkOwner} may still know, by alert name: to ring the current one again after
+     * The rings {@link ForkOwner} still knows, by alert name: to ring the current one again after
      * {@link #pause}, and one that failed in {@link AlarmRinger}. Guarded by the class lock.
      */
-    private static final Map<Long, Ring> RINGS = new LinkedHashMap<Long, Ring>() {
-        @Override protected boolean removeEldestEntry(Map.Entry<Long, Ring> e) { return size() > 16; }
-    };
+    private static final Map<Long, Ring> RINGS = new HashMap<>();
     /** Until then the fork's actions are ignored: the bridge stopped it on purpose ({@link #pause}). */
     private static volatile long quietUntil;
     /** The dismiss that follows {@link #pause} has not arrived yet: only that one is ignored. */
@@ -188,8 +186,8 @@ final class AlarmFork {
                     .putExtra(EXTRA_START, start);
             c.startActivity(i);
             OWNER.rang(id, r.ring, System.currentTimeMillis(), r.alert, start);
-            RINGS.remove(r.alert); // a replay is again the newest
             RINGS.put(r.alert, r);
+            RINGS.keySet().removeIf(alert -> !OWNER.knows(alert));
             Log.i(BridgeHub.TAG, "fork: ring id=" + id);
             return true;
         } catch (Exception e) {
