@@ -126,10 +126,14 @@ public final class AlarmSimTest {
         /** When the phone ended each ring (its alarm/stop reached the watch), by id and ring. */
         final Map<String, Long> phoneStopAt = new HashMap<>();
         boolean screenAliveAcrossCrash;
-        boolean ringerOn, ringerFromPhone;
-        String ringerId;
-        long ringerRing;
+        boolean ringerOn;
+        /** The ringer's record of whose ring it sounds: the real class. */
+        RingerOwner ringer = new RingerOwner();
+        /** What the ringer's screen shows: the owner whose button the user presses. */
+        RingerOwner.Owner ringerShown;
         int ringerGen;
+        /** The next ringer button press is handled this long after it (-1: random). */
+        long forcedPressDelay = -1;
 
         Sim(long seed, boolean fork, boolean xiaomi) {
             this.rnd = new Random(seed);
@@ -308,6 +312,7 @@ public final class AlarmSimTest {
             alive = false;
             linkDown();
             ringerStop();
+            ringer = new RingerOwner();
             owner = new ForkOwner();
             if (screenKind != 0) screenAliveAcrossCrash = true;
             // The companion link brings the process back while the phone is around.
@@ -571,19 +576,11 @@ public final class AlarmSimTest {
         // ---- AlarmRinger (its own origin and id rules)
 
         void ringerStart(boolean phone, String id, long ring) {
-            if (ringerOn) {
-                if (phone) {
-                    ringerFromPhone = true;
-                    ringerId = id;
-                    ringerRing = ring;
-                }
-                return;
-            }
+            boolean start = ringer.ring(phone, id, ring, now);
+            ringerShown = ringer.current();
+            if (!start) return;
             ringerOn = true;
             rec(K.RINGER_ON, 0);
-            ringerFromPhone = phone;
-            ringerId = phone ? id : null;
-            ringerRing = phone ? ring : 0;
             final int g = ++ringerGen;
             if (!autoUser) return;
             long react = rand(5 * S, 12 * MIN);
@@ -598,23 +595,40 @@ public final class AlarmSimTest {
         void ringerStop() {
             if (!ringerOn) return;
             ringerOn = false;
+            ringer.silenced();
             ringerGen++;
             rec(K.RINGER_OFF, 0);
         }
 
         void ringerStopFromPhone(String id) {
-            if (!ringerOn || !ringerFromPhone) return;
-            if (id != null && ringerId != null && !ringerId.equals(id)) return;
-            ringerStop();
+            if (ringer.stopFromPhone(id)) ringerStop();
         }
 
+        /** The user presses a button of the owner on screen; a phone ring may take over before it is handled. */
         void ringerUserAction(int g, boolean snooze) {
             if (ringerGen != g || !ringerOn) return;
-            boolean phone = ringerFromPhone;
-            final String id = ringerId;
-            final long ring = ringerRing;
-            ringerStop();
-            if (phone && id != null) sendToPhone(() -> phoneAction(id, ring, ring, snooze));
+            final RingerOwner.Owner shown = ringerShown;
+            final int deathsAtPress = deaths;
+            long delay = forcedPressDelay >= 0 ? forcedPressDelay : chance(0.9) ? 0 : rand(10, 2 * S);
+            forcedPressDelay = -1;
+            if (delay == 0) ringerActionArrives(g, shown, snooze);
+            else at(now + delay, () -> { if (deaths == deathsAtPress) ringerActionArrives(g, shown, snooze); });
+        }
+
+        void ringerActionArrives(int g, RingerOwner.Owner shown, boolean snooze) {
+            if (ringerGen != g) return; // that ringing is over
+            RingerOwner.Owner o = ringer.userAction(shown.number);
+            if (o == null) violation("the ringer lost an action");
+            else if (o.phone != shown.phone || o.phone && (!o.id.equals(shown.id) || o.ring != shown.ring)) {
+                violation("an action on the ringer reached another ring");
+            }
+            if (o == null) return;
+            if (!ringer.ringing()) ringerStop();
+            else {
+                // Another ring took over meanwhile and keeps sounding: the user answers it too.
+                at(now + 10 * S, () -> ringerUserAction(g, true));
+            }
+            if (o.phone && o.id != null) sendToPhone(() -> phoneAction(o.id, o.ring, o.ring, snooze));
             else if (snooze) watchSnooze();
         }
 
@@ -1217,6 +1231,78 @@ public final class AlarmSimTest {
         check(sim.violations.isEmpty(), "b's action still reaches b: " + sim.violations);
     }
 
+    static void overlappingFailedStartsGiveTheAlertBack() {
+        // A is showing; p1 and p2 are handed over before either failure is reported. Both fail, in
+        // either order: A is still the current alert.
+        for (boolean phone : new boolean[]{false, true}) {
+            for (boolean firstReportFirst : new boolean[]{true, false}) {
+                Sim sim = quiet(true);
+                if (phone) sim.watchPhoneRing("a", 1);
+                else sim.localRing();
+                int shown = sim.screenGen;
+                sim.runUntil(sim.now + 5 * S);
+                sim.failNextStart = true;
+                sim.forcedReportDelay = firstReportFirst ? 500 : 900;
+                sim.watchPhoneRing("p1", 2);
+                sim.failNextStart = true;
+                sim.forcedReportDelay = 700;
+                sim.watchPhoneRing("p2", 3);
+                if (phone) {
+                    sim.watchPhoneStop("a", 1); // not sent while p2 is taken for the current alert
+                    sim.runUntil(sim.now + 5 * S);
+                    eq(0, sim.screenKind, "a's stop ends its alert");
+                } else {
+                    sim.runUntil(sim.now + 2 * S);
+                    sim.forkUserAction(shown, true);
+                    sim.runUntil(sim.now + 5 * S);
+                    check(sim.disk.snooze > 0, "the watch's own ring is snoozed");
+                }
+                check(sim.ringerOn, "AlarmRinger rings the last one");
+                check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+            }
+        }
+    }
+
+    static void failedStartKeepsAReplacedAlertGone() {
+        // b replaced a on screen and the user dismissed b. c then fails to start: nothing shows, so a
+        // does not come back as the current alert.
+        Sim sim = quiet(true);
+        sim.watchPhoneRing("a", 1);
+        sim.watchPhoneRing("b", 2);
+        sim.forcedActionDelay = 10;
+        sim.forkUserAction(sim.screenGen, false);
+        sim.runUntil(sim.now + S);
+        sim.failNextStart = true;
+        sim.watchPhoneRing("c", 3);
+        sim.runUntil(sim.now + S);
+        eq(ForkOwner.Kind.NONE, sim.owner.kind(), "no alert is current");
+        check(sim.owner.freeForLocal(sim.now), "the fork is free");
+        check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+    }
+
+    static void ringerActionStaysWithItsOwner() {
+        // AlarmRinger rings the watch's own ring; its Snooze is handled after a phone ring took over.
+        Sim sim = quiet(false);
+        sim.phoneRingId = "clock";
+        sim.phoneRing = 5;
+        sim.localRing();
+        sim.forcedPressDelay = 500;
+        sim.ringerUserAction(sim.ringerGen, true);
+        sim.watchPhoneRing("clock", 5);
+        sim.runUntil(sim.now + 2 * S);
+        check(sim.disk.snooze > 0, "the watch's own ring is snoozed");
+        check(sim.ringerOn, "the phone ring keeps sounding");
+        eq("clock", sim.phoneRingId, "and the phone's alarm was left alone");
+        check(sim.ringer.current().phone, "the phone ring owns the ringer");
+        check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+        // A button that outlives its ring does nothing.
+        long old = sim.ringer.current().number;
+        sim.watchPhoneStop("clock", 5);
+        check(!sim.ringerOn, "stopped");
+        sim.localRing();
+        check(sim.ringer.userAction(old) == null && sim.ringer.ringing(), "an old button does not reach the next ring");
+    }
+
     static void forkLateReportKeepsANewerStart() {
         // p1's first start fails; the phone replays p1 under the same name and that start shows, before
         // the report of the first arrives. p1 keeps the fork, alone or after p2 replaced it.
@@ -1402,6 +1488,9 @@ public final class AlarmSimTest {
         k.run("a late stop leaves a newer alert in the fork", AlarmSimTest::lateForkStopKeepsANewerAlert);
         k.run("an action stays with its ring when the id is reused", AlarmSimTest::actionStaysWithItsRingOfAReusedId);
         k.run("a sync of two live rings keeps their names", AlarmSimTest::syncOfTwoLiveRingsKeepsTheirNames);
+        k.run("overlapping failed starts give the alert back", AlarmSimTest::overlappingFailedStartsGiveTheAlertBack);
+        k.run("a failed start does not bring a replaced alert back", AlarmSimTest::failedStartKeepsAReplacedAlertGone);
+        k.run("a button of AlarmRinger acts on the ring it showed", AlarmSimTest::ringerActionStaysWithItsOwner);
         k.run("a late failure report keeps a newer start", AlarmSimTest::forkLateReportKeepsANewerStart);
         k.run("an older ring's late Snooze keeps the newer one", AlarmSimTest::forkOlderSnoozeKeepsTheNewer);
         k.run("a local ring the fork cannot start rings in AlarmRinger", AlarmSimTest::failedLocalStartStillRings);

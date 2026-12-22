@@ -38,10 +38,10 @@ public class BridgeAlarmReceiver extends BroadcastReceiver {
                 break;
             }
             case ACTION_SNOOZE:
-                AlarmRinger.userAction(c, true);
+                AlarmRinger.userAction(c, true, intent.getLongExtra(AlarmRinger.EXTRA_OWNER, 0));
                 break;
             case ACTION_DISMISS:
-                AlarmRinger.userAction(c, false);
+                AlarmRinger.userAction(c, false, intent.getLongExtra(AlarmRinger.EXTRA_OWNER, 0));
                 break;
             case Intent.ACTION_BOOT_COMPLETED:
             case Intent.ACTION_MY_PACKAGE_REPLACED:

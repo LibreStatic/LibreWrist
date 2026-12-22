@@ -18,6 +18,8 @@ import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.Log;
 
+import shminterop.shmbridge.common.RingerOwner;
+
 /**
  * Global state of the alarm ringer (local or mirrored from the phone): sound and vibration with
  * {@code USAGE_ALARM}, wake lock, and {@code category=alarm} notification with full-screen intent
@@ -31,12 +33,12 @@ public final class AlarmRinger {
     static final int ID = 0x5b1f;
     static final long MAX_RING_MS = 10 * 60 * 1000L;
 
+    /** Long extra of the notification's buttons: the number of the owner they show. */
+    static final String EXTRA_OWNER = "owner";
+
+    /** Whose ring sounds; every button carries its number ({@link RingerOwner}). */
+    private static final RingerOwner OWNER = new RingerOwner();
     /** State read by RingActivity. */
-    static volatile boolean ringing;
-    static volatile boolean fromPhone;
-    static volatile String phoneId;
-    /** The phone's name for that ring (0: not named). */
-    private static volatile long phoneRing;
     static volatile String label;
     static volatile boolean canSnooze = true;
 
@@ -57,7 +59,15 @@ public final class AlarmRinger {
 
     private AlarmRinger() {}
 
-    static boolean isRinging() { return ringing; }
+    static boolean isRinging() { return OWNER.ringing(); }
+
+    /** The owner RingActivity shows, or null when silent. */
+    static RingerOwner.Owner owner() { return OWNER.current(); }
+
+    private static boolean isFromPhone() {
+        RingerOwner.Owner o = OWNER.current();
+        return o != null && o.phone;
+    }
 
     static void setUi(UiListener l) { ui = l; }
 
@@ -73,12 +83,9 @@ public final class AlarmRinger {
 
     private static void startNow(Context c, boolean phone, String id, long ring, String lbl, boolean snoozable) {
         appCtx = c;
-        if (ringing) {
+        if (!OWNER.ring(phone, id, ring, System.currentTimeMillis())) {
             if (phone) {
                 // Adoption: the phone's ring takes over the ringer that is already sounding (local or previous).
-                fromPhone = true;
-                phoneId = id;
-                phoneRing = ring;
                 if (lbl != null) label = lbl;
                 canSnooze = snoozable;
                 Log.i(BridgeHub.TAG, "alarm already ringing: adopts phone id=" + id);
@@ -87,10 +94,6 @@ public final class AlarmRinger {
             }
             return;
         }
-        ringing = true;
-        fromPhone = phone;
-        phoneId = phone ? id : null;
-        phoneRing = phone ? ring : 0;
         label = lbl;
         canSnooze = snoozable;
         try {
@@ -110,21 +113,23 @@ public final class AlarmRinger {
         notifyUi();
     }
 
-    /** User button (activity or notification action). */
-    static void userAction(Context c, final boolean snooze) {
+    /** User button (activity or notification action) of the owner numbered {@code owner}. */
+    static void userAction(Context c, final boolean snooze, final long owner) {
         final Context ctx = c.getApplicationContext();
         main.post(new Runnable() {
             @Override public void run() {
-                if (!ringing) return;
-                if (fromPhone && phoneId != null) {
+                RingerOwner.Owner o = OWNER.userAction(owner);
+                if (o == null) return;
+                if (o.phone && o.id != null) {
                     BridgeHub.get(ctx).send(snooze ? "alarm/snooze" : "alarm/dismiss",
-                            AlarmMirror.ringRef(phoneId, phoneRing));
+                            AlarmMirror.ringRef(o.id, o.ring));
                 } else if (snooze) {
                     AlarmMirror.snoozeLocal(ctx);
                 }
                 Log.i(BridgeHub.TAG, "alarm: " + (snooze ? "snooze" : "dismiss")
-                        + " (origin=" + (fromPhone ? "phone" : "local") + ")");
-                stopNow(ctx);
+                        + " (origin=" + (o.phone ? "phone" : "local") + ")");
+                // A phone ring that took over meanwhile keeps ringing.
+                if (!OWNER.ringing()) stopNow(ctx);
             }
         });
     }
@@ -133,19 +138,15 @@ public final class AlarmRinger {
         final Context ctx = c.getApplicationContext();
         main.post(new Runnable() {
             @Override public void run() {
-                if (!ringing || !fromPhone) return;
-                if (id != null && !id.isEmpty() && phoneId != null && !phoneId.equals(id)) {
-                    Log.i(BridgeHub.TAG, "alarm/stop for another id (" + id + "), ignored");
-                    return;
-                }
-                stopNow(ctx);
+                if (OWNER.stopFromPhone(id)) stopNow(ctx);
+                else if (OWNER.ringing()) Log.i(BridgeHub.TAG, "alarm/stop id=" + id + ": the ringer rings another alarm, ignored");
             }
         });
     }
 
     private static void stopNow(Context c) {
         main.removeCallbacks(timeout);
-        ringing = false;
+        OWNER.silenced();
         try { if (ringtone != null) ringtone.stop(); } catch (Throwable ignored) {}
         ringtone = null;
         try { if (vibrator != null) vibrator.cancel(); } catch (Throwable ignored) {}
@@ -209,7 +210,11 @@ public final class AlarmRinger {
     }
 
     private static PendingIntent alarmBroadcast(Context c, String action) {
-        Intent i = new Intent(action).setClass(c, BridgeAlarmReceiver.class);
+        RingerOwner.Owner o = OWNER.current();
+        Intent i = new Intent(action).setClass(c, BridgeAlarmReceiver.class)
+                .putExtra(EXTRA_OWNER, o == null ? 0 : o.number);
+        // The owner's number is also the data, so a button of an earlier notification keeps its own.
+        i.setData(android.net.Uri.fromParts("owner", String.valueOf(o == null ? 0 : o.number), null));
         return PendingIntent.getBroadcast(c, 4, i,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
@@ -223,7 +228,7 @@ public final class AlarmRinger {
             Notification.Builder b = new Notification.Builder(c, CHANNEL)
                     .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
                     .setContentTitle(label != null ? label : CallMirror.str(c, "alarm_title"))
-                    .setContentText(CallMirror.str(c, fromPhone ? "alarm_from_phone" : "alarm_local"))
+                    .setContentText(CallMirror.str(c, isFromPhone() ? "alarm_from_phone" : "alarm_local"))
                     .setCategory(Notification.CATEGORY_ALARM)
                     .setOngoing(true)
                     .setLocalOnly(true)

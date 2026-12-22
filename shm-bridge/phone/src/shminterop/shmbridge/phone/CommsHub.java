@@ -98,9 +98,9 @@ final class CommsHub implements BridgeLink.Listener {
     // A callback or hello request stays pending across the settling retry, which then reads and
     // sends like that request. The 10-second follow-up alone never adds to the alarm history (a
     // trigger learned there could mark a late genuine ring as a reminder) and sends only a time
-    // the watch has not received.
-    // A refused send is not marked as sent, so a later read still sends a changed time. An
-    // unchanged time is sent again only for a callback or a new hello, never by a timer read.
+    // the link queue has not accepted.
+    // A refused send stays pending, so the next read, a timer read included, sends it, even for a
+    // time accepted earlier. Once accepted, only a callback or a new hello sends that time again.
     private final AlarmNextPublisher alarmNext = new AlarmNextPublisher();
     // Both run the read directly on the hub handler, so removeCallbacks cancels them completely.
     private final Runnable verifySchedule = () -> readAlarmNext(true);

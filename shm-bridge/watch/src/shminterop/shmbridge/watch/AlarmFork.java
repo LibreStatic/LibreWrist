@@ -10,6 +10,8 @@ import org.json.JSONObject;
 import shminterop.shmbridge.common.ForkOwner;
 
 import java.util.Calendar;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Phone alarm in the fork of Samsung's Alarm app
@@ -58,10 +60,12 @@ final class AlarmFork {
     }
 
     /**
-     * The last ring, to ring it again after {@link #pause}, and the one whose alert it replaced, for
-     * {@link #startFailed}. Guarded by the class lock.
+     * The rings {@link ForkOwner} may still know, by alert name: to ring the current one again after
+     * {@link #pause}, and one that failed in {@link AlarmRinger}. Guarded by the class lock.
      */
-    private static Ring last, replaced;
+    private static final Map<Long, Ring> RINGS = new LinkedHashMap<Long, Ring>() {
+        @Override protected boolean removeEldestEntry(Map.Entry<Long, Ring> e) { return size() > 16; }
+    };
     /** Until then the fork's actions are ignored: the bridge stopped it on purpose ({@link #pause}). */
     private static volatile long quietUntil;
     /** The dismiss that follows {@link #pause} has not arrived yet: only that one is ignored. */
@@ -184,8 +188,8 @@ final class AlarmFork {
                     .putExtra(EXTRA_START, start);
             c.startActivity(i);
             OWNER.rang(id, r.ring, System.currentTimeMillis(), r.alert, start);
-            if (last == null || last.alert != r.alert) replaced = last;
-            last = r;
+            RINGS.remove(r.alert); // a replay is again the newest
+            RINGS.put(r.alert, r);
             Log.i(BridgeHub.TAG, "fork: ring id=" + id);
             return true;
         } catch (Exception e) {
@@ -259,11 +263,12 @@ final class AlarmFork {
         Log.i(BridgeHub.TAG, "fork: resume");
         // Same ring: keep the instant it was first sent, which the fallback alarm's coverage reads.
         long ra = OWNER.ringAt(), pra = OWNER.phoneRingAt();
-        if (ring(c, last)) {
+        Ring r = RINGS.get(OWNER.alert());
+        if (r != null && ring(c, r)) {
             OWNER.rangAgain(ra, pra);
         } else {
             OWNER.ended();
-            ringInstead(c, last);
+            ringInstead(c, r);
         }
     }
 
@@ -290,16 +295,15 @@ final class AlarmFork {
      */
     static synchronized void startFailed(Context c, long start) {
         Log.w(BridgeHub.TAG, "fork: start " + start + " failed in the fork");
-        Ring failed = last;
+        Ring failed = RINGS.get(OWNER.alert());
         ForkOwner.Failed f = OWNER.startFailed(start, System.currentTimeMillis());
-        if (replaced != null && replaced.alert == OWNER.alert()) last = replaced;
         if (f.sendStop) sendStop(c, OWNER.phoneId());
         if (f.ringInstead) ringInstead(c, failed);
     }
 
     /** The bridge's own ringer rings what the fork could not; its actions and stops have their own origin and id. */
     private static void ringInstead(Context c, Ring r) {
-        if (AlarmMirror.syncEnabled(c)) AlarmRinger.start(c, r.id != null, r.id, r.ring, r.label, r.canSnooze);
+        if (r != null && AlarmMirror.syncEnabled(c)) AlarmRinger.start(c, r.id != null, r.id, r.ring, r.label, r.canSnooze);
     }
 
     /**

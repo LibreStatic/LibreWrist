@@ -10,6 +10,8 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import shminterop.shmbridge.common.RingerOwner;
+
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -23,6 +25,8 @@ public class RingActivity extends Activity implements AlarmRinger.UiListener {
 
     private TextView labelView;
     private Button snooze;
+    /** The number of the owner on screen ({@link RingerOwner}): the buttons act on that one. */
+    private long owner;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -54,14 +58,14 @@ public class RingActivity extends Activity implements AlarmRinger.UiListener {
         snooze = new Button(this);
         snooze.setText(CallMirror.str(this, "alarm_snooze"));
         snooze.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { AlarmRinger.userAction(RingActivity.this, true); }
+            @Override public void onClick(View v) { AlarmRinger.userAction(RingActivity.this, true, owner); }
         });
         root.addView(snooze);
 
         Button dismiss = new Button(this);
         dismiss.setText(CallMirror.str(this, "alarm_dismiss"));
         dismiss.setOnClickListener(new View.OnClickListener() {
-            @Override public void onClick(View v) { AlarmRinger.userAction(RingActivity.this, false); }
+            @Override public void onClick(View v) { AlarmRinger.userAction(RingActivity.this, false, owner); }
         });
         root.addView(dismiss);
 
@@ -89,13 +93,15 @@ public class RingActivity extends Activity implements AlarmRinger.UiListener {
     }
 
     private void refresh() {
-        if (!AlarmRinger.isRinging()) {
+        RingerOwner.Owner o = AlarmRinger.owner();
+        if (o == null) {
             finish();
             return;
         }
+        owner = o.number;
         String l = AlarmRinger.label;
         labelView.setText((l != null ? l + "\n" : "")
-                + CallMirror.str(this, AlarmRinger.fromPhone ? "alarm_from_phone" : "alarm_local"));
+                + CallMirror.str(this, o.phone ? "alarm_from_phone" : "alarm_local"));
         snooze.setVisibility(AlarmRinger.canSnooze ? View.VISIBLE : View.GONE);
     }
 }
