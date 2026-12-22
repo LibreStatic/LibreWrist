@@ -49,6 +49,10 @@ final class AlarmFork {
     private static volatile long lastTs;
     /** Last {@link #stop}: a ring that the bridge delays is not started after it. */
     static volatile long stoppedAt;
+    /** Last stop actually sent to the fork (see {@link #freeForLocal}). */
+    private static volatile long stopSentAt;
+    /** The fork applies a stop up to 2 s after its last start: a newer start in that time could be stopped too. */
+    private static final long STOP_SETTLE_MS = 2500;
     /** Until then the fork's actions are ignored: the bridge stopped it on purpose ({@link #pause}). */
     private static volatile long quietUntil;
     /** The dismiss that follows {@link #pause} has not arrived yet: only that one is ignored. */
@@ -68,6 +72,28 @@ final class AlarmFork {
     static boolean coveredByFork(long t) {
         long ra = phoneRingAt;
         return ra > 0 && ra >= t - 60_000L;
+    }
+
+    /**
+     * Whether the bridge's own fallback ring may use the fork. Not while the fork shows a phone
+     * alert: the fork has one alert, and taking it over would leave that phone alarm's later stop and
+     * the user's Snooze or Dismiss on it applied to the watch's ring. Not right after a stop either,
+     * which the fork may still apply to a newer start. {@link AlarmRinger} rings instead; its
+     * actions and stops have their own origin and id.
+     */
+    private static boolean freeForLocal() {
+        if (ringing && phoneId != null) return false;
+        return System.currentTimeMillis() - stopSentAt >= STOP_SETTLE_MS;
+    }
+
+    /**
+     * Rings the bridge's own fallback alarm in the fork if {@link #freeForLocal}, under the lock of
+     * {@link #stop}. Returns false when the fork is not free and nothing was sent.
+     */
+    static synchronized boolean ringLocalIfFree(Context c, long ts) {
+        if (!freeForLocal()) return false;
+        ring(c, null, null, true, ts);
+        return true;
     }
 
     // ---- enablement ---------------------------------------------------------------------
@@ -180,11 +206,26 @@ final class AlarmFork {
     }
 
     /**
-     * Sends {@code /c_alarm/stopped} to the fork: the phone alarm stopped ringing.
+     * Sends {@code /c_alarm/stopped} to the fork: the phone alarm stopped ringing. A stop for a phone
+     * alarm the fork no longer rings is not sent, as in {@link AlarmRinger#stopFromPhone}: the fork's
+     * alert is then the watch's own ring or another phone alarm's. A delayed ring started before the
+     * stop is still cancelled ({@link #stoppedAt}).
      */
     static synchronized void stop(Context c, String id) {
-        ringing = false;
         stoppedAt = System.currentTimeMillis();
+        if (id != null && !id.isEmpty()) {
+            String owner = phoneId;
+            if (ringing && owner == null && localRing) {
+                Log.i(BridgeHub.TAG, "fork: alarm/stop id=" + id + " kept off the watch's own ring");
+                return;
+            }
+            if (owner != null && !owner.equals(id)) {
+                Log.i(BridgeHub.TAG, "fork: alarm/stop for another id (" + id + "), ignored");
+                return;
+            }
+        }
+        ringing = false;
+        stopSentAt = stoppedAt;
         sendStop(c, id);
     }
 

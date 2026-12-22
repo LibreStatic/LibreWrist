@@ -165,7 +165,10 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   A persistently stale setting cannot be distinguished from a silent reminder by time alone.
 - Watch → phone: `alarm/snooze`, `alarm/dismiss` (the phone tries the Clock app notification
   action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM`, and finally `cancelNotification`).
-- UI priority on the watch: Alarm fork → `AlarmRinger` (our own fallback).
+- UI priority on the watch: Alarm fork → `AlarmRinger` (our own fallback). The fork shows one
+  alert, so the watch's own fallback ring does not take it over while it shows a phone alert, or
+  within 2.5 s of a stop it may still apply: `AlarmRinger` rings instead. A phone `alarm/stop`
+  reaches the fork only while its alert is that phone alarm's, as in `AlarmRinger`.
 - Fork ⇄ bridge (local intents, protected by the signature permission
   `<prefix>.shmbridge.permission.ALARM_LINK`):
   - Bridge → fork: `/c_alarm/started` and `/c_alarm/front` (startActivity to `LinkActivity`),

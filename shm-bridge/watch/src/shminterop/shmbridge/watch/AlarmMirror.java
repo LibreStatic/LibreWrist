@@ -250,11 +250,11 @@ public final class AlarmMirror {
             return;
         }
         Log.i(BridgeHub.TAG, "local alarm: no ring from the phone in " + GRACE_MS + " ms, the local one rings");
-        if (AlarmFork.enabled(c)) {
-            AlarmFork.ring(c, null, null, true, t > 0 ? t : System.currentTimeMillis());
-        } else {
-            AlarmRinger.start(c, false, null, null, true);
+        if (AlarmFork.enabled(c) && AlarmFork.ringLocalIfFree(c, t > 0 ? t : System.currentTimeMillis())) {
+            return;
         }
+        // Without the fork, or while it belongs to a phone alert: the bridge's own ringer.
+        AlarmRinger.start(c, false, null, null, true);
     }
 
     /**
