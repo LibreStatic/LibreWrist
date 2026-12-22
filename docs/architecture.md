@@ -111,17 +111,22 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   `t + 5 s` that rings even if the link is down; `t` is null unless the next alarm clock belongs
   to the Clock app, since other apps' `setAlarmClock()` never post a ring. The watch keeps the
   snooze of a ring that happened only on the watch apart from `t`: `alarm/next` replaces or
-  clears only `t`, and the single platform alarm is armed for the earlier of the two. Each fire
+  clears only `t`, and each of the two has its own platform alarm, armed as soon as it is saved,
+  so a fire of one never has to arm the other. Each fire
   carries the fire time it was armed for, which names its occurrence, and a fire whose
   occurrence is no longer saved is dropped, so a fire dispatched before a replacement neither
   rings early, rings twice nor clears it. An unchanged `t` keeps its occurrence; the watch
   still asks Android again, since nothing saved proves an earlier arming was accepted. Reaching
   a fire time is not taken as delivery: an occurrence leaves only when its fire is consumed or
   `alarm/next` replaces it, and an overdue one is armed again so the platform delivers it at
-  once; only a re-arm after boot or an update drops occurrences more than 10 min overdue. The
+  once; only a re-arm after boot, an update or an exact-alarm permission change drops
+  occurrences more than 10 min overdue. The
   fallback counts only phone rings sent to the fork as coverage, never the watch's own rings.
-  On the first re-arm after an upgrade from watch bridge 1.18, which kept such a snooze in the
-  phone's slot, a saved time within one snooze of now is kept as a snooze too. Phone bridge 1.15
+  After an upgrade from watch bridge 1.18, which kept such a snooze in the phone's slot, a saved
+  time within one snooze of now is copied as a possible snooze before anything else changes the
+  saved times. The first `alarm/next` settles it (the phone sends its alarm on every hello, so
+  that update follows the reconnection): the same time means it was the phone's alarm and the
+  copy leaves; another time keeps it as a snooze. Phone bridge 1.15
   can send these updates without a new callback, so it needs watch bridge 1.19), `alarm/ring` (the watch
   uses its `ts`, the notification's post time, as the alert's time, not the saved slot, which a
   newer `alarm/next` may have moved on),

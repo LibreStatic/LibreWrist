@@ -4,16 +4,17 @@ package shminterop.shmbridge.common;
  * Decisions for the watch's local fallback alarm ({@code AlarmMirror}), kept free of Android so
  * they can be tested on the JVM.
  *
- * <p>The watch arms one platform alarm but keeps two occurrences: the phone's next alarm
+ * <p>The watch keeps two occurrences, each with its own platform alarm: the phone's next alarm
  * ({@code alarm/next}) and the snooze of a ring that happened only on the watch. A phone update
- * replaces only the phone's occurrence, so it never drops a watch-only snooze; the platform
- * alarm is armed for whichever occurrence comes first.</p>
+ * replaces only the phone's occurrence, so it never drops a watch-only snooze. Neither occurrence
+ * waits for the other one to fire before it is armed, so no second platform call is needed once
+ * the first one fires.</p>
  *
  * <p>An occurrence leaves only when its fire is consumed or the phone replaces it. Reaching its
- * fire time proves nothing: the fire may still be queued, or the platform alarm may have been
- * busy with the other occurrence. An overdue occurrence is therefore armed again (the platform
- * delivers it at once) rather than dropped. Only a re-arm after boot or an update drops an
- * occurrence, and only one that is {@link #STALE_MS} overdue.</p>
+ * fire time proves nothing: the fire may still be queued, or the process may have ended before it
+ * consumed the fire. An overdue occurrence is therefore armed again (the platform delivers it at
+ * once) rather than dropped. Only a re-arm after boot, an update or an exact-alarm permission
+ * change drops an occurrence, and only one that is {@link #STALE_MS} overdue.</p>
  *
  * <p>A fire carries the fire time it was armed for, which names its occurrence. A fire whose
  * occurrence is no longer saved (consumed, replaced or cleared) is dropped, so a fire that was
@@ -29,7 +30,10 @@ public final class AlarmSlot {
      * the time it carries was dispatched for an older arming while the newer one was being set.
      */
     public static final long EARLY_FIRE_MS = 1000;
-    /** A re-arm after boot or an update drops an occurrence whose fire time passed this long ago. */
+    /**
+     * A re-arm after boot, an update or an exact-alarm permission change drops an occurrence whose
+     * fire time passed this long ago.
+     */
     public static final long STALE_MS = 10 * 60 * 1000L;
 
     private AlarmSlot() {}
@@ -44,18 +48,23 @@ public final class AlarmSlot {
         return t > 0 && fireAt(t) > now;
     }
 
-    /** A re-arm after boot or an update drops the occurrence {@code t}: its fire is {@link #STALE_MS} overdue. */
+    /** A re-arm drops the occurrence {@code t}: its fire is {@link #STALE_MS} overdue. */
     public static boolean stale(long t, long now) {
         return t > 0 && now - fireAt(t) >= STALE_MS;
     }
 
     /**
-     * The occurrence to arm: the earlier one of the phone's alarm {@code t} and the watch-only
-     * snooze {@code snooze}, overdue or not, or 0 when neither is set.
+     * The phone's occurrence after {@code alarm/next}: an unchanged time keeps its occurrence, due
+     * or not, since its fire may still be on its way; a new time is kept only while its fire time is
+     * ahead; {@code next <= 0} clears it. The watch-only snooze is not touched.
+     *
+     * @param saved the saved phone occurrence, 0 if none
+     * @param next  the time the phone sent, 0 for none
      */
-    public static long next(long t, long snooze) {
-        if (t > 0 && snooze > 0) return Math.min(t, snooze);
-        return t > 0 ? t : Math.max(snooze, 0);
+    public static long phoneSlot(long saved, long next, long now) {
+        if (next <= 0) return 0;
+        if (next == saved) return saved;
+        return live(next, now) ? next : 0;
     }
 
     /**
@@ -80,5 +89,20 @@ public final class AlarmSlot {
      */
     public static boolean maybeLegacySnooze(long t, long now, long snoozeMs) {
         return live(t, now) && t <= now + snoozeMs;
+    }
+
+    /**
+     * Whether a copy made by {@link #maybeLegacySnooze} stays a watch-only snooze once the first
+     * {@code alarm/next} after the upgrade arrives. The phone sends its current alarm on every
+     * hello, so that update follows the upgrade's reconnection. If it names the copied time, the
+     * copy was the phone's alarm and leaves, and a later cancel or move cannot leave it ringing. If
+     * it names another time, the copy is taken as a watch snooze: the saved time alone cannot tell
+     * that apart from a phone alarm that changed while the link was down for the upgrade.
+     *
+     * @param copy the copied time
+     * @param next the time in the first phone update, 0 for none
+     */
+    public static boolean keepLegacyCopy(long copy, long next) {
+        return copy > 0 && copy != next;
     }
 }
