@@ -60,8 +60,9 @@ public final class Link {
             switch (path) {
                 case "/c_alarm/started":
                     cancelPendingKill();
-                    sAlert = alert;
                     started(c, data);
+                    // Only a start that went through replaces the alert the user may still act on.
+                    sAlert = alert;
                     break;
                 case "/c_alarm/stopped": {
                     long delay = getLastStarted() + 2000 - System.currentTimeMillis();

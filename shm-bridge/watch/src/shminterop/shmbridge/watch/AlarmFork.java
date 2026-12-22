@@ -103,7 +103,7 @@ final class AlarmFork {
      * @param canSnooze whether the alarm can be snoozed
      * @param ts    fire instant (epoch ms)
      */
-    static void ring(Context c, String id, String label, boolean canSnooze, long ts) {
+    static synchronized void ring(Context c, String id, String label, boolean canSnooze, long ts) {
         try {
             Calendar cal = Calendar.getInstance();
             cal.setTimeInMillis(ts);
@@ -142,20 +142,18 @@ final class AlarmFork {
             wrapper.put("wearingState", true);
 
             // The fork names this alert in the user's action (EXTRA_ALERT), which can reach the
-            // bridge after the next ring took the fork.
-            long alert = OWNER.rang(id, System.currentTimeMillis());
+            // bridge after the next ring took the fork. The owner changes only once the start was
+            // handed over, so a failed start leaves the alert that is still showing as it was.
+            long now = System.currentTimeMillis();
+            long alert = OWNER.nextAlert(id, now);
             Intent i = new Intent()
                     .setComponent(LINK_ACTIVITY)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     .putExtra("path", "/c_alarm/started")
                     .putExtra("data", wrapper.toString())
                     .putExtra(EXTRA_ALERT, alert);
-            try {
-                c.startActivity(i);
-            } catch (RuntimeException e) {
-                OWNER.ended();
-                throw e;
-            }
+            c.startActivity(i);
+            OWNER.rang(id, now, alert);
             lastId = id;
             lastLabel = label;
             lastCanSnooze = canSnooze;

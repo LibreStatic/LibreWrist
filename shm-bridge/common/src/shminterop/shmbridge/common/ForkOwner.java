@@ -45,25 +45,40 @@ public final class ForkOwner {
         }
     }
 
-    private Kind kind = Kind.NONE;
-    private String phoneId;
+    /** One alert sent to the fork: its owner, its name and whether the phone has stopped its ring. */
+    private static final class Alert {
+        static final Alert NONE = new Alert(Kind.NONE, null, 0, false);
+        final Kind kind;
+        final String phoneId;
+        /** Echoed by the fork in the user's action. 0 is never a name (an older fork names none). */
+        final long name;
+        /** A phone {@code alarm/stop} for its id arrived: the ring the user saw is over on the phone. */
+        final boolean stopped;
+
+        Alert(Kind kind, String phoneId, long name, boolean stopped) {
+            this.kind = kind;
+            this.phoneId = phoneId;
+            this.name = name;
+            this.stopped = stopped;
+        }
+
+        boolean isPhone(String id) { return kind == Kind.PHONE && id.equals(phoneId); }
+        Alert stop() { return kind == Kind.PHONE ? new Alert(kind, phoneId, name, true) : this; }
+    }
+
     /**
-     * Names the alert of the last ring: the fork echoes it in the user's action, which may reach the
-     * bridge after the next ring took the fork. 0 is never an alert (an older fork names none).
+     * The alert of the last ring, and the one it replaced: the user's action can reach the bridge
+     * after the next ring took the fork, so it names its alert.
      */
-    private long alert;
-    /** The owner of the alert the last ring replaced, which a late action may still name. */
-    private Kind prevKind = Kind.NONE;
-    private String prevPhoneId;
-    private long prevAlert;
+    private Alert cur = Alert.NONE, prev = Alert.NONE;
+    /** The last name given: names only grow, even after the current alert was dismissed. */
+    private long lastName;
     /** The alert is sounding: set on ring, cleared on stop and on the user's action. */
     private boolean ringing;
     private long ringAt, phoneRingAt, stoppedAt, stopSentAt;
 
-    public synchronized Kind kind() { return kind; }
-
-    public synchronized String phoneId() { return phoneId; }
-
+    public synchronized Kind kind() { return cur.kind; }
+    public synchronized String phoneId() { return cur.phoneId; }
     public synchronized boolean ringing() { return ringing; }
 
     /** When the last ring was sent to the fork. */
@@ -81,24 +96,40 @@ public final class ForkOwner {
      * apply to a newer start.
      */
     public synchronized boolean freeForLocal(long now) {
-        if (ringing && kind == Kind.PHONE) return false;
+        if (ringing && cur.kind == Kind.PHONE) return false;
         return now - stopSentAt >= STOP_SETTLE_MS;
     }
 
     /**
-     * A ring is sent to the fork: {@code id} is the phone alarm's, null for the watch's own ring.
-     * Returns the alert's name, which goes to the fork with the start.
+     * The name a ring for {@code id} (null: the watch's own ring) would get. A ring of the same
+     * live owner (a replay of a phone ring the phone has not stopped, or the watch's ring again)
+     * keeps the name, so an action taken on the earlier start still names the current alert.
      */
-    public synchronized long rang(String id, long now) {
-        prevKind = kind;
-        prevPhoneId = phoneId;
-        prevAlert = alert;
-        alert = Math.max(alert + 1, now);
-        kind = id == null ? Kind.LOCAL : Kind.PHONE;
-        phoneId = id;
+    public synchronized long nextAlert(String id, long now) {
+        boolean same = id == null ? cur.kind == Kind.LOCAL : cur.isPhone(id) && !cur.stopped;
+        return same ? cur.name : Math.max(lastName + 1, now);
+    }
+
+    /**
+     * A ring for {@code id} (null: the watch's own ring) reached the fork under {@code alert}, from
+     * {@link #nextAlert}. Called only once the start was handed to the fork, so a failed start
+     * changes nothing.
+     */
+    public synchronized void rang(String id, long now, long alert) {
+        if (alert != cur.name) {
+            lastName = Math.max(lastName, alert);
+            prev = cur;
+            cur = new Alert(id == null ? Kind.LOCAL : Kind.PHONE, id, alert, false);
+        }
         ringing = true;
         ringAt = now;
         if (id != null) phoneRingAt = now;
+    }
+
+    /** {@link #nextAlert} and {@link #rang} together; returns the alert's name. */
+    public synchronized long rang(String id, long now) {
+        long alert = nextAlert(id, now);
+        rang(id, now, alert);
         return alert;
     }
 
@@ -108,12 +139,21 @@ public final class ForkOwner {
         if (phoneRingAt > 0) this.phoneRingAt = phoneRingAt;
     }
 
-    /** A phone {@code alarm/stop} for {@code id} (null or empty: any). */
+    /**
+     * A phone {@code alarm/stop} for {@code id} (null or empty: any). The ring it names is over on
+     * the phone, so a late action on that alert is not sent; the fork is stopped only while it
+     * shows that alert.
+     */
     public synchronized Stop stop(String id, long now) {
         stoppedAt = now;
         if (id != null && !id.isEmpty()) {
-            if (ringing && kind == Kind.LOCAL) return Stop.KEPT_LOCAL;
-            if (kind == Kind.PHONE && !id.equals(phoneId)) return Stop.OTHER_ID;
+            if (prev.isPhone(id)) prev = prev.stop();
+            if (cur.isPhone(id)) cur = cur.stop();
+            if (ringing && cur.kind == Kind.LOCAL) return Stop.KEPT_LOCAL;
+            if (cur.kind == Kind.PHONE && !id.equals(cur.phoneId)) return Stop.OTHER_ID;
+        } else {
+            prev = prev.stop();
+            cur = cur.stop();
         }
         ringing = false;
         stopSentAt = now;
@@ -127,35 +167,30 @@ public final class ForkOwner {
 
     /**
      * The user's Snooze or Dismiss on the fork's alert named {@code alert} (0: not named, the current
-     * one). A Dismiss of a phone alert, and any action on the watch's own ring, leaves no owner; a
-     * phone Snooze keeps it, so the phone alarm's later stop still matches. An action on the alert
-     * the last ring replaced goes to that alert's owner and leaves the current one alone; an action
-     * on an older alert, or one this process never sent, is ignored.
+     * one). It goes to the owner of that alert: the current one, or the one the last ring replaced
+     * (the current owner is then left alone). An action on an older alert, on one this process never
+     * sent, or on a phone ring the phone has stopped is not sent. A Dismiss of the current phone
+     * alert, and any action on the watch's own ring, leaves no owner; a phone Snooze keeps it, so
+     * the phone alarm's later stop still matches.
      */
     public synchronized Action userAction(boolean snooze, long alert) {
-        if (alert != 0 && alert != this.alert) {
-            if (alert != prevAlert || prevKind == Kind.NONE) return new Action(Route.NONE, null);
-            Kind k = prevKind;
-            String id = prevPhoneId;
-            prevKind = Kind.NONE;
-            prevPhoneId = null;
-            return k == Kind.PHONE ? new Action(Route.PHONE, id) : new Action(Route.LOCAL, null);
+        if (alert != 0 && alert != cur.name) {
+            if (alert != prev.name) return new Action(Route.NONE, null);
+            Alert a = prev;
+            prev = Alert.NONE;
+            return route(a);
         }
         ringing = false;
-        switch (kind) {
-            case PHONE: {
-                String id = phoneId;
-                if (!snooze) {
-                    kind = Kind.NONE;
-                    phoneId = null;
-                }
-                return new Action(Route.PHONE, id);
-            }
-            case LOCAL:
-                kind = Kind.NONE;
-                return new Action(Route.LOCAL, null);
-            default:
-                return new Action(Route.NONE, null);
+        Alert a = cur;
+        if (a.kind == Kind.LOCAL || (a.kind == Kind.PHONE && !snooze)) cur = Alert.NONE;
+        return route(a);
+    }
+
+    private static Action route(Alert a) {
+        switch (a.kind) {
+            case PHONE: return a.stopped ? new Action(Route.NONE, null) : new Action(Route.PHONE, a.phoneId);
+            case LOCAL: return new Action(Route.LOCAL, null);
+            default: return new Action(Route.NONE, null);
         }
     }
 }

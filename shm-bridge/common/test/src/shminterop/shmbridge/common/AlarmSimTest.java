@@ -108,6 +108,8 @@ public final class AlarmSimTest {
         int screenGen;
         /** The alert's name the bridge sent with the start, echoed in the user's action. */
         long screenAlert;
+        /** When the phone last ended each ring (its alarm/stop reached the watch), by id. */
+        final Map<String, Long> phoneStopAt = new HashMap<>();
         boolean screenAliveAcrossCrash;
         boolean ringerOn, ringerFromPhone;
         String ringerId;
@@ -383,6 +385,7 @@ public final class AlarmSimTest {
         }
 
         void watchPhoneStop(String id) {
+            phoneStopAt.put(id, now);
             if (fork) {
                 int sentForGen = screenGen;
                 int kindAtSend = screenKind;
@@ -453,6 +456,7 @@ public final class AlarmSimTest {
             int kind = screenKind;
             String id = screenId;
             long alert = screenAlert;
+            long startedAt = screenStartedAt;
             screenKind = 0;
             // The fork's broadcast reaches the bridge later: a ring may take the fork meanwhile.
             final boolean knownAtTap = !screenAliveAcrossCrash;
@@ -460,15 +464,21 @@ public final class AlarmSimTest {
             long delay = forcedActionDelay >= 0 ? forcedActionDelay
                     : chance(0.9) ? rand(10, 300) : rand(300, 3 * S);
             forcedActionDelay = -1;
-            at(now + delay, () -> forkActionArrives(kind, id, alert, snooze, knownAtTap && deaths == deathsAtTap));
+            at(now + delay, () -> forkActionArrives(kind, id, alert, startedAt, snooze, knownAtTap && deaths == deathsAtTap));
         }
 
-        void forkActionArrives(int kind, String id, long alert, boolean snooze, boolean known) {
+        void forkActionArrives(int kind, String id, long alert, long startedAt, boolean snooze, boolean known) {
             if (!deviceOn) return;
             ensureProcess(); // the fork's broadcast starts the bridge
             ForkOwner.Action a = owner.userAction(snooze, alert);
             if (kind == 1 && known && a.route != ForkOwner.Route.LOCAL) violation("local alert's action routed to " + a.route); // F3
-            if (kind == 2 && known && (a.route != ForkOwner.Route.PHONE || !id.equals(a.id))) {
+            // A phone alert's action goes to that phone alarm, unless the phone already ended the
+            // ring the user saw: sending it then could reach a later ring under the same id.
+            boolean ended = phoneStopAt.getOrDefault(id == null ? "" : id, Long.MIN_VALUE) >= startedAt;
+            if (kind == 2 && known && ended && a.route != ForkOwner.Route.NONE) {
+                violation("phone alert " + id + "'s action sent after the phone ended its ring");
+            }
+            if (kind == 2 && known && !ended && (a.route != ForkOwner.Route.PHONE || !id.equals(a.id))) {
                 violation("phone alert " + id + "'s action routed to " + a.route + " " + a.id);
             }
             if (a.route == ForkOwner.Route.LOCAL && snooze) watchSnooze();
@@ -583,6 +593,7 @@ public final class AlarmSimTest {
             final long createdAt;
             long endedAt = Long.MAX_VALUE;
             boolean handled;
+            long handledAt;
 
             Occ(long at, boolean snooze, long createdAt) {
                 this.at = at;
@@ -649,8 +660,8 @@ public final class AlarmSimTest {
                             if (rang) errors.add("ring for " + (o - T0) + " at " + (r.at - T0) + " that was not pending or not due");
                             break;
                         }
-                        if (p) phone.handled = true;
-                        if (sn) snooze.handled = true;
+                        if (p) { phone.handled = true; phone.handledAt = r.at; }
+                        if (sn) { snooze.handled = true; snooze.handledAt = r.at; }
                         boolean suppressed = ringer || lastRingIn >= o - AlarmCore.RING_MATCH_BEFORE_MS;
                         if (suppressed && rang) errors.add("ring for " + (o - T0) + " although covered");
                         if (!suppressed && !rang && !crashed) errors.add("no ring for due " + (o - T0) + " at " + (r.at - T0));
@@ -668,9 +679,9 @@ public final class AlarmSimTest {
                     long off = offs.get(k), b = boots.get(k);
                     if (b >= o.createdAt && off <= due) due = Math.max(due, b + MAX_DELIVERY + 300);
                 }
-                if (due > end || o.handled || o.endedAt < due) continue;
+                if (due > end || (o.handled && o.handledAt <= due) || o.endedAt < due) continue;
                 if (excused(o, due)) continue;
-                errors.add((o.snooze ? "snooze " : "phone ") + (o.at - T0) + " never handled");
+                errors.add((o.snooze ? "snooze " : "phone ") + (o.at - T0) + (o.handled ? " handled late, at " + (o.handledAt - T0) : " never handled"));
             }
         }
 
@@ -955,6 +966,54 @@ public final class AlarmSimTest {
         check(a.route == ForkOwner.Route.PHONE && "p2".equals(a.id), "an older fork's action goes to the current alert");
     }
 
+    static void forkLateActionAfterReplayOrStop() {
+        Sim sim = quiet(true);
+        // The phone replays a live ring twice (state syncs) while the user's Dismiss is on its way:
+        // the replays keep the alert's name, so the Dismiss still reaches p1.
+        sim.watchPhoneRing("p1");
+        sim.forcedActionDelay = 3 * S;
+        sim.forkUserAction(sim.screenGen, false);
+        sim.runUntil(sim.now + 500);
+        sim.watchPhoneRing("p1");
+        sim.runUntil(sim.now + 500);
+        sim.watchPhoneRing("p1");
+        sim.runUntil(sim.now + 3 * S);
+        check(sim.violations.isEmpty(), "the replayed ring's action reaches p1: " + sim.violations);
+        sim.watchPhoneStop("p1");
+        sim.runUntil(sim.now + 5 * S);
+        // The phone ends p2's ring and the watch's own ring takes the fork before p2's Snooze arrives:
+        // the Snooze is not sent, since a later ring could reuse p2's id on the phone.
+        sim.watchPhoneRing("p2");
+        sim.forcedActionDelay = 3 * S;
+        sim.forkUserAction(sim.screenGen, true);
+        sim.runUntil(sim.now + 200);
+        sim.watchPhoneStop("p2");
+        sim.runUntil(sim.now + 2600);
+        sim.localRing();
+        eq(1, sim.screenKind, "the watch's own ring on the fork");
+        sim.runUntil(sim.now + S);
+        eq(ForkOwner.Kind.LOCAL, sim.owner.kind(), "the watch's ring keeps the fork");
+        check(sim.violations.isEmpty(), "no action for an ended ring: " + sim.violations);
+        // A start that fails changes nothing: the owner changes only in rang().
+        long name = sim.owner.nextAlert("p3", sim.now);
+        check(name > 0, "a name is offered");
+        eq(ForkOwner.Kind.LOCAL, sim.owner.kind(), "a failed start leaves the owner");
+    }
+
+    static void lateReceiverIsFlagged() {
+        // The reference model checks when an occurrence was handled, not only that it was.
+        for (long late : new long[]{3 * S, 30 * S}) {
+            Sim sim = quiet(false);
+            sim.watchNext(T0 + MIN);
+            sim.receiverDelayOverride(T0 + MIN + G + late);
+            sim.runUntil(T0 + MIN + G + MIN);
+            Model m = new Model();
+            m.check(sim.trace, sim.now);
+            boolean flagged = m.errors.stream().anyMatch(e -> e.contains("handled late"));
+            eq(late > MAX_DELIVERY, flagged, "a receiver " + late / S + " s after the fire time");
+        }
+    }
+
     static void publisherSendsSettledRequests() {
         Sim sim = new Sim(3, false, true);
         sim.pRefuseSend = 0;
@@ -1029,6 +1088,8 @@ public final class AlarmSimTest {
         k.run("the fork keeps phone alerts and the watch's rings apart", AlarmSimTest::forkKeepsOwnersApart);
         k.run("the fork's delayed stop never reaches a newer alert", AlarmSimTest::forkDelayedStopNotOnNewerAlert);
         k.run("a late fork action reaches the alert it was taken on", AlarmSimTest::forkLateActionKeepsItsAlert);
+        k.run("a replayed or ended ring keeps a late action where it belongs", AlarmSimTest::forkLateActionAfterReplayOrStop);
+        k.run("the reference model flags a late receiver", AlarmSimTest::lateReceiverIsFlagged);
         k.run("the phone sends settled requests and retries refused sends", AlarmSimTest::publisherSendsSettledRequests);
         k.run("an unchanged time due before its fire is handled still rings", AlarmSimTest::unchangedDueTimeStillRings);
         k.run("phone publisher rules", AlarmSimTest::publisherRules);

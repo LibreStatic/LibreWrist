@@ -11,8 +11,10 @@ written as states, events and invariants. The decisions live in three Android-fr
 | `ForkOwner` | watch | `AlarmFork` | who owns the fork's single alert, stop and action routing |
 
 `AlarmWindow` (phone) classifies Clock notifications as the ring or a pre-alarm reminder. It feeds
-the phone's `alarm/ring`, and only a request (a callback or a hello) may add a trigger time to its
-history.
+the phone's `alarm/ring`. Its history gets trigger times from two producers: a schedule read
+that handles a request (a callback or a hello), and a notification that looks like a ringing Clock
+alarm, which records Android's live alarm clock (`CommsHub.ringAllowed`) before it is classified.
+A timer read alone (the settling retry with no request, or the follow-up) never adds one.
 
 ## Phone: `alarm/next`
 
@@ -49,7 +51,10 @@ occurrence + 5 s. The fire intent carries that fire time.
 | boot, package replaced, exact-alarm permission change | occurrences whose fire is 10 min overdue are dropped |
 | any event, first after 1.18 | a saved `t` within 10 min of now is copied to `snooze` and marked; the first `alarm/next` drops the copy if it names the same time |
 
-After every event, each slot is armed again (or cancelled) on the platform.
+`alarm/next` (every hello brings one), a handled fire, the user's watch snooze and a re-arm (boot,
+package replaced, exact-alarm permission change) each arm both slots again on the platform, or
+cancel an empty one. Turning alarm sync off cancels both. `alarm/ring` and a dropped fire change
+no arming.
 
 ## Fork: alert owner
 
@@ -57,8 +62,12 @@ After every event, each slot is armed again (or cancelled) on the platform.
 whether the alert is sounding. A phone ring takes the alert, and so does a local ring when the fork
 is free. A phone `alarm/stop` reaches the fork only while the alert is that phone alarm's. Each
 ring names its alert, and the fork echoes that name in the user's Snooze or Dismiss, which may
-reach the bridge after the next ring took the alert. The action goes to the owner of the alert it
-names: the current one, or the one the last ring replaced. An action on an older alert is ignored.
+reach the bridge after the next ring took the alert. A replay of a live phone ring (the phone
+resends active rings when it syncs) keeps the alert's name. The action goes to the owner of the
+alert it names: the current one, or the one the last ring replaced. It is not sent for an older
+alert, or for a phone ring that the phone has already ended (its `alarm/stop` arrived), since a
+later ring may reuse the id on the phone. The owner changes only once the start was handed to the
+fork, so a failed start leaves the alert that is still showing as it was.
 
 ## Invariants
 
@@ -71,8 +80,8 @@ names: the current one, or the one the last ring replaced. An action on an older
    It is handled as the saved `t`'s, as 1.18 did. This happens at most once per slot after the
    upgrade.
 3. **At most once.** An occurrence is consumed and committed before it rings.
-4. **Scheduling.** Every event asks the platform again for every saved occurrence. Nothing saved
-   is taken as proof that an earlier arming was accepted. A slot never waits for the other
+4. **Scheduling.** Every event that arms (above) asks the platform again for every saved
+   occurrence. Nothing saved is taken as proof that an earlier arming was accepted. A slot never waits for the other
    one to fire before it is armed.
 5. **Cancellation.** A phone occurrence replaced or cleared before its fire is handled does not
    ring. Being overdue is not cancellation: an occurrence leaves only when its fire is consumed,
@@ -91,7 +100,8 @@ names: the current one, or the one the last ring replaced. An action on an older
     next ring.
 11. **Fork.** A phone stop never ends the watch's own ring or another phone alarm's alert. A local
     ring never takes over a phone alert, and not within 2.5 s of a stop (the fork applies a stop up
-    to 2 s after its last start). An action reaches the owner of the alert it was taken on.
+    to 2 s after its last start). An action reaches the owner of the alert it was taken on, and is
+    never sent for a phone ring the phone has ended.
 
 ## Tests
 
@@ -112,8 +122,13 @@ historical finding. `AlarmSlotTest` and `AlarmWindowTest` cover the helpers. Run
   fallback before it fires. This is pre-existing.
 - After a bridge process death, the bridge no longer knows who owns the fork's alert: a phone stop
   may end it and a local ring may take it over. This is pre-existing and not made worse here.
-- An Alarm fork built before 0.15.26 names no alert, so its actions go to the current owner. The
+- An Alarm fork built before 0.15.27 names no alert, so its actions go to the current owner. The
   next build rebuilds the fork, since its injected code changed.
+- The fork names the new alert once it has handed the start to Samsung's alarm service, which
+  shows it a moment later. An action taken on the old alert in that moment names the new one.
+- An action and the phone's `alarm/stop` can cross on the link. If the phone then reuses the id
+  for a new ring before the action arrives, the action reaches that ring. Both happen within the
+  link's latency; this is pre-existing.
 - One watch snooze at a time: snoozing a second watch-only ring replaces a pending one.
 - A process death between the commit and the platform call can leave an occurrence unarmed until
   the next event (a hello re-arms it); one between consuming a fire and ringing loses that ring.
