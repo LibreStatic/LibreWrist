@@ -47,6 +47,15 @@ public final class ForkOwner {
 
     private Kind kind = Kind.NONE;
     private String phoneId;
+    /**
+     * Names the alert of the last ring: the fork echoes it in the user's action, which may reach the
+     * bridge after the next ring took the fork. 0 is never an alert (an older fork names none).
+     */
+    private long alert;
+    /** The owner of the alert the last ring replaced, which a late action may still name. */
+    private Kind prevKind = Kind.NONE;
+    private String prevPhoneId;
+    private long prevAlert;
     /** The alert is sounding: set on ring, cleared on stop and on the user's action. */
     private boolean ringing;
     private long ringAt, phoneRingAt, stoppedAt, stopSentAt;
@@ -76,13 +85,21 @@ public final class ForkOwner {
         return now - stopSentAt >= STOP_SETTLE_MS;
     }
 
-    /** A ring was sent to the fork: {@code id} is the phone alarm's, null for the watch's own ring. */
-    public synchronized void rang(String id, long now) {
+    /**
+     * A ring is sent to the fork: {@code id} is the phone alarm's, null for the watch's own ring.
+     * Returns the alert's name, which goes to the fork with the start.
+     */
+    public synchronized long rang(String id, long now) {
+        prevKind = kind;
+        prevPhoneId = phoneId;
+        prevAlert = alert;
+        alert = Math.max(alert + 1, now);
         kind = id == null ? Kind.LOCAL : Kind.PHONE;
         phoneId = id;
         ringing = true;
         ringAt = now;
         if (id != null) phoneRingAt = now;
+        return alert;
     }
 
     /** The same ring sent again after a pause: the instants it was first sent stay. */
@@ -109,11 +126,21 @@ public final class ForkOwner {
     }
 
     /**
-     * The user's Snooze or Dismiss on the fork's alert. A Dismiss of a phone alert, and any action on
-     * the watch's own ring, leaves no owner; a phone Snooze keeps it, so the phone alarm's later stop
-     * still matches.
+     * The user's Snooze or Dismiss on the fork's alert named {@code alert} (0: not named, the current
+     * one). A Dismiss of a phone alert, and any action on the watch's own ring, leaves no owner; a
+     * phone Snooze keeps it, so the phone alarm's later stop still matches. An action on the alert
+     * the last ring replaced goes to that alert's owner and leaves the current one alone; an action
+     * on an older alert, or one this process never sent, is ignored.
      */
-    public synchronized Action userAction(boolean snooze) {
+    public synchronized Action userAction(boolean snooze, long alert) {
+        if (alert != 0 && alert != this.alert) {
+            if (alert != prevAlert || prevKind == Kind.NONE) return new Action(Route.NONE, null);
+            Kind k = prevKind;
+            String id = prevPhoneId;
+            prevKind = Kind.NONE;
+            prevPhoneId = null;
+            return k == Kind.PHONE ? new Action(Route.PHONE, id) : new Action(Route.LOCAL, null);
+        }
         ringing = false;
         switch (kind) {
             case PHONE: {

@@ -16,8 +16,10 @@ public class AlarmForkReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         String path = intent.getStringExtra("path");
         String data = intent.getStringExtra("data");
+        // 0 from an older fork, which names no alert.
+        long alert = intent.getLongExtra(AlarmFork.EXTRA_ALERT, 0);
         if (path != null) {
-            AlarmFork.onForkAction(context.getApplicationContext(), path, data);
+            AlarmFork.onForkAction(context.getApplicationContext(), path, data, alert);
         }
     }
 }

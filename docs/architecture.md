@@ -114,7 +114,8 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
   snooze of a ring that happened only on the watch apart from `t`: `alarm/next` replaces or
   clears only `t`, and each of the two has its own platform alarm, armed as soon as it is saved,
   so a fire of one never has to arm the other. Each fire
-  carries the fire time it was armed for, which names its occurrence, and a fire whose
+  carries the fire time it was armed for, which names its occurrence (a fire armed by watch
+  bridge 1.18 carries none and is handled as the saved `t`'s, as in 1.18), and a fire whose
   occurrence is no longer saved is dropped, so a fire dispatched before a replacement neither
   rings early, rings twice nor clears it. An unchanged `t` keeps its occurrence; the watch
   still asks Android again, since nothing saved proves an earlier arming was accepted. Reaching
@@ -176,7 +177,9 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
     `/c_alarm/stopped|muted|snoozeChanged` (broadcast to `LinkReceiver`). `front` brings the
     ringing alert back on top after the bridge dismisses a copy of the alarm in Samsung's Alarm
     app, because the dismiss opens that app over the alert.
-  - Fork → bridge: `/w_alarm/dismiss|snooze`.
+  - Fork → bridge: `/w_alarm/dismiss|snooze`, with the `alert` extra that the start named.
+    A late action still goes to the alert it was taken on, even after the next ring took the
+    fork.
   - Samsung's dismiss only reaches its alert screen. So a copy that is already ringing is dismissed
     before the fork rings. A copy hidden behind the fork's alert is dismissed while the fork is
     stopped for a moment; the fork's own dismiss from that stop is not sent to the phone.

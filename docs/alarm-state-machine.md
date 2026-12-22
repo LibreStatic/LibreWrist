@@ -44,7 +44,7 @@ occurrence + 5 s. The fire intent carries that fire time.
 | --- | --- |
 | `alarm/next` (t) | `t` replaced; an unchanged time keeps its occurrence, due or not; a new time already past is not kept; `snooze` untouched |
 | user snoozes a watch-only ring | `snooze` = now + 10 min - 5 s (replaces a pending watch snooze) |
-| fire (fire time f) | dropped unless f - 5 s is a saved occurrence and now >= f - 1 s; otherwise consumed (both slots if equal) and committed, then rings unless a ring is sounding or a phone ring arrived from 1 min before it |
+| fire (fire time f) | dropped unless f - 5 s is a saved occurrence and now >= f - 1 s; otherwise consumed (both slots if equal) and committed, then rings unless a ring is sounding or a phone ring arrived from 1 min before it. A fire armed by watch bridge 1.18 carries no fire time: it is always handled, as in 1.18, and consumes the saved `t` |
 | `alarm/ring` | `ringAt` = now |
 | boot, package replaced, exact-alarm permission change | occurrences whose fire is 10 min overdue are dropped |
 | any event, first after 1.18 | a saved `t` within 10 min of now is copied to `snooze` and marked; the first `alarm/next` drops the copy if it names the same time |
@@ -55,8 +55,10 @@ After every event, each slot is armed again (or cancelled) on the platform.
 
 `ForkOwner` holds one owner: nobody, the watch's own ring, or one phone alarm by id, plus
 whether the alert is sounding. A phone ring takes the alert, and so does a local ring when the fork
-is free. A phone `alarm/stop` reaches the fork only while the alert is that phone alarm's. The
-user's Snooze or Dismiss goes to the current owner.
+is free. A phone `alarm/stop` reaches the fork only while the alert is that phone alarm's. Each
+ring names its alert, and the fork echoes that name in the user's Snooze or Dismiss, which may
+reach the bridge after the next ring took the alert. The action goes to the owner of the alert it
+names: the current one, or the one the last ring replaced. An action on an older alert is ignored.
 
 ## Invariants
 
@@ -65,7 +67,9 @@ user's Snooze or Dismiss goes to the current owner.
 2. **Occurrence identity.** A fire names its occurrence by its fire time. It rings only while that
    occurrence is saved, so a fire dispatched before a replacement, a second delivery, or an intent
    whose extras were updated for a newer arming never rings early, rings twice or clears its
-   successor.
+   successor. The one exception is a fire armed by watch bridge 1.18, which carries no fire time.
+   It is handled as the saved `t`'s, as 1.18 did. This happens at most once per slot after the
+   upgrade.
 3. **At most once.** An occurrence is consumed and committed before it rings.
 4. **Scheduling.** Every event asks the platform again for every saved occurrence. Nothing saved
    is taken as proof that an earlier arming was accepted. A slot never waits for the other
@@ -95,7 +99,7 @@ user's Snooze or Dismiss goes to the current owner.
 phone (Clock app, Android's next alarm clock, Xiaomi's setting), link (refused sends, frames dropped
 by a disconnect, reconnect hellos), platform (refused arming, delivery jitter, receiver delays,
 duplicate deliveries, updated extras), process deaths at the commit points, reboots, the fork's
-single alert with its delayed stop, and `AlarmRinger`. An independent reference model reads only
+single alert with its delayed stop and late user actions, and `AlarmRinger`. An independent reference model reads only
 what the watch received, which fires the platform delivered and when, what the user did and what
 rang, and decides from the invariants above what had to ring. Scripted sequences cover each
 historical finding. `AlarmSlotTest` and `AlarmWindowTest` cover the helpers. Run with
@@ -108,6 +112,8 @@ historical finding. `AlarmSlotTest` and `AlarmWindowTest` cover the helpers. Run
   fallback before it fires. This is pre-existing.
 - After a bridge process death, the bridge no longer knows who owns the fork's alert: a phone stop
   may end it and a local ring may take it over. This is pre-existing and not made worse here.
+- An Alarm fork built before 0.15.26 names no alert, so its actions go to the current owner. The
+  next build rebuilds the fork, since its injected code changed.
 - One watch snooze at a time: snoozing a second watch-only ring replaces a pending one.
 - A process death between the commit and the platform call can leave an occurrence unarmed until
   the next event (a hello re-arms it); one between consuming a fire and ringing loses that ring.

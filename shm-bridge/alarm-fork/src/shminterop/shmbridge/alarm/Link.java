@@ -32,6 +32,8 @@ public final class Link {
     static final String ACTION_OUT = "shminterop.shmbridge.alarm.OUT";
     static final String EXTRA_PATH = "path";
     static final String EXTRA_DATA = "data";
+    /** Long extra: the bridge's name for the alert it starts, echoed in what the app sends back. */
+    static final String EXTRA_ALERT = "alert";
 
     // AlarmWatch 1.3.05.5 (obfuscated)
     private static final String JSON_MODEL = "o2.b";          // a(String) -> o2.c (alarmItem)
@@ -43,16 +45,22 @@ public final class Link {
 
     private static final Handler sHandler = new Handler(Looper.getMainLooper());
     private static Runnable sKillRunnable;
+    /** The alert of the last start: the user's action names it, so the bridge routes it to that alert's owner. */
+    private static volatile long sAlert;
 
     private Link() {}
 
-    /** Dispatches an incoming message. {@code done} is called when finished (for goAsync). */
-    static void dispatch(Context c, String path, String data, Runnable done) {
+    /**
+     * Dispatches an incoming message. {@code alert} names the alert of a start (0 otherwise);
+     * {@code done} is called when finished (for goAsync).
+     */
+    static void dispatch(Context c, String path, String data, long alert, Runnable done) {
         Log.i(TAG, "in " + path);
         try {
             switch (path) {
                 case "/c_alarm/started":
                     cancelPendingKill();
+                    sAlert = alert;
                     started(c, data);
                     break;
                 case "/c_alarm/stopped": {
@@ -185,7 +193,8 @@ public final class Link {
         Log.i(TAG, "out " + path + " " + data);
         Intent i = new Intent(ACTION_OUT).setPackage(BRIDGE_PKG)
                 .putExtra(EXTRA_PATH, path)
-                .putExtra(EXTRA_DATA, data);
+                .putExtra(EXTRA_DATA, data)
+                .putExtra(EXTRA_ALERT, sAlert);
         c.sendBroadcast(i, PERM);
     }
 }

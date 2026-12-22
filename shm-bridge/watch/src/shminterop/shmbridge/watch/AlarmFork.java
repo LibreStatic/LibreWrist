@@ -29,6 +29,8 @@ final class AlarmFork {
     static final String PERM = "shminterop.shmbridge.permission.ALARM_LINK";
     static final String ACTION_IN = "shminterop.shmbridge.alarm.IN";
     static final String ACTION_OUT = "shminterop.shmbridge.alarm.OUT";
+    /** Long extra: the alert's name, sent with {@code /c_alarm/started} and echoed in the fork's actions. */
+    static final String EXTRA_ALERT = "alert";
     static final ComponentName LINK_ACTIVITY =
             new ComponentName(FORK_PKG, "shminterop.shmbridge.alarm.LinkActivity");
 
@@ -139,14 +141,21 @@ final class AlarmFork {
             wrapper.put("alarmItem", item.toString());
             wrapper.put("wearingState", true);
 
+            // The fork names this alert in the user's action (EXTRA_ALERT), which can reach the
+            // bridge after the next ring took the fork.
+            long alert = OWNER.rang(id, System.currentTimeMillis());
             Intent i = new Intent()
                     .setComponent(LINK_ACTIVITY)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     .putExtra("path", "/c_alarm/started")
-                    .putExtra("data", wrapper.toString());
-            c.startActivity(i);
-
-            OWNER.rang(id, System.currentTimeMillis());
+                    .putExtra("data", wrapper.toString())
+                    .putExtra(EXTRA_ALERT, alert);
+            try {
+                c.startActivity(i);
+            } catch (RuntimeException e) {
+                OWNER.ended();
+                throw e;
+            }
             lastId = id;
             lastLabel = label;
             lastCanSnooze = canSnooze;
@@ -244,7 +253,7 @@ final class AlarmFork {
      * Receives an action from the fork (broadcast {@link #ACTION_OUT}). Translates
      * {@code /w_alarm/dismiss} and {@code /w_alarm/snooze} into messages to the phone.
      */
-    static void onForkAction(Context c, String path, String data) {
+    static void onForkAction(Context c, String path, String data, long alert) {
         boolean userAction = "/w_alarm/dismiss".equals(path) || "/w_alarm/snooze".equals(path);
         if (System.currentTimeMillis() < quietUntil && (!userAction || quietDismissPending)) {
             // Only the fork's own dismiss after the pause is dropped: a dismiss or snooze on the
@@ -258,7 +267,7 @@ final class AlarmFork {
             return;
         }
         boolean snooze = "/w_alarm/snooze".equals(path);
-        ForkOwner.Action a = OWNER.userAction(snooze);
+        ForkOwner.Action a = OWNER.userAction(snooze, alert);
         switch (a.route) {
             case LOCAL:
                 // The bridge's own fallback alarm: there is no phone alarm to control.

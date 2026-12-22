@@ -12,6 +12,6 @@ public class LinkReceiver extends BroadcastReceiver {
         String path = i.getStringExtra(Link.EXTRA_PATH);
         if (path == null) return;
         PendingResult pr = goAsync();
-        Link.dispatch(c.getApplicationContext(), path, i.getStringExtra(Link.EXTRA_DATA), pr::finish);
+        Link.dispatch(c.getApplicationContext(), path, i.getStringExtra(Link.EXTRA_DATA), 0, pr::finish);
     }
 }
