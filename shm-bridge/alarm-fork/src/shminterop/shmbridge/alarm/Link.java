@@ -34,6 +34,8 @@ public final class Link {
     static final String EXTRA_DATA = "data";
     /** Long extra: the bridge's name for the alert it starts, echoed in what the app sends back. */
     static final String EXTRA_ALERT = "alert";
+    /** Tells the bridge that the named alert's start did not go through (not one of Samsung's paths). */
+    static final String PATH_FAILED = "/w_alarm/failed";
 
     // AlarmWatch 1.3.05.5 (obfuscated)
     private static final String JSON_MODEL = "o2.b";          // a(String) -> o2.c (alarmItem)
@@ -60,9 +62,16 @@ public final class Link {
             switch (path) {
                 case "/c_alarm/started":
                     cancelPendingKill();
-                    started(c, data);
-                    // Only a start that went through replaces the alert the user may still act on.
-                    sAlert = alert;
+                    try {
+                        started(c, data);
+                        // Only a start that went through replaces the alert the user may still act on.
+                        sAlert = alert;
+                    } catch (Exception e) {
+                        Log.e(TAG, "start failed", e);
+                        // The bridge already gave the alert to this ring: it takes that back. A replay
+                        // of the alert already showing changed nothing.
+                        if (alert != 0 && alert != sAlert) out(c, PATH_FAILED, "", alert);
+                    }
                     break;
                 case "/c_alarm/stopped": {
                     long delay = getLastStarted() + 2000 - System.currentTimeMillis();
@@ -191,11 +200,15 @@ public final class Link {
      * instead of sending it to the Wear nodes, it hands it to the bridge.
      */
     public static void send(Context c, String path, String data) {
+        out(c, path, data, sAlert);
+    }
+
+    private static void out(Context c, String path, String data, long alert) {
         Log.i(TAG, "out " + path + " " + data);
         Intent i = new Intent(ACTION_OUT).setPackage(BRIDGE_PKG)
                 .putExtra(EXTRA_PATH, path)
                 .putExtra(EXTRA_DATA, data)
-                .putExtra(EXTRA_ALERT, sAlert);
+                .putExtra(EXTRA_ALERT, alert);
         c.sendBroadcast(i, PERM);
     }
 }

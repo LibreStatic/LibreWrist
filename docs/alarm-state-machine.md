@@ -18,20 +18,22 @@ A timer read alone (the settling retry with no request, or the follow-up) never 
 
 ## Phone: `alarm/next`
 
-State: the request flag (a callback or hello not yet handled), the last pair read (Android's
+State: the request flags (a callback or hello whose read has not settled yet, and one whose send
+the link queue has not accepted yet), the last pair read (Android's
 trigger time, the time to mirror) and when it was first seen, the follow-up flag, and the last
 time the link queue accepted.
 
-- **Request** (Android's next-alarm callback, or the watch's hello): sets the request flag and
-  reads.
+- **Request** (Android's next-alarm callback, or the watch's hello): sets both request
+  flags and reads.
 - **Read**: a new wide pair (the time to mirror is more than 65 min after Android's alarm clock, as
   with Xiaomi's Bedtime reminder) waits 1.5 s and is read again (the retry). Once settled, a wide
   pair schedules a single follow-up read 10 s later, which catches a Xiaomi setting written without
-  a callback. A settled read clears the request flag. A request always sends. A timer read (the
-  retry with no pending request, or the follow-up) sends only a time the queue has not accepted
-  yet.
-- **Send**: only an accepted send is recorded. A refused one is sent again by the next read or
-  hello. A frame dropped by a disconnect is sent again by the hello after the reconnect, since
+  a callback. A settled read clears the first flag, so a later timer read does not teach the
+  ring history. A request always sends. A timer read with no send pending sends only a time the
+  queue has not accepted yet.
+- **Send**: only an accepted send is recorded, and only it clears the second flag. A refused one is
+  sent again by the next read or hello, even for a time accepted earlier: the watch may have
+  dropped its copy since (alarm sync turned off and on). A frame dropped by a disconnect is sent again by the hello after the reconnect, since
   every hello is a request.
 
 ## Watch: occurrences
@@ -63,11 +65,15 @@ whether the alert is sounding. A phone ring takes the alert, and so does a local
 is free. A phone `alarm/stop` reaches the fork only while the alert is that phone alarm's. Each
 ring names its alert, and the fork echoes that name in the user's Snooze or Dismiss, which may
 reach the bridge after the next ring took the alert. A replay of a live phone ring (the phone
-resends active rings when it syncs) keeps the alert's name. The action goes to the owner of the
+resends active rings when it syncs) keeps the alert's name. Each of the watch's own rings is another
+occurrence and gets a new name. The action goes to the owner of the
 alert it names: the current one, or the one the last ring replaced. It is not sent for an older
 alert, or for a phone ring that the phone has already ended (its `alarm/stop` arrived), since a
 later ring may reuse the id on the phone. The owner changes only once the start was handed to the
-fork, so a failed start leaves the alert that is still showing as it was.
+fork, so a failed start leaves the alert that is still showing as it was. A start can still fail
+inside the fork (Samsung's alarm service does not start). The fork then reports the name
+(`/w_alarm/failed`), and the bridge gives the alert back to the owner it replaced. If the phone
+stopped that owner's ring in between, the bridge sends the stop then.
 
 ## Invariants
 
@@ -101,7 +107,8 @@ fork, so a failed start leaves the alert that is still showing as it was.
 11. **Fork.** A phone stop never ends the watch's own ring or another phone alarm's alert. A local
     ring never takes over a phone alert, and not within 2.5 s of a stop (the fork applies a stop up
     to 2 s after its last start). An action reaches the owner of the alert it was taken on, and is
-    never sent for a phone ring the phone has ended.
+    never sent for a phone ring the phone has ended. The alert of a phone ring that ended goes away,
+    also when a later start failed inside the fork.
 
 ## Tests
 
@@ -109,7 +116,7 @@ fork, so a failed start leaves the alert that is still showing as it was.
 phone (Clock app, Android's next alarm clock, Xiaomi's setting), link (refused sends, frames dropped
 by a disconnect, reconnect hellos), platform (refused arming, delivery jitter, receiver delays,
 duplicate deliveries, updated extras), process deaths at the commit points, reboots, the fork's
-single alert with its delayed stop and late user actions, and `AlarmRinger`. An independent reference model reads only
+single alert with its delayed stop, late user actions and failed starts, and `AlarmRinger`. An independent reference model reads only
 what the watch received, which fires the platform delivered and when, what the user did and what
 rang, and decides from the invariants above what had to ring. Scripted sequences cover each
 historical finding. `AlarmSlotTest` and `AlarmWindowTest` cover the helpers. Run with
@@ -122,10 +129,12 @@ historical finding. `AlarmSlotTest` and `AlarmWindowTest` cover the helpers. Run
   fallback before it fires. This is pre-existing.
 - After a bridge process death, the bridge no longer knows who owns the fork's alert: a phone stop
   may end it and a local ring may take it over. This is pre-existing and not made worse here.
-- An Alarm fork built before 0.15.27 names no alert, so its actions go to the current owner. The
+- An Alarm fork built before 0.15.28 names no alert and reports no failed start, so its actions go
+  to the current owner. The
   next build rebuilds the fork, since its injected code changed.
 - The fork names the new alert once it has handed the start to Samsung's alarm service, which
   shows it a moment later. An action taken on the old alert in that moment names the new one.
+  A failure of that service after Android accepted its start is not reported.
 - An action and the phone's `alarm/stop` can cross on the link. If the phone then reuses the id
   for a new ring before the action arrives, the action reaches that ring. Both happen within the
   link's latency; this is pre-existing.

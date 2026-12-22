@@ -71,6 +71,9 @@ public final class ForkOwner {
      * after the next ring took the fork, so it names its alert.
      */
     private Alert cur = Alert.NONE, prev = Alert.NONE;
+    /** What {@link #ringing}, {@link #ringAt} and {@link #phoneRingAt} were for {@link #prev}, for {@link #startFailed}. */
+    private boolean prevRinging;
+    private long prevRingAt, prevPhoneRingAt;
     /** The last name given: names only grow, even after the current alert was dismissed. */
     private long lastName;
     /** The alert is sounding: set on ring, cleared on stop and on the user's action. */
@@ -80,6 +83,9 @@ public final class ForkOwner {
     public synchronized Kind kind() { return cur.kind; }
     public synchronized String phoneId() { return cur.phoneId; }
     public synchronized boolean ringing() { return ringing; }
+
+    /** The current alert's name (0: none). */
+    public synchronized long alert() { return cur.name; }
 
     /** When the last ring was sent to the fork. */
     public synchronized long ringAt() { return ringAt; }
@@ -101,13 +107,14 @@ public final class ForkOwner {
     }
 
     /**
-     * The name a ring for {@code id} (null: the watch's own ring) would get. A ring of the same
-     * live owner (a replay of a phone ring the phone has not stopped, or the watch's ring again)
-     * keeps the name, so an action taken on the earlier start still names the current alert.
+     * The name a ring for {@code id} (null: the watch's own ring) would get. A replay of a phone
+     * ring the phone has not stopped keeps the name, so an action taken on the earlier start still
+     * names the current alert. Each of the watch's own rings is another occurrence and gets its own
+     * name; sending the same one again after a pause reuses {@link #alert}.
      */
     public synchronized long nextAlert(String id, long now) {
-        boolean same = id == null ? cur.kind == Kind.LOCAL : cur.isPhone(id) && !cur.stopped;
-        return same ? cur.name : Math.max(lastName + 1, now);
+        boolean replay = id != null && cur.isPhone(id) && !cur.stopped;
+        return replay ? cur.name : Math.max(lastName + 1, now);
     }
 
     /**
@@ -119,6 +126,9 @@ public final class ForkOwner {
         if (alert != cur.name) {
             lastName = Math.max(lastName, alert);
             prev = cur;
+            prevRinging = ringing;
+            prevRingAt = ringAt;
+            prevPhoneRingAt = phoneRingAt;
             cur = new Alert(id == null ? Kind.LOCAL : Kind.PHONE, id, alert, false);
         }
         ringing = true;
@@ -131,6 +141,33 @@ public final class ForkOwner {
         long alert = nextAlert(id, now);
         rang(id, now, alert);
         return alert;
+    }
+
+    /**
+     * The fork took the start of {@code alert} but could not ring it, so it still shows what it
+     * showed before: the alert that start replaced is the current one again. Returns true when the
+     * phone stopped that one meanwhile and its stop, not sent then, has to be sent now.
+     */
+    public synchronized boolean startFailed(long alert, long now) {
+        if (alert == 0) return false;
+        if (alert != cur.name) {
+            if (alert == prev.name) dropPrev();
+            return false;
+        }
+        cur = prev;
+        ringing = prevRinging;
+        ringAt = prevRingAt;
+        phoneRingAt = prevPhoneRingAt;
+        dropPrev();
+        if (!ringing || !cur.stopped) return false;
+        ringing = false;
+        stopSentAt = now;
+        return true;
+    }
+
+    private void dropPrev() {
+        prev = Alert.NONE;
+        prevRinging = false;
     }
 
     /** The same ring sent again after a pause: the instants it was first sent stay. */
@@ -156,6 +193,7 @@ public final class ForkOwner {
             cur = cur.stop();
         }
         ringing = false;
+        prevRinging = false; // the fork ends whatever it shows
         stopSentAt = now;
         return Stop.SENT;
     }
@@ -177,7 +215,7 @@ public final class ForkOwner {
         if (alert != 0 && alert != cur.name) {
             if (alert != prev.name) return new Action(Route.NONE, null);
             Alert a = prev;
-            prev = Alert.NONE;
+            dropPrev();
             return route(a);
         }
         ringing = false;

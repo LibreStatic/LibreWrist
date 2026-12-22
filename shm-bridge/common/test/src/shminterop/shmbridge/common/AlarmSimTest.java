@@ -77,6 +77,9 @@ public final class AlarmSimTest {
         long forcedReceiverAt = -1;
         /** The fork's next user action reaches the bridge this long after the tap (-1: random). */
         long forcedActionDelay = -1;
+        /** A start handed to the fork fails inside it (Samsung's alarm service does not start). */
+        double pStartFail = 0.02;
+        boolean failNextStart;
 
         // phone: the Clock app's real next ring, Android's view of it and Xiaomi's setting
         long truth, reported, vendor = -1;
@@ -398,6 +401,14 @@ public final class AlarmSimTest {
                     }
                     forkStop(sentForGen);
                 }
+                // F4. Whatever was started since, the alert of the ring that ended goes away.
+                if (kindAtSend == 2 && id.equals(idAtSend) && !screenAliveAcrossCrash) {
+                    at(now + 3 * S, () -> {
+                        if (screenGen == sentForGen && screenKind != 0 && !screenAliveAcrossCrash) {
+                            violation("phone alert " + id + " still on screen after its stop");
+                        }
+                    });
+                }
             }
             ringerStopFromPhone(id);
         }
@@ -415,6 +426,12 @@ public final class AlarmSimTest {
         // ---- fork app
 
         void forkShow(int kind, String id, long alert) {
+            if (failNextStart || chance(pStartFail)) {
+                failNextStart = false;
+                // The alert on screen stays. The fork reports a name it did not already show.
+                if (alert != screenAlert) at(now + rand(10, 300), () -> forkStartFailed(alert));
+                return;
+            }
             screenKind = kind;
             screenAlert = alert;
             screenId = id;
@@ -439,6 +456,13 @@ public final class AlarmSimTest {
             forkShow(kind, id, owner.rang(id, now));
             autoUser = auto;
             screenStartedAt = startedAt;
+        }
+
+        /** The fork's report of a failed start reaches the bridge. */
+        void forkStartFailed(long alert) {
+            if (!deviceOn) return;
+            ensureProcess();
+            if (owner.startFailed(alert, now)) forkStop(screenGen);
         }
 
         /** The fork applies a stop up to 2 s after its last start, to whatever alert it shows then. */
@@ -788,6 +812,7 @@ public final class AlarmSimTest {
         sim.pCrash = 0;
         sim.pDup = 0;
         sim.pUpdatedExtras = 0;
+        sim.pStartFail = 0;
         sim.autoUser = false;
         sim.disk.slots = true;
         sim.linkUp();
@@ -1000,6 +1025,53 @@ public final class AlarmSimTest {
         eq(ForkOwner.Kind.LOCAL, sim.owner.kind(), "a failed start leaves the owner");
     }
 
+    static void forkLocalRingsHaveTheirOwnNames() {
+        // Both of the watch's occurrences ring in the fork; the first one's Dismiss arrives after
+        // the second ring started, and the user then snoozes the second.
+        Sim sim = quiet(true);
+        sim.localRing();
+        sim.forcedActionDelay = 2 * S;
+        sim.forkUserAction(sim.screenGen, false);
+        sim.runUntil(sim.now + S);
+        sim.localRing();
+        sim.runUntil(sim.now + 2 * S);
+        sim.forcedActionDelay = 10;
+        sim.forkUserAction(sim.screenGen, true);
+        sim.runUntil(sim.now + S);
+        check(sim.violations.isEmpty(), "each local ring keeps its action: " + sim.violations);
+        check(sim.disk.snooze > 0, "the second ring is snoozed");
+    }
+
+    static void forkFailedStartGivesTheAlertBack() {
+        // p1 is on screen. p2's start is handed over but fails inside the fork. p1's stop, before or
+        // after the fork's report, still ends p1's alert.
+        for (long wait : new long[]{0, S}) {
+            Sim sim = quiet(true);
+            sim.watchPhoneRing("p1");
+            sim.runUntil(sim.now + 5 * S);
+            sim.failNextStart = true;
+            sim.watchPhoneRing("p2");
+            sim.runUntil(sim.now + wait);
+            sim.watchPhoneStop("p1");
+            sim.runUntil(sim.now + 5 * S);
+            check(sim.violations.isEmpty(), "stop " + wait + " ms after the failed start: " + sim.violations);
+            eq(0, sim.screenKind, "p1's alert ended");
+        }
+        // The watch's own ring stays the owner too: its Snooze is not lost.
+        Sim sim = quiet(true);
+        sim.localRing();
+        sim.failNextStart = true;
+        sim.watchPhoneRing("p1");
+        sim.runUntil(sim.now + S);
+        sim.watchPhoneStop("p1");
+        sim.runUntil(sim.now + 5 * S);
+        eq(1, sim.screenKind, "p1's stop leaves the watch's own ring");
+        sim.forkUserAction(sim.screenGen, true);
+        sim.runUntil(sim.now + 5 * S);
+        check(sim.disk.snooze > 0, "the watch's own ring is snoozed");
+        check(sim.violations.isEmpty(), "no ownership violation: " + sim.violations);
+    }
+
     static void lateReceiverIsFlagged() {
         // The reference model checks when an occurrence was handled, not only that it was.
         for (long late : new long[]{3 * S, 30 * S}) {
@@ -1039,6 +1111,22 @@ public final class AlarmSimTest {
         sim.pRefuseSend = 0;
         sim.runUntil(sim.now + 12 * S);
         eq(T0 + 10 * H, sim.disk.t, "sent by the next read");
+        // The watch lost its copy (alarm sync off and on). The send its hello asks for is refused:
+        // the next timer read sends it although the queue had accepted the same time before.
+        sim.truth = T0 + 9 * H;
+        sim.vendor = T0 + 9 * H;
+        sim.reported = sim.androidReported();
+        sim.phoneCallback();
+        sim.runUntil(sim.now + 3 * S);
+        eq(T0 + 9 * H, sim.disk.t, "accepted");
+        sim.disk.t = 0;
+        sim.pRefuseSend = 1;
+        sim.phoneRead(false);
+        sim.runUntil(sim.now + 3 * S);
+        eq(0L, sim.disk.t, "refused");
+        sim.pRefuseSend = 0;
+        sim.runUntil(sim.now + 12 * S);
+        eq(T0 + 9 * H, sim.disk.t, "restored by the follow-up");
     }
 
     static void unchangedDueTimeStillRings() {
@@ -1075,6 +1163,16 @@ public final class AlarmSimTest {
         q.read(false, T0 + H, T0 + H, 0);
         s = q.read(true, T0 + H, T0 + H, S);
         check(s.send, "not accepted yet: a timer read sends it");
+        // A refused request for a time accepted earlier stays pending until it is accepted. The
+        // timer read that retries it does not teach the history.
+        q.accepted(T0 + H);
+        s = q.read(false, T0 + H, T0 + H, 2 * S);
+        check(s.learn && s.send, "the request sends");
+        s = q.read(true, T0 + H, T0 + H, 3 * S);
+        check(!s.learn && s.send, "refused: the timer read sends again, without learning");
+        q.accepted(T0 + H);
+        s = q.read(true, T0 + H, T0 + H, 4 * S);
+        check(!s.send, "accepted: not resent");
     }
 
     public static void main(String[] args) {
@@ -1089,6 +1187,8 @@ public final class AlarmSimTest {
         k.run("the fork's delayed stop never reaches a newer alert", AlarmSimTest::forkDelayedStopNotOnNewerAlert);
         k.run("a late fork action reaches the alert it was taken on", AlarmSimTest::forkLateActionKeepsItsAlert);
         k.run("a replayed or ended ring keeps a late action where it belongs", AlarmSimTest::forkLateActionAfterReplayOrStop);
+        k.run("each of the watch's rings in the fork has its own name", AlarmSimTest::forkLocalRingsHaveTheirOwnNames);
+        k.run("a start that fails inside the fork gives the alert back", AlarmSimTest::forkFailedStartGivesTheAlertBack);
         k.run("the reference model flags a late receiver", AlarmSimTest::lateReceiverIsFlagged);
         k.run("the phone sends settled requests and retries refused sends", AlarmSimTest::publisherSendsSettledRequests);
         k.run("an unchanged time due before its fire is handled still rings", AlarmSimTest::unchangedDueTimeStillRings);

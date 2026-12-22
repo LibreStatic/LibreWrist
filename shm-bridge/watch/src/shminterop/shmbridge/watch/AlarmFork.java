@@ -36,10 +36,26 @@ final class AlarmFork {
 
     /** Owner of the fork's alert (nobody, the watch's own ring or one phone alarm) and its instants. */
     private static final ForkOwner OWNER = new ForkOwner();
-    /** Arguments of the last ring, to ring again after {@link #pause}. */
-    private static volatile String lastId, lastLabel;
-    private static volatile boolean lastCanSnooze;
-    private static volatile long lastTs;
+    /** Arguments of a ring. */
+    private static final class Ring {
+        final String id, label;
+        final boolean canSnooze;
+        final long ts, alert;
+
+        Ring(String id, String label, boolean canSnooze, long ts, long alert) {
+            this.id = id;
+            this.label = label;
+            this.canSnooze = canSnooze;
+            this.ts = ts;
+            this.alert = alert;
+        }
+    }
+
+    /**
+     * The last ring, to ring it again after {@link #pause}, and the one whose alert it replaced, for
+     * {@link #startFailed}. Guarded by the class lock.
+     */
+    private static Ring last, replaced;
     /** Until then the fork's actions are ignored: the bridge stopped it on purpose ({@link #pause}). */
     private static volatile long quietUntil;
     /** The dismiss that follows {@link #pause} has not arrived yet: only that one is ignored. */
@@ -104,6 +120,13 @@ final class AlarmFork {
      * @param ts    fire instant (epoch ms)
      */
     static synchronized void ring(Context c, String id, String label, boolean canSnooze, long ts) {
+        ring(c, new Ring(id, label, canSnooze, ts, OWNER.nextAlert(id, System.currentTimeMillis())));
+    }
+
+    private static void ring(Context c, Ring r) {
+        String id = r.id, label = r.label;
+        boolean canSnooze = r.canSnooze;
+        long ts = r.ts;
         try {
             Calendar cal = Calendar.getInstance();
             cal.setTimeInMillis(ts);
@@ -144,20 +167,16 @@ final class AlarmFork {
             // The fork names this alert in the user's action (EXTRA_ALERT), which can reach the
             // bridge after the next ring took the fork. The owner changes only once the start was
             // handed over, so a failed start leaves the alert that is still showing as it was.
-            long now = System.currentTimeMillis();
-            long alert = OWNER.nextAlert(id, now);
             Intent i = new Intent()
                     .setComponent(LINK_ACTIVITY)
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     .putExtra("path", "/c_alarm/started")
                     .putExtra("data", wrapper.toString())
-                    .putExtra(EXTRA_ALERT, alert);
+                    .putExtra(EXTRA_ALERT, r.alert);
             c.startActivity(i);
-            OWNER.rang(id, now, alert);
-            lastId = id;
-            lastLabel = label;
-            lastCanSnooze = canSnooze;
-            lastTs = ts;
+            OWNER.rang(id, System.currentTimeMillis(), r.alert);
+            if (last == null || last.alert != r.alert) replaced = last;
+            last = r;
             Log.i(BridgeHub.TAG, "fork: ring id=" + id);
         } catch (Exception e) {
             Log.w(BridgeHub.TAG, "fork: ring failed: " + e);
@@ -228,7 +247,7 @@ final class AlarmFork {
         Log.i(BridgeHub.TAG, "fork: resume");
         // Same ring: keep the instant it was first sent, which the fallback alarm's coverage reads.
         long ra = OWNER.ringAt(), pra = OWNER.phoneRingAt();
-        ring(c, lastId, lastLabel, lastCanSnooze, lastTs);
+        ring(c, last);
         OWNER.rangAgain(ra, pra);
     }
 
@@ -248,10 +267,25 @@ final class AlarmFork {
     // ---- fork -> phone ------------------------------------------------------------------
 
     /**
+     * The fork could not ring {@code alert} after its start was handed over: the alert it replaced
+     * is still the one showing, and gets the stop the phone sent meanwhile.
+     */
+    private static synchronized void startFailed(Context c, long alert) {
+        Log.w(BridgeHub.TAG, "fork: the start of alert " + alert + " failed in the fork");
+        boolean stop = OWNER.startFailed(alert, System.currentTimeMillis());
+        if (replaced != null && replaced.alert == OWNER.alert()) last = replaced;
+        if (stop) sendStop(c, OWNER.phoneId());
+    }
+
+    /**
      * Receives an action from the fork (broadcast {@link #ACTION_OUT}). Translates
      * {@code /w_alarm/dismiss} and {@code /w_alarm/snooze} into messages to the phone.
      */
     static void onForkAction(Context c, String path, String data, long alert) {
+        if ("/w_alarm/failed".equals(path)) {
+            startFailed(c, alert);
+            return;
+        }
         boolean userAction = "/w_alarm/dismiss".equals(path) || "/w_alarm/snooze".equals(path);
         if (System.currentTimeMillis() < quietUntil && (!userAction || quietDismissPending)) {
             // Only the fork's own dismiss after the pause is dropped: a dismiss or snooze on the

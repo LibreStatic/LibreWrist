@@ -6,9 +6,10 @@ package shminterop.shmbridge.common;
  * sends. The host simulation drives the same code. Invariants: {@code docs/alarm-state-machine.md}.
  *
  * <p>A request is an Android callback or a hello; a timer read is the settling retry or the
- * one-off 10-second follow-up. A request stays pending until a settled read handles it, so a read
- * deferred while a new Xiaomi pair settles still sends. A timer read sends only a time the link
- * queue has not accepted yet; a request always sends.</p>
+ * one-off 10-second follow-up. A request teaches the ring history until a settled read handles it,
+ * and stays to be sent until the link queue accepts a send, so neither a read deferred while a new
+ * Xiaomi pair settles nor a refused send loses it. Without a request to send, a timer read sends
+ * only a time the queue has not accepted yet.</p>
  */
 public final class AlarmNextPublisher {
 
@@ -31,11 +32,15 @@ public final class AlarmNextPublisher {
     }
 
     private final AlarmWindow.ScheduleCheck check = new AlarmWindow.ScheduleCheck();
-    private boolean requestPending;
+    /** A request no settled read has handled yet: it may teach the history. */
+    private boolean learnPending;
+    /** A request whose send the queue has not accepted yet: the watch may not hold even an unchanged time. */
+    private boolean sendPending;
 
-    /** A callback or hello asked for the time: it stays pending until a settled read handles it. */
+    /** A callback or hello asked for the time. */
     public void requested() {
-        requestPending = true;
+        learnPending = true;
+        sendPending = true;
     }
 
     /**
@@ -47,10 +52,9 @@ public final class AlarmNextPublisher {
      * @param elapsed  monotonic clock (ms)
      */
     public Step read(boolean timer, long reported, long t, long elapsed) {
-        if (!timer) requestPending = true;
-        boolean request = requestPending;
+        if (!timer) requested();
         Step s = new Step();
-        s.learn = request;
+        s.learn = learnPending;
         s.t = t;
         if (t - reported <= AlarmWindow.PRE_ALERT_MAX_MS) s.cancelFollowUp = true;
         if (!check.ready(reported, t, elapsed)) {
@@ -63,13 +67,14 @@ public final class AlarmNextPublisher {
             s.cancelFollowUp = true;
             s.followUpIn = FOLLOW_UP_MS;
         }
-        requestPending = false;
-        s.send = check.shouldSend(t, !request);
+        learnPending = false;
+        s.send = check.shouldSend(t, !sendPending);
         return s;
     }
 
     /** The link queue accepted the send of {@code t}; a refused send is not recorded, so a later read retries it. */
     public void accepted(long t) {
+        sendPending = false;
         check.sent(t);
     }
 }
