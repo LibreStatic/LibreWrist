@@ -27,6 +27,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+import shminterop.shmbridge.common.AlarmNextPublisher;
 import shminterop.shmbridge.common.AlarmWindow;
 import shminterop.shmbridge.common.Hello;
 import shminterop.shmbridge.common.LinkPolicy;
@@ -95,11 +96,9 @@ final class CommsHub implements BridgeLink.Listener {
     // sends like that request. The 10-second follow-up alone never adds to the alarm history (a
     // trigger learned there could mark a late genuine ring as a reminder) and sends only a time
     // the watch has not received.
-    private final AlarmWindow.ScheduleCheck scheduleCheck = new AlarmWindow.ScheduleCheck();
     // A refused send is not marked as sent, so a later read still sends a changed time. An
-    // unchanged time is sent again only for a callback or a new hello, never by a timer read:
-    // a repeat of a time the watch already reached would drop a snooze kept on the watch.
-    private boolean alarmRequestPending;
+    // unchanged time is sent again only for a callback or a new hello, never by a timer read.
+    private final AlarmNextPublisher alarmNext = new AlarmNextPublisher();
     // Both run the read directly on the hub handler, so removeCallbacks cancels them completely.
     private final Runnable verifySchedule = () -> readAlarmNext(true);
     private final Runnable retrySchedule = () -> readAlarmNext(true);
@@ -623,40 +622,35 @@ final class CommsHub implements BridgeLink.Listener {
     /** Runs on the hub handler. {@code timer}: the settling retry or the 10-second follow-up. */
     private void readAlarmNext(boolean timer) {
         {
-            if (!timer) alarmRequestPending = true;
-            boolean request = alarmRequestPending;
+            // Kept pending even if the read below fails, for the next timer read.
+            if (!timer) alarmNext.requested();
             try {
                 AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
                 AlarmManager.AlarmClockInfo ai = am == null ? null : am.getNextAlarmClock();
                 String owner = ai == null || ai.getShowIntent() == null
                         ? null : ai.getShowIntent().getCreatorPackage();
                 boolean clock = owner != null && NotifCodec.isClockPackage(owner, clockPackage());
-                JSONObject o = new JSONObject();
                 long t = clock ? clockTriggerTime(ai, owner) : 0;
-                handler.removeCallbacks(retrySchedule);
                 long reported = clock ? ai.getTriggerTime() : 0;
-                if (clock) recordClockAlarm(owner, reported, t, request);
+                AlarmNextPublisher.Step step = alarmNext.read(timer, reported, t,
+                        android.os.SystemClock.elapsedRealtime());
+                handler.removeCallbacks(retrySchedule);
+                if (clock) recordClockAlarm(owner, reported, t, step.learn);
                 else if (ai == null) forgetFutureClockAlarms();
-                if (t - reported <= AlarmWindow.PRE_ALERT_MAX_MS) handler.removeCallbacks(verifySchedule);
-                if (!scheduleCheck.ready(reported, t, android.os.SystemClock.elapsedRealtime())) {
-                    // A new pair settles on its own: an older follow-up must not run before the retry.
-                    handler.removeCallbacks(verifySchedule);
-                    handler.postDelayed(retrySchedule, AlarmWindow.ScheduleCheck.SETTLE_MS);
+                if (step.cancelFollowUp) handler.removeCallbacks(verifySchedule);
+                if (step.retryIn >= 0) {
+                    handler.postDelayed(retrySchedule, step.retryIn);
                     return;
                 }
-                if (scheduleCheck.takeFollowUp()) {
-                    handler.removeCallbacks(verifySchedule);
-                    handler.postDelayed(verifySchedule, 10_000L);
-                }
-                alarmRequestPending = false;
-                if (!scheduleCheck.shouldSend(t, !request)) {
+                if (step.followUpIn >= 0) handler.postDelayed(verifySchedule, step.followUpIn);
+                if (!step.send) {
                     Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t))
                             + " unchanged on re-read, not resent");
                     return;
                 }
+                JSONObject o = new JSONObject();
                 o.put("t", t > 0 ? (Object) t : JSONObject.NULL);
-                boolean accepted = send(P + "alarm/next", o);
-                if (accepted) scheduleCheck.sent(t);
+                if (send(P + "alarm/next", o)) alarmNext.accepted(t);
                 Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t))
                         + (clock && t != ai.getTriggerTime() ? " (alarm clock " + ai.getTriggerTime() + " is a pre-alert)" : "")
                         + " owner=" + owner + (ai != null && !clock ? " (not the Clock app, not mirrored)" : ""));

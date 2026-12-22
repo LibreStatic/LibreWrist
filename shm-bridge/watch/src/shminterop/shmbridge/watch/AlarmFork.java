@@ -7,6 +7,8 @@ import android.util.Log;
 
 import org.json.JSONObject;
 
+import shminterop.shmbridge.common.ForkOwner;
+
 import java.util.Calendar;
 
 /**
@@ -30,29 +32,12 @@ final class AlarmFork {
     static final ComponentName LINK_ACTIVITY =
             new ComponentName(FORK_PKG, "shminterop.shmbridge.alarm.LinkActivity");
 
-    /** Id of the phone alarm associated with the fork's ring in progress. */
-    static volatile String phoneId;
-    /** Instant at which the ring was sent to the fork. */
-    static volatile long ringAt;
-    /**
-     * Instant at which a phone ring (one with an id) was sent to the fork. The fallback alarm's
-     * coverage reads only this: the watch's own fallback and snooze rings belong to other occurrences.
-     */
-    static volatile long phoneRingAt;
-    /** The fork's ring in progress is the bridge's own fallback alarm (no phone id). */
-    static volatile boolean localRing;
-    /** The fork is ringing: set on ring, cleared on stop and on the user's dismiss or snooze. */
-    private static volatile boolean ringing;
+    /** Owner of the fork's alert (nobody, the watch's own ring or one phone alarm) and its instants. */
+    private static final ForkOwner OWNER = new ForkOwner();
     /** Arguments of the last ring, to ring again after {@link #pause}. */
     private static volatile String lastId, lastLabel;
     private static volatile boolean lastCanSnooze;
     private static volatile long lastTs;
-    /** Last {@link #stop}: a ring that the bridge delays is not started after it. */
-    static volatile long stoppedAt;
-    /** Last stop actually sent to the fork (see {@link #freeForLocal}). */
-    private static volatile long stopSentAt;
-    /** The fork applies a stop up to 2 s after its last start: a newer start in that time could be stopped too. */
-    private static final long STOP_SETTLE_MS = 2500;
     /** Until then the fork's actions are ignored: the bridge stopped it on purpose ({@link #pause}). */
     private static volatile long quietUntil;
     /** The dismiss that follows {@link #pause} has not arrived yet: only that one is ignored. */
@@ -62,36 +47,24 @@ final class AlarmFork {
 
     private AlarmFork() {}
 
-    // ---- coverage -----------------------------------------------------------------------
+    // ---- owner ------------------------------------------------------------------------
 
     /**
-     * For the own fallback alarm: has the fork already rung (or is it ringing) a phone ring for
-     * {@code t}? If a phone ring was sent to the fork at an instant close to {@code t}, the local
-     * alarm is suppressed. The watch's own rings do not count: they belong to other occurrences.
+     * When the fork last rang a phone ring (one with an id). The fallback alarm's coverage reads
+     * only this: the watch's own fallback and snooze rings belong to other occurrences.
      */
-    static boolean coveredByFork(long t) {
-        long ra = phoneRingAt;
-        return ra > 0 && ra >= t - 60_000L;
-    }
+    static long phoneRingAt() { return OWNER.phoneRingAt(); }
+
+    /** The last phone {@code alarm/stop}: a ring that the bridge delays is not started after it. */
+    static long stoppedAt() { return OWNER.stoppedAt(); }
 
     /**
-     * Whether the bridge's own fallback ring may use the fork. Not while the fork shows a phone
-     * alert: the fork has one alert, and taking it over would leave that phone alarm's later stop and
-     * the user's Snooze or Dismiss on it applied to the watch's ring. Not right after a stop either,
-     * which the fork may still apply to a newer start. {@link AlarmRinger} rings instead; its
-     * actions and stops have their own origin and id.
-     */
-    private static boolean freeForLocal() {
-        if (ringing && phoneId != null) return false;
-        return System.currentTimeMillis() - stopSentAt >= STOP_SETTLE_MS;
-    }
-
-    /**
-     * Rings the bridge's own fallback alarm in the fork if {@link #freeForLocal}, under the lock of
-     * {@link #stop}. Returns false when the fork is not free and nothing was sent.
+     * Rings the bridge's own fallback alarm in the fork if {@link ForkOwner#freeForLocal}, under the
+     * lock of {@link #stop}. Returns false when the fork is not free and nothing was sent:
+     * {@link AlarmRinger} rings instead, whose actions and stops have their own origin and id.
      */
     static synchronized boolean ringLocalIfFree(Context c, long ts) {
-        if (!freeForLocal()) return false;
+        if (!OWNER.freeForLocal(System.currentTimeMillis())) return false;
         ring(c, null, null, true, ts);
         return true;
     }
@@ -173,11 +146,7 @@ final class AlarmFork {
                     .putExtra("data", wrapper.toString());
             c.startActivity(i);
 
-            phoneId = id;
-            localRing = id == null;
-            ringAt = System.currentTimeMillis();
-            if (id != null) phoneRingAt = ringAt;
-            ringing = true;
+            OWNER.rang(id, System.currentTimeMillis());
             lastId = id;
             lastLabel = label;
             lastCanSnooze = canSnooze;
@@ -193,7 +162,7 @@ final class AlarmFork {
      * e.g. Samsung's Alarm app after a dismiss, covered it). Does nothing when no ring is active.
      */
     static void front(Context c) {
-        if (!ringing) return;
+        if (!OWNER.ringing()) return;
         try {
             c.startActivity(new Intent()
                     .setComponent(LINK_ACTIVITY)
@@ -208,28 +177,23 @@ final class AlarmFork {
     /**
      * Sends {@code /c_alarm/stopped} to the fork: the phone alarm stopped ringing. A stop for a phone
      * alarm the fork no longer rings is not sent, as in {@link AlarmRinger#stopFromPhone}: the fork's
-     * alert is then the watch's own ring or another phone alarm's. A delayed ring started before the
-     * stop is still cancelled ({@link #stoppedAt}).
+     * alert is then the watch's own ring or another phone alarm's ({@link ForkOwner#stop}). A delayed
+     * ring started before the stop is still cancelled ({@link #stoppedAt}).
      */
     static synchronized void stop(Context c, String id) {
-        stoppedAt = System.currentTimeMillis();
-        if (id != null && !id.isEmpty()) {
-            String owner = phoneId;
-            if (ringing && owner == null && localRing) {
+        switch (OWNER.stop(id, System.currentTimeMillis())) {
+            case KEPT_LOCAL:
                 Log.i(BridgeHub.TAG, "fork: alarm/stop id=" + id + " kept off the watch's own ring");
                 return;
-            }
-            if (owner != null && !owner.equals(id)) {
+            case OTHER_ID:
                 Log.i(BridgeHub.TAG, "fork: alarm/stop for another id (" + id + "), ignored");
                 return;
-            }
+            default:
+                sendStop(c, id);
         }
-        ringing = false;
-        stopSentAt = stoppedAt;
-        sendStop(c, id);
     }
 
-    static boolean isRinging() { return ringing; }
+    static boolean isRinging() { return OWNER.ringing(); }
 
     /**
      * Stops the fork's alert for a moment without ending the ring, so a copy in Samsung's Alarm app
@@ -240,26 +204,25 @@ final class AlarmFork {
         quietDismissPending = true;
         quietUntil = System.currentTimeMillis() + QUIET_MS;
         Log.i(BridgeHub.TAG, "fork: pause");
-        sendStop(c, phoneId);
+        sendStop(c, OWNER.phoneId());
     }
 
     /** Rings the fork again after {@link #pause}, unless the ring ended meanwhile. */
     static synchronized void resume(Context c) {
-        if (!ringing) {
+        if (!OWNER.ringing()) {
             Log.i(BridgeHub.TAG, "fork: not resumed, the ring ended");
             return;
         }
         if (!AlarmMirror.syncEnabled(c)) {
-            ringing = false;
+            OWNER.ended();
             Log.i(BridgeHub.TAG, "fork: not resumed, alarm sync was turned off");
             return;
         }
         Log.i(BridgeHub.TAG, "fork: resume");
         // Same ring: keep the instant it was first sent, which the fallback alarm's coverage reads.
-        long ra = ringAt, pra = phoneRingAt;
+        long ra = OWNER.ringAt(), pra = OWNER.phoneRingAt();
         ring(c, lastId, lastLabel, lastCanSnooze, lastTs);
-        if (ra > 0) ringAt = ra;
-        if (pra > 0) phoneRingAt = pra;
+        OWNER.rangAgain(ra, pra);
     }
 
     private static void sendStop(Context c, String id) {
@@ -290,28 +253,24 @@ final class AlarmFork {
             Log.i(BridgeHub.TAG, "fork: " + path + " ignored, the bridge stopped the fork");
             return;
         }
-        if (userAction) ringing = false;
-        String pid = phoneId;
-        if (pid == null) {
-            if (localRing) {
-                // The bridge's own fallback alarm: there is no phone alarm to control.
-                localRing = false;
-                if ("/w_alarm/snooze".equals(path)) AlarmMirror.snoozeLocal(c);
-                Log.i(BridgeHub.TAG, "fork: " + path + " on the local alarm");
-                return;
-            }
-            Log.i(BridgeHub.TAG, "fork: action " + path + " with no active ring, ignored");
+        if (!userAction) {
+            Log.i(BridgeHub.TAG, "fork: unknown action path=" + path);
             return;
         }
-        if ("/w_alarm/dismiss".equals(path)) {
-            BridgeHub.get(c).send("alarm/dismiss", BridgeHub.obj("id", pid));
-            phoneId = null;
-            Log.i(BridgeHub.TAG, "fork: dismiss -> phone id=" + pid);
-        } else if ("/w_alarm/snooze".equals(path)) {
-            BridgeHub.get(c).send("alarm/snooze", BridgeHub.obj("id", pid));
-            Log.i(BridgeHub.TAG, "fork: snooze -> phone id=" + pid);
-        } else {
-            Log.i(BridgeHub.TAG, "fork: unknown action path=" + path);
+        boolean snooze = "/w_alarm/snooze".equals(path);
+        ForkOwner.Action a = OWNER.userAction(snooze);
+        switch (a.route) {
+            case LOCAL:
+                // The bridge's own fallback alarm: there is no phone alarm to control.
+                if (snooze) AlarmMirror.snoozeLocal(c);
+                Log.i(BridgeHub.TAG, "fork: " + path + " on the local alarm");
+                return;
+            case PHONE:
+                BridgeHub.get(c).send(snooze ? "alarm/snooze" : "alarm/dismiss", BridgeHub.obj("id", a.id));
+                Log.i(BridgeHub.TAG, "fork: " + (snooze ? "snooze" : "dismiss") + " -> phone id=" + a.id);
+                return;
+            default:
+                Log.i(BridgeHub.TAG, "fork: action " + path + " with no active ring, ignored");
         }
     }
 }
