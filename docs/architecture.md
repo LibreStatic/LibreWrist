@@ -107,6 +107,7 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   the BAL exemption on the phone: appop `SYSTEM_ALERT_WINDOW allow`).
 
 ### Alarms
+States, events and invariants of the fallback alarm: [alarm-state-machine.md](alarm-state-machine.md).
 - Phone → watch: `alarm/next` `{"t":<epoch ms>|null}` (the watch schedules its own alarm at
   `t + 5 s` that rings even if the link is down; `t` is null unless the next alarm clock belongs
   to the Clock app, since other apps' `setAlarmClock()` never post a ring. The watch keeps the

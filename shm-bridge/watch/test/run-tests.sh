@@ -32,7 +32,8 @@ for t in shminterop.shmbridge.watch.FrameMuxTest \
          shminterop.shmbridge.common.AssociationTest \
          shminterop.shmbridge.common.TlsChannelTest \
          shminterop.shmbridge.common.AlarmWindowTest \
-         shminterop.shmbridge.common.AlarmSlotTest; do
+         shminterop.shmbridge.common.AlarmSlotTest \
+         shminterop.shmbridge.common.AlarmSimTest; do
   java -Xmx512m -Dtest.work="$OUT/keys" -cp "$OUT/classes" "$t" || FAILED=1
 done
 exit "$FAILED"

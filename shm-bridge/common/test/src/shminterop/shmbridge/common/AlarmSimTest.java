@@ -1,0 +1,992 @@
+package shminterop.shmbridge.common;
+
+import static shminterop.shmbridge.common.TestKit.check;
+import static shminterop.shmbridge.common.TestKit.eq;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * Deterministic simulation of the alarm path across both bridges, checked against an independent
+ * reference model ({@code docs/alarm-state-machine.md}).
+ *
+ * <p>The code under test is the real {@link AlarmNextPublisher} (phone), {@link AlarmCore} (watch)
+ * and {@link ForkOwner} (fork). Around it: the phone's Clock app and Android's next alarm clock
+ * (with Xiaomi's lagging setting), an ordered link that refuses sends, drops queued frames on a
+ * disconnect and reconnects with a hello, the watch's persistence (one commit per event) and
+ * {@code AlarmManager} (refusals, delivery jitter, receiver delays, duplicate deliveries, intents
+ * whose extras were updated before delivery), process deaths at the commit points, reboots, the
+ * Samsung Alarm fork's single alert (with its delayed stop) and {@code AlarmRinger}. The glue the
+ * adapters run on Android ({@code CommsHub.readAlarmNext}, {@code AlarmMirror}, {@code AlarmFork})
+ * is mirrored here line for line; the decisions come from the classes above.</p>
+ *
+ * <p>The reference model only reads environment-level records (what the watch received, which fire
+ * the platform delivered and when, what the user did, what rang) and decides from the written
+ * rules what had to ring. It never reads {@link AlarmCore.State}.</p>
+ */
+public final class AlarmSimTest {
+
+    static final long S = 1000L, MIN = 60 * S, H = 60 * MIN, DAY = 24 * H;
+    static final long G = AlarmSlot.GRACE_MS;
+    static final long T0 = 1_800_000_000_000L;
+    static final int RC_PHONE = 1, RC_SNOOZE = 3;
+    /** Longest a fire may wait in the platform plus the receiver, in this simulation. */
+    static final long MAX_DELIVERY = 4 * S;
+
+    // ------------------------------------------------------------------ records for the model
+
+    enum K { NEXT, RING_IN, SNOOZE, RECEIVER, LOCAL_RING, CRASH, REFUSED_ARM, OFF, BOOT, RINGER_ON, RINGER_OFF }
+
+    static final class Rec {
+        final K k;
+        final long at, v;
+
+        Rec(K k, long at, long v) {
+            this.k = k;
+            this.at = at;
+            this.v = v;
+        }
+
+        @Override public String toString() { return k + "@" + (at - T0) + (v != 0 ? ":" + (v > T0 / 2 ? v - T0 : v) : ""); }
+    }
+
+    // ------------------------------------------------------------------ simulator
+
+    static final class Sim {
+        final Random rnd;
+        final boolean fork, xiaomi;
+        long now = T0;
+        private long seq;
+        private final PriorityQueue<long[]> q = new PriorityQueue<>((a, b) ->
+                a[0] != b[0] ? Long.compare(a[0], b[0]) : Long.compare(a[1], b[1]));
+        private final Map<Long, Runnable> tasks = new HashMap<>();
+        final List<Rec> trace = new ArrayList<>();
+        final List<String> violations = new ArrayList<>();
+
+        // knobs
+        double pRefuseSend = 0.05, pCrash = 0.03, pDup = 0.05, pUpdatedExtras = 0.03, pRingFrameLost = 0;
+        /** The simulated user reacts to alerts (off in the scripted sequences, which act themselves). */
+        boolean autoUser = true;
+        /** The next dispatched fire reaches the receiver at this time (-1: random). */
+        long forcedReceiverAt = -1;
+
+        // phone: the Clock app's real next ring, Android's view of it and Xiaomi's setting
+        long truth, reported, vendor = -1;
+        final AlarmNextPublisher pub = new AlarmNextPublisher();
+        int retryTok, followTok;
+        String phoneRingId;
+        int ringSeq, truthGen;
+        long truthChangedAt;
+
+        // link
+        boolean up;
+        int linkGen;
+        long lastToWatch, lastToPhone;
+
+        // watch
+        boolean deviceOn = true, alive = true, refusing;
+        AlarmCore.State disk = new AlarmCore.State();
+        final Map<Integer, long[]> armed = new HashMap<>(); // rc -> {fireAt, extra, gen}
+        int armGen;
+        ForkOwner owner = new ForkOwner();
+        long crashedAt = -1;
+
+        // fork app (ground truth of its single alert) and AlarmRinger
+        int screenKind; // 0 none, 1 local, 2 phone
+        String screenId;
+        long screenStartedAt;
+        int screenGen;
+        boolean screenAliveAcrossCrash;
+        boolean ringerOn, ringerFromPhone;
+        String ringerId;
+        int ringerGen;
+
+        Sim(long seed, boolean fork, boolean xiaomi) {
+            this.rnd = new Random(seed);
+            this.fork = fork;
+            this.xiaomi = xiaomi;
+        }
+
+        // ---- scheduler
+
+        void at(long when, Runnable r) {
+            long id = seq++;
+            tasks.put(id, r);
+            q.add(new long[]{Math.max(when, now), id});
+        }
+
+        void runUntil(long end) {
+            while (!q.isEmpty() && q.peek()[0] <= end) {
+                long[] e = q.poll();
+                now = e[0];
+                tasks.remove(e[1]).run();
+            }
+            now = Math.max(now, end);
+        }
+
+        long rand(long lo, long hi) { return lo + (long) (rnd.nextDouble() * (hi - lo)); }
+
+        boolean chance(double p) { return rnd.nextDouble() < p; }
+
+        void rec(K k, long v) { trace.add(new Rec(k, now, v)); }
+
+        void violation(String what) { violations.add((now - T0) + " ms: " + what); }
+
+        // ---- phone: Clock app and Android
+
+        long androidReported() {
+            if (truth <= 0) return 0;
+            if (!xiaomi) return truth;
+            // Xiaomi registers the silent Bedtime reminder, 90 min before the ring, as the alarm clock.
+            long bed = truth - 90 * MIN;
+            return bed > now ? bed : truth;
+        }
+
+        /** The user (or the Clock app) changes the next ring; Android's callback follows. */
+        void setTruth(long t) {
+            truth = t;
+            truthChangedAt = now;
+            final int g = ++truthGen;
+            // Xiaomi writes its setting before Android's callback here. A setting written later without
+            // a callback is the accepted stale-setting limitation, outside these runs (scripted below
+            // for the case the follow-up read covers).
+            if (xiaomi) vendor = t;
+            at(now + (xiaomi ? rand(0, 3 * S) : 0) + rand(0, 300), this::phoneCallback);
+            if (t > 0) scheduleBedtimeEdge(t);
+            if (t > now) at(t, () -> { if (g == truthGen) phoneRings(t); });
+        }
+
+        void scheduleBedtimeEdge(long t) {
+            if (xiaomi && t - 90 * MIN > now) {
+                at(t - 90 * MIN, () -> { if (truth == t) phoneCallback(); });
+            }
+        }
+
+        void phoneCallback() {
+            reported = androidReported();
+            phoneRead(false);
+        }
+
+        /** {@code CommsHub.readAlarmNext}, with the Android reads replaced by the simulated ones. */
+        void phoneRead(boolean timer) {
+            if (!timer) pub.requested();
+            long rep = androidReported();
+            // No Clock alarm clock: null, whatever Xiaomi's setting says (CommsHub reads it only for one).
+            long t = rep <= 0 ? 0 : xiaomi ? AlarmWindow.realTrigger(rep, vendor) : rep;
+            AlarmNextPublisher.Step st = pub.read(timer, rep, t, now);
+            retryTok++;
+            if (st.cancelFollowUp) followTok++;
+            if (st.retryIn >= 0) {
+                final int tok = retryTok;
+                at(now + st.retryIn, () -> { if (tok == retryTok) phoneRead(true); });
+                return;
+            }
+            if (st.followUpIn >= 0) {
+                final int tok = followTok;
+                at(now + st.followUpIn, () -> { if (tok == followTok) phoneRead(true); });
+            }
+            if (!st.send) return;
+            final long v = st.t;
+            if (sendToWatch(() -> watchNext(v))) pub.accepted(v);
+        }
+
+        void phoneRings(long t) {
+            if (truth != t) return;
+            final String id = "r" + (++ringSeq);
+            phoneRingId = id;
+            if (!chance(pRingFrameLost)) sendToWatch(() -> watchPhoneRing(id));
+            // The Clock app moves its next alarm on as soon as it fires.
+            setTruth(chance(0.7) ? t + DAY : 0);
+            at(now + rand(30 * S, 10 * MIN), () -> phoneRingEnds(id));
+        }
+
+        void phoneRingEnds(String id) {
+            if (!id.equals(phoneRingId)) return;
+            phoneRingId = null;
+            sendToWatch(() -> watchPhoneStop(id));
+        }
+
+        /** {@code alarm/snooze} or {@code alarm/dismiss} from the watch. */
+        void phoneAction(String id, boolean snooze) {
+            if (!id.equals(phoneRingId)) return;
+            if (snooze) setTruth(now + AlarmCore.SNOOZE_MS);
+            phoneRingEnds(id);
+        }
+
+        // ---- link
+
+        boolean sendToWatch(Runnable deliver) {
+            if (!up || chance(pRefuseSend)) return false;
+            final int g = linkGen;
+            long when = Math.max(now + rand(20, 600), lastToWatch + 1);
+            lastToWatch = when;
+            at(when, () -> { if (g == linkGen && up) deliver.run(); });
+            return true;
+        }
+
+        boolean sendToPhone(Runnable deliver) {
+            if (!up) return false;
+            final int g = linkGen;
+            long when = Math.max(now + rand(20, 600), lastToPhone + 1);
+            lastToPhone = when;
+            at(when, () -> { if (g == linkGen && up) deliver.run(); });
+            return true;
+        }
+
+        void linkDown() {
+            up = false;
+            linkGen++;
+        }
+
+        void linkUp() {
+            if (up || !alive || !deviceOn) return;
+            up = true;
+            linkGen++;
+            // The watch's hello: the phone answers with its state, alarm/next included.
+            at(now + rand(50, 400), () -> { if (up) phoneRead(false); });
+        }
+
+        // ---- watch: AlarmMirror
+
+        boolean crashPoint() {
+            if (!chance(pCrash)) return false;
+            die(1);
+            return true;
+        }
+
+        /** The bridge process dies: {@code inEvent} 1 at a commit point inside an event, 0 between events. */
+        void die(long inEvent) {
+            rec(K.CRASH, inEvent);
+            crashedAt = now;
+            alive = false;
+            linkDown();
+            ringerStop();
+            owner = new ForkOwner();
+            if (screenKind != 0) screenAliveAcrossCrash = true;
+            // The companion link brings the process back while the phone is around.
+            at(now + rand(2 * S, 60 * S), () -> {
+                if (!deviceOn) return;
+                alive = true;
+                linkUp();
+            });
+        }
+
+        void ensureProcess() { alive = true; }
+
+        void receiverDelayOverride(long at) { forcedReceiverAt = at; }
+
+        void commit(AlarmCore.State s) { disk = s.copy(); }
+
+        void arm(AlarmCore.State s) {
+            armSlot(RC_PHONE, AlarmCore.armAt(s.t));
+            armSlot(RC_SNOOZE, AlarmCore.armAt(s.snooze));
+        }
+
+        void armSlot(int rc, long fire) {
+            if (fire <= 0) {
+                armed.remove(rc);
+                return;
+            }
+            if (refusing) {
+                rec(K.REFUSED_ARM, fire);
+                return;
+            }
+            final int g = ++armGen;
+            armed.put(rc, new long[]{fire, fire, g});
+            at(Math.max(fire, now) + rand(0, 300), () -> dispatch(rc, g));
+        }
+
+        void dispatch(int rc, int g) {
+            long[] a = armed.get(rc);
+            if (!deviceOn || a == null || a[2] != g) return;
+            armed.remove(rc);
+            final long extra = a[1];
+            long delay = rand(0, MAX_DELIVERY - 300);
+            if (forcedReceiverAt >= 0) {
+                delay = forcedReceiverAt - now;
+                forcedReceiverAt = -1;
+            }
+            at(now + delay, () -> receiver(extra));
+            if (chance(pDup)) at(now + delay + rand(0, 2 * S), () -> receiver(extra));
+            if (chance(pUpdatedExtras)) {
+                // The intent's extras were updated for a newer arming before this delivery.
+                long[] cur = armed.get(rc == RC_PHONE ? RC_SNOOZE : RC_PHONE);
+                if (cur != null) at(now + delay, () -> receiver(cur[1]));
+            }
+        }
+
+        void receiver(long extra) {
+            if (!deviceOn) return;
+            ensureProcess();
+            rec(K.RECEIVER, extra);
+            AlarmCore.State s = disk.copy();
+            AlarmCore.FireResult r = AlarmCore.fire(s, extra, now, ringerOn, owner.phoneRingAt());
+            if (r.kind == AlarmCore.Fire.DROPPED) return;
+            commit(s);
+            if (crashPoint()) return;
+            arm(s);
+            if (r.kind != AlarmCore.Fire.RING) return;
+            if (crashPoint()) return;
+            rec(K.LOCAL_RING, extra);
+            localRing();
+        }
+
+        void watchNext(long v) {
+            rec(K.NEXT, v);
+            AlarmCore.State s = disk.copy();
+            AlarmCore.phoneUpdate(s, v, now);
+            commit(s);
+            if (crashPoint()) return;
+            arm(s);
+        }
+
+        void watchSnooze() {
+            rec(K.SNOOZE, 0);
+            AlarmCore.State s = disk.copy();
+            AlarmCore.snooze(s, now);
+            commit(s);
+            if (crashPoint()) return;
+            arm(s);
+        }
+
+        void watchRearm() {
+            AlarmCore.State s = disk.copy();
+            AlarmCore.rearm(s, now);
+            commit(s);
+            if (crashPoint()) return;
+            arm(s);
+        }
+
+        void watchPhoneRing(String id) {
+            rec(K.RING_IN, 0);
+            AlarmCore.State s = disk.copy();
+            AlarmCore.phoneRing(s, now);
+            commit(s);
+            if (fork) {
+                owner.rang(id, now);
+                forkShow(2, id);
+            } else {
+                ringerStart(true, id);
+            }
+        }
+
+        void watchPhoneStop(String id) {
+            if (fork) {
+                int sentForGen = screenGen;
+                int kindAtSend = screenKind;
+                String idAtSend = screenId;
+                if (owner.stop(id, now) == ForkOwner.Stop.SENT) {
+                    // The bridge's stop must target the alert on screen (F1).
+                    if (kindAtSend == 1 && !screenAliveAcrossCrash) violation("phone stop " + id + " sent to the watch's own ring");
+                    if (kindAtSend == 2 && !id.equals(idAtSend) && !screenAliveAcrossCrash) {
+                        violation("phone stop " + id + " sent to phone alert " + idAtSend);
+                    }
+                    forkStop(sentForGen);
+                }
+            }
+            ringerStopFromPhone(id);
+        }
+
+        void localRing() {
+            if (fork && owner.freeForLocal(now)) {
+                // F2. After a process death the bridge no longer knows the fork's owner (pre-existing, excused).
+                if (screenKind == 2 && !screenAliveAcrossCrash) violation("local ring took over phone alert " + screenId);
+                owner.rang(null, now);
+                forkShow(1, null);
+            } else {
+                ringerStart(false, null);
+            }
+        }
+
+        // ---- fork app
+
+        void forkShow(int kind, String id) {
+            screenKind = kind;
+            screenId = id;
+            screenStartedAt = now;
+            screenAliveAcrossCrash = false;
+            final int g = ++screenGen;
+            if (!autoUser) return;
+            // The user reacts to this alert, or it times out after about 5 min.
+            long react = rand(5 * S, 8 * MIN);
+            if (react < 5 * MIN) {
+                final boolean snooze = chance(0.6);
+                at(now + react, () -> forkUserAction(g, snooze));
+            } else {
+                at(now + 5 * MIN, () -> { if (screenGen == g) screenKind = 0; });
+            }
+        }
+
+        /** An alert put on the fork's screen by the script, started at {@code startedAt}. */
+        void forkShowAt(int kind, String id, long startedAt) {
+            boolean auto = autoUser;
+            autoUser = false;
+            forkShow(kind, id);
+            autoUser = auto;
+            screenStartedAt = startedAt;
+        }
+
+        /** The fork applies a stop up to 2 s after its last start, to whatever alert it shows then. */
+        void forkStop(int sentForGen) {
+            long when = Math.max(now, screenStartedAt + 2 * S);
+            at(when, () -> {
+                if (screenKind == 0) return;
+                if (screenGen != sentForGen && !screenAliveAcrossCrash) violation("delayed stop ended a newer alert"); // F1
+                screenKind = 0;
+            });
+        }
+
+        void forkUserAction(int g, boolean snooze) {
+            if (screenGen != g || screenKind == 0) return;
+            int kind = screenKind;
+            String id = screenId;
+            screenKind = 0;
+            ensureProcess(); // the fork's broadcast starts the bridge
+            ForkOwner.Action a = owner.userAction(snooze);
+            boolean known = !screenAliveAcrossCrash;
+            if (kind == 1 && known && a.route != ForkOwner.Route.LOCAL) violation("local alert's action routed to " + a.route); // F3
+            if (kind == 2 && known && (a.route != ForkOwner.Route.PHONE || !id.equals(a.id))) {
+                violation("phone alert " + id + "'s action routed to " + a.route + " " + a.id);
+            }
+            if (a.route == ForkOwner.Route.LOCAL && snooze) watchSnooze();
+            if (a.route == ForkOwner.Route.PHONE) {
+                final String pid = a.id;
+                sendToPhone(() -> phoneAction(pid, snooze));
+            }
+        }
+
+        // ---- AlarmRinger (its own origin and id rules)
+
+        void ringerStart(boolean phone, String id) {
+            if (ringerOn) {
+                if (phone) {
+                    ringerFromPhone = true;
+                    ringerId = id;
+                }
+                return;
+            }
+            ringerOn = true;
+            rec(K.RINGER_ON, 0);
+            ringerFromPhone = phone;
+            ringerId = phone ? id : null;
+            final int g = ++ringerGen;
+            if (!autoUser) return;
+            long react = rand(5 * S, 12 * MIN);
+            if (react < AlarmRingerTimeout.MAX_RING_MS) {
+                final boolean snooze = chance(0.6);
+                at(now + react, () -> ringerUserAction(g, snooze));
+            } else {
+                at(now + AlarmRingerTimeout.MAX_RING_MS, () -> { if (ringerGen == g) ringerStop(); });
+            }
+        }
+
+        void ringerStop() {
+            if (!ringerOn) return;
+            ringerOn = false;
+            ringerGen++;
+            rec(K.RINGER_OFF, 0);
+        }
+
+        void ringerStopFromPhone(String id) {
+            if (!ringerOn || !ringerFromPhone) return;
+            if (id != null && ringerId != null && !ringerId.equals(id)) return;
+            ringerStop();
+        }
+
+        void ringerUserAction(int g, boolean snooze) {
+            if (ringerGen != g || !ringerOn) return;
+            boolean phone = ringerFromPhone;
+            final String id = ringerId;
+            ringerStop();
+            if (phone && id != null) sendToPhone(() -> phoneAction(id, snooze));
+            else if (snooze) watchSnooze();
+        }
+
+        // ---- device events
+
+        void reboot(long offFor) {
+            rec(K.OFF, 0);
+            deviceOn = false;
+            alive = false;
+            linkDown();
+            ringerStop();
+            armed.clear();
+            owner = new ForkOwner();
+            screenKind = 0;
+            at(now + offFor, () -> {
+                deviceOn = true;
+                alive = true;
+                rec(K.BOOT, 0);
+                watchRearm();
+                at(now + rand(S, 30 * S), this::linkUp);
+            });
+        }
+
+        void refuseFor(long dur) {
+            refusing = true;
+            at(now + dur, () -> {
+                refusing = false;
+                if (deviceOn) {
+                    ensureProcess();
+                    watchRearm(); // the exact-alarm permission broadcast
+                }
+            });
+        }
+    }
+
+    /** AlarmRinger's limit (watch-only class; the value is mirrored here). */
+    static final class AlarmRingerTimeout {
+        static final long MAX_RING_MS = 10 * MIN;
+    }
+
+    // ------------------------------------------------------------------ reference model
+
+    /**
+     * Decides from the records alone what had to ring. Rules (docs/alarm-state-machine.md):
+     * an occurrence is pending from its creation (a live phone time received, or a snooze, which
+     * rings 10 min after the user's action) until it is handled, superseded (phone: a different
+     * phone time received; snooze: a newer snooze), or dropped by a re-arm after boot when its
+     * fire is 10 min overdue. A delivered fire names its occurrence by its fire time; it is handled
+     * only if that occurrence is pending and its fire time (less 1 s) was reached. A handled
+     * occurrence rings unless a ring was already sounding on the watch or the phone's ring for it
+     * arrived (from 1 min before it). Every pending occurrence must be handled within the delivery
+     * time of its fire unless a crash, a refused arming or a reboot came in between.
+     */
+    static final class Model {
+        static final class Occ {
+            final long at;
+            final boolean snooze;
+            final long createdAt;
+            long endedAt = Long.MAX_VALUE;
+            boolean handled;
+
+            Occ(long at, boolean snooze, long createdAt) {
+                this.at = at;
+                this.snooze = snooze;
+                this.createdAt = createdAt;
+            }
+
+            long fire() { return at + G; }
+        }
+
+        final List<String> errors = new ArrayList<>();
+        final List<Occ> all = new ArrayList<>();
+        Occ phone, snooze;
+        boolean ringer;
+        long lastRingIn = Long.MIN_VALUE;
+        final List<Long> crashes = new ArrayList<>(), refusals = new ArrayList<>(), boots = new ArrayList<>(), offs = new ArrayList<>();
+
+        boolean pending(Occ o) { return o != null && !o.handled && o.endedAt == Long.MAX_VALUE; }
+
+        void check(List<Rec> trace, long end) {
+            for (int i = 0; i < trace.size(); i++) {
+                Rec r = trace.get(i);
+                switch (r.k) {
+                    case NEXT: {
+                        if (pending(phone) && phone.at == r.v) break; // unchanged
+                        if (phone != null && phone.endedAt == Long.MAX_VALUE && !phone.handled) phone.endedAt = r.at;
+                        phone = null;
+                        if (r.v > 0 && r.v + G > r.at) {
+                            phone = new Occ(r.v, false, r.at);
+                            all.add(phone);
+                        }
+                        break;
+                    }
+                    case SNOOZE: {
+                        if (pending(snooze)) snooze.endedAt = r.at;
+                        snooze = new Occ(r.at + AlarmCore.SNOOZE_MS - G, true, r.at);
+                        all.add(snooze);
+                        break;
+                    }
+                    case RING_IN: lastRingIn = r.at; break;
+                    case RINGER_ON: ringer = true; break;
+                    case RINGER_OFF: ringer = false; break;
+                    case CRASH: if (r.v == 1) crashes.add(r.at); break;
+                    case REFUSED_ARM: refusals.add(r.at); break;
+                    case OFF: offs.add(r.at); break;
+                    case BOOT: {
+                        boots.add(r.at);
+                        for (Occ o : new Occ[]{phone, snooze}) {
+                            if (pending(o) && r.at - o.fire() >= AlarmSlot.STALE_MS) o.endedAt = r.at;
+                        }
+                        break;
+                    }
+                    case RECEIVER: {
+                        long o = r.v - G;
+                        boolean live = r.at >= r.v - AlarmSlot.EARLY_FIRE_MS;
+                        boolean p = live && pending(phone) && phone.at == o;
+                        boolean sn = live && pending(snooze) && snooze.at == o;
+                        boolean rang = false, crashed = false;
+                        for (int j = i + 1; j < trace.size() && trace.get(j).at == r.at && trace.get(j).k != K.RECEIVER; j++) {
+                            if (trace.get(j).k == K.LOCAL_RING && trace.get(j).v == r.v) rang = true;
+                            if (trace.get(j).k == K.CRASH && trace.get(j).v == 1) crashed = true;
+                        }
+                        if (!p && !sn) {
+                            if (rang) errors.add("ring for " + (o - T0) + " at " + (r.at - T0) + " that was not pending or not due");
+                            break;
+                        }
+                        if (p) phone.handled = true;
+                        if (sn) snooze.handled = true;
+                        boolean suppressed = ringer || lastRingIn >= o - AlarmCore.RING_MATCH_BEFORE_MS;
+                        if (suppressed && rang) errors.add("ring for " + (o - T0) + " although covered");
+                        if (!suppressed && !rang && !crashed) errors.add("no ring for due " + (o - T0) + " at " + (r.at - T0));
+                        break;
+                    }
+                    default: break;
+                }
+            }
+            // Liveness: every occurrence still pending at its due time was handled by then. A reboot
+            // while it is pending moves the due time to just after the boot (or drops it, above).
+            for (Occ o : all) {
+                long due = o.fire() + MAX_DELIVERY + 300;
+                for (int k = 0; k < boots.size(); k++) {
+                    // Off (or booting) at its due time: it is due again just after the boot.
+                    long off = offs.get(k), b = boots.get(k);
+                    if (b >= o.createdAt && off <= due) due = Math.max(due, b + MAX_DELIVERY + 300);
+                }
+                if (due > end || o.handled || o.endedAt < due) continue;
+                if (excused(o, due)) continue;
+                errors.add((o.snooze ? "snooze " : "phone ") + (o.at - T0) + " never handled");
+            }
+        }
+
+        /** A crash at a commit point or a refused arming between its creation and its due time. */
+        boolean excused(Occ o, long due) {
+            for (long c : crashes) if (c >= o.createdAt && c <= due) return true;
+            for (long c : refusals) if (c >= o.createdAt && c <= due) return true;
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ random runs
+
+    static Sim randomRun(long seed, boolean fork, boolean xiaomi, long horizon) {
+        Sim sim = new Sim(seed, fork, xiaomi);
+        Random r = sim.rnd;
+        sim.disk.slots = true;
+        sim.linkUp();
+        // The user sets and changes alarms, the link drops and comes back, the watch dies or reboots.
+        long t = T0;
+        while (t < T0 + horizon) {
+            t += sim.rand(30 * S, 25 * MIN);
+            if (t >= T0 + horizon) break;
+            final double what = r.nextDouble();
+            final long at = t;
+            if (what < 0.35) {
+                long ring = at + sim.rand(2 * MIN, 40 * MIN);
+                sim.at(at, () -> sim.setTruth(ring));
+            } else if (what < 0.42) {
+                sim.at(at, () -> sim.setTruth(0));
+            } else if (what < 0.62) {
+                long down = sim.rand(5 * S, 20 * MIN);
+                sim.at(at, sim::linkDown);
+                sim.at(at + down, sim::linkUp);
+            } else if (what < 0.70) {
+                sim.at(at, () -> { if (sim.alive && sim.deviceOn) sim.die(0); });
+            } else if (what < 0.74) {
+                sim.at(at, () -> { if (sim.deviceOn) sim.reboot(sim.rand(20 * S, 20 * MIN)); });
+            } else if (what < 0.78) {
+                sim.at(at, () -> { if (sim.deviceOn) sim.refuseFor(sim.rand(10 * S, 10 * MIN)); });
+            } else {
+                // A duplicate hello (the watch reconnects inside the same session).
+                sim.at(at, () -> { if (sim.up) sim.at(sim.now + 100, () -> sim.phoneRead(false)); });
+            }
+        }
+        sim.runUntil(T0 + horizon);
+        return sim;
+    }
+
+    /** Quiet tail: link up, no changes. The watch must then hold the phone's live next ring. */
+    static void settle(Sim sim) {
+        sim.pRefuseSend = 0;
+        sim.pCrash = 0;
+        if (!sim.deviceOn) sim.runUntil(sim.now + 25 * MIN);
+        sim.alive = true;
+        sim.refusing = false;
+        // A refused send is retried by the next read or hello: reconnect once, then wait until the
+        // phone has been quiet for 30 s (its own ring moves its next alarm on).
+        sim.linkDown();
+        sim.linkUp();
+        for (int i = 0; i < 40 && (i == 0 || sim.now - sim.truthChangedAt < 30 * S); i++) sim.runUntil(sim.now + 30 * S);
+    }
+
+    static String around(Sim sim, long at, long span) {
+        StringBuilder b = new StringBuilder();
+        for (Rec r : sim.trace) if (Math.abs(r.at - at) <= span) b.append(r).append(' ');
+        return b.toString();
+    }
+
+    static void verify(Sim sim, String what) {
+        Model m = new Model();
+        m.check(sim.trace, sim.now);
+        List<String> all = new ArrayList<>(sim.violations);
+        all.addAll(m.errors);
+        if (!all.isEmpty()) {
+            throw new AssertionError(what + ": " + all.size() + " problem(s), first: " + all.get(0)
+                    + (TestKit.VERBOSE ? "\n" + sim.trace : ""));
+        }
+    }
+
+    static void randomRuns(boolean fork, boolean xiaomi, int runs) {
+        int rings = 0, receivers = 0;
+        for (int i = 0; i < runs; i++) {
+            long seed = 1000L * (fork ? 2 : 1) + (xiaomi ? 500_000L : 0) + i;
+            Sim sim = randomRun(seed, fork, xiaomi, 8 * H);
+            settle(sim);
+            verify(sim, "seed " + seed);
+            long expect = sim.truth > 0 && sim.truth + G > sim.now ? sim.truth : 0;
+            eq(expect, sim.disk.t, "seed " + seed + ": the watch holds the phone's next ring");
+            for (Rec r : sim.trace) {
+                if (r.k == K.LOCAL_RING) rings++;
+                if (r.k == K.RECEIVER) receivers++;
+            }
+        }
+        check(rings > runs / 2, "the runs exercised local rings (" + rings + ")");
+        check(receivers > runs, "the runs exercised fires (" + receivers + ")");
+    }
+
+    // ------------------------------------------------------------------ scripted sequences
+
+    static Sim quiet(boolean fork) {
+        Sim sim = new Sim(7, fork, false);
+        sim.pRefuseSend = 0;
+        sim.pCrash = 0;
+        sim.pDup = 0;
+        sim.pUpdatedExtras = 0;
+        sim.autoUser = false;
+        sim.disk.slots = true;
+        sim.linkUp();
+        sim.runUntil(T0 + S);
+        return sim;
+    }
+
+    static void snoozeSurvivesPhoneUpdates() {
+        Sim sim = quiet(false);
+        // The phone's alarm at +5 min; the link is down when it rings, so only the watch rings it.
+        sim.setTruth(T0 + 5 * MIN);
+        sim.runUntil(T0 + 4 * MIN);
+        sim.linkDown();
+        sim.runUntil(T0 + 5 * MIN + G + MAX_DELIVERY);
+        check(sim.ringerOn, "the fallback rings");
+        sim.ringerUserAction(sim.ringerGen, true); // snooze on the watch
+        long snoozeAt = sim.disk.snooze;
+        check(snoozeAt > 0, "watch snooze saved");
+        // The link comes back (the hello sends the phone's advanced alarm), and the phone moves it again.
+        sim.linkUp();
+        sim.runUntil(sim.now + 20 * S);
+        sim.setTruth(T0 + 4 * H);
+        sim.runUntil(sim.now + 20 * S);
+        sim.linkDown();
+        sim.linkUp();
+        sim.runUntil(snoozeAt + G + MAX_DELIVERY + S);
+        eq(0L, sim.disk.snooze, "snooze consumed");
+        check(sim.ringerOn, "the snooze rang");
+        eq(T0 + 4 * H, sim.disk.t, "the phone's alarm kept alongside");
+        verify(sim, "snooze survives phone updates");
+    }
+
+    static void replacedBeforeDeliveryDoesNotRing() {
+        Sim sim = quiet(false);
+        sim.watchNext(T0 + MIN);
+        // The fire is dispatched, but the phone's replacement arrives before the receiver runs.
+        sim.runUntil(T0 + MIN + G - 1);
+        sim.receiverDelayOverride(T0 + MIN + G + 3 * S);
+        sim.runUntil(T0 + MIN + G + S);
+        sim.watchNext(T0 + 2 * H);
+        sim.runUntil(T0 + MIN + G + 5 * S);
+        check(!sim.ringerOn, "no ring for the replaced time");
+        eq(T0 + 2 * H, sim.disk.t, "the replacement is kept");
+        check(sim.armed.containsKey(RC_PHONE), "the replacement is armed");
+        verify(sim, "replaced before delivery");
+    }
+
+    static void refusedArmingRecoversOnPermission() {
+        Sim sim = quiet(false);
+        sim.refusing = true;
+        sim.watchNext(T0 + 10 * MIN);
+        check(!sim.armed.containsKey(RC_PHONE), "refused");
+        sim.refuseFor(2 * MIN); // the permission comes back at +2 min: re-arm
+        sim.runUntil(T0 + 3 * MIN);
+        check(sim.armed.containsKey(RC_PHONE), "armed after the permission broadcast");
+        sim.pRingFrameLost = 1;
+        sim.runUntil(T0 + 10 * MIN + G + MAX_DELIVERY);
+        check(sim.ringerOn, "rang");
+    }
+
+    static void rebootDropsOnlyStale() {
+        for (long off : new long[]{5 * MIN, 25 * MIN}) {
+            Sim sim = quiet(false);
+            sim.truth = T0 + 10 * MIN; // the hello after the boot sends the same time
+            sim.watchNext(T0 + 10 * MIN);
+            sim.runUntil(T0 + 8 * MIN);
+            sim.reboot(off);
+            sim.runUntil(T0 + 8 * MIN + off + MAX_DELIVERY + S);
+            boolean rang = false;
+            for (Rec r : sim.trace) if (r.k == K.LOCAL_RING) rang = true;
+            eq(off < 12 * MIN, rang, "reboot " + off / MIN + " min: rings late only within 10 min");
+            verify(sim, "reboot " + off / MIN + " min");
+        }
+    }
+
+    static void duplicateAndEarlyFiresDropped() {
+        Sim sim = quiet(false);
+        sim.watchNext(T0 + 5 * MIN);
+        sim.watchSnooze(); // snooze at +10 min - 5 s: both slots armed
+        long early = AlarmSlot.fireAt(sim.disk.snooze);
+        sim.receiver(early); // delivered with the newer arming's extras, before its time
+        check(!sim.ringerOn, "early fire dropped");
+        sim.runUntil(T0 + 5 * MIN + G + MAX_DELIVERY);
+        sim.receiver(AlarmSlot.fireAt(T0 + 5 * MIN)); // second delivery
+        int rings = 0;
+        for (Rec r : sim.trace) if (r.k == K.LOCAL_RING) rings++;
+        eq(1, rings, "one ring for the phone time");
+        verify(sim, "duplicate and early fires");
+    }
+
+    static void legacyCopySettled() {
+        for (boolean same : new boolean[]{true, false}) {
+            Sim sim = quiet(false);
+            // State of watch bridge 1.18: one slot, holding a time 4 min ahead.
+            sim.disk = new AlarmCore.State();
+            sim.disk.t = T0 + 4 * MIN;
+            sim.watchRearm(); // MY_PACKAGE_REPLACED
+            eq(T0 + 4 * MIN, sim.disk.snooze, "copied as a possible snooze");
+            sim.watchNext(same ? T0 + 4 * MIN : T0 + DAY); // the reconnect hello's alarm/next
+            eq(same ? 0L : T0 + 4 * MIN, sim.disk.snooze, same ? "it was the phone's alarm" : "kept as a snooze");
+            if (same) sim.watchNext(0); // the phone alarm is then cancelled
+            sim.pRingFrameLost = 1;
+            sim.runUntil(T0 + 4 * MIN + G + MAX_DELIVERY);
+            eq(!same, sim.ringerOn, same ? "a cancelled phone alarm does not ring" : "the snooze rings");
+        }
+    }
+
+    static void forkKeepsOwnersApart() {
+        Sim sim = quiet(true);
+        // A phone alert is on screen when a watch snooze falls due: AlarmRinger rings the snooze.
+        sim.watchSnooze();
+        long due = AlarmSlot.fireAt(sim.disk.snooze);
+        sim.runUntil(due - 2 * MIN);
+        sim.owner.rang("p1", sim.now);
+        sim.forkShowAt(2, "p1", sim.now);
+        sim.runUntil(due + MAX_DELIVERY);
+        check(sim.ringerOn, "AlarmRinger rings the snooze");
+        eq(2, sim.screenKind, "the phone alert stays on screen");
+        // The phone stops p1: the fork stops, AlarmRinger keeps the snooze ringing.
+        sim.watchPhoneStop("p1");
+        sim.runUntil(sim.now + 3 * S);
+        eq(0, sim.screenKind, "fork stopped");
+        check(sim.ringerOn, "snooze still ringing");
+        // Then the watch's own ring on the fork, and a late stop for p1: the ring stays.
+        sim.ringerStop();
+        sim.runUntil(sim.now + 3 * S);
+        sim.localRing();
+        eq(1, sim.screenKind, "local ring on the fork");
+        sim.watchPhoneStop("p1");
+        sim.runUntil(sim.now + 3 * S);
+        eq(1, sim.screenKind, "a late phone stop leaves the watch's own ring");
+        check(sim.violations.isEmpty(), "no ownership violation: " + sim.violations);
+    }
+
+    static void forkDelayedStopNotOnNewerAlert() {
+        Sim sim = quiet(true);
+        sim.owner.rang("p1", sim.now);
+        sim.forkShowAt(2, "p1", sim.now);
+        sim.runUntil(sim.now + 500);
+        sim.watchPhoneStop("p1"); // applied by the fork 1.5 s from now
+        sim.runUntil(sim.now + 500);
+        sim.localRing(); // within the settle time: must not use the fork
+        check(sim.ringerOn, "AlarmRinger rings instead");
+        sim.runUntil(sim.now + 3 * S);
+        check(sim.violations.isEmpty(), "no ownership violation: " + sim.violations);
+    }
+
+    static void publisherSendsSettledRequests() {
+        Sim sim = new Sim(3, false, true);
+        sim.pRefuseSend = 0;
+        sim.autoUser = false;
+        sim.disk.slots = true;
+        sim.vendor = T0 + 20 * H; // Xiaomi's setting still names the previous ring
+        sim.linkUp();
+        sim.runUntil(T0 + 5 * S);
+        // The ring moves to +9 h; Android's callback comes, Xiaomi writes its setting 6 s later
+        // without a callback. The follow-up read after the wide pair settles catches it.
+        sim.truth = T0 + 9 * H;
+        sim.phoneCallback();
+        sim.at(sim.now + 6 * S, () -> sim.vendor = T0 + 9 * H);
+        sim.runUntil(sim.now + 20 * S);
+        eq(T0 + 9 * H, sim.disk.t, "the real ring reaches the watch without a second callback");
+        // A refused send is not recorded: the next read (here the follow-up timer) sends it, no hello needed.
+        sim.pRefuseSend = 1;
+        sim.truth = T0 + 10 * H;
+        sim.vendor = T0 + 10 * H;
+        sim.phoneCallback();
+        sim.runUntil(sim.now + 3 * S);
+        eq(T0 + 9 * H, sim.disk.t, "refused");
+        sim.pRefuseSend = 0;
+        sim.runUntil(sim.now + 12 * S);
+        eq(T0 + 10 * H, sim.disk.t, "sent by the next read");
+    }
+
+    static void unchangedDueTimeStillRings() {
+        Sim sim = quiet(false);
+        sim.watchNext(T0 + MIN);
+        // The fire is dispatched; a hello resends the same time before the receiver runs.
+        sim.runUntil(T0 + MIN + G - 1);
+        sim.receiverDelayOverride(T0 + MIN + G + 3 * S);
+        sim.runUntil(T0 + MIN + G + S);
+        sim.watchNext(T0 + MIN);
+        sim.runUntil(T0 + MIN + G + 5 * S);
+        check(sim.ringerOn, "the unchanged time keeps its occurrence and rings");
+        verify(sim, "unchanged due time");
+    }
+
+    /** {@link AlarmNextPublisher} rules the simulation cannot see (the ring history's learning). */
+    static void publisherRules() {
+        long w = 90 * MIN; // a wide (Xiaomi) pair: the alarm clock 90 min before the ring
+        AlarmNextPublisher p = new AlarmNextPublisher();
+        AlarmNextPublisher.Step s = p.read(false, T0, T0 + w, 0);
+        check(s.retryIn > 0 && s.learn && !s.send, "a new wide pair settles first; the request may teach the history");
+        s = p.read(true, T0, T0 + w, 2 * S);
+        check(s.learn && s.send, "the settling retry still handles the request");
+        check(s.followUpIn == AlarmNextPublisher.FOLLOW_UP_MS, "one follow-up for a wide pair");
+        p.accepted(T0 + w);
+        s = p.read(true, T0, T0 + w, 12 * S);
+        check(!s.learn && !s.send && s.followUpIn < 0, "the follow-up neither teaches nor resends an unchanged time");
+        s = p.read(false, T0, T0 + w, 13 * S);
+        check(s.learn && s.send, "a callback or hello always sends");
+        s = p.read(false, T0 + H, T0 + H, 14 * S);
+        check(s.send && s.cancelFollowUp && s.retryIn < 0, "a narrow pair sends at once and cancels the follow-up");
+        // A refused send is not recorded, so a timer read retries it.
+        AlarmNextPublisher q = new AlarmNextPublisher();
+        q.read(false, T0 + H, T0 + H, 0);
+        s = q.read(true, T0 + H, T0 + H, S);
+        check(s.send, "not accepted yet: a timer read sends it");
+    }
+
+    public static void main(String[] args) {
+        TestKit k = new TestKit("AlarmSimTest");
+        k.run("a watch snooze survives phone updates and reconnects", AlarmSimTest::snoozeSurvivesPhoneUpdates);
+        k.run("a time replaced before its fire is handled does not ring", AlarmSimTest::replacedBeforeDeliveryDoesNotRing);
+        k.run("a refused arming recovers on the permission broadcast", AlarmSimTest::refusedArmingRecoversOnPermission);
+        k.run("a reboot drops only stale occurrences", AlarmSimTest::rebootDropsOnlyStale);
+        k.run("duplicate and early fires are dropped", AlarmSimTest::duplicateAndEarlyFiresDropped);
+        k.run("the first phone update settles a 1.18 copy", AlarmSimTest::legacyCopySettled);
+        k.run("the fork keeps phone alerts and the watch's rings apart", AlarmSimTest::forkKeepsOwnersApart);
+        k.run("the fork's delayed stop never reaches a newer alert", AlarmSimTest::forkDelayedStopNotOnNewerAlert);
+        k.run("the phone sends settled requests and retries refused sends", AlarmSimTest::publisherSendsSettledRequests);
+        k.run("an unchanged time due before its fire is handled still rings", AlarmSimTest::unchangedDueTimeStillRings);
+        k.run("phone publisher rules", AlarmSimTest::publisherRules);
+        int runs = Integer.getInteger("sim.runs", 300);
+        k.run("random runs: AlarmRinger, plain Clock (" + runs + ")", () -> randomRuns(false, false, runs));
+        k.run("random runs: fork, plain Clock (" + runs + ")", () -> randomRuns(true, false, runs));
+        k.run("random runs: AlarmRinger, Xiaomi Clock (" + runs + ")", () -> randomRuns(false, true, runs));
+        k.run("random runs: fork, Xiaomi Clock (" + runs + ")", () -> randomRuns(true, true, runs));
+        System.exit(k.finish());
+    }
+}

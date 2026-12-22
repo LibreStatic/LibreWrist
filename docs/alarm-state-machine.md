@@ -1,0 +1,116 @@
+# Alarm state machine
+
+How a phone alarm reaches the watch when the watch has to ring it on its own (the fallback),
+written as states, events and invariants. The decisions live in three Android-free classes in
+`shm-bridge/common`. The Android classes only read inputs, persist state and call the platform:
+
+| Class | Runs on | Adapter | Decides |
+| --- | --- | --- | --- |
+| `AlarmNextPublisher` | phone | `CommsHub.readAlarmNext` | when to send `alarm/next`, settling and follow-up timers |
+| `AlarmCore` (+ `AlarmSlot`) | watch | `AlarmMirror` | the saved occurrences, their arming, what a fire does |
+| `ForkOwner` | watch | `AlarmFork` | who owns the fork's single alert, stop and action routing |
+
+`AlarmWindow` (phone) classifies Clock notifications as the ring or a pre-alarm reminder. It feeds
+the phone's `alarm/ring`, and only a request (a callback or a hello) may add a trigger time to its
+history.
+
+## Phone: `alarm/next`
+
+State: the request flag (a callback or hello not yet handled), the last pair read (Android's
+trigger time, the time to mirror) and when it was first seen, the follow-up flag, and the last
+time the link queue accepted.
+
+- **Request** (Android's next-alarm callback, or the watch's hello): sets the request flag and
+  reads.
+- **Read**: a new wide pair (the time to mirror is more than 65 min after Android's alarm clock, as
+  with Xiaomi's Bedtime reminder) waits 1.5 s and is read again (the retry). Once settled, a wide
+  pair schedules a single follow-up read 10 s later, which catches a Xiaomi setting written without
+  a callback. A settled read clears the request flag. A request always sends. A timer read (the
+  retry with no pending request, or the follow-up) sends only a time the queue has not accepted
+  yet.
+- **Send**: only an accepted send is recorded. A refused one is sent again by the next read or
+  hello. A frame dropped by a disconnect is sent again by the hello after the reconnect, since
+  every hello is a request.
+
+## Watch: occurrences
+
+Persisted state (`AlarmCore.State`, one synchronous commit per event, before the platform is
+asked): `t`, the phone's occurrence; `snooze`, the snooze of a ring that happened only on the
+watch; `slots` and `legacy`, for the upgrade from watch bridge 1.18; `ringAt`, the last
+`alarm/ring`. Each occurrence has its own platform alarm (request codes 1 and 3), armed at
+occurrence + 5 s. The fire intent carries that fire time.
+
+| Event | Effect |
+| --- | --- |
+| `alarm/next` (t) | `t` replaced; an unchanged time keeps its occurrence, due or not; a new time already past is not kept; `snooze` untouched |
+| user snoozes a watch-only ring | `snooze` = now + 10 min - 5 s (replaces a pending watch snooze) |
+| fire (fire time f) | dropped unless f - 5 s is a saved occurrence and now >= f - 1 s; otherwise consumed (both slots if equal) and committed, then rings unless a ring is sounding or a phone ring arrived from 1 min before it |
+| `alarm/ring` | `ringAt` = now |
+| boot, package replaced, exact-alarm permission change | occurrences whose fire is 10 min overdue are dropped |
+| any event, first after 1.18 | a saved `t` within 10 min of now is copied to `snooze` and marked; the first `alarm/next` drops the copy if it names the same time |
+
+After every event, each slot is armed again (or cancelled) on the platform.
+
+## Fork: alert owner
+
+`ForkOwner` holds one owner: nobody, the watch's own ring, or one phone alarm by id, plus
+whether the alert is sounding. A phone ring takes the alert, and so does a local ring when the fork
+is free. A phone `alarm/stop` reaches the fork only while the alert is that phone alarm's. The
+user's Snooze or Dismiss goes to the current owner.
+
+## Invariants
+
+1. **Ownership.** Only `alarm/next` changes `t`. Only the user's snooze on the watch (and its
+   fire) changes `snooze`. A phone update never drops a watch snooze.
+2. **Occurrence identity.** A fire names its occurrence by its fire time. It rings only while that
+   occurrence is saved, so a fire dispatched before a replacement, a second delivery, or an intent
+   whose extras were updated for a newer arming never rings early, rings twice or clears its
+   successor.
+3. **At most once.** An occurrence is consumed and committed before it rings.
+4. **Scheduling.** Every event asks the platform again for every saved occurrence. Nothing saved
+   is taken as proof that an earlier arming was accepted. A slot never waits for the other
+   one to fire before it is armed.
+5. **Cancellation.** A phone occurrence replaced or cleared before its fire is handled does not
+   ring. Being overdue is not cancellation: an occurrence leaves only when its fire is consumed,
+   `alarm/next` replaces it, or a re-arm finds it 10 min overdue.
+6. **Coverage.** A local fire is suppressed only by a phone ring (`alarm/ring`, or the fork ringing
+   a phone ring) from 1 min before the occurrence on, or by a ring already sounding. The watch's
+   own rings never cover another occurrence.
+7. **Migration.** The 1.18 state is migrated before any event changes it. A migrated copy is
+   uncertain until the first `alarm/next` settles it.
+8. **Delayed delivery.** What is saved when the receiver runs decides, not what was saved when the
+   platform dispatched the fire.
+9. **Process death and reboot.** Saved state survives a process death, and platform alarms
+   survive it too. A reboot clears the platform alarms; the boot re-arm restores them and drops
+   occurrences 10 min overdue.
+10. **Reconnection.** After a reconnect and 30 s without changes, the watch holds the phone's live
+    next ring.
+11. **Fork.** A phone stop never ends the watch's own ring or another phone alarm's alert. A local
+    ring never takes over a phone alert, and not within 2.5 s of a stop (the fork applies a stop up
+    to 2 s after its last start). An action reaches the owner of the alert it was taken on.
+
+## Tests
+
+`shm-bridge/common/test/.../AlarmSimTest.java` runs the three classes together against a simulated
+phone (Clock app, Android's next alarm clock, Xiaomi's setting), link (refused sends, frames dropped
+by a disconnect, reconnect hellos), platform (refused arming, delivery jitter, receiver delays,
+duplicate deliveries, updated extras), process deaths at the commit points, reboots, the fork's
+single alert with its delayed stop, and `AlarmRinger`. An independent reference model reads only
+what the watch received, which fires the platform delivered and when, what the user did and what
+rang, and decides from the invariants above what had to ring. Scripted sequences cover each
+historical finding. `AlarmSlotTest` and `AlarmWindowTest` cover the helpers. Run with
+`-Dsim.runs=N` for more random runs (300 per mode by default).
+
+## Accepted limitations
+
+- The fallback covers a link that is down. If the link is up but the phone does not send the ring
+  (for example, a ring misread as a reminder), the Clock app's next-alarm change cancels the
+  fallback before it fires. This is pre-existing.
+- After a bridge process death, the bridge no longer knows who owns the fork's alert: a phone stop
+  may end it and a local ring may take it over. This is pre-existing and not made worse here.
+- One watch snooze at a time: snoozing a second watch-only ring replaces a pending one.
+- A process death between the commit and the platform call can leave an occurrence unarmed until
+  the next event (a hello re-arms it); one between consuming a fire and ringing loses that ring.
+- A Xiaomi setting written without a callback and missed by the follow-up read stays stale until
+  the next callback or hello.
+- A refused send with the link still up waits for the next read or hello.
