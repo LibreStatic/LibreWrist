@@ -67,7 +67,7 @@ public final class Link {
             switch (path) {
                 case "/c_alarm/started":
                     if (!sShown.mayStart(alert, start)) {
-                        Log.i(TAG, "start " + start + " was already stopped");
+                        Log.i(TAG, "start " + start + " was already stopped or replaced");
                         if (sShown.skipped(alert)) outFailed(c, alert, start);
                         break;
                     }

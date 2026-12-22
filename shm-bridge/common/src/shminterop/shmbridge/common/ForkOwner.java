@@ -37,11 +37,14 @@ public final class ForkOwner {
         NONE
     }
 
-    /** A routed user action: {@link #id} and {@link #ring} are the phone alarm's for {@link Route#PHONE}, else null and 0. */
+    /** A routed user action: {@link #id} is the phone alarm's for {@link Route#PHONE}, else null. */
     public static final class Action {
         public final Route route;
         public final String id;
-        /** The phone's name for that ring of {@link #id} (0 from an older phone bridge). */
+        /**
+         * The phone's name for that ring of {@link #id} (0 from an older phone bridge); for
+         * {@link Route#LOCAL}, the alert's name, for {@link AlarmCore#snooze}.
+         */
         public final long ring;
 
         Action(Route route, String id, long ring) {
@@ -286,19 +289,16 @@ public final class ForkOwner {
      * The user's Snooze or Dismiss on the fork's alert named {@code alert} (0: not named, the current
      * one). It goes to the owner of that alert, and leaves the current one alone if that is another.
      * An action on an alert already handled, on one this process never sent, or on a phone ring the
-     * phone has stopped is not sent. Nor is one on an older ring of the watch once a newer one was
-     * snoozed: the watch keeps one snooze, the newer choice. A Dismiss of the current phone alert, and
+     * phone has stopped is not sent. A Dismiss of the current phone alert, and
      * any action on the watch's own ring, leaves no owner; a phone Snooze keeps it, so the phone
      * alarm's later stop still matches.
      */
     public synchronized Action userAction(boolean snooze, long alert) {
         Alert a = alert == 0 ? cur : named(alert);
         if (a == null) return new Action(Route.NONE, null, 0);
-        if (a.kind == Kind.LOCAL && snooze) {
-            alerts.removeIf(x -> x.kind == Kind.LOCAL && x.name < a.name);
-        }
         a.ringing = false;
         if (a != cur) {
+            for (Alert x : alerts) if (x.start < a.start) x.gone = true; // this alert did show after them
             alerts.remove(a);
         } else {
             othersGone(); // the current alert did show
@@ -309,7 +309,7 @@ public final class ForkOwner {
                 endedStart = a.start;
             }
         }
-        if (a.kind == Kind.LOCAL) return new Action(Route.LOCAL, null, 0);
+        if (a.kind == Kind.LOCAL) return new Action(Route.LOCAL, null, a.name);
         return a.stopped ? new Action(Route.NONE, null, 0) : new Action(Route.PHONE, a.phoneId, a.ring);
     }
 }

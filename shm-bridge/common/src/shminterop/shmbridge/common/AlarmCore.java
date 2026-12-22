@@ -24,12 +24,14 @@ public final class AlarmCore {
         public long t;
         /** The watch-only snooze (epoch ms), 0 if none. */
         public long snooze;
-        /** Set once the snooze has its own slot (watch bridge 1.19 on). */
+        /** The state was written by watch bridge 1.19 or later, where the snooze has its own slot ({@link #MARK}). */
         public boolean slots;
         /** {@link #snooze} is a 1.18 time that may be the phone's alarm. */
         public boolean legacy;
         /** Last {@code alarm/ring} received (epoch ms). */
         public long ringAt;
+        /** The watch-only ring that {@link #snooze} was taken on, by its name (0 if not known). */
+        public long snoozedRing;
 
         public State copy() {
             State s = new State();
@@ -38,6 +40,7 @@ public final class AlarmCore {
             s.slots = slots;
             s.legacy = legacy;
             s.ringAt = ringAt;
+            s.snoozedRing = snoozedRing;
             return s;
         }
 
@@ -46,6 +49,12 @@ public final class AlarmCore {
                     + " ringAt=" + ringAt;
         }
     }
+
+    /**
+     * Saved in the key where 1.18 keeps its armed fire. 1.18 never reads that key and writes or
+     * removes it with every change, so the mark is there only if the last change was 1.19's or later.
+     */
+    public static final long MARK = -1;
 
     /** What to do with a delivered fire. */
     public enum Fire {
@@ -79,14 +88,16 @@ public final class AlarmCore {
      * within one snooze of now may be such a snooze: it is copied to the snooze slot and marked, so
      * the first phone update can settle it ({@link AlarmSlot#keepLegacyCopy}). Until then, if it was
      * the phone's alarm, both fire together and are consumed once. Every event that changes the saved
-     * occurrences runs this first. After a downgrade to 1.18 and back it runs again: the time 1.18
-     * saved is the newer choice, so it replaces a snooze left from before the downgrade.
+     * occurrences runs this first. After a downgrade to 1.18 and back it runs again: a snooze left
+     * from before the downgrade is dropped, since 1.18 could neither show nor clear it.
      *
      * @return the copied time, or 0
      */
     public static long migrate(State s, long now) {
         if (s.slots) return 0;
         s.slots = true;
+        s.snooze = 0;
+        s.legacy = false;
         if (AlarmSlot.maybeLegacySnooze(s.t, now, SNOOZE_MS)) {
             s.snooze = s.t;
             s.legacy = true;
@@ -165,11 +176,22 @@ public final class AlarmCore {
         return new FireResult(kind, t);
     }
 
-    /** The user snoozed a watch-only ring: it replaces a pending watch snooze, never the phone's occurrence. */
-    public static void snooze(State s, long now) {
+    /**
+     * The user snoozed the watch-only ring {@code ring}, named by the time it started in the fork or in
+     * the bridge's own ringer. It replaces a pending watch snooze, never the phone's occurrence. The
+     * watch keeps one snooze, the one of the newest ring: a Snooze that arrives late from an older
+     * ring changes nothing while the newer one is pending. A name ahead of the clock was given before
+     * the clock was set back and does not count.
+     *
+     * @return whether it was taken
+     */
+    public static boolean snooze(State s, long ring, long now) {
         migrate(s, now);
+        if (s.snooze > 0 && ring < s.snoozedRing && s.snoozedRing <= now) return false;
         s.snooze = now + SNOOZE_MS - AlarmSlot.GRACE_MS;
+        s.snoozedRing = ring;
         s.legacy = false;
+        return true;
     }
 
     /** {@code alarm/ring} from the phone. */
@@ -182,6 +204,7 @@ public final class AlarmCore {
         s.t = 0;
         s.snooze = 0;
         s.legacy = false;
+        s.slots = true;
     }
 
     /** The fire time to arm for a slot holding {@code occurrence}, or 0 to cancel its platform alarm. */

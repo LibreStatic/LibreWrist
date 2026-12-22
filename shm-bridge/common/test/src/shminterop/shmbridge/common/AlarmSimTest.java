@@ -88,6 +88,8 @@ public final class AlarmSimTest {
         long forcedStartDelay = -1;
         /** When the newest of the watch's rings whose Snooze was handled had started. */
         long snoozedStartedAt = Long.MIN_VALUE;
+        /** When each owner of the ringer took it. */
+        final Map<Long, Long> ringerSince = new HashMap<>();
 
         // phone: the Clock app's real next ring, Android's view of it and Xiaomi's setting
         long truth, reported, vendor = -1;
@@ -392,10 +394,18 @@ public final class AlarmSimTest {
             arm(s);
         }
 
-        void watchSnooze() {
-            rec(K.SNOOZE, 0);
+        void watchSnooze() { watchSnooze(now, now); }
+
+        /** A Snooze of the watch-only ring {@code ring}, which started at {@code startedAt}. */
+        void watchSnooze(long ring, long startedAt) {
             AlarmCore.State s = disk.copy();
-            AlarmCore.snooze(s, now);
+            // F3. The watch keeps one snooze, the newest ring's: an older ring's is ignored while that is pending.
+            boolean outdated = startedAt < snoozedStartedAt && s.snooze > 0;
+            boolean taken = AlarmCore.snooze(s, ring, now);
+            if (taken == outdated) violation("a Snooze of the ring from " + (startedAt - T0) + (taken ? " replaced a newer one" : " was lost"));
+            if (!taken) return;
+            snoozedStartedAt = startedAt;
+            rec(K.SNOOZE, 0);
             commit(s);
             if (crashPoint()) return;
             arm(s);
@@ -568,11 +578,7 @@ public final class AlarmSimTest {
             if (!deviceOn) return;
             ensureProcess(); // the fork's broadcast starts the bridge
             ForkOwner.Action a = owner.userAction(snooze, alert);
-            // F3. The watch keeps one snooze: an older ring's action after a newer ring's Snooze is ignored.
-            boolean outdated = kind == 1 && startedAt < snoozedStartedAt;
-            if (kind == 1 && known && !outdated && a.route != ForkOwner.Route.LOCAL) violation("local alert's action routed to " + a.route);
-            if (kind == 1 && known && outdated && a.route != ForkOwner.Route.NONE) violation("an older local alert's action replaced a newer Snooze");
-            if (kind == 1 && snooze && a.route == ForkOwner.Route.LOCAL) snoozedStartedAt = startedAt;
+            if (kind == 1 && known && a.route != ForkOwner.Route.LOCAL) violation("local alert's action routed to " + a.route);
             // A phone alert's action goes to that phone alarm, unless the phone already ended the
             // ring the user saw: sending it then could reach a later ring under the same id.
             boolean ended = phoneStopAt.getOrDefault(id + "/" + ring, Long.MIN_VALUE) >= startedAt;
@@ -582,7 +588,7 @@ public final class AlarmSimTest {
             if (kind == 2 && known && !ended && (a.route != ForkOwner.Route.PHONE || !id.equals(a.id) || a.ring != ring)) {
                 violation("phone alert " + id + "'s action routed to " + a.route + " " + a.id);
             }
-            if (a.route == ForkOwner.Route.LOCAL && snooze) watchSnooze();
+            if (a.route == ForkOwner.Route.LOCAL && snooze) watchSnooze(a.ring, startedAt);
             if (a.route == ForkOwner.Route.PHONE) {
                 final String pid = a.id;
                 final long named = a.ring;
@@ -595,6 +601,7 @@ public final class AlarmSimTest {
         void ringerStart(boolean phone, String id, long ring) {
             boolean start = ringer.ring(phone, id, ring, now);
             ringerShown = ringer.current();
+            ringerSince.putIfAbsent(ringerShown.number, now);
             if (!start) return;
             ringerOn = true;
             rec(K.RINGER_ON, 0);
@@ -646,7 +653,7 @@ public final class AlarmSimTest {
                 at(now + 10 * S, () -> ringerUserAction(g, true));
             }
             if (o.phone && o.id != null) sendToPhone(() -> phoneAction(o.id, o.ring, o.ring, snooze));
-            else if (snooze) watchSnooze();
+            else if (snooze) watchSnooze(o.number, ringerSince.get(o.number));
         }
 
         // ---- device events
@@ -1366,6 +1373,85 @@ public final class AlarmSimTest {
         check(sim.violations.isEmpty(), "no violation: " + sim.violations);
     }
 
+    static void handledActionRetiresWhatItsAlertReplaced() {
+        // a shows, b replaces it, c's start fails in the fork. The user dismisses b before the bridge
+        // hears of c's failure: nothing shows then, so a does not come back.
+        Sim sim = quiet(true);
+        sim.watchPhoneRing("a", 1);
+        sim.runUntil(sim.now + 5 * S);
+        sim.watchPhoneRing("b", 2);
+        sim.runUntil(sim.now + 5 * S);
+        int b = sim.screenGen;
+        sim.failNextStart = true;
+        sim.forcedReportDelay = S;
+        sim.watchPhoneRing("c", 3);
+        sim.forcedActionDelay = 100;
+        sim.forkUserAction(b, false);
+        sim.runUntil(sim.now + 5 * S);
+        eq(ForkOwner.Kind.NONE, sim.owner.kind(), "no owner is left");
+        // With c still on its way when b is dismissed and d failing, c is the one that shows.
+        ForkOwner o = new ForkOwner();
+        long first = o.rang("b", 1, T0);
+        o.rang("c", 2, T0 + 10);
+        o.rang("d", 3, T0 + 20);
+        o.userAction(false, first);
+        o.startFailed(o.start(), T0 + 30);
+        eq("c", o.phoneId(), "a newer alert stays eligible");
+        check(sim.owner.freeForLocal(sim.now), "the fork is free");
+        check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+    }
+
+    static void lateOlderStartKeepsTheNewerAlert() {
+        // Both starts are on their way (the fork's process is starting) and the older one arrives last.
+        Sim sim = quiet(true);
+        sim.forcedStartDelay = 500;
+        sim.watchPhoneRing("p1", 1);
+        sim.watchPhoneRing("p2", 2);
+        sim.runUntil(sim.now + 5 * S);
+        eq("p2", sim.screenId, "the newer alert stays on screen");
+        sim.watchPhoneStop("p1", 1);
+        sim.watchPhoneStop("p2", 2);
+        sim.runUntil(sim.now + 15 * S);
+        eq(0, sim.screenKind, "nothing rings after both stops");
+        ShownAlert s = new ShownAlert();
+        s.started(1, T0);
+        check(!s.mayStart(2, T0 - S) && s.mayStart(2, T0 - H), "a much older name means that the clock went back");
+        check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+    }
+
+    static void olderSnoozeKeepsTheRingersNewer() {
+        // The Snooze of the watch's own ring in the fork is still on its way when AlarmRinger rings the
+        // next one and the user snoozes that.
+        Sim sim = quiet(true);
+        sim.localRing();
+        sim.runUntil(sim.now + S);
+        sim.forcedActionDelay = 5 * S;
+        sim.forkUserAction(sim.screenGen, true);
+        sim.runUntil(sim.now + S);
+        sim.ringerStart(false, null, 0);
+        sim.runUntil(sim.now + S);
+        sim.forcedPressDelay = 0;
+        sim.ringerUserAction(sim.ringerGen, true);
+        sim.runUntil(sim.now + S);
+        long newer = sim.disk.snooze;
+        check(newer > 0, "the newer ring is snoozed");
+        sim.runUntil(sim.now + 5 * S);
+        eq(newer, sim.disk.snooze, "the older Snooze does not move it");
+        check(sim.violations.isEmpty(), "no violation: " + sim.violations);
+    }
+
+    static void snoozeAfterTheClockWentBack() {
+        // The clock was set back an hour after a Snooze: the next ring's name is lower, but it is newer.
+        AlarmCore.State s = new AlarmCore.State();
+        s.slots = true;
+        check(AlarmCore.snooze(s, T0, T0), "snoozed");
+        check(AlarmCore.snooze(s, T0 - H, T0 - H), "the next Snooze counts");
+        eq(T0 - H + AlarmCore.SNOOZE_MS - G, s.snooze, "from the new time");
+        check(!AlarmCore.snooze(s, T0 - 2 * H, T0 - H), "an older ring's does not");
+        s.snooze = 0;
+        check(AlarmCore.snooze(s, T0 - 2 * H, T0 - H), "unless the newer snooze already rang");
+    }
+
     static void downgradeAndBackKeepsTheSnooze() {
         // 1.19 left a snooze, overdue or not; 1.18 then saved its own, newer one in the phone's slot.
         // AlarmMirror finds 1.18's armed fire and reports the state as not migrated.
@@ -1377,12 +1463,21 @@ public final class AlarmSimTest {
             eq(T0 + 9 * H, s.t, "the phone's alarm");
             eq(T0 + 8 * MIN, s.snooze, "1.18's snooze is kept apart from it");
         }
-        // The time 1.18 saved cannot be a snooze: the one 1.19 left stays.
-        AlarmCore.State s = new AlarmCore.State();
-        s.snooze = T0 + 3 * MIN;
-        s.t = T0 + 5 * H;
-        AlarmCore.phoneUpdate(s, T0 + 9 * H, T0);
-        eq(T0 + 3 * MIN, s.snooze, "1.19's snooze is kept");
+        // 1.18 saved another alarm, or alarm sync was switched off and on there: 1.19's snooze is gone.
+        for (long saved : new long[]{0, T0 + 5 * H}) {
+            AlarmCore.State s = new AlarmCore.State();
+            s.snooze = T0 + 3 * MIN;
+            s.t = saved;
+            AlarmCore.rearm(s, T0);
+            eq(0L, s.snooze, "1.19's snooze does not come back");
+            eq(saved, s.t, "1.18's alarm stays");
+        }
+        // 1.19 did the last change itself: its snooze stays.
+        AlarmCore.State own = new AlarmCore.State();
+        own.slots = true;
+        own.snooze = T0 + 3 * MIN;
+        AlarmCore.rearm(own, T0);
+        eq(T0 + 3 * MIN, own.snooze, "1.19's own snooze is kept");
     }
 
     static void manyFailedStartsKeepTheAlertShowing() {
@@ -1639,6 +1734,10 @@ public final class AlarmSimTest {
         k.run("a stop that overtakes its start gives the alert back", AlarmSimTest::stopBeforeItsStartGivesTheAlertBack);
         k.run("a stop that overtakes several replays silences them", AlarmSimTest::stopOvertakesSeveralReplays);
         k.run("a replay that fails after the Snooze stays silent", AlarmSimTest::failedReplayAfterTheSnoozeStaysSilent);
+        k.run("a handled action retires what its alert replaced", AlarmSimTest::handledActionRetiresWhatItsAlertReplaced);
+        k.run("an older start that arrives last keeps the newer alert", AlarmSimTest::lateOlderStartKeepsTheNewerAlert);
+        k.run("an older Snooze does not move the ringer's newer one", AlarmSimTest::olderSnoozeKeepsTheRingersNewer);
+        k.run("a Snooze counts after the clock went back", AlarmSimTest::snoozeAfterTheClockWentBack);
         k.run("a downgrade to 1.18 and back keeps its snooze", AlarmSimTest::downgradeAndBackKeepsTheSnooze);
         k.run("many overlapping failed starts keep the alert showing", AlarmSimTest::manyFailedStartsKeepTheAlertShowing);
         k.run("a failed start does not bring a replaced alert back", AlarmSimTest::failedStartKeepsAReplacedAlertGone);

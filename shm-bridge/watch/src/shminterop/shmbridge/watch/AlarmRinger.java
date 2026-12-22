@@ -124,7 +124,7 @@ public final class AlarmRinger {
                     BridgeHub.get(ctx).send(snooze ? "alarm/snooze" : "alarm/dismiss",
                             AlarmMirror.ringRef(o.id, o.ring));
                 } else if (snooze) {
-                    AlarmMirror.snoozeLocal(ctx);
+                    AlarmMirror.snoozeLocal(ctx, o.number);
                 }
                 Log.i(BridgeHub.TAG, "alarm: " + (snooze ? "snooze" : "dismiss")
                         + " (origin=" + (o.phone ? "phone" : "local") + ")");

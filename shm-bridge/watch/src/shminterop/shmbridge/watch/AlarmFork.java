@@ -327,7 +327,7 @@ final class AlarmFork {
         switch (a.route) {
             case LOCAL:
                 // The bridge's own fallback alarm: there is no phone alarm to control.
-                if (snooze) AlarmMirror.snoozeLocal(c);
+                if (snooze) AlarmMirror.snoozeLocal(c, a.ring);
                 Log.i(BridgeHub.TAG, "fork: " + path + " on the local alarm");
                 return;
             case PHONE:

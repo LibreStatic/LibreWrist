@@ -44,18 +44,20 @@ time the link queue accepted.
 
 Persisted state (`AlarmCore.State`, one synchronous commit per event, before the platform is
 asked): `t`, the phone's occurrence; `snooze`, the snooze of a ring that happened only on the
-watch; `slots` and `legacy`, for the upgrade from watch bridge 1.18; `ringAt`, the last
-`alarm/ring`. Each occurrence has its own platform alarm (request codes 1 and 3), armed at
+watch, and `snoozedRing`, the name of that ring; `slots` and `legacy`, for the upgrade from watch
+bridge 1.18; `ringAt`, the last `alarm/ring`. `slots` is saved as a mark in the key where 1.18 keeps
+its armed fire: every change by 1.18 replaces or removes it, so the mark means that 1.19 or later
+wrote last. Each occurrence has its own platform alarm (request codes 1 and 3), armed at
 occurrence + 5 s. The fire intent carries that fire time.
 
 | Event | Effect |
 | --- | --- |
 | `alarm/next` (t) | `t` replaced; an unchanged time keeps its occurrence, due or not; a new time already past is not kept; `snooze` untouched |
-| user snoozes a watch-only ring | `snooze` = now + 10 min - 5 s (replaces a pending watch snooze) |
+| user snoozes a watch-only ring | `snooze` = now + 10 min - 5 s. It replaces a pending watch snooze, unless that one was taken on a newer ring (a late Snooze from the fork or `AlarmRinger`) |
 | fire (fire time f) | dropped unless f - 5 s is a saved occurrence and now >= f - 1 s; otherwise consumed (both slots if equal) and committed, then rings unless a ring is sounding or a phone ring arrived from 1 min before it. A fire armed by watch bridge 1.18 carries no fire time: it is always handled, as in 1.18, and consumes the saved `t` |
 | `alarm/ring` | `ringAt` = now |
 | boot, package replaced, exact-alarm permission change | occurrences whose fire is 10 min overdue are dropped |
-| any event, first after 1.18 | a saved `t` within 10 min of now is copied to `snooze` and marked; the first `alarm/next` drops the copy if it names the same time |
+| any event, first after 1.18 | a separate `snooze` from before a downgrade is dropped; a saved `t` within 10 min of now is copied to `snooze` and marked; the first `alarm/next` drops the copy if it names the same time |
 
 `alarm/next` (every hello brings one), a handled fire, the user's watch snooze and a re-arm (boot,
 package replaced, exact-alarm permission change) each arm both slots again on the platform, or
@@ -79,7 +81,7 @@ for its events (up to 0.5 s). If none explains the change, the action is not app
 rings again under a new name. The names are saved, so a ring keeps its name when the phone's process
 dies, unless its notification changed meanwhile. Each of the watch's own rings is another
 occurrence and gets a new name. Once a newer one of them was snoozed, an action on the older one is
-ignored: the watch keeps one snooze, the newer choice. The action goes to the owner of the
+ignored while that snooze is pending: the watch keeps one snooze, the newer choice, whether the rings were in the fork or in `AlarmRinger`. The action goes to the owner of the
 alert it names, the current one or an earlier one in the history. It is not sent for an alert already
 handled, or for a phone ring that the phone has already ended (its `alarm/stop` arrived). The owner changes only once the start was handed to the
 fork, so a failed start leaves the alert that is still showing as it was. A start can still fail
@@ -95,7 +97,8 @@ latest start keeps `AlarmRinger`.
 A stop names the alert it ends and that alert's last start, and the fork compares them with what it
 shows when it carries the stop out (up to 2 s after its last start), not when it arrives. A stop that is late or delayed never ends
 a newer alert. One that overtakes starts of its alert keeps them all from ringing, and ends the alert if
-it shows already. If another alert shows, the fork reports the dropped start like a failed one, so the
+it shows already. A start that arrives after a newer one is dropped too (Android may launch the newer
+of two pending ones first). If another alert shows, the fork reports the dropped start like a failed one, so the
 bridge gives the alert back to its owner. When the bridge knows of no alert (after a process death), the stop names
 nothing and ends whatever shows; a start that failed does not change that.
 
@@ -163,26 +166,28 @@ historical finding. `AlarmSlotTest` and `AlarmWindowTest` cover the helpers, and
   fallback before it fires. This is pre-existing.
 - After a bridge process death, the bridge no longer knows who owns the fork's alert: a phone stop
   may end it and a local ring may take it over. This is pre-existing and not made worse here.
-- An Alarm fork built before 0.15.34 names no alert, compares no stop and reports no failed start,
+- An Alarm fork built before 0.15.36 names no alert, compares no stop and reports no failed start,
   so its actions go to the current owner, and a stop that reaches it more than 2.5 s late can end a
   newer alert. The
   next build rebuilds the fork, since its injected code changed.
 - The fork names the new alert once it has handed the start to Samsung's alarm service, which
   shows it a moment later. An action taken on the old alert in that moment names the new one.
   A failure of that service after Android accepted its start is not reported, and a report is lost
-  if the bridge process dies before it arrives: that ring is then silent, as before 0.15.34.
+  if the bridge process dies before it arrives: that ring is then silent, as before 0.15.36.
 - An action from a watch bridge older than 1.19 names no ring: the phone takes it for the one
   ringing when it arrives.
 - Right after an upgrade from watch bridge 1.18, a saved phone alarm due within 10 min may be a
   snooze. If the first `alarm/next` cancels or moves it, it is kept as a snooze and rings once at its
   old time. The 1.18 state cannot tell both apart, and losing a real snooze would be worse.
 - A watch bridge downgraded to 1.18 does not know the separate snooze: it keeps the phone's alarm and
-  loses a pending watch snooze. After the next upgrade, a snooze saved by 1.18 is kept as in the first
-  one: 1.18's own saved fire tells that it ran last. It replaces a snooze left from before the
-  downgrade, being the newer choice.
+  loses a pending watch snooze, also after the next upgrade if 1.18 changed anything meanwhile
+  (including alarm sync switched off). A snooze saved by 1.18 is kept as in the first upgrade.
 - An alarm action that waits for the phone's notification events is dropped if the ring ends in that
   time (0.5 s at most), as is one that arrives just after the ring ended. The watch gets the
-  `alarm/stop` of that ring, not a separate answer.
+  `alarm/stop` of that ring, not a separate answer. If the link goes down in that time, the watch
+  rings again after the reconnect: every hello replays the live rings under their current names.
+- A state write that fails twice still arms the alarm. If the process also dies before the fire, the
+  fire finds the older state and is dropped.
 - One watch snooze at a time: snoozing a second watch-only ring replaces a pending one.
 - A process death between the commit and the platform call can leave an occurrence unarmed until
   the next event (a hello re-arms it); one between consuming a fire and ringing loses that ring.

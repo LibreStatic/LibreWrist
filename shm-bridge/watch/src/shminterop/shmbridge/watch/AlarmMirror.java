@@ -42,8 +42,8 @@ public final class AlarmMirror {
     static final String PREFS = "bridge_alarm";
     static final String K_T = "t";            // the phone's next alarm instant (epoch ms)
     static final String K_SNOOZE = "snooze";  // snooze of a watch-only ring (epoch ms)
-    static final String K_FIRE = "fire";      // armed fire, written by 1.18 and earlier; only removed now, so it tells that one ran last
-    static final String K_SLOTS = "slots";    // set once the snooze has its own slot (1.19 on)
+    static final String K_FIRE = "fire";      // 1.18: the armed fire; since 1.19 AlarmCore.MARK, which any change by 1.18 replaces
+    static final String K_SNOOZED = "snoozedRing"; // name of the watch-only ring that was snoozed
     static final String K_LEGACY = "legacySnooze"; // the snooze is a 1.18 time that may be the phone's alarm
     static final String K_RING_AT = "ringAt"; // last alarm/ring received (epoch ms)
     static final String K_SYNC = "sync";      // alarm sync on (absent = on)
@@ -89,22 +89,28 @@ public final class AlarmMirror {
         AlarmCore.State s = new AlarmCore.State();
         s.t = p.getLong(K_T, 0);
         s.snooze = p.getLong(K_SNOOZE, 0);
-        // After a downgrade to 1.18 and back, the mark is still there but the saved time is 1.18's.
-        s.slots = p.getBoolean(K_SLOTS, false) && !p.contains(K_FIRE);
+        s.snoozedRing = p.getLong(K_SNOOZED, 0);
+        s.slots = p.getLong(K_FIRE, 0) == AlarmCore.MARK;
         s.legacy = p.getBoolean(K_LEGACY, false);
         s.ringAt = p.getLong(K_RING_AT, 0);
         return s;
     }
 
-    /** One synchronous commit per event, before the platform is asked: a later process death keeps it. */
+    /**
+     * One synchronous commit per event, before the platform is asked: a later process death keeps it.
+     * A failed write is tried once more. If that fails too, the alarm is armed all the same: it rings
+     * unless this process also dies before then, and not arming it would never ring.
+     */
     private static void save(Context c, AlarmCore.State s) {
-        SharedPreferences.Editor e = prefs(c).edit().remove(K_FIRE);
+        SharedPreferences.Editor e = prefs(c).edit();
         if (s.t > 0) e.putLong(K_T, s.t); else e.remove(K_T);
         if (s.snooze > 0) e.putLong(K_SNOOZE, s.snooze); else e.remove(K_SNOOZE);
-        if (s.slots) e.putBoolean(K_SLOTS, true); else e.remove(K_SLOTS);
+        if (s.snoozedRing > 0) e.putLong(K_SNOOZED, s.snoozedRing); else e.remove(K_SNOOZED);
+        if (s.slots) e.putLong(K_FIRE, AlarmCore.MARK); else e.remove(K_FIRE);
         if (s.legacy) e.putBoolean(K_LEGACY, true); else e.remove(K_LEGACY);
         if (s.ringAt > 0) e.putLong(K_RING_AT, s.ringAt); else e.remove(K_RING_AT);
-        if (!e.commit()) Log.w(BridgeHub.TAG, "alarm: state not written");
+        // The second commit has no changes of its own: it writes what the first one left in memory.
+        if (!e.commit() && !e.commit()) Log.w(BridgeHub.TAG, "alarm: state not written");
     }
 
     /**
@@ -290,12 +296,16 @@ public final class AlarmMirror {
 
     /**
      * Snooze an alarm that rang only locally (no ring from the phone). It is kept apart from the
-     * phone's alarm, so a later {@code alarm/next} does not replace it.
+     * phone's alarm, so a later {@code alarm/next} does not replace it. {@code ring} names that ring
+     * ({@link AlarmCore#snooze}).
      */
-    static synchronized void snoozeLocal(Context c) {
+    static synchronized void snoozeLocal(Context c, long ring) {
         if (!syncEnabled(c)) return;
         AlarmCore.State s = load(c);
-        AlarmCore.snooze(s, System.currentTimeMillis());
+        if (!AlarmCore.snooze(s, ring, System.currentTimeMillis())) {
+            Log.i(BridgeHub.TAG, "local alarm: Snooze of an older ring ignored, a newer one is snoozed");
+            return;
+        }
         save(c, s);
         Log.i(BridgeHub.TAG, "local alarm snoozed " + (SNOOZE_MS / 60000) + " min");
         arm(c, s);

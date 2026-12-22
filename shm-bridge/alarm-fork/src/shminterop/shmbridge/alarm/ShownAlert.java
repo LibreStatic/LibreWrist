@@ -16,7 +16,7 @@ public final class ShownAlert {
     private long alert;
     /** The alert still showing: {@link #alert} until it is stopped or the user acts on it, then 0. */
     private long showing;
-    /** The last start of the alert showing (a replay is a newer start of the same alert). */
+    /** The last start of the last alert shown (a replay is a newer start of the same alert). */
     private long start;
     /** How long a start can still arrive after the stop that ended it. Starts are named by their time. */
     private static final long KEEP_MS = 60_000L;
@@ -25,13 +25,18 @@ public final class ShownAlert {
 
     public synchronized long alert() { return alert; }
 
-    /** Whether {@code start} of {@code alert} may still ring: not when a stop that ends it arrived first. */
+    /**
+     * Whether {@code start} of {@code alert} may still ring: not when a stop that ends it arrived
+     * first, nor when a newer start did (Android may launch the newer of two pending ones first).
+     */
     public synchronized boolean mayStart(long alert, long start) {
-        return start == 0 || start > stopped.getOrDefault(alert, 0L);
+        if (start == 0) return true;
+        boolean overtaken = start < this.start && this.start - start < KEEP_MS;
+        return !overtaken && start > stopped.getOrDefault(alert, 0L);
     }
 
     /**
-     * A start of {@code alert} was dropped because its stop arrived first. Returns whether the bridge
+     * A start of {@code alert} was dropped by {@link #mayStart}. Returns whether the bridge
      * has to know: when another alert still shows, which the bridge took for replaced.
      */
     public synchronized boolean skipped(long alert) {
