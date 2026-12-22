@@ -89,7 +89,8 @@ alert is showing already, and the bridge gives the alert back to the last owner 
 starts failed meanwhile. If the phone
 stopped that owner's ring in between, the bridge sends the stop then. `AlarmRinger` rings the ring
 that failed, unless the phone stopped it, the user already acted on it or a later ring took the fork. A report on a start that a
-newer start of the same alert followed is ignored.
+newer start of the same alert followed is ignored. If the reports arrive out of order, the ring of the
+latest start keeps `AlarmRinger`.
 
 A stop names the alert it ends and that alert's last start, and the fork compares them with what it
 shows when it carries the stop out (up to 2 s after its last start), not when it arrives. A stop that is late or delayed never ends

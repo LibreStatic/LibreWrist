@@ -1282,6 +1282,11 @@ public final class AlarmSimTest {
                     check(sim.disk.snooze > 0, "the watch's own ring is snoozed");
                 }
                 check(sim.ringerOn, "AlarmRinger rings the last one");
+                eq("p2", sim.ringer.current().id, "in either order of the reports");
+                sim.watchPhoneStop("p1", 2);
+                check(sim.ringerOn, "the earlier one's stop leaves it ringing");
+                sim.watchPhoneStop("p2", 3);
+                check(!sim.ringerOn, "its own stop ends it");
                 check(sim.violations.isEmpty(), "no violation: " + sim.violations);
             }
         }

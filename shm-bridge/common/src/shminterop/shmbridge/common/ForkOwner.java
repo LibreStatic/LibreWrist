@@ -115,6 +115,8 @@ public final class ForkOwner {
     private long lastName, lastStart;
     /** The last alert the user ended while it was the current one, so it did show. */
     private long endedAlert, endedStart;
+    /** The last start whose ring the bridge's own ringer rang instead. */
+    private long insteadStart;
     private long ringAt, phoneRingAt, stoppedAt, stopSentAt;
 
     public synchronized Kind kind() { return cur == null ? Kind.NONE : cur.kind; }
@@ -240,7 +242,10 @@ public final class ForkOwner {
             cur.ringing = false;
             stopSentAt = now;
         }
-        return new Failed(stop, failed.ringing);
+        // Reports can arrive in another order: a later ring that already rings instead stays.
+        boolean instead = failed.ringing && failed.start > insteadStart;
+        if (instead) insteadStart = failed.start;
+        return new Failed(stop, instead);
     }
 
     /** The fork was stopped for a moment: whatever the current alert replaced is no longer showing. */
