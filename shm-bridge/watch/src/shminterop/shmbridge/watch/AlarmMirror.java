@@ -187,14 +187,20 @@ public final class AlarmMirror {
         }
     }
 
-    /** {@code alarm/ring} from the phone. */
-    static void onPhoneRing(final Context c, final String id, final String label, final boolean canSnooze) {
+    /**
+     * {@code alarm/ring} from the phone. {@code postTime} is the ring's own time (the Clock
+     * notification's post time, 0 if the phone did not send it). It is used for the fork's alert
+     * rather than the saved slot, which a newer {@code alarm/next} may already have moved to the
+     * next occurrence.
+     */
+    static void onPhoneRing(final Context c, final String id, final String label, final boolean canSnooze,
+                            long postTime) {
         if (!syncEnabled(c)) {
             Log.i(BridgeHub.TAG, "alarm/ring ignored: alarm sync is off");
             return;
         }
         final long now = System.currentTimeMillis();
-        final long ts = prefs(c).getLong(K_T, now);
+        final long ts = postTime > 0 ? postTime : prefs(c).getLong(K_T, now);
         prefs(c).edit().putLong(K_RING_AT, now).apply();
         Log.i(BridgeHub.TAG, "alarm/ring id=" + id + " canSnooze=" + canSnooze);
         if (AlarmFork.enabled(c)) {

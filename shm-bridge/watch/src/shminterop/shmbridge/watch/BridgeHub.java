@@ -218,7 +218,7 @@ public final class BridgeHub {
                 break;
             case "alarm/ring":
                 AlarmMirror.onPhoneRing(ctx, j.optString("id", ""), str(j, "label"),
-                        j.optBoolean("canSnooze", true));
+                        j.optBoolean("canSnooze", true), j.optLong("ts", 0));
                 break;
             case "alarm/stop":
                 AlarmMirror.onPhoneStop(ctx, j.optString("id", ""));

@@ -113,7 +113,9 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   snooze of a ring that happened only on the watch apart from `t`: `alarm/next` replaces or
   clears only `t`, and the single platform alarm is armed for the earlier of the two. Each fire
   carries the fire time it was armed for, and a fire that no longer matches the current arming
-  is dropped, so a fire dispatched before a replacement neither rings early nor clears it), `alarm/ring`,
+  is dropped, so a fire dispatched before a replacement neither rings early nor clears it), `alarm/ring` (the watch
+  uses its `ts`, the notification's post time, as the alert's time, not the saved slot, which a
+  newer `alarm/next` may have moved on),
   `alarm/stop`. Time window: the phone only sends `alarm/ring` when the Clock notification is
   posted within 2 min before to 10 min after a known trigger time of the same Clock app (one history per owner package; a snooze is recorded as
   a trigger time too; history of 24 h, kept because the Clock app advances its next alarm when
