@@ -109,7 +109,11 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
 ### Alarms
 - Phone → watch: `alarm/next` `{"t":<epoch ms>|null}` (the watch schedules its own alarm at
   `t + 5 s` that rings even if the link is down; `t` is null unless the next alarm clock belongs
-  to the Clock app, since other apps' `setAlarmClock()` never post a ring), `alarm/ring`,
+  to the Clock app, since other apps' `setAlarmClock()` never post a ring. The watch keeps the
+  snooze of a ring that happened only on the watch apart from `t`: `alarm/next` replaces or
+  clears only `t`, and the single platform alarm is armed for the earlier of the two. Each fire
+  carries the fire time it was armed for, and a fire that no longer matches the current arming
+  is dropped, so a fire dispatched before a replacement neither rings early nor clears it), `alarm/ring`,
   `alarm/stop`. Time window: the phone only sends `alarm/ring` when the Clock notification is
   posted within 2 min before to 10 min after a known trigger time of the same Clock app (one history per owner package; a snooze is recorded as
   a trigger time too; history of 24 h, kept because the Clock app advances its next alarm when
@@ -134,9 +138,8 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   without a callback. A callback or hello request stays pending through the 1.5-second retry,
   which then records and sends like that request. The 10-second read alone never adds a
   trigger to the live history, so it cannot turn a late genuine ring into a pre-alert, and it
-  sends only a time the watch has not accepted yet, so it does not replace a snooze kept on
-  the watch with the same time. A changed time still replaces such a snooze, as any changed
-  schedule does: the watch has a single alarm slot. A refused send is not counted as sent, so a later read still sends a changed
+  sends only a time the watch has not accepted yet. A watch-only snooze is safe either way: the
+  watch keeps it apart from the phone's alarm. A refused send is not counted as sent, so a later read still sends a changed
   time; an unchanged time is sent again only for a callback or a new hello, never by a timer read. A
   pair that starts settling cancels an older pending follow-up.
   Cancellation clears confirmation state. No prior schedule is persisted

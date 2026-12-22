@@ -30,7 +30,7 @@ public class BridgeAlarmReceiver extends BroadcastReceiver {
         Context c = context.getApplicationContext();
         switch (a) {
             case ACTION_FIRE:
-                AlarmMirror.onFire(c);
+                AlarmMirror.onFire(c, intent.getLongExtra(AlarmMirror.EXTRA_FIRE, 0));
                 break;
             case SamsungAlarm.ACTION_SYNC: {
                 long t = AlarmMirror.prefs(c).getLong(AlarmMirror.K_T, 0);
