@@ -93,7 +93,7 @@ h3 { font-size: 1.3rem; font-weight: 680; line-height: 1.25; }
 
 a { color: var(--primary); text-underline-offset: 0.2em; }
 .wordmark { display: flex; align-items: center; gap: 0.65rem; font-size: 1.4rem; font-weight: 750; text-decoration: none; }
-.lead { max-width: 38em; color: var(--ink-soft); font-size: 1.175rem; text-wrap: pretty; }
+.lead { color: var(--ink-soft); font-size: 1.175rem; text-wrap: pretty; }
 .meta { color: var(--ink-soft); font-size: 0.95rem; }
 
 :focus-visible { outline: 3px solid var(--rose); outline-offset: 3px; }
