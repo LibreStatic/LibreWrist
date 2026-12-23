@@ -151,7 +151,7 @@ by watch model. A blank cell means the feature was not reported. To add your set
 | Galaxy Watch5 Pro (SM-R920) | 8 | Motorola razr fold | ✅ | ✅ | ✅ | ✅ | ✅ | Maintainer's reference setup. | [Reference setup](#requirements) |
 | Galaxy Watch5 Pro | 8 | Realme RMX3851 | ❌ | ❌ | ❌ | ❌ | ❌ | Google Play Protect blocks the patcher install. Open. | [#31](https://github.com/LibreStatic/LibreWrist/issues/31) |
 | Galaxy Watch4 Classic (SM-R890, China) | 8 | Xiaomi / Redmi | ✅ | ✅ | | | | BP calibration stuck at 0 %; fixed in 0.3.8. | [#2](https://github.com/LibreStatic/LibreWrist/issues/2) |
-| Galaxy Watch8 (SM-L330, China) | not given | Xiaomi 17 Ultra (HyperOS 4, Android 17) | | | | | ⚠️ | Health Monitor installs and passes the self-test. The alarm rang 1 hour early; the reporter confirmed the fix on 0.14.2. Bedtime fix released in 0.15.36 (phone bridge 1.15, watch bridge 1.19); awaiting confirmation. | [#57](https://github.com/LibreStatic/LibreWrist/issues/57) |
+| Galaxy Watch8 (SM-L330, China) | not given | Xiaomi 17 Ultra (HyperOS 4, Android 17) | | | | | ⚠️ | Health Monitor installs and passes the self-test. The alarm rang 1 hour early; the reporter confirmed the fix on 0.14.2. Bedtime fix released in 0.15.36 (phone bridge 1.15, watch bridge 1.19); awaiting confirmation. Alarms still do not ring on the watch as of 0.15.37; fixed in 0.15.38 (phone bridge 1.16). | [#57](https://github.com/LibreStatic/LibreWrist/issues/57) |
 | Galaxy Watch8 | not given | not given | | | | | | Setup completes, with Samsung Health+. Vascular load and antioxidant index do not work in Samsung Health+. | [#11](https://github.com/LibreStatic/LibreWrist/issues/11) |
 | Galaxy Watch8 Classic | not given | Galaxy A73 | | | | | | Samsung Health+ did not show the watch as connected (see [#9](https://github.com/LibreStatic/LibreWrist/issues/9)). | [#24](https://github.com/LibreStatic/LibreWrist/issues/24) |
 | Galaxy Watch Ultra 2025 LTE (SM-L705F, Saudi Arabia) | not given | Galaxy S26 Ultra (France) | ✅ | ✅ | | | | The Samsung Health+ sign-in works since a later patch. | [#19](https://github.com/LibreStatic/LibreWrist/issues/19), [#9](https://github.com/LibreStatic/LibreWrist/issues/9) |
@@ -672,6 +672,10 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
   - **Workaround:** none known.
 - :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))
   - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
+- :hourglass_flowing_sand: **Alarms from Xiaomi Clock do not ring on the watch on HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
+  - **Cause:** Xiaomi Clock does not mark its ringing notification as an alarm, so the phone bridge ignored it. The watch's own backup alarm was also lost when another app, such as HyperOS's Security app, set an alarm clock of its own.
+  - **Status:** confirmed. Fixed in 0.15.38, tested on an emulator with a simulated Xiaomi Clock; an affected user still needs to report that alarms ring.
+  - **Fixed in:** 0.15.38 (phone bridge 1.16). After updating LibreWrist, rebuild and install the **phone bridge**.
 - :hourglass_flowing_sand: **Xiaomi Clock's silent Bedtime reminder rings the watch on HyperOS 4** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
   - **Cause:** Xiaomi registers the reminder as an alarm, even when no wake-up alarm is set.
   - **Status:** awaiting confirmation on HyperOS 4. The reporter confirmed the earlier fix for one-hour pre-alerts.
