@@ -40,6 +40,8 @@ function render() {
 
 let toastTimer;
 function toast(message) {
+  // An open dialog makes the rest of the page inert, this message included.
+  $("builds").close();
   $("toast-text").textContent = message;
   $("toast").classList.add("open");
   clearTimeout(toastTimer);
@@ -204,10 +206,7 @@ tick();
 setUpVariants();
 setUpInstall();
 for (const link of downloadLinks) {
-  link.addEventListener("click", () => {
-    $("builds").close();
-    noteDownload();
-  });
+  link.addEventListener("click", noteDownload);
 }
 $("toast-close").addEventListener("click", closeToast);
 loadRelease();
