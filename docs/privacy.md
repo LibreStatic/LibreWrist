@@ -1,7 +1,8 @@
 # Privacy and your data
 
 LibreWrist runs on your phone and talks to your own watch. It has no account, no analytics, no crash
-reporting and no server of its own. This page lists what the patcher app stores, every copy of your
+reporting and no server of its own. (The optional notifications of the [landing page](#the-landing-page)
+do use one.) This page lists what the patcher app stores, every copy of your
 signing key, every network connection it makes, what the device logs contain, and what the apps it
 builds do on their own.
 
@@ -182,6 +183,19 @@ There is no Samsung server traffic from the patcher, no analytics, and no other 
 - **The official Samsung apps** (SHM, Samsung Health+, Health Platform and the others) keep their own
   network behaviour and backup settings, as described in Samsung's and Google's privacy policies. The
   patches do not change what they send.
+
+## The landing page
+
+<https://librewrist.librestatic.com/> is separate from the patcher and works without it. It is hosted
+by GitHub Pages and asks `api.github.com` for the latest release, so GitHub sees your visit like any
+other. It has no analytics or cookies. Your browser remembers the build you chose, the last release seen
+and the last version you downloaded; that stays in the browser.
+
+Notifications are off until you turn them on. Then the push address your browser creates (a random web
+address at its push service, such as Google's or Mozilla's) is stored in a small Cloudflare database
+that holds nothing else. Cloudflare sees your IP address when the browser sends it, and it is used for a
+moment to limit abuse. Turning notifications off deletes the address, and so does the next release after
+the browser drops it.
 
 ## Deleting everything
 
