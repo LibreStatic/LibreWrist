@@ -190,6 +190,10 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
   - Samsung's dismiss only reaches its alert screen. So a copy that is already ringing is dismissed
     before the fork rings. A copy hidden behind the fork's alert is dismissed while the fork is
     stopped for a moment; the fork's own dismiss from that stop is not sent to the phone.
+- The steps above run from `Handler` timers, which stop while the CPU is suspended. The watch bridge
+  therefore holds a partial wake lock (`AlarmWake`, 30 s) from each `alarm/ring`, `alarm/stop` and
+  local fire. Without it an idle watch slept through the wait before the fork's ring and rang only
+  when something else woke it.
 
 ### Calls
 - Phone → watch `call/state` `{"s":"ringing|offhook|idle"}`; watch → phone `call/answer`,
