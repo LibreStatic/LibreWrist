@@ -7,7 +7,8 @@ import android.widget.TextView;
 
 /**
  * adb shell am start -n com.android.deskclock/test.deskclock.sim.MainActivity --el delay_s 300 --el lead1_s 240
- * --el lead2_s 180 (all optional); --ez cancel true cancels everything.
+ * --el lead2_s 180 (all optional); --ez xiaomi true posts the notifications as Xiaomi's Clock does;
+ * --el other_s 60 only adds an alarm clock without an owner; --ez cancel true cancels everything.
  */
 public final class MainActivity extends Activity {
     private TextView tv;
@@ -30,6 +31,12 @@ public final class MainActivity extends Activity {
 
     private String handle(Intent i) {
         if (Sim.ACTION_SHOW.equals(i.getAction())) return "Clock Sim (show intent)";
+        long other = i.getLongExtra("other_s", 0);
+        if (other > 0) {
+            Sim.otherApp(this, other);
+            return "Another alarm clock in " + other + " s";
+        }
+        Sim.setXiaomi(this, i.getBooleanExtra("xiaomi", false));
         if (i.getBooleanExtra("cancel", false)) {
             Sim.cancelAll(this);
             Sim.log("cancelled everything");

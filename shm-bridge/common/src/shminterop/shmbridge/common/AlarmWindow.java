@@ -42,6 +42,23 @@ public final class AlarmWindow {
         return vendor == 0 || vendor > reported ? vendor : reported;
     }
 
+    /** Android's time and Xiaomi's setting may round the same alarm differently. */
+    static final long ROUNDING_MS = 1000L;
+
+    /**
+     * The Clock app's next ring while Android's next alarm clock names no Clock app: another app's
+     * alarm clock comes first, or it carries no show intent. Android then says nothing about the
+     * Clock app, but Xiaomi's setting still does: a time, or zero for no ring.
+     *
+     * <p>-1 when the setting does not help: missing (not Xiaomi), already past, or before
+     * {@code reported}. Android names the earliest alarm clock of all apps, so an alarm still set
+     * for an earlier time would be the one reported.</p>
+     */
+    public static long behindAnother(long reported, long vendor, long now) {
+        if (vendor == 0) return 0;
+        return vendor > now && vendor >= reported - ROUNDING_MS ? vendor : -1;
+    }
+
     /** A distant wake-up time can drive offline scheduling, but cannot disprove a live ring. */
     public static long notificationTrigger(long reported, long resolved) {
         return resolved - reported > PRE_ALERT_MAX_MS ? reported : resolved;

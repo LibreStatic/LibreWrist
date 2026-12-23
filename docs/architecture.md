@@ -139,7 +139,10 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
   uses its `ts`, the notification's post time, as the alert's time, not the saved slot, which a
   newer `alarm/next` may have moved on; its `ring` names this ring of the id, which the Clock app may
   reuse),
-  `alarm/stop`. Time window: the phone only sends `alarm/ring` when the Clock notification is
+  `alarm/stop`. The ring is a Clock app notification of category alarm with a full-screen intent, the insistent
+  flag, or ongoing with a snooze action (`ClockRing`). Xiaomi's Clock sets no category, so its
+  `channel_id_deskclock_alarm` channel counts instead; the snooze countdown, which reuses the ring's id on
+  another channel, ends the ring. Time window: the phone only sends `alarm/ring` when the Clock notification is
   posted within 2 min before to 10 min after a known trigger time of the same Clock app (one history per owner package; a snooze is recorded as
   a trigger time too; history of 24 h, kept because the Clock app advances its next alarm when
   it fires; a future trigger that the next alarm no longer reports was moved or cancelled and is
@@ -154,7 +157,10 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
   with `setAlarmClock`, so `getNextAlarmClock()` reports the pre-alert; the phone then takes the
   real time from `Settings.Global` `next_alarm_clock_long` when later, even across a silent
   bedtime reminder. Explicit zero clears the mirrored alarm; missing, unreadable or older
-  values keep Android's time. The bridge observes the setting because editing the morning
+  values keep Android's time. While Android's next alarm clock names no Clock app (HyperOS sets one about
+  5 min ahead when the screen locks, and Xiaomi's snooze has no show intent), the time comes from that
+  setting alone, unless it is past or earlier than Android's: an alarm still set for then would be the
+  one Android reports. Without the setting the watch gets no time. The bridge observes the setting because editing the morning
   alarm need not change Android's next event while bedtime is pending. For gaps over 65 minutes it reads both
   times again after 1.5 seconds before publishing, to avoid transient mismatches during edits.
   Live notification history uses Android’s trigger for these wide gaps, even during confirmation,
@@ -175,7 +181,7 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
 - Watch → phone: `alarm/snooze`, `alarm/dismiss`, with the `ring` the user acted on. The phone checks
   it on arrival and before each step, so a late action or a retry never reaches a later ring under
   the same id (an older watch bridge sends no `ring`: the one ringing on arrival). (The phone tries the Clock app notification
-  action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM`, and finally `cancelNotification`).
+  action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM` to the app that rings, and finally `cancelNotification`).
 - UI priority on the watch: Alarm fork → `AlarmRinger` (our own fallback). The fork shows one
   alert, so the watch's own fallback ring does not take it over while it shows a phone alert, or
   within 2.5 s of a stop it may still apply: `AlarmRinger` rings instead. A phone `alarm/stop`

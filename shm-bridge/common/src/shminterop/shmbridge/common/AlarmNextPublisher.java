@@ -47,7 +47,7 @@ public final class AlarmNextPublisher {
      * One read of the next alarm clock.
      *
      * @param timer    a timer read, not a callback or hello
-     * @param reported Android's trigger time of the Clock app's next alarm clock (0: none)
+     * @param reported Android's next alarm clock, the Clock app's or one that hides it (0: none)
      * @param t        the time to mirror (Xiaomi's real ring, else {@code reported}; 0: none)
      * @param elapsed  monotonic clock (ms)
      */

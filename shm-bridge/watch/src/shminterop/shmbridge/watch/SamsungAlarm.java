@@ -460,7 +460,10 @@ final class SamsungAlarm {
         }
         if (dismissCopy(c, ringAt)) return;
         main.postDelayed(new Runnable() {
-            @Override public void run() { dismissCopy(c, ringAt); }
+            @Override public void run() {
+                // Switched off meanwhile: a Samsung ring from now on is the user's own.
+                if (AlarmMirror.syncEnabled(c)) dismissCopy(c, ringAt);
+            }
         }, COPY_RECHECK_MS);
     }
 

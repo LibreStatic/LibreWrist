@@ -116,8 +116,6 @@ final class CommsHub implements BridgeLink.Listener {
     private static final String K_CLOCK_OWNERS = "clockAlarmOwners";
     /** Settings.Global key where Xiaomi's Clock keeps the real next alarm time (epoch ms, 0 = none). */
     static final String NEXT_ALARM_LONG = "next_alarm_clock_long";
-    /** Package of Xiaomi's Clock app (the AOSP name; AOSP's Clock does not write the setting). */
-    private static final String XIAOMI_CLOCK = "com.android.deskclock";
     /**
      * Trigger times of each Clock app's alarms (guards against pre-alarm reminders), by owner
      * package: one app's next-alarm snapshot says nothing about another app's alarms, and only
@@ -631,8 +629,9 @@ final class CommsHub implements BridgeLink.Listener {
      * {@code getNextAlarmClock()} returns the next {@code setAlarmClock()} of ANY app (reminders,
      * calendars, sleep trackers...), whose fire never posts a Clock-app ring; mirroring it made the
      * watch ring on its own at unrelated times. Only the Clock app's alarm is mirrored: when another
-     * app owns the next alarm clock, t=null (the Clock alarm still rings on the watch through its
-     * notification while the link is up).
+     * app owns the next alarm clock, or it names no owner, the time comes from Xiaomi's setting
+     * ({@link AlarmWindow#behindAnother}); without it t=null (the Clock alarm still rings on the
+     * watch through its notification while the link is up).
      *
      * <p>Every Clock trigger time seen here (and in {@link #ringAllowed}) goes into a short
      * {@link AlarmWindow} history: a Clock-app alarm notification only counts as the ring when
@@ -649,18 +648,13 @@ final class CommsHub implements BridgeLink.Listener {
             // Kept pending even if the read below fails, for the next timer read.
             if (!timer) alarmNext.requested();
             try {
-                AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-                AlarmManager.AlarmClockInfo ai = am == null ? null : am.getNextAlarmClock();
-                String owner = ai == null || ai.getShowIntent() == null
-                        ? null : ai.getShowIntent().getCreatorPackage();
-                boolean clock = owner != null && NotifCodec.isClockPackage(owner, clockPackage());
-                long t = clock ? clockTriggerTime(ai, owner) : 0;
-                long reported = clock ? ai.getTriggerTime() : 0;
-                AlarmNextPublisher.Step step = alarmNext.read(timer, reported, t,
+                NextAlarm next = nextAlarm();
+                long t = next.t;
+                AlarmNextPublisher.Step step = alarmNext.read(timer, next.clock == null ? 0 : next.android, t,
                         android.os.SystemClock.elapsedRealtime());
                 handler.removeCallbacks(retrySchedule);
-                if (clock) recordClockAlarm(owner, reported, t, step.learn);
-                else if (ai == null) forgetFutureClockAlarms();
+                if (next.clock != null) recordClockAlarm(next.clock, next.reported, t, step.learn);
+                else if (next.none) forgetFutureClockAlarms();
                 if (step.cancelFollowUp) handler.removeCallbacks(verifySchedule);
                 if (step.retryIn >= 0) {
                     handler.postDelayed(retrySchedule, step.retryIn);
@@ -675,26 +669,66 @@ final class CommsHub implements BridgeLink.Listener {
                 JSONObject o = new JSONObject();
                 o.put("t", t > 0 ? (Object) t : JSONObject.NULL);
                 if (send(P + "alarm/next", o)) alarmNext.accepted(t);
-                Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t))
-                        + (clock && t != ai.getTriggerTime() ? " (alarm clock " + ai.getTriggerTime() + " is a pre-alert)" : "")
-                        + " owner=" + owner + (ai != null && !clock ? " (not the Clock app, not mirrored)" : ""));
+                Log.i(TAG, "alarm/next t=" + (t == 0 ? "null" : String.valueOf(t)) + next.note());
             } catch (Exception e) {
                 Log.w(TAG, "alarm/next: " + e.getClass().getSimpleName());
             }
         }
     }
 
-    /** Only Xiaomi Clock supplies this setting. AOSP shares its package but lacks the key. */
-    private long clockTriggerTime(AlarmManager.AlarmClockInfo ai, String owner) {
-        long reported = ai.getTriggerTime();
-        if (!XIAOMI_CLOCK.equals(owner)) return reported;
+    /** The Clock app's next alarm, as far as Android and Xiaomi's setting tell. */
+    private static final class NextAlarm {
+        /** No app has an alarm clock. */
+        boolean none;
+        /** Android's time and its owner, a Clock app or not. */
+        long android;
+        String owner;
+        /** The Clock app that {@link #reported} and {@link #t} belong to; null if unknown. */
+        String clock;
+        /** The Clock app's trigger for the ring history (it may be a pre-alert), and the real ring; 0: none. */
+        long reported, t;
+
+        /** For the log: where the time comes from. */
+        String note() {
+            if (none) return " owner=null";
+            if (clock == null) return " owner=" + owner + " (not the Clock app, not mirrored)";
+            if (!clock.equals(owner)) return " owner=" + owner + " (not the Clock app, " + NEXT_ALARM_LONG + " used)";
+            return (t != android ? " (alarm clock " + android + " is a pre-alert)" : "") + " owner=" + owner;
+        }
+    }
+
+    private NextAlarm nextAlarm() {
+        NextAlarm n = new NextAlarm();
+        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+        AlarmManager.AlarmClockInfo ai = am == null ? null : am.getNextAlarmClock();
+        if (ai == null) {
+            n.none = true;
+            return n;
+        }
+        n.android = ai.getTriggerTime();
+        n.owner = ai.getShowIntent() == null ? null : ai.getShowIntent().getCreatorPackage();
+        if (n.owner != null && ClockRing.isClockPackage(n.owner, clockPackage())) {
+            n.clock = n.owner;
+            n.reported = n.android;
+            n.t = ClockRing.XIAOMI_CLOCK.equals(n.owner)
+                    ? AlarmWindow.realTrigger(n.android, xiaomiNextAlarm()) : n.android;
+            return n;
+        }
+        long t = AlarmWindow.behindAnother(n.android, xiaomiNextAlarm(), System.currentTimeMillis());
+        if (t >= 0) {
+            n.clock = ClockRing.XIAOMI_CLOCK;
+            n.reported = n.t = t;
+        }
+        return n;
+    }
+
+    /** Only Xiaomi Clock supplies this setting (0: no ring). AOSP shares its package but lacks the key: -1. */
+    private long xiaomiNextAlarm() {
         try {
-            long vendor = android.provider.Settings.Global.getLong(
-                    ctx.getContentResolver(), NEXT_ALARM_LONG, -1L);
-            return AlarmWindow.realTrigger(reported, vendor);
+            return android.provider.Settings.Global.getLong(ctx.getContentResolver(), NEXT_ALARM_LONG, -1L);
         } catch (SecurityException e) {
             Log.w(TAG, "alarm/next: " + NEXT_ALARM_LONG + " not readable");
-            return reported;
+            return -1L;
         }
     }
 
@@ -737,7 +771,7 @@ final class CommsHub implements BridgeLink.Listener {
 
     /**
      * Whether a notification that looks like a ringing Clock alarm is the ring, by time. Records
-     * the live next alarm clock if the Clock app owns it, then checks {@link AlarmWindow}. Only an
+     * the Clock app's live next alarm if it is known, then checks {@link AlarmWindow}. Only an
      * affirmative "a known Clock alarm is still ahead and none is near" (pre-alarm reminder)
      * refuses; no knowledge keeps the old behaviour (ring). A notification occurrence (id and
      * post time) once found to be a reminder stays one, even if the alarm is cancelled meanwhile.
@@ -746,15 +780,9 @@ final class CommsHub implements BridgeLink.Listener {
         Long early = earlyPosts.get(id);
         if (early != null && early == sbn.getPostTime()) return false;
         try {
-            AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-            AlarmManager.AlarmClockInfo ai = am == null ? null : am.getNextAlarmClock();
-            String owner = ai == null || ai.getShowIntent() == null
-                    ? null : ai.getShowIntent().getCreatorPackage();
-            if (owner != null && NotifCodec.isClockPackage(owner, clockPackage())) {
-                recordClockAlarm(owner, ai.getTriggerTime(), clockTriggerTime(ai, owner), true);
-            } else if (ai == null) {
-                forgetFutureClockAlarms();
-            }
+            NextAlarm next = nextAlarm();
+            if (next.clock != null) recordClockAlarm(next.clock, next.reported, next.t, true);
+            else if (next.none) forgetFutureClockAlarms();
             long now = System.currentTimeMillis();
             long posted = sbn.getPostTime() > 0 ? Math.min(sbn.getPostTime(), now) : now;
             AlarmWindow w = clockAlarms(sbn.getPackageName());
@@ -795,8 +823,8 @@ final class CommsHub implements BridgeLink.Listener {
 
     /**
      * alarm/snooze|dismiss: in order (1) the action of the Clock app's notification,
-     * (2) ACTION_SNOOZE_ALARM / ACTION_DISMISS_ALARM (ALARM_SEARCH_MODE_NEXT) with the
-     * BAL exemption, (3) cancelNotification. After each step it checks at 2.5 s whether the
+     * (2) ACTION_SNOOZE_ALARM / ACTION_DISMISS_ALARM (ALARM_SEARCH_MODE_NEXT) to that
+     * app with the BAL exemption, (3) cancelNotification. After each step it checks at 2.5 s whether the
      * alarm is still ringing; if so, it moves on to the next one. {@code named} is the ring the user
      * acted on (0 from an older watch bridge: the one ringing now); every step checks it again, so
      * neither a late action nor a retry reaches a later ring under the same id. {@code waits}: how
@@ -835,7 +863,7 @@ final class CommsHub implements BridgeLink.Listener {
         boolean tried = false;
         switch (step) {
             case 0: {
-                int i = NotifCodec.actionIndex(s.getNotification(), snooze ? NotifCodec.SNOOZE : NotifCodec.DISMISS);
+                int i = NotifCodec.actionIndex(s.getNotification(), snooze ? ClockRing.SNOOZE : ClockRing.DISMISS);
                 if (i >= 0) tried = sendPi(s.getNotification().actions[i].actionIntent, null);
                 Log.i(TAG, what + " id=" + id + " step 1 (notification action): "
                         + (i < 0 ? "no action" : tried ? "sent" : "failed"));
@@ -845,8 +873,8 @@ final class CommsHub implements BridgeLink.Listener {
                 try {
                     Intent it = new Intent(snooze ? AlarmClock.ACTION_SNOOZE_ALARM : AlarmClock.ACTION_DISMISS_ALARM);
                     if (!snooze) it.putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_NEXT);
-                    String cp = clockPackage();
-                    if (!cp.isEmpty()) it.setPackage(cp);
+                    // The app that rings, not the default Clock app: another one may have its own alarm.
+                    it.setPackage(s.getPackageName());
                     it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     ctx.startActivity(it);
                     tried = true;

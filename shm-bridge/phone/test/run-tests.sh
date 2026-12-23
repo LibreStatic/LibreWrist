@@ -24,6 +24,7 @@ COMMON=../../common
 javac --release 11 -nowarn -encoding UTF-8 -d "$OUT/classes" \
   ../src/shminterop/shmbridge/phone/PhoneGate.java \
   ../src/shminterop/shmbridge/phone/RingBook.java \
+  ../src/shminterop/shmbridge/phone/ClockRing.java \
   $(find "$COMMON/src" -name '*.java' ! -name 'Android*.java') \
   "$COMMON/test/src/shminterop/shmbridge/common/TestKit.java" \
   "$COMMON/test/src/shminterop/shmbridge/common/TestKeys.java" \
@@ -32,6 +33,7 @@ javac --release 11 -nowarn -encoding UTF-8 -d "$OUT/classes" \
 FAILED=0
 for t in shminterop.shmbridge.phone.PhoneGateTest \
          shminterop.shmbridge.phone.RingBookTest \
+         shminterop.shmbridge.phone.ClockRingTest \
          shminterop.shmbridge.phone.PhoneSessionTest; do
   java -Xmx512m -Dtest.work="$OUT/keys" -cp "$OUT/classes" "$t" || FAILED=1
 done

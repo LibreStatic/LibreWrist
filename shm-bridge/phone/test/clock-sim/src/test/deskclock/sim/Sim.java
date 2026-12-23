@@ -30,18 +30,53 @@ final class Sim {
     static final String ACTION_REMIND = "test.deskclock.sim.REMIND";
     static final String ACTION_DISMISS = "test.deskclock.sim.DISMISS";
     static final String ACTION_SNOOZE = "test.deskclock.sim.SNOOZE";
+    static final String ACTION_OTHER = "test.deskclock.sim.OTHER";
 
     static final int RC_SHOW = 1, RC_RING = 2, RC_REMIND1 = 3, RC_REMIND2 = 4, RC_FSI = 5,
-            RC_DISMISS = 6, RC_SNOOZE = 7;
+            RC_DISMISS = 6, RC_SNOOZE = 7, RC_OTHER = 9;
 
     static final long SNOOZE_MS = 120_000L;
     /** Where Xiaomi's Clock keeps the real next alarm time (its pre-alerts are earlier alarm clocks). */
     static final String NEXT_ALARM_KEY = "next_alarm_clock_long";
 
+    /** The channels and ids of Xiaomi Clock 18.33.0 on HyperOS 4 (#57); it sets no category. */
+    static final String MI_ALARM = "channel_id_deskclock_alarm", MI_SNOOZE = "channel_id_deskclock_snooze";
+    static final int MI_RING_ID = 5, MI_REMINDER_ID = -3;
+
     private Sim() {}
 
     static void log(String msg) {
         Log.i(TAG, msg);
+    }
+
+    /** Notifications as Xiaomi's Clock posts them ({@code --ez xiaomi true}), until the next start. */
+    static boolean xiaomi(Context c) {
+        return c.getSharedPreferences("sim", Context.MODE_PRIVATE).getBoolean("xiaomi", false);
+    }
+
+    static void setXiaomi(Context c, boolean on) {
+        c.getSharedPreferences("sim", Context.MODE_PRIVATE).edit().putBoolean("xiaomi", on).commit();
+    }
+
+    /** A notification of Xiaomi's Clock: no category, Chinese action titles. */
+    private static void postXiaomi(Context c, int id, String channel, String text, long t, boolean ongoing,
+                                   boolean fullScreen, boolean dismiss, boolean snooze) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(channel, channel, NotificationManager.IMPORTANCE_HIGH));
+        Icon icon = Icon.createWithResource(c, android.R.drawable.ic_lock_idle_alarm);
+        Notification.Builder b = new Notification.Builder(c, channel)
+                .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle("Clock").setContentText(text).setOngoing(ongoing).setContentIntent(showPi(c));
+        if (fullScreen) {
+            Intent fsi = new Intent(c, RingActivity.class).putExtra("T", t).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            b.setFullScreenIntent(PendingIntent.getActivity(c, RC_FSI, fsi,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE), true);
+        }
+        if (dismiss) b.addAction(new Notification.Action.Builder(icon, "关闭闹钟",
+                receiverPi(c, RC_DISMISS, ACTION_DISMISS, t)).build());
+        if (snooze) b.addAction(new Notification.Action.Builder(icon, "稍后提醒",
+                receiverPi(c, RC_SNOOZE, ACTION_SNOOZE, t)).build());
+        nm.notify(id, b.build());
     }
 
     private static PendingIntent receiverPi(Context c, int rc, String action, long t) {
@@ -80,6 +115,14 @@ final class Sim {
         log("scheduled T=" + t + " lead1=" + l1 + " lead2=" + l2 + " now=" + now);
     }
 
+    /** An alarm clock that does not name the Clock app, as when another app sets one. */
+    static void otherApp(Context c, long delayS) {
+        long at = System.currentTimeMillis() + delayS * 1000L;
+        c.getSystemService(AlarmManager.class).setAlarmClock(new AlarmManager.AlarmClockInfo(at, null),
+                receiverPi(c, RC_OTHER, ACTION_OTHER, at));
+        log("other alarm clock at=" + at);
+    }
+
     static void bedtime(Context c, long delayS, boolean only) {
         long at = System.currentTimeMillis() + delayS * 1000L;
         if (only) {
@@ -100,6 +143,9 @@ final class Sim {
         am.cancel(receiverPi(c, RC_RING, ACTION_RING, 0));
         am.cancel(receiverPi(c, RC_REMIND1, ACTION_REMIND, 0));
         am.cancel(receiverPi(c, RC_REMIND2, ACTION_REMIND, 0));
+        am.cancel(receiverPi(c, RC_OTHER, ACTION_OTHER, 0));
+        c.getSystemService(NotificationManager.class).cancel(MI_RING_ID);
+        c.getSystemService(NotificationManager.class).cancel(MI_REMINDER_ID);
         c.getSystemService(NotificationManager.class).cancel(NOTIF_TAG, NOTIF_ID);
         putNextAlarm(c, 0);
     }
@@ -147,6 +193,11 @@ final class Sim {
 
     /** "Upcoming alarm" reminder: same id/tag as the ringing one, carries every ringing marker. */
     static void postReminder(Context c, long t) {
+        if (xiaomi(c)) {
+            postXiaomi(c, MI_REMINDER_ID, MI_ALARM, "Upcoming alarm", t, false, false, true, false);
+            log("reminder posted at=" + System.currentTimeMillis() + " T=" + t);
+            return;
+        }
         String hhmm = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(t));
         Notification n = base(c, "Upcoming alarm " + hhmm, t).build();
         c.getSystemService(NotificationManager.class).notify(NOTIF_TAG, NOTIF_ID, n);
@@ -154,6 +205,12 @@ final class Sim {
     }
 
     static void postRinging(Context c, long t) {
+        if (xiaomi(c)) {
+            c.getSystemService(NotificationManager.class).cancel(MI_REMINDER_ID);
+            postXiaomi(c, MI_RING_ID, MI_ALARM, "Alarm ringing", t, true, true, true, true);
+            log("ringing posted at=" + System.currentTimeMillis() + " T=" + t);
+            return;
+        }
         Notification n = base(c, "Alarm ringing", t).build();
         n.flags |= Notification.FLAG_INSISTENT;
         c.getSystemService(NotificationManager.class).notify(NOTIF_TAG, NOTIF_ID, n);
@@ -162,6 +219,8 @@ final class Sim {
 
     static void dismiss(Context c) {
         c.getSystemService(NotificationManager.class).cancel(NOTIF_TAG, NOTIF_ID);
+        c.getSystemService(NotificationManager.class).cancel(MI_RING_ID);
+        c.getSystemService(NotificationManager.class).cancel(MI_REMINDER_ID);
         putNextAlarm(c, 0);
         log("dismissed at=" + System.currentTimeMillis());
     }
@@ -170,9 +229,11 @@ final class Sim {
         c.getSystemService(NotificationManager.class).cancel(NOTIF_TAG, NOTIF_ID);
         AlarmManager am = c.getSystemService(AlarmManager.class);
         long t = System.currentTimeMillis() + SNOOZE_MS;
-        am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, showPi(c)),
+        // Xiaomi's snooze alarm clock carries no show intent, so Android reports no owner.
+        am.setAlarmClock(new AlarmManager.AlarmClockInfo(t, xiaomi(c) ? null : showPi(c)),
                 receiverPi(c, RC_RING, ACTION_RING, t));
         putNextAlarm(c, t);
+        if (xiaomi(c)) postXiaomi(c, MI_RING_ID, MI_SNOOZE, "Snoozed", t, true, false, false, false);
         log("snoozed at=" + System.currentTimeMillis() + " T=" + t);
     }
 }

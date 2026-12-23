@@ -133,6 +133,27 @@ public final class AlarmWindowTest {
         eq(true, check.ready(T - 8 * H, 0, 2 * wait + 5), "clear immediately");
     }
 
+    static void ringBehindAnotherApp() {
+        long now = T - H;
+        eq(T, AlarmWindow.behindAnother(T - 1445, T, now), "another app's alarm clock just before the ring");
+        eq(T, AlarmWindow.behindAnother(T, T, now), "same time, no show intent");
+        eq(T, AlarmWindow.behindAnother(T + 999, T, now), "same time, rounded");
+        eq(0L, AlarmWindow.behindAnother(T, 0, now), "no ring");
+        eq(-1L, AlarmWindow.behindAnother(T, -1, now), "no setting");
+        eq(-1L, AlarmWindow.behindAnother(T + 1001, T, now), "stale: Android would report an earlier ring");
+        eq(-1L, AlarmWindow.behindAnother(now + 500, now, now), "already past");
+    }
+
+    /** #57: the snooze had no show intent, so its ring was judged against the next alarm alone. */
+    static void snoozeWithoutOwner() {
+        AlarmWindow w = with(T - H, T);
+        long snooze = T + 15 * MIN, next = snooze + 30 * MIN;
+        w.record(next, T + 1000);
+        eq(Verdict.EARLY, w.decide(snooze), "unknown snooze");
+        w.record(AlarmWindow.behindAnother(snooze, snooze, T + MIN), T + MIN);
+        eq(Verdict.MATCH, w.decide(snooze), "snooze from the setting");
+    }
+
     static void realTriggerFromVendorValue() {
         eq(T, AlarmWindow.realTrigger(T - H, T), "1 h pre-alert reported");
         eq(T, AlarmWindow.realTrigger(T - 15 * MIN, T), "15 min pre-alert reported");
@@ -260,6 +281,8 @@ public final class AlarmWindowTest {
         k.run("pre-alert boundary, live and replay", AlarmWindowTest::preAlertBoundary);
         k.run("timer re-reads resend only changes", AlarmWindowTest::timerReadsResendOnlyChanges);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
+        k.run("ring behind another app's alarm clock", AlarmWindowTest::ringBehindAnotherApp);
+        k.run("snooze without an owner", AlarmWindowTest::snoozeWithoutOwner);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
         k.run("old entries are pruned", AlarmWindowTest::pruning);
         k.run("serialize/parse round trip and garbage", AlarmWindowTest::roundTripAndGarbage);
