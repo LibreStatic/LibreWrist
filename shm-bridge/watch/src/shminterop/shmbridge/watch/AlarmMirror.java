@@ -288,12 +288,14 @@ public final class AlarmMirror {
     /** {@code alarm/stop} from the phone. */
     static void onPhoneStop(Context c, String id) {
         Log.i(BridgeHub.TAG, "alarm/stop id=" + id);
-        AlarmWake.hold(c);
+        long ringAt = prefs(c).getLong(K_RING_AT, 0);
+        boolean recentRing = ringAt > 0 && System.currentTimeMillis() - ringAt < SamsungAlarm.USAGE_LOOKBACK_MS;
+        // Without a recent ring there is nothing to stop, and so no reason to keep the watch awake.
+        if (recentRing) AlarmWake.hold(c);
         AlarmFork.stop(c, id);
         AlarmRinger.stopFromPhone(c, id);
         // A copy of this alarm in Samsung's own Alarm app would keep ringing otherwise.
-        long ringAt = prefs(c).getLong(K_RING_AT, 0);
-        if (syncEnabled(c) && ringAt > 0 && System.currentTimeMillis() - ringAt < SamsungAlarm.USAGE_LOOKBACK_MS) {
+        if (syncEnabled(c) && recentRing) {
             SamsungAlarm.dismissDuplicate(c, ringAt);
         }
     }

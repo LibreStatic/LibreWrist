@@ -92,7 +92,8 @@ screen. The phone service starts on the same three triggers (`CommsBootReceiver`
 
 When the phone is associated with the watch bridge in the watch's Companion Device Manager, the
 system binds `LinkPresenceService` while the phone is connected over Bluetooth. That binding keeps
-the process alive (perceptible, never frozen, also in Doze), so the link runs without
+the process alive (perceptible, also in Doze; a Samsung watch still freezes it when it is not on the
+Doze allow-list, see below), so the link runs without
 `BridgeService` and without its ongoing notification (`CompanionLink`). Without an association the
 bridge falls back to `BridgeService` (a `connectedDevice` foreground service whose notification has
 its own channel, "Phone connection", which the user can turn off). Needs Android 13+ on the watch.
@@ -110,10 +111,13 @@ adb -s $WATCH shell cmd companiondevice disassociate 0 $W <phone_mac>   # back t
 ```
 
 Updating an associated bridge (`adb install -r`) makes the Companion Device Manager drop its user
-Doze exemption a few seconds later (seen on a Galaxy Watch with Wear OS 5; an unassociated package
-keeps it, associating does not remove it, and `REQUEST_COMPANION_RUN_IN_BACKGROUND` does not
-prevent it). The patcher puts it back after the link step; by hand, run
+Doze exemption about a second later. The patcher puts it back after the link step; by hand, run
 `adb -s $WATCH shell cmd deviceidle whitelist +$W` again after the update.
+
+It also drops the exemption when the phone disconnects. The bridge requests
+`REQUEST_COMPANION_RUN_IN_BACKGROUND` (since 1.20), so the exemption comes back when the phone
+reconnects; earlier versions lose it for good at the first disconnection, and the watch then freezes
+them while idle.
 
 ## Communications channel `/__bridge__/` (watch)
 

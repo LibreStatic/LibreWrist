@@ -14,6 +14,10 @@
          phone is connected, so the link runs without a foreground service or notification.
          Association: adb shell cmd companiondevice associate 0 shminterop.shmbridge.watch <phone MAC> -->
     <uses-permission android:name="android.permission.REQUEST_OBSERVE_COMPANION_DEVICE_PRESENCE"/>
+    <!-- Each time the phone connects, the Companion Device Manager puts an app that requests this
+         on the Doze allow-list; one that does not is taken off it on every connect and disconnect.
+         Samsung's watches freeze a bridge that is not on the list, and it then misses alarms. -->
+    <uses-permission android:name="android.permission.REQUEST_COMPANION_RUN_IN_BACKGROUND"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- BAL exemption: allows startActivity from the background service
          (also requires: adb shell appops set shminterop.shmbridge.watch SYSTEM_ALERT_WINDOW allow) -->

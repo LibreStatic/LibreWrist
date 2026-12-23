@@ -10,9 +10,8 @@ import android.util.Log;
  * <p>A frame from the phone wakes the CPU only for a moment, and a broadcast only until
  * {@code onReceive} returns. The steps after that run from {@link android.os.Handler} timers
  * ({@link SamsungAlarm#onForkRing} waits before the fork rings), and those count uptime: they stop
- * while the CPU is suspended. Without this lock an idle watch fell asleep in that wait and rang only
- * when something else woke it, such as a wrist movement. The watch's own alarm did not cover it,
- * because the phone's ring had already been recorded.</p>
+ * while the CPU is suspended. The watch's own alarm does not cover a ring that stalls there, because
+ * the phone's ring has already been recorded.</p>
  */
 final class AlarmWake {
 
