@@ -14,7 +14,7 @@ SITE_ORIGIN = "https://librewrist.librestatic.com"
 [[d1_databases]]
 binding = "DB"
 database_name = "librewrist-push"
-database_id = "REPLACE_WITH_THE_ID_FROM_WRANGLER_D1_CREATE"
+database_id = "a7649641-a54c-4c57-9eff-c02a2a6b0241"
 
 [[ratelimits]]
 name = "RATE_LIMIT"

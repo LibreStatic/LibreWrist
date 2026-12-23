@@ -118,6 +118,19 @@ test("sending reaches every page, retries, and prunes browsers that are gone", a
   assert.equal(stored(env).length, 1098);
 });
 
+test("a subscription refused once is retried a minute later and kept", async () => {
+  const env = environment();
+  await env.DB.prepare("INSERT INTO subscriptions (endpoint) VALUES (?)").bind(FCM + "new").run();
+  let clock = 0;
+  globalThis.fetch = async (url, init) => {
+    if (String(url).startsWith(API)) return worker.fetch(new Request(url, init), env);
+    return new Response(null, { status: clock < 30_000 ? 410 : 201 });
+  };
+  const counts = await sendAll({ api: API, publicKey, privateKey: d, adminToken: "secret", wait: async (ms) => { clock += ms; } });
+  assert.deepEqual(counts, { sent: 1 });
+  assert.equal(stored(env).length, 1);
+});
+
 test("release assets are matched to the right build", () => {
   const base = "https://github.com/LibreStatic/LibreWrist/releases/download/patcher-v1.2.3-beta-r9/";
   const asset = (name) => ({ name, browser_download_url: base + name, size: 5, digest: "sha256:ab" });
