@@ -1,0 +1,22 @@
+name = "librewrist-push"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = false
+routes = [{ pattern = "librewrist-push.librestatic.com", custom_domain = true }]
+
+# Request logs would hold visitors' addresses; keep them off.
+[observability]
+enabled = false
+
+[vars]
+SITE_ORIGIN = "https://librewrist.librestatic.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "librewrist-push"
+database_id = "REPLACE_WITH_THE_ID_FROM_WRANGLER_D1_CREATE"
+
+[[ratelimits]]
+name = "RATE_LIMIT"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
