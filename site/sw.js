@@ -19,11 +19,13 @@ self.addEventListener("activate", (event) => {
   })());
 });
 
-// Network first, so a new deployment shows at once; the cache only serves the page offline.
+// Network first, so a new deployment shows at once; the cache only serves the page offline. A cached
+// release would offer an old APK, so that file always comes from the network.
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== location.origin || request.headers.has("range")) return;
+  if (url.pathname.endsWith("/release.json")) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const key = url.origin + url.pathname;
@@ -40,7 +42,7 @@ self.addEventListener("fetch", (event) => {
 });
 
 // Pushes carry no data: they only say "look for a release". What the notification shows, and what
-// a tap downloads, always comes from GitHub.
+// a tap downloads, always comes from the release itself.
 self.addEventListener("push", (event) => {
   event.waitUntil((async () => {
     let title = "A new LibreWrist version is out";

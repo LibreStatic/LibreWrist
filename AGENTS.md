@@ -52,8 +52,10 @@ node --test push/test/*.test.mjs
 ## Landing page (`site/`, `push/`)
 
 `site/` is a static, dependency-free PWA published by `.github/workflows/pages.yml`; it is outside the
-paths that publish a patcher release. Its text is user-facing. It loads nothing from third parties except
-the release data from `api.github.com`. `push/` holds the notification server and sender; setup and
+paths that publish a patcher release. Its text is user-facing. The workflow publishes the latest release
+next to the page as `release.json`, again after each patcher release; `api.github.com` is only the
+fallback, because it allows 60 requests an hour per address. The page loads nothing else from third
+parties. `push/` holds the notification server and sender; setup and
 design are in `push/README.md`. Keep the page's wording on key backup and validation in line with the
 README.
 

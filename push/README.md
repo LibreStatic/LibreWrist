@@ -5,8 +5,8 @@ about new versions. GitHub Pages cannot store who asked, so two small pieces do 
 
 - **`src/index.js`**: a Cloudflare Worker with a D1 database. It stores push endpoints and nothing else.
 - **`send.mjs`**: run by `.github/workflows/release-push.yml` after each successful "Patcher release". It
-  reads the endpoints and sends each one an empty push. The service worker then reads the release from
-  GitHub, so a push cannot say or link to anything else. Browsers that unsubscribed are deleted, once the push
+  reads the endpoints and sends each one an empty push, once the page offers that release. The service worker then reads it from
+  the page (`release.json`), so a push cannot say or link to anything else. Browsers that unsubscribed are deleted, once the push
   service has refused them twice, a minute apart: it can refuse a subscription made seconds ago.
 
 Until the setup below is done, the page hides its notification controls and the workflow does nothing.

@@ -31,14 +31,21 @@
     return release;
   }
 
-  async function fetchLatest() {
-    const response = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
-      headers: { Accept: "application/vnd.github+json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+  async function fetchRelease(url) {
+    const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
+    if (!response.ok) throw new Error(`${url} answered ${response.status}`);
     return parseRelease(await response.json());
+  }
+
+  // Each deployment publishes the release next to the page. GitHub's API is only the fallback: it
+  // allows 60 requests an hour per address, which people behind one mobile network share.
+  async function fetchLatest() {
+    try {
+      return await fetchRelease("release.json");
+    } catch (error) {
+      console.warn("Could not read the page's copy of the release", error);
+      return fetchRelease(`https://api.github.com/repos/${REPO}/releases/latest`);
+    }
   }
 
   // Creates the push subscription (or returns the existing one) and stores it on the server.

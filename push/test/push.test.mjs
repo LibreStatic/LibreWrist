@@ -131,6 +131,23 @@ test("a subscription refused once is retried a minute later and kept", async () 
   assert.equal(stored(env).length, 1);
 });
 
+test("the release comes from the page, and from GitHub only when that fails", async () => {
+  const url = "https://github.com/LibreStatic/LibreWrist/releases/download/patcher-v1.0.0-r1/openshm-patcher-1.0.0-r1.apk";
+  const json = { published_at: "2026-01-01T00:00:00Z", assets: [{ name: "openshm-patcher-1.0.0-r1.apk", browser_download_url: url, size: 5 }] };
+  let asked = [];
+  let pageStatus = 200;
+  globalThis.fetch = async (address) => {
+    asked.push(address);
+    return address === "release.json" && pageStatus !== 200 ? new Response(null, { status: pageStatus }) : Response.json(json);
+  };
+  assert.equal((await LibreWrist.fetchLatest()).version, "1.0.0");
+  assert.deepEqual(asked, ["release.json"]);
+  asked = [];
+  pageStatus = 404;
+  assert.equal((await LibreWrist.fetchLatest()).version, "1.0.0");
+  assert.deepEqual(asked, ["release.json", "https://api.github.com/repos/LibreStatic/LibreWrist/releases/latest"]);
+});
+
 test("release assets are matched to the right build", () => {
   const base = "https://github.com/LibreStatic/LibreWrist/releases/download/patcher-v1.2.3-beta-r9/";
   const asset = (name) => ({ name, browser_download_url: base + name, size: 5, digest: "sha256:ab" });
