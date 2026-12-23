@@ -107,9 +107,32 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   the BAL exemption on the phone: appop `SYSTEM_ALERT_WINDOW allow`).
 
 ### Alarms
+States, events and invariants of the fallback alarm: [alarm-state-machine.md](alarm-state-machine.md).
 - Phone → watch: `alarm/next` `{"t":<epoch ms>|null}` (the watch schedules its own alarm at
   `t + 5 s` that rings even if the link is down; `t` is null unless the next alarm clock belongs
-  to the Clock app, since other apps' `setAlarmClock()` never post a ring), `alarm/ring`,
+  to the Clock app, since other apps' `setAlarmClock()` never post a ring. The watch keeps the
+  snooze of a ring that happened only on the watch apart from `t`: `alarm/next` replaces or
+  clears only `t`, and each of the two has its own platform alarm, armed as soon as it is saved,
+  so a fire of one never has to arm the other. Each fire
+  carries the fire time it was armed for, which names its occurrence (a fire armed by watch
+  bridge 1.18 carries none and is handled as the saved `t`'s, as in 1.18), and a fire whose
+  occurrence is no longer saved is dropped, so a fire dispatched before a replacement neither
+  rings early, rings twice nor clears it. An unchanged `t` keeps its occurrence; the watch
+  still asks Android again, since nothing saved proves an earlier arming was accepted. Reaching
+  a fire time is not taken as delivery: an occurrence leaves only when its fire is consumed or
+  `alarm/next` replaces it, and an overdue one is armed again so the platform delivers it at
+  once; only a re-arm after boot, an update or an exact-alarm permission change drops
+  occurrences more than 10 min overdue. The
+  fallback counts only phone rings sent to the fork as coverage, never the watch's own rings.
+  After an upgrade from watch bridge 1.18, which kept such a snooze in the phone's slot, a saved
+  time within one snooze of now is copied as a possible snooze before anything else changes the
+  saved times. The first `alarm/next` settles it (the phone sends its alarm on every hello, so
+  that update follows the reconnection): the same time means it was the phone's alarm and the
+  copy leaves; another time keeps it as a snooze. Phone bridge 1.15
+  can send these updates without a new callback, so it needs watch bridge 1.19), `alarm/ring` (the watch
+  uses its `ts`, the notification's post time, as the alert's time, not the saved slot, which a
+  newer `alarm/next` may have moved on; its `ring` names this ring of the id, which the Clock app may
+  reuse),
   `alarm/stop`. Time window: the phone only sends `alarm/ring` when the Clock notification is
   posted within 2 min before to 10 min after a known trigger time of the same Clock app (one history per owner package; a snooze is recorded as
   a trigger time too; history of 24 h, kept because the Clock app advances its next alarm when
@@ -130,17 +153,40 @@ and calls natively, so by default the phone only announces `caps=["alarm"]`.
   times again after 1.5 seconds before publishing, to avoid transient mismatches during edits.
   Live notification history uses Android’s trigger for these wide gaps, even during confirmation,
   so a late ringing notification cannot become a pre-alert merely by crossing the cutoff.
+  A newly settled wide gap gets one extra read after 10 seconds to catch delayed writes
+  without a callback. A callback or hello request stays pending through the 1.5-second retry,
+  which then records and sends like that request. The 10-second read alone never adds a
+  trigger to the live history, so it cannot turn a late genuine ring into a pre-alert, and it
+  sends only a time the phone's link queue has not accepted yet (accepted means queued, not
+  written; if a queued frame is discarded before it is written, the next hello asks for the time
+  again). A watch-only snooze is safe either way: the
+  watch keeps it apart from the phone's alarm. A refused send is not counted as sent, so a later read, a timer read
+  included, still sends the time; an accepted time is sent again only for a callback or a new hello. A
+  pair that starts settling cancels an older pending follow-up.
+  Cancellation clears confirmation state. No prior schedule is persisted
+  as evidence of an edit: enabling Bedtime can also move Android’s next event earlier.
   A persistently stale setting cannot be distinguished from a silent reminder by time alone.
-- Watch → phone: `alarm/snooze`, `alarm/dismiss` (the phone tries the Clock app notification
+- Watch → phone: `alarm/snooze`, `alarm/dismiss`, with the `ring` the user acted on. The phone checks
+  it on arrival and before each step, so a late action or a retry never reaches a later ring under
+  the same id (an older watch bridge sends no `ring`: the one ringing on arrival). (The phone tries the Clock app notification
   action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM`, and finally `cancelNotification`).
-- UI priority on the watch: Alarm fork → `AlarmRinger` (our own fallback).
+- UI priority on the watch: Alarm fork → `AlarmRinger` (our own fallback). The fork shows one
+  alert, so the watch's own fallback ring does not take it over while it shows a phone alert, or
+  within 2.5 s of a stop it may still apply: `AlarmRinger` rings instead. A phone `alarm/stop`
+  reaches the fork only while its alert is that phone alarm's, as in `AlarmRinger`.
 - Fork ⇄ bridge (local intents, protected by the signature permission
   `<prefix>.shmbridge.permission.ALARM_LINK`):
   - Bridge → fork: `/c_alarm/started` and `/c_alarm/front` (startActivity to `LinkActivity`),
-    `/c_alarm/stopped|muted|snoozeChanged` (broadcast to `LinkReceiver`). `front` brings the
+    `/c_alarm/stopped|muted|snoozeChanged` (broadcast to `LinkReceiver`). `stopped` names the alert
+    it ends and its last start (the `alert` and `start` extras), checked when it is carried out. `front` brings the
     ringing alert back on top after the bridge dismisses a copy of the alarm in Samsung's Alarm
     app, because the dismiss opens that app over the alert.
-  - Fork → bridge: `/w_alarm/dismiss|snooze`.
+  - Fork → bridge: `/w_alarm/dismiss|snooze`, with the `alert` extra that the start named.
+    A late action still goes to the alert it was taken on, even after the next ring took the
+    fork. A replay of a live phone ring keeps its name, and an action on a phone ring the phone
+    has already ended is not sent. `/w_alarm/failed` names a start (the `start` extra) that failed, or was dropped after its stop,
+    inside the fork: the alert it replaced is still showing and is the current one again, and
+    `AlarmRinger` rings the one that failed.
   - Samsung's dismiss only reaches its alert screen. So a copy that is already ringing is dismissed
     before the fork rings. A copy hidden behind the fork's alert is dismissed while the fork is
     stopped for a moment; the fork's own dismiss from that stop is not sent to the phone.

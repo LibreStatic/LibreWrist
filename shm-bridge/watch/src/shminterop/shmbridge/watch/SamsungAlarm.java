@@ -206,7 +206,7 @@ final class SamsungAlarm {
                     Log.i(BridgeHub.TAG, "samsung: Samsung's is snoozed; it will ring again by itself");
                 } else if (id.equals(phoneId)) {
                     Log.i(BridgeHub.TAG, "samsung: Samsung's did not ring, the own one rings");
-                    AlarmRinger.start(c, true, id, label, canSnooze);
+                    AlarmRinger.start(c, true, id, 0, label, canSnooze);
                 }
             }
         }, AlarmMirror.GRACE_MS);
@@ -403,7 +403,7 @@ final class SamsungAlarm {
     private static void dismissWhenUp(final Context c, final int gen, final long ringAt,
             final long started, final long deadline, final int attempt, final Runnable then) {
         if (gen != ringGen) return;
-        if (AlarmFork.stoppedAt >= ringAt || !AlarmMirror.syncEnabled(c) || alertStartedAt(c) < 0) {
+        if (AlarmFork.stoppedAt() >= ringAt || !AlarmMirror.syncEnabled(c) || alertStartedAt(c) < 0) {
             Log.i(BridgeHub.TAG, "samsung: the copy or the phone alarm stopped, or alarm sync is off, no dismiss");
             handlingCopy = false;
             then.run();

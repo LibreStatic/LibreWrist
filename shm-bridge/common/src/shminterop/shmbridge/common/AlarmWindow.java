@@ -50,7 +50,29 @@ public final class AlarmWindow {
     /** Independent Android and Xiaomi updates can briefly expose different schedules. */
     public static final class ScheduleCheck {
         public static final long SETTLE_MS = 1500L;
-        private long reported, resolved, since;
+        private long reported, resolved, since, published = -1;
+        private boolean followUpPending;
+
+        /**
+         * Whether to send {@code ringTime} to the watch. A timer re-read sends only a time the watch
+         * has not received: the watch keeps a local snooze in the same alarm slot, and resending an
+         * unchanged time would replace it. Callback and hello requests always send.
+         */
+        public boolean shouldSend(long ringTime, boolean timer) {
+            return !timer || ringTime != published;
+        }
+
+        /** Call only after the send was accepted, so a refused send is retried. */
+        public void sent(long ringTime) {
+            published = ringTime;
+        }
+
+        /** One extra read per wide-gap pair in case the vendor write arrives without a callback. */
+        public boolean takeFollowUp() {
+            boolean pending = followUpPending;
+            followUpPending = false;
+            return pending;
+        }
 
         /** Require the same wide-gap pair on a later read, not just duplicate broadcasts. */
         public boolean ready(long androidTime, long ringTime, long elapsed) {
@@ -58,6 +80,7 @@ public final class AlarmWindow {
                 reported = androidTime;
                 resolved = ringTime;
                 since = elapsed;
+                followUpPending = ringTime - androidTime > PRE_ALERT_MAX_MS;
             }
             return ringTime - androidTime <= PRE_ALERT_MAX_MS || elapsed - since >= SETTLE_MS;
         }

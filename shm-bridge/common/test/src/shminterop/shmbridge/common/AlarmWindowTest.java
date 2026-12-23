@@ -64,8 +64,60 @@ public final class AlarmWindowTest {
         w.record(AlarmWindow.notificationTrigger(T, resolved), T - MIN);
         eq(Verdict.MATCH, w.decide(T + 5000, T + 5000), "late live ring crosses cutoff");
         eq(Verdict.MATCH, w.decide(T + 5000, T + MIN), "replay remains a ring");
+        long edge = T + AlarmWindow.PRE_ALERT_MAX_MS;
+        eq(edge, AlarmWindow.notificationTrigger(T, edge), "inclusive pre-alert limit");
+        eq(T, AlarmWindow.notificationTrigger(T, edge + 1), "one millisecond beyond limit");
+        w.record(AlarmWindow.notificationTrigger(T, edge + 1), T + 5000);
+        eq(Verdict.MATCH, w.decide(T + 5000, T + MIN), "live refresh preserves the ring");
         eq(T + H, AlarmWindow.notificationTrigger(T, T + H), "ordinary pre-alert");
         eq(0L, AlarmWindow.notificationTrigger(T, 0), "explicit clear");
+    }
+
+    static void bedtimeAfterMorningAlarm() {
+        AlarmWindow.ScheduleCheck check = new AlarmWindow.ScheduleCheck();
+        long wait = AlarmWindow.ScheduleCheck.SETTLE_MS;
+        long bedtime = T - 9 * H; // 22:00 before a 07:00 wake-up
+        eq(true, check.ready(T - H, T, 0), "06:00 pre-alert");
+        long fallback = AlarmWindow.realTrigger(bedtime, T);
+        eq(T, fallback, "22:00 bedtime never replaces 07:00");
+        eq(false, check.ready(bedtime, fallback, 1), "confirm bedtime");
+        eq(true, check.ready(bedtime, fallback, wait + 1), "morning fallback");
+        eq(true, check.takeFollowUp(), "verify a possible delayed edit");
+        eq(true, check.ready(bedtime, fallback, wait + 2), "unchanged");
+        eq(false, check.takeFollowUp(), "no polling loop");
+        eq(true, check.ready(bedtime, bedtime, wait + 3), "vendor confirms real edit");
+        eq(false, check.ready(bedtime, T, wait + 4), "new conflict");
+        eq(true, check.ready(0, 0, wait + 5), "cancel all");
+        eq(false, check.takeFollowUp(), "cancel retires evidence");
+        eq(false, check.ready(bedtime, T, 3 * wait), "same pair needs fresh confirmation");
+        eq(false, new AlarmWindow.ScheduleCheck().ready(bedtime, T, 0), "restart");
+    }
+
+    static void preAlertBoundary() {
+        long post = T + 5000;
+        long[] gaps = {AlarmWindow.PRE_ALERT_MAX_MS - 1, AlarmWindow.PRE_ALERT_MAX_MS,
+                AlarmWindow.PRE_ALERT_MAX_MS + 1};
+        Verdict[] want = {Verdict.EARLY, Verdict.EARLY, Verdict.MATCH};
+        for (int i = 0; i < gaps.length; i++) {
+            AlarmWindow w = new AlarmWindow();
+            w.record(AlarmWindow.notificationTrigger(T, T + gaps[i]), T - MIN);
+            eq(want[i], w.decide(post, post), "live, gap " + gaps[i]);
+            eq(want[i], w.decide(post, T + MIN), "replay, gap " + gaps[i]);
+        }
+    }
+
+    static void timerReadsResendOnlyChanges() {
+        AlarmWindow.ScheduleCheck check = new AlarmWindow.ScheduleCheck();
+        eq(true, check.shouldSend(T, true), "nothing sent yet");
+        eq(true, check.shouldSend(T, false), "first request");
+        eq(true, check.shouldSend(T, true), "refused send is retried");
+        check.sent(T);
+        eq(false, check.shouldSend(T, true), "follow-up keeps a watch snooze");
+        eq(true, check.shouldSend(T, false), "hello resends");
+        eq(true, check.shouldSend(T - H, true), "delayed edit sent");
+        check.sent(0);
+        eq(false, check.shouldSend(0, true), "cancel not repeated");
+        eq(true, check.shouldSend(T, true), "new time after cancel");
     }
 
     static void changingSchedule() {
@@ -203,7 +255,10 @@ public final class AlarmWindowTest {
         k.run("cancelled alarm forgotten", AlarmWindowTest::cancelledAlarmForgotten);
         k.run("far trigger is not a pre-alert", AlarmWindowTest::farTriggerIsNotAPreAlert);
         k.run("live ring after wide gap", AlarmWindowTest::liveRingAfterWideGap);
+        k.run("bedtime after morning alarm", AlarmWindowTest::bedtimeAfterMorningAlarm);
         k.run("changing Xiaomi schedule", AlarmWindowTest::changingSchedule);
+        k.run("pre-alert boundary, live and replay", AlarmWindowTest::preAlertBoundary);
+        k.run("timer re-reads resend only changes", AlarmWindowTest::timerReadsResendOnlyChanges);
         k.run("real trigger from the vendor value", AlarmWindowTest::realTriggerFromVendorValue);
         k.run("no knowledge is unknown", AlarmWindowTest::unknownCases);
         k.run("old entries are pruned", AlarmWindowTest::pruning);

@@ -26,7 +26,8 @@ public class LinkActivity extends Activity {
     private void handle(Intent i) {
         String path = i == null ? null : i.getStringExtra(Link.EXTRA_PATH);
         if (path != null) {
-            Link.dispatch(getApplicationContext(), path, i.getStringExtra(Link.EXTRA_DATA), () -> {});
+            Link.dispatch(getApplicationContext(), path, i.getStringExtra(Link.EXTRA_DATA),
+                    i.getLongExtra(Link.EXTRA_ALERT, 0), i.getLongExtra(Link.EXTRA_START, 0), () -> {});
         }
         finish();
     }

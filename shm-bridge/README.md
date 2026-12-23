@@ -29,7 +29,7 @@ BRIDGE_ONLY=phone ./shm-bridge/scripts/build-bridge.sh   # only one of them (wat
 ```
 
 It signs with the local keystore (`KEYSTORE` in `config.env`, generated if missing).
-`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 19 / 1.18, phone 15 / 1.14).
+`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 20 / 1.19, phone 16 / 1.15).
 Both builds also compile the shared sources in `common/src` (`shminterop.shmbridge.common`: link
 policy, association store, identity keys, TLS).
 Optional `PATCHER_CERT_SHA256`: see "Status provider" below.
@@ -393,6 +393,7 @@ shm-bridge/
 │       ├── BridgeLink.java       # session loop + framing + keepalive
 │       ├── RfcommServer.java     # RFCOMM servers per association state + TLS handshake
 │       ├── PhoneGate.java        # hello acceptance and operation checks (pure Java)
+│       ├── RingBook.java         # the Clock alarms ringing now and their names (pure Java)
 │       ├── CommsHub.java         # dispatch, state, capabilities, peer hello tracking
 │       ├── StatusProvider.java   # status ContentProvider (signature permission) + provisioning call
 │       ├── BridgeNotificationListener.java, NotifCodec.java, CallNotice.java
