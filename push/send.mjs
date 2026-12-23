@@ -11,6 +11,9 @@ const SITE = "https://librewrist.librestatic.com/";
 const CONCURRENCY = 40;
 const TTL_SECONDS = 7 * 24 * 3600;
 const ATTEMPTS = 3;
+const PRUNE_SIZE = 500; // as many as the worker lists at a time
+// FCM can answer 410 for a subscription made seconds ago, then accept it.
+const GONE_RECHECK_MS = 60_000;
 
 const base64url = (data) => Buffer.from(data).toString("base64url");
 
@@ -73,22 +76,37 @@ export async function sendAll({ api, publicKey, privateKey, adminToken, wait = (
     return headers.get(origin);
   };
 
-  let after = 0;
-  for (;;) {
-    const page = await (await server(`/subscriptions?after=${after}`)).json();
-    if (!page.length) return counts;
-    after = page.at(-1).id;
-    const queue = page.map((row) => row.endpoint);
+  // Counts every result except "gone", and returns the endpoints that gave it.
+  const pushAll = async (endpoints) => {
+    const queue = [...endpoints];
     const gone = [];
     await Promise.all(Array.from({ length: CONCURRENCY }, async () => {
       for (let endpoint = queue.pop(); endpoint; endpoint = queue.pop()) {
         const result = await push(endpoint, headerFor(endpoint), wait);
-        counts[result] = (counts[result] ?? 0) + 1;
         if (result === "gone") gone.push(endpoint);
+        else counts[result] = (counts[result] ?? 0) + 1;
       }
     }));
-    if (gone.length) await server("/prune", { method: "POST", body: JSON.stringify({ endpoints: gone }) });
+    return gone;
+  };
+
+  const suspects = [];
+  for (let after = 0; ;) {
+    const page = await (await server(`/subscriptions?after=${after}`)).json();
+    if (!page.length) break;
+    after = page.at(-1).id;
+    suspects.push(...await pushAll(page.map((row) => row.endpoint)));
   }
+  if (!suspects.length) return counts;
+
+  // Only a second refusal deletes a subscriber: the browser would never know, and never hear again.
+  await wait(GONE_RECHECK_MS);
+  const gone = await pushAll(suspects);
+  if (gone.length) counts.gone = gone.length;
+  for (let i = 0; i < gone.length; i += PRUNE_SIZE) {
+    await server("/prune", { method: "POST", body: JSON.stringify({ endpoints: gone.slice(i, i + PRUNE_SIZE) }) });
+  }
+  return counts;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
