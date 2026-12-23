@@ -106,6 +106,7 @@ main > section { display: grid; gap: 1.75rem; }
 /* An icon on an expressive shape, like the step headers of the app. */
 .badge {
   display: inline-grid;
+  isolation: isolate;
   flex: none;
   place-items: center;
   width: 3.25rem;
@@ -113,6 +114,8 @@ main > section { display: grid; gap: 1.75rem; }
   color: var(--on-primary-box);
 }
 .badge > * { grid-area: 1 / 1; }
+/* A turning shape gets its own layer, which would otherwise paint over the icon. */
+.badge .icon { position: relative; z-index: 1; }
 .badge .shape { width: 100%; height: 100%; fill: var(--primary-box); transition: rotate 0.7s cubic-bezier(0.3, 1.5, 0.5, 1); }
 .badge.rose { color: var(--on-rose-box); }
 .badge.rose .shape { fill: var(--rose-box); }
