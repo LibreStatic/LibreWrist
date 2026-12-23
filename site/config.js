@@ -2,5 +2,5 @@
 // While either is empty the page hides its notification controls. Setup: push/README.md.
 globalThis.LIBREWRIST_PUSH = {
   api: "https://librewrist-push.librestatic.com",
-  vapidPublicKey: "",
+  vapidPublicKey: "BNXu_JDNOEoe5MxwLd-6fObC3qagSo1KmBtFvSAxTtjnqP_pMLxlfD_VWYub1O-FJwoHhilDiqkuZ4xTCprJzM4",
 };
