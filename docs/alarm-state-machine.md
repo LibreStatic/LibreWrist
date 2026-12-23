@@ -36,8 +36,9 @@ time the link queue accepted.
   ring history. A request always sends. A timer read with no send pending sends only a time the
   queue has not accepted yet.
 - **Another app's alarm clock**: while Android's next alarm clock belongs to another app, or names no
-  owner, the Clock app's next ring is Xiaomi's setting when it is current (`AlarmWindow.behindAnother`),
-  used as both times of the pair. Without that setting the read is "no alarm".
+  owner, the Clock app's next ring is Xiaomi's setting when it is current (`AlarmWindow.behindAnother`).
+  It is paired with Android's time, so a wide pair settles and gets its follow-up read too; the ring
+  history learns only the setting's time. Without that setting the read is "no alarm".
 - **Send**: only an accepted send is recorded, and only it clears the second flag. A refused one is
   sent again by the next read or hello, even for a time accepted earlier: the watch may have
   dropped its copy since (alarm sync turned off and on). A frame dropped by a disconnect is sent again by the hello after the reconnect, since

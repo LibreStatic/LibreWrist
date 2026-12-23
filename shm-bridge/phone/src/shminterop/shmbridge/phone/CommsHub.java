@@ -650,7 +650,7 @@ final class CommsHub implements BridgeLink.Listener {
             try {
                 NextAlarm next = nextAlarm();
                 long t = next.t;
-                AlarmNextPublisher.Step step = alarmNext.read(timer, next.reported, t,
+                AlarmNextPublisher.Step step = alarmNext.read(timer, next.clock == null ? 0 : next.android, t,
                         android.os.SystemClock.elapsedRealtime());
                 handler.removeCallbacks(retrySchedule);
                 if (next.clock != null) recordClockAlarm(next.clock, next.reported, t, step.learn);
@@ -685,7 +685,7 @@ final class CommsHub implements BridgeLink.Listener {
         String owner;
         /** The Clock app that {@link #reported} and {@link #t} belong to; null if unknown. */
         String clock;
-        /** The Clock app's trigger as Android reports it (it may be a pre-alert), and the real ring; 0: none. */
+        /** The Clock app's trigger for the ring history (it may be a pre-alert), and the real ring; 0: none. */
         long reported, t;
 
         /** For the log: where the time comes from. */

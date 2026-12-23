@@ -221,7 +221,9 @@ public final class AlarmSimTest {
             long t;
             if (other > now && (rep <= 0 || other <= rep)) {
                 // Android names no Clock app: only Xiaomi's setting tells its next ring.
-                rep = t = Math.max(0, AlarmWindow.behindAnother(other, vendor, now));
+                long behind = AlarmWindow.behindAnother(other, vendor, now);
+                rep = behind < 0 ? 0 : other;
+                t = Math.max(0, behind);
             } else {
                 // No alarm clock at all: null, whatever Xiaomi's setting says.
                 t = rep <= 0 ? 0 : xiaomi ? AlarmWindow.realTrigger(rep, vendor) : rep;
@@ -1668,6 +1670,14 @@ public final class AlarmSimTest {
         sim.setTruth(0);
         sim.runUntil(sim.now + 10 * S);
         eq(0L, sim.disk.t, "alarm off: Xiaomi's explicit zero clears it");
+        // An edit behind another alarm clock: Xiaomi writes the new time late and without a callback.
+        sim.setTruth(T0 + 9 * H);
+        sim.runUntil(sim.now + 20 * S);
+        sim.truth = T0 + 8 * H;
+        sim.otherAlarm(sim.now + 10 * MIN);
+        sim.at(sim.now + 6 * S, () -> sim.vendor = T0 + 8 * H);
+        sim.runUntil(sim.now + 20 * S);
+        eq(T0 + 8 * H, sim.disk.t, "the follow-up read catches the late setting");
     }
 
     static void publisherSendsSettledRequests() {
