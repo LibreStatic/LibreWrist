@@ -57,6 +57,7 @@
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ endpoint }),
+      signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`The notification server answered ${response.status}`);
   }

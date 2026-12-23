@@ -11,12 +11,10 @@ const store = {
 };
 
 const variantInputs = [...document.querySelectorAll('input[name="variant"]')];
-let release = store.get("release");
+let release = null;
 
-function selectedApk() {
-  const variant = variantInputs.find((input) => input.checked).value;
-  return release?.apks[variant];
-}
+const selectedVariant = () => variantInputs.find((input) => input.checked).value;
+const selectedApk = () => release?.apks[selectedVariant()];
 
 function render() {
   const apk = selectedApk();
@@ -30,7 +28,7 @@ function render() {
   $("hash").textContent = apk.sha256;
   const date = new Date(release.publishedAt).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
   const parts = [`Released ${date}`, `${Math.round(apk.size / 1e6)} MB`, "Android 12 or newer"];
-  const last = store.get("downloaded");
+  const last = store.get(`downloaded.${selectedVariant()}`);
   if (last) {
     parts.push(last.build === release.build ? "you already downloaded it here" : `you last downloaded ${last.version}`);
   }
@@ -39,7 +37,7 @@ function render() {
 
 function noteDownload() {
   if (!selectedApk()) return;
-  store.set("downloaded", { version: release.version, build: release.build });
+  store.set(`downloaded.${selectedVariant()}`, { version: release.version, build: release.build });
   $("started").textContent = `Downloading ${release.version}. Open the file when it finishes. If Android asks, allow your browser to install apps.`;
   $("started").hidden = false;
   render();
@@ -49,13 +47,10 @@ async function loadRelease() {
   // A notification tap opens ?download=1. Drop it first so that a reload does not download again.
   const autoDownload = new URLSearchParams(location.search).has("download");
   if (autoDownload) history.replaceState(null, "", location.pathname);
-  render();
   try {
     release = await LibreWrist.fetchLatest();
   } catch (error) {
     console.warn("Could not read the latest release", error);
-    // The remembered release may be outdated, so the button goes to GitHub instead.
-    release = null;
     render();
     if (autoDownload) {
       $("started").textContent = "The download could not start by itself. Use the button to get the new version.";
@@ -63,7 +58,6 @@ async function loadRelease() {
     }
     return;
   }
-  store.set("release", release);
   render();
   if (autoDownload) {
     const { url } = selectedApk() ?? { url: LibreWrist.RELEASES_URL };
@@ -158,17 +152,28 @@ async function setUpPush(registration) {
     }
   }
 
+  // Store it again on each visit, in case the server lost it. The button waits for this: a late
+  // refresh would undo "Turn off".
+  if (subscription && Notification.permission === "granted") {
+    button.disabled = true;
+    show("Checking that notifications still reach this browser…");
+    try {
+      subscription = await LibreWrist.subscribe(registration);
+      show();
+    } catch (error) {
+      console.warn("Could not refresh the subscription", error);
+      show("Notifications are on, but the server did not confirm it, so you may miss a version. Reload the page to try again.");
+    }
+    button.disabled = false;
+  } else {
+    show();
+  }
+
   button.addEventListener("click", async () => {
     button.disabled = true;
     await (subscription ? turnOff() : turnOn());
     button.disabled = false;
   });
-  show();
-
-  // Store it again on each visit, in case the server lost it.
-  if (subscription && Notification.permission === "granted") {
-    LibreWrist.subscribe(registration).catch((error) => console.warn("Could not refresh the subscription", error));
-  }
 }
 
 function tick() {

@@ -188,14 +188,14 @@ There is no Samsung server traffic from the patcher, no analytics, and no other 
 
 <https://librewrist.librestatic.com/> is separate from the patcher and works without it. It is hosted
 by GitHub Pages and asks `api.github.com` for the latest release, so GitHub sees your visit like any
-other. It has no analytics or cookies. Your browser remembers the build you chose, the last release seen
-and the last version you downloaded; that stays in the browser.
+other. It has no analytics or cookies. Your browser remembers the build you chose and
+the last version of each build you downloaded; that stays in the browser.
 
 Notifications are off until you turn them on. Then the push address your browser creates (a random web
 address at its push service, such as Google's or Mozilla's) is stored in a small Cloudflare database
 that holds nothing else. Cloudflare sees your IP address when the browser sends it, and it is used for a
-moment to limit abuse. Turning notifications off deletes the address, and so does the next release after
-the browser drops it.
+moment to limit abuse. Turning notifications off deletes the address. If the browser drops it by itself,
+it is deleted at the first release for which the push service answers that it no longer exists.
 
 ## Deleting everything
 

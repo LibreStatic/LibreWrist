@@ -65,5 +65,13 @@ self.addEventListener("notificationclick", (event) => {
 });
 
 self.addEventListener("pushsubscriptionchange", (event) => {
-  event.waitUntil(LibreWrist.subscribe(self.registration));
+  event.waitUntil(LibreWrist.subscribe(self.registration).catch(async (error) => {
+    // Background Sync retries once the phone is online. Without it, the next visit to the page does.
+    if (!self.registration.sync) throw error;
+    await self.registration.sync.register("subscribe");
+  }));
+});
+
+self.addEventListener("sync", (event) => {
+  if (event.tag === "subscribe") event.waitUntil(LibreWrist.subscribe(self.registration));
 });
