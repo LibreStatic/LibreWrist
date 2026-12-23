@@ -182,7 +182,10 @@ use sample data. Click it to open the full-quality MP4.
 
 The easiest way is **LibreWrist** (`patcher-app/`). This Android app does the whole job on the
 phone itself; no PC is needed. Download the latest APK from the
-[Releases](https://github.com/LibreStatic/LibreWrist/releases) page and install it on the phone.
+[LibreWrist page](https://librewrist.librestatic.com/) or from
+[Releases](https://github.com/LibreStatic/LibreWrist/releases), and install it on the phone. You can add
+that page to your home screen and get the APK there again whenever you need it, without keeping the
+patcher installed. **Export your signing key before you uninstall the patcher.**
 
 Each release carries three APKs with the same version. Pick one:
 
@@ -712,6 +715,7 @@ Everything runs on the two devices. Details are in [docs/architecture.md](docs/a
 | `watch-mod/` | Our own code injected into the watch SHM: the ECG, BP and SpO2 adapters, the Health Tracking client and the vendor overrides. |
 | `shm-bridge/` | Our own bridge apps (phone ⇄ watch over direct RFCOMM) and the fork of the watch Alarm app. |
 | `scripts/` | The PC build (`build_all.sh`, `build_shm_*.sh`, `build_shealth.sh`, `fetch_deps.sh`), catalogue tooling (`catalogue.py`), and shared helpers in `scripts/lib/`. |
+| `site/`, `push/` | The [landing page](https://librewrist.librestatic.com/) and its [release notifications](push/README.md). |
 | `apks/` | Where the official input APKs go for PC builds. They are not versioned; see [apks/README.md](apks/README.md) and `apks/inputs.json`. |
 | `docs/` | [Architecture](docs/architecture.md), [installation runbook](docs/installation.md), [patches](docs/patches.md), [Health Tracking client](docs/health-sdk.md) and [protocol](docs/health-tracking-protocol.md), [SpO2 adapter](docs/spo2-adapter.md), the sensor datasheets ([ECG](docs/ecg-calibration.md), [BP calibration](docs/bp-calibration.md), [SpO2](docs/spo2-calibration.md)), plus research notes on Samsung Health ([phone survey](docs/samsung-health-survey.md), [watch survey](docs/shealth-watch-survey.md)). |
 
@@ -772,6 +776,7 @@ python3 -m unittest discover -s superpatcher -p 'test_*.py'
 python3 -m unittest discover -s scripts -p 'test_*.py'
 shm-bridge/watch/test/run-tests.sh
 watch-mod/test/run-tests.sh
+node --test push/test/*.test.mjs
 python3 scripts/catalogue.py check && python3 scripts/catalogue.py verify
 JAVA_HOME=/path/to/jdk17 patcher-app/gradlew :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest
 ```

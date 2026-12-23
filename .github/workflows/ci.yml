@@ -4,7 +4,7 @@
 # (the comment names the release it was resolved from).
 #
 # What runs:
-#   - the device-free suites listed in AGENTS.md (watch bridge, watch-mod, scripts, superpatcher);
+#   - the device-free suites listed in AGENTS.md (watch bridge, watch-mod, scripts, superpatcher, push);
 #   - scripts/catalogue.py check and verify (catalogue structure and its signature);
 #   - Gradle :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest;
 #   - a debug build of all three app variants (regular, -PnoGuide and -Pguide), and the unit tests of
@@ -58,6 +58,13 @@ jobs:
 
       - name: superpatcher tests
         run: python3 -m unittest discover -s superpatcher -p 'test_*.py'
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+
+      - name: Landing page and push tests
+        run: node --test push/test/*.test.mjs
 
       - name: Check the catalogue
         run: |

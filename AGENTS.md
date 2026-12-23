@@ -46,7 +46,16 @@ shm-bridge/phone/test/run-tests.sh
 watch-mod/test/run-tests.sh
 python3 -m unittest discover -s scripts -p 'test_*.py'
 python3 -m unittest discover -s superpatcher -p 'test_*.py'
+node --test push/test/*.test.mjs
 ```
+
+## Landing page (`site/`, `push/`)
+
+`site/` is a static, dependency-free PWA published by `.github/workflows/pages.yml`; it is outside the
+paths that publish a patcher release. Its text is user-facing. It loads nothing from third parties except
+the release data from `api.github.com`. `push/` holds the notification server and sender; setup and
+design are in `push/README.md`. Keep the page's wording on key backup and validation in line with the
+README.
 
 ## Patcher app (`patcher-app/`)
 

@@ -1,0 +1,5 @@
+Google Sans Flex (fonts/google-sans-flex.woff2)
+  Copyright 2025 The Google Sans Flex Project Authors. SIL Open Font License 1.1, see fonts/OFL.txt.
+
+Material Icons (the icon symbols in index.html and the heart in backdrop.js)
+  Copyright Google LLC. Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0

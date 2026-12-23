@@ -1,0 +1,66 @@
+// Finds the latest LibreWrist release. Shared by the page and the service worker.
+(() => {
+  const REPO = "LibreStatic/LibreWrist";
+  const RELEASES_URL = `https://github.com/${REPO}/releases/latest`;
+  const DOWNLOAD_PREFIX = `https://github.com/${REPO}/releases/download/`;
+  const VARIANTS = {
+    default: /^openshm-patcher-(\d[\w.-]*)-r(\d+)\.apk$/,
+    noguide: /^openshm-patcher-noguide-(\d[\w.-]*)-r(\d+)\.apk$/,
+    guide: /^openshm-patcher-guide-(\d[\w.-]*)-r(\d+)\.apk$/,
+  };
+
+  function parseRelease(json) {
+    const release = { version: "", build: 0, publishedAt: json.published_at, apks: {} };
+    for (const [variant, pattern] of Object.entries(VARIANTS)) {
+      for (const asset of json.assets ?? []) {
+        const match = pattern.exec(asset.name);
+        if (!match || !asset.browser_download_url.startsWith(DOWNLOAD_PREFIX)) continue;
+        release.apks[variant] = {
+          name: asset.name,
+          url: asset.browser_download_url,
+          size: asset.size,
+          sha256: (asset.digest ?? "").replace(/^sha256:/, ""),
+        };
+        if (variant === "default") {
+          release.version = match[1];
+          release.build = Number(match[2]);
+        }
+      }
+    }
+    if (!release.apks.default) throw new Error("The latest release has no patcher APK");
+    return release;
+  }
+
+  async function fetchLatest() {
+    const response = await fetch(`https://api.github.com/repos/${REPO}/releases/latest`, {
+      headers: { Accept: "application/vnd.github+json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`GitHub answered ${response.status}`);
+    return parseRelease(await response.json());
+  }
+
+  // Creates the push subscription (or returns the existing one) and stores it on the server.
+  async function subscribe(registration) {
+    const { api, vapidPublicKey } = globalThis.LIBREWRIST_PUSH;
+    const subscription = await registration.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: vapidPublicKey,
+    });
+    await postEndpoint(`${api}/subscribe`, subscription.endpoint);
+    return subscription;
+  }
+
+  async function postEndpoint(url, endpoint) {
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`The notification server answered ${response.status}`);
+  }
+
+  globalThis.LibreWrist = { RELEASES_URL, parseRelease, fetchLatest, subscribe, postEndpoint };
+})();
