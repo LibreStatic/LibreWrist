@@ -24,7 +24,7 @@ function render() {
     $("release-line").textContent = "Android 12 or newer. The button opens the latest release on GitHub.";
     return;
   }
-  $("download").textContent = `Download ${release.version}`;
+  $("download-label").textContent = `Download ${release.version}`;
   $("hash").textContent = apk.sha256;
   const date = new Date(release.publishedAt).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
   const parts = [`Released ${date}`, `${Math.round(apk.size / 1e6)} MB`, "Android 12 or newer"];
@@ -36,6 +36,7 @@ function render() {
 }
 
 function noteDownload() {
+  dispatchEvent(new Event("backdrop-burst"));
   if (!selectedApk()) return;
   store.set(`downloaded.${selectedVariant()}`, { version: release.version, build: release.build });
   $("started").textContent = `Downloading ${release.version}. Open the file when it finishes. If Android asks, allow your browser to install apps.`;
@@ -120,7 +121,7 @@ async function setUpPush(registration) {
   function show(message) {
     const blocked = Notification.permission === "denied";
     button.hidden = blocked;
-    button.textContent = subscription ? "Turn off notifications" : "Turn on notifications";
+    $("push-label").textContent = subscription ? "Turn off notifications" : "Turn on notifications";
     $("push-text").textContent = message ?? (blocked
       ? "Notifications are blocked for this page. Allow them in the browser's site settings, then reload."
       : subscription

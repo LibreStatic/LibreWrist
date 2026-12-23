@@ -2,7 +2,7 @@ importScripts("config.js", "release.js");
 
 const CACHE = "librewrist-shell-v1";
 const SHELL = [
-  "./", "styles.css", "config.js", "release.js", "app.js", "manifest.webmanifest",
+  "./", "styles.css", "config.js", "release.js", "backdrop.js", "app.js", "manifest.webmanifest",
   "fonts/google-sans-flex.woff2", "icons/icon.svg",
 ];
 

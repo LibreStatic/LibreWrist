@@ -20,11 +20,41 @@
   <link rel="stylesheet" href="styles.css">
   <script src="config.js" defer></script>
   <script src="release.js" defer></script>
+  <script src="backdrop.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
+  <canvas id="backdrop" aria-hidden="true"></canvas>
+  <!-- Icons: Material Icons (Apache-2.0), see THIRD_PARTY.txt. Shapes: our own curves. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M16.59 9H15V4c0-.55-.45-1-1-1h-4c-.55 0-1 .45-1 1v5H7.41c-.89 0-1.34 1.08-.71 1.71l4.59 4.59c.39.39 1.02.39 1.41 0l4.59-4.59c.63-.63.19-1.71-.7-1.71zM5 19c0 .55.45 1 1 1h12c.55 0 1-.45 1-1s-.45-1-1-1H6c-.55 0-1 .45-1 1z"/></symbol>
+    <symbol id="i-favorite" viewBox="0 0 24 24"><path d="M13.35 20.13c-.76.69-1.93.69-2.69-.01l-.11-.1C5.3 15.27 1.87 12.16 2 8.28c.06-1.7.93-3.33 2.34-4.29 2.64-1.8 5.9-.96 7.66 1.1 1.76-2.06 5.02-2.91 7.66-1.1 1.41.96 2.28 2.59 2.34 4.29.14 3.88-3.3 6.99-8.55 11.76l-.1.09z"/></symbol>
+    <symbol id="i-monitor_heart" viewBox="0 0 24 24"><path d="M15.11 12.45 14 10.24l-3.11 6.21c-.16.34-.51.55-.89.55s-.73-.21-.89-.55L7.38 13H2v5c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-5h-6c-.38 0-.73-.21-.89-.55z"/><path d="M20 4H4c-1.1 0-2 .9-2 2v5h6c.38 0 .73.21.89.55L10 13.76l3.11-6.21c.34-.68 1.45-.68 1.79 0L16.62 11H22V6c0-1.1-.9-2-2-2z"/></symbol>
+    <symbol id="i-bedtime" viewBox="0 0 24 24"><path d="M11.65 3.46c.27-.71-.36-1.45-1.12-1.34-5.52.8-9.47 6.07-8.34 11.88.78 4.02 4.09 7.21 8.14 7.87 3.74.61 7.16-.87 9.32-3.44.48-.57.19-1.48-.55-1.62-6.02-1.15-9.68-7.54-7.45-13.35z"/></symbol>
+    <symbol id="i-notifications_active" viewBox="0 0 24 24"><path d="M18 16v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.68-1.5-1.51-1.5S10.5 3.17 10.5 4v.68C7.63 5.36 6 7.92 6 11v5l-1.3 1.29c-.63.63-.19 1.71.7 1.71h13.17c.89 0 1.34-1.08.71-1.71L18 16zm-6.01 6c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zM6.77 4.73c.42-.38.43-1.03.03-1.43a1 1 0 0 0-1.39-.02 10.424 10.424 0 0 0-3.27 6.06c-.09.61.38 1.16 1 1.16.48 0 .9-.35.98-.83a8.44 8.44 0 0 1 2.65-4.94zM18.6 3.28c-.4-.37-1.02-.36-1.4.02-.4.4-.38 1.04.03 1.42 1.38 1.27 2.35 3 2.65 4.94.07.48.49.83.98.83.61 0 1.09-.55.99-1.16-.38-2.37-1.55-4.48-3.25-6.05z"/></symbol>
+    <symbol id="i-add_to_home_screen" viewBox="0 0 24 24"><path d="M18 1.01 8 1c-1.1 0-2 .9-2 2v3c0 .55.45 1 1 1s1-.45 1-1V5h10v14H8v-1c0-.55-.45-1-1-1s-1 .45-1 1v3c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM11 15c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1H6c-.55 0-1 .45-1 1s.45 1 1 1h2.59L3.7 14.89a.996.996 0 1 0 1.41 1.41L10 11.41V14c0 .55.45 1 1 1z"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><path d="M20.59 10h-7.94a6.004 6.004 0 0 0-6.88-3.88c-2.29.46-4.15 2.3-4.63 4.58A6.002 6.002 0 0 0 7 18a5.99 5.99 0 0 0 5.65-4H13l1.29 1.29c.39.39 1.02.39 1.41 0L17 14l1.29 1.29c.39.39 1.03.39 1.42 0l2.59-2.61a.999.999 0 0 0-.01-1.42l-.99-.97c-.2-.19-.45-.29-.71-.29zM7 15c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3z"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M17 7h-3c-.55 0-1 .45-1 1s.45 1 1 1h3c1.65 0 3 1.35 3 3s-1.35 3-3 3h-3c-.55 0-1 .45-1 1s.45 1 1 1h3c2.76 0 5-2.24 5-5s-2.24-5-5-5zm-9 5c0 .55.45 1 1 1h6c.55 0 1-.45 1-1s-.45-1-1-1H9c-.55 0-1 .45-1 1zm2 3H7c-1.65 0-3-1.35-3-3s1.35-3 3-3h3c.55 0 1-.45 1-1s-.45-1-1-1H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h3c.55 0 1-.45 1-1s-.45-1-1-1z"/></symbol>
+    <symbol id="i-build" viewBox="0 0 24 24"><path d="M12.09 2.91C10.08.9 7.07.49 4.65 1.67L8.28 5.3c.39.39.39 1.02 0 1.41L6.69 8.3c-.39.4-1.02.4-1.41 0L1.65 4.67C.48 7.1.89 10.09 2.9 12.1a6.507 6.507 0 0 0 6.89 1.48l7.96 7.96a2.613 2.613 0 0 0 3.71 0 2.613 2.613 0 0 0 0-3.71L13.54 9.9c.92-2.34.44-5.1-1.45-6.99z"/></symbol>
+    <symbol id="i-checklist" viewBox="0 0 24 24"><path d="M22 8c0-.55-.45-1-1-1h-7c-.55 0-1 .45-1 1s.45 1 1 1h7c.55 0 1-.45 1-1zm-9 8c0 .55.45 1 1 1h7c.55 0 1-.45 1-1s-.45-1-1-1h-7c-.55 0-1 .45-1 1zM10.47 4.63c.39.39.39 1.02 0 1.41l-4.23 4.25c-.39.39-1.02.39-1.42 0L2.7 8.16a.996.996 0 1 1 1.41-1.41l1.42 1.42 3.54-3.54c.38-.38 1.02-.38 1.4 0zm.01 8.01c.39.39.39 1.02 0 1.41L6.25 18.3c-.39.39-1.02.39-1.42 0L2.7 16.16a.996.996 0 1 1 1.41-1.41l1.42 1.42 3.54-3.54c.38-.38 1.02-.38 1.41.01z"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M4.47 21h15.06c1.54 0 2.5-1.67 1.73-3L13.73 4.99c-.77-1.33-2.69-1.33-3.46 0L2.74 18c-.77 1.33.19 3 1.73 3zM12 14c-.55 0-1-.45-1-1v-2c0-.55.45-1 1-1s1 .45 1 1v2c0 .55-.45 1-1 1zm1 4h-2v-2h2v2z"/></symbol>
+    <symbol id="i-edit_note" viewBox="0 0 24 24"><path d="M14 11c0 .55-.45 1-1 1H4c-.55 0-1-.45-1-1s.45-1 1-1h9c.55 0 1 .45 1 1zM3 7c0 .55.45 1 1 1h9c.55 0 1-.45 1-1s-.45-1-1-1H4c-.55 0-1 .45-1 1zm7 8c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1s.45 1 1 1h5c.55 0 1-.45 1-1zm8.01-2.13.71-.71a.996.996 0 0 1 1.41 0l.71.71c.39.39.39 1.02 0 1.41l-.71.71-2.12-2.12zm-.71.71-5.16 5.16c-.09.09-.14.21-.14.35v1.41c0 .28.22.5.5.5h1.41c.13 0 .26-.05.35-.15l5.16-5.16-2.12-2.11z"/></symbol>
+    <symbol id="i-expand_more" viewBox="0 0 24 24"><path d="M15.88 9.29 12 13.17 8.12 9.29a.996.996 0 1 0-1.41 1.41l4.59 4.59c.39.39 1.02.39 1.41 0l4.59-4.59a.996.996 0 0 0 0-1.41c-.39-.38-1.03-.39-1.42 0z"/></symbol>
+    <symbol id="i-play_circle" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zM9.5 14.67V9.33c0-.79.88-1.27 1.54-.84l4.15 2.67a1 1 0 0 1 0 1.68l-4.15 2.67c-.66.43-1.54-.05-1.54-.84z"/></symbol>
+    <symbol id="i-menu_book" viewBox="0 0 24 24"><path d="M17.5 4.5c-1.95 0-4.05.4-5.5 1.5-1.45-1.1-3.55-1.5-5.5-1.5-1.45 0-2.99.22-4.28.79C1.49 5.62 1 6.33 1 7.14v11.28c0 1.3 1.22 2.26 2.48 1.94.98-.25 2.02-.36 3.02-.36 1.56 0 3.22.26 4.56.92.6.3 1.28.3 1.87 0 1.34-.67 3-.92 4.56-.92 1 0 2.04.11 3.02.36 1.26.33 2.48-.63 2.48-1.94V7.14c0-.81-.49-1.52-1.22-1.85-1.28-.57-2.82-.79-4.27-.79zM21 17.23c0 .63-.58 1.09-1.2.98-.75-.14-1.53-.2-2.3-.2-1.7 0-4.15.65-5.5 1.5V8c1.35-.85 3.8-1.5 5.5-1.5.92 0 1.83.09 2.7.28.46.1.8.51.8.98v9.47z"/><path d="M13.98 11.01c-.32 0-.61-.2-.71-.52-.13-.39.09-.82.48-.94 1.54-.5 3.53-.66 5.36-.45.41.05.71.42.66.83-.05.41-.42.71-.83.66-1.62-.19-3.39-.04-4.73.39-.08.01-.16.03-.23.03zm0 2.66c-.32 0-.61-.2-.71-.52-.13-.39.09-.82.48-.94 1.53-.5 3.53-.66 5.36-.45.41.05.71.42.66.83-.05.41-.42.71-.83.66-1.62-.19-3.39-.04-4.73.39a.97.97 0 0 1-.23.03zm0 2.66c-.32 0-.61-.2-.71-.52-.13-.39.09-.82.48-.94 1.53-.5 3.53-.66 5.36-.45.41.05.71.42.66.83-.05.41-.42.7-.83.66-1.62-.19-3.39-.04-4.73.39a.97.97 0 0 1-.23.03z"/></symbol>
+    <symbol id="i-devices" viewBox="0 0 24 24"><path d="M4 7c0-.55.45-1 1-1h16c.55 0 1-.45 1-1s-.45-1-1-1H4c-1.1 0-2 .9-2 2v11h-.5c-.83 0-1.5.67-1.5 1.5S.67 20 1.5 20H14v-3H4V7zm19 1h-6c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h6c.55 0 1-.45 1-1V9c0-.55-.45-1-1-1zm-1 9h-4v-7h4v7z"/></symbol>
+    <symbol id="i-inventory_2" viewBox="0 0 24 24"><path d="M20 2H4c-1 0-2 .9-2 2v3.01c0 .72.43 1.34 1 1.69V20c0 1.1 1.1 2 2 2h14c.9 0 2-.9 2-2V8.7c.57-.35 1-.97 1-1.69V4c0-1.1-1-2-2-2zm-6 12h-4c-.55 0-1-.45-1-1s.45-1 1-1h4c.55 0 1 .45 1 1s-.45 1-1 1zm6-7H4V4h16v3z"/></symbol>
+    <symbol id="i-bluetooth" viewBox="0 0 24 24"><path d="m17 7-4.29-4.29c-.63-.63-1.71-.19-1.71.7v6.18L7.11 5.7A.996.996 0 1 0 5.7 7.11L10.59 12 5.7 16.89a.996.996 0 1 0 1.41 1.41L11 14.41v6.18c0 .89 1.08 1.34 1.71.71L17 17a.996.996 0 0 0 0-1.41L13.41 12 17 8.42c.39-.39.39-1.03 0-1.42zm-4-1.17 1.88 1.88L13 9.59V5.83zm1.88 10.46L13 18.17v-3.76l1.88 1.88z"/></symbol>
+    <symbol id="i-settings_backup_restore" viewBox="0 0 24 24"><path d="M11.77 3c-2.65.07-5 1.28-6.6 3.16L3.85 4.85a.5.5 0 0 0-.85.36V9.5c0 .28.22.5.5.5h4.29c.45 0 .67-.54.35-.85L6.59 7.59C7.88 6.02 9.82 5 12 5c4.32 0 7.74 3.94 6.86 8.41-.54 2.77-2.81 4.98-5.58 5.47-3.8.68-7.18-1.74-8.05-5.16-.12-.42-.52-.72-.96-.72-.65 0-1.14.61-.98 1.23C4.28 18.12 7.8 21 12 21c5.06 0 9.14-4.17 9-9.26-.14-4.88-4.35-8.86-9.23-8.74zM14 12c0-1.1-.9-2-2-2s-2 .9-2 2 .9 2 2 2 2-.9 2-2z"/></symbol>
+    <symbol id="s-cookie12" viewBox="0 0 100 100"><path d="M100 50C100 54.97 95.31 57.44 94.14 61.83C92.96 66.22 95.79 70.69 93.3 75C90.81 79.31 85.52 79.1 82.31 82.31C79.1 85.52 79.31 90.81 75 93.3C70.69 95.79 66.22 92.96 61.83 94.14C57.44 95.31 54.97 100 50 100C45.03 100 42.56 95.31 38.17 94.14C33.78 92.96 29.31 95.79 25 93.3C20.69 90.81 20.9 85.52 17.69 82.31C14.48 79.1 9.19 79.31 6.7 75C4.21 70.69 7.04 66.22 5.86 61.83C4.69 57.44 0 54.97 0 50C0 45.03 4.69 42.56 5.86 38.17C7.04 33.78 4.21 29.31 6.7 25C9.19 20.69 14.48 20.9 17.69 17.69C20.9 14.48 20.69 9.19 25 6.7C29.31 4.21 33.78 7.04 38.17 5.86C42.56 4.69 45.03 0 50 0C54.97 0 57.44 4.69 61.83 5.86C66.22 7.04 70.69 4.21 75 6.7C79.31 9.19 79.1 14.48 82.31 17.69C85.52 20.9 90.81 20.69 93.3 25C95.79 29.31 92.96 33.78 94.14 38.17C95.31 42.56 100 45.03 100 50Z"/></symbol>
+    <symbol id="s-cookie9" viewBox="0 0 100 100"><path d="M100 50C100 56.63 94.12 59.74 92.09 65.32C90.05 70.9 92.57 77.06 88.3 82.14C84.04 87.22 77.54 85.82 72.39 88.79C67.25 91.76 65.21 98.09 58.68 99.24C52.15 100.39 48.07 95.14 42.22 94.11C36.37 93.07 30.74 96.62 25 93.3C19.26 89.99 19.51 83.34 15.69 78.79C11.87 74.24 5.28 73.33 3.02 67.1C0.75 60.87 5.21 55.94 5.21 50C5.21 44.06 0.75 39.13 3.02 32.9C5.28 26.67 11.87 25.76 15.69 21.21C19.51 16.66 19.26 10.01 25 6.7C30.74 3.38 36.37 6.93 42.22 5.89C48.07 4.86 52.15 -0.39 58.68 0.76C65.21 1.91 67.25 8.24 72.39 11.21C77.54 14.18 84.04 12.78 88.3 17.86C92.57 22.94 90.05 29.1 92.09 34.68C94.12 40.26 100 43.37 100 50Z"/></symbol>
+    <symbol id="s-sunny" viewBox="0 0 100 100"><path d="M100 50C100 57.46 90.95 60.22 88.57 65.97C86.18 71.73 90.63 80.08 85.36 85.36C80.08 90.63 71.73 86.18 65.97 88.57C60.22 90.95 57.46 100 50 100C42.54 100 39.78 90.95 34.03 88.57C28.27 86.18 19.92 90.63 14.64 85.36C9.37 80.08 13.82 71.73 11.43 65.97C9.05 60.22 0 57.46 0 50C0 42.54 9.05 39.78 11.43 34.03C13.82 28.27 9.37 19.92 14.64 14.64C19.92 9.37 28.27 13.82 34.03 11.43C39.78 9.05 42.54 0 50 0C57.46 0 60.22 9.05 65.97 11.43C71.73 13.82 80.08 9.37 85.36 14.64C90.63 19.92 86.18 28.27 88.57 34.03C90.95 39.78 100 42.54 100 50Z"/></symbol>
+    <symbol id="s-clover" viewBox="0 0 100 100"><path d="M85.36 85.36C74.8 95.91 60.59 85.47 50 85.47C39.41 85.47 25.2 95.91 14.64 85.36C4.09 74.8 14.53 60.59 14.53 50C14.53 39.41 4.09 25.2 14.64 14.64C25.2 4.09 39.41 14.53 50 14.53C60.59 14.53 74.8 4.09 85.36 14.64C95.91 25.2 85.47 39.41 85.47 50C85.47 60.59 95.91 74.8 85.36 85.36Z"/></symbol>
+    <symbol id="s-flower" viewBox="0 0 100 100"><path d="M100 50C100 59.95 89.5 63.41 85.43 70.45C81.36 77.5 83.62 88.33 75 93.3C66.38 98.28 58.14 90.91 50 90.91C41.86 90.91 33.62 98.28 25 93.3C16.38 88.33 18.64 77.5 14.57 70.45C10.5 63.41 0 59.95 0 50C0 40.05 10.5 36.59 14.57 29.55C18.64 22.5 16.38 11.67 25 6.7C33.62 1.72 41.86 9.09 50 9.09C58.14 9.09 66.38 1.72 75 6.7C83.62 11.67 81.36 22.5 85.43 29.55C89.5 36.59 100 40.05 100 50Z"/></symbol>
+  </svg>
+
   <header class="bar">
-    <a class="wordmark" href="./">LibreWrist</a>
+    <a class="wordmark" href="./"><img src="icons/icon.svg" width="36" height="36" alt="">LibreWrist</a>
     <a href="https://github.com/LibreStatic/LibreWrist">Source on GitHub</a>
   </header>
 
@@ -35,11 +65,11 @@
         <p class="lead">LibreWrist patches the official Samsung Health Monitor apps on your own phone, so ECG, blood pressure, heart rhythm alerts and sleep apnea work without a Samsung phone.</p>
 
         <div class="get">
-          <a class="button primary" id="download" href="https://github.com/LibreStatic/LibreWrist/releases/latest">Download the APK</a>
+          <a class="button primary" id="download" href="https://github.com/LibreStatic/LibreWrist/releases/latest"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg><span id="download-label">Download the APK</span></a>
           <p id="release-line" class="meta" role="status">Android 12 or newer</p>
           <p id="started" class="started" role="status" hidden></p>
           <details>
-            <summary>Choose another build</summary>
+            <summary>Choose another build<svg class="icon" aria-hidden="true"><use href="#i-expand_more"/></svg></summary>
             <fieldset id="variants">
               <legend>This page remembers your choice</legend>
               <label><input type="radio" name="variant" value="default" checked><span><b>Recommended</b> For everyone.</span></label>
@@ -51,23 +81,33 @@
         </div>
       </div>
 
-      <svg class="scene" viewBox="0 0 420 330" role="img" aria-label="A phone and a watch linked by a wave">
-        <path class="petal-phone" d="M150 38c24-14 50-3 58 21 24 8 34 33 22 56 12 23 2 48-22 56 2 26-18 45-43 42-15 21-42 23-59 5-25 5-47-12-47-38-23-11-31-37-17-58-13-22-3-48 20-57 1-26 25-42 49-35 9-6 24-6 39 8z"/>
-        <rect class="phone" x="74" y="30" width="126" height="238" rx="28"/>
-        <rect class="phone-soft" x="118" y="46" width="38" height="7" rx="3.5"/>
-        <circle class="phone-badge" cx="137" cy="118" r="31"/>
-        <path class="heart" d="M137 135c-19-12-20-31-8-32 4 0 7 3 8 6 1-3 4-6 8-6 12 1 11 20-8 32z"/>
-        <rect class="phone-line" x="98" y="176" width="78" height="10" rx="5"/>
-        <rect class="phone-soft" x="111" y="198" width="52" height="10" rx="5"/>
-        <path class="wave" pathLength="100" d="M208 160c8-26 16-26 22 0s14 26 21 0 14-26 21 0 12 22 18 6"/>
-        <rect class="strap" x="318" y="62" width="40" height="196" rx="20"/>
-        <circle class="watch" cx="338" cy="160" r="60"/>
-        <circle class="watch-ring" cx="338" cy="160" r="50"/>
-        <text class="clock" id="clock" x="338" y="170" text-anchor="middle">5:42</text>
-      </svg>
+      <!-- The welcome panel of the app (ui/components/Illustrations.kt), with the same measures. -->
+      <div class="scene">
+        <svg viewBox="-22 -14 352 224" role="img" aria-label="A phone and a watch linked by a wave">
+          <defs>
+            <linearGradient id="fade"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".3" stop-color="#fff"/><stop offset=".8" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+            <mask id="fade-mask" maskUnits="userSpaceOnUse" x="227" y="80" width="54" height="36"><rect x="227" y="80" width="54" height="36" fill="url(#fade)"/></mask>
+          </defs>
+          <g class="halo-phone"><use href="#s-cookie12" x="-14" y="-6" width="196" height="196"/></g>
+          <g class="halo-watch"><use href="#s-sunny" x="192" y="36" width="124" height="124"/></g>
+          <svg x="140" y="88" width="72" height="20" overflow="hidden"><path class="wave" d="M0 10L1.35 6.11L2.71 3.14L4.06 1.79L5.42 2.38L6.77 4.77L8.12 8.39L9.48 12.39L10.83 15.83L12.19 17.89L13.54 18.09L14.9 16.38L16.25 13.16L17.6 9.19L18.96 5.42L20.31 2.72L21.67 1.75L23.02 2.72L24.37 5.42L25.73 9.19L27.08 13.16L28.44 16.38L29.79 18.09L31.15 17.89L32.5 15.83L33.85 12.39L35.21 8.39L36.56 4.77L37.92 2.38L39.27 1.79L40.62 3.14L41.98 6.11L43.33 10L44.69 13.89L46.04 16.86L47.39 18.21L48.75 17.62L50.1 15.23L51.46 11.61L52.81 7.61L54.17 4.17L55.52 2.11L56.87 1.91L58.23 3.62L59.58 6.84L60.94 10.81L62.29 14.58L63.64 17.28L65 18.25L66.35 17.28L67.71 14.58L69.06 10.81L70.42 6.84L71.77 3.62L73.12 1.91L74.48 2.11L75.83 4.17L77.19 7.61L78.54 11.61L79.89 15.23L81.25 17.62L82.6 18.21L83.96 16.86L85.31 13.89L86.66 10"/></svg>
+          <rect class="phone" x="40" y="6" width="104" height="184" rx="28"/>
+          <rect class="speaker" x="77" y="18" width="30" height="6" rx="3"/>
+          <use class="phone-badge" href="#s-cookie9" x="64" y="48" width="56" height="56"/>
+          <g class="heart"><use href="#i-favorite" x="79" y="63" width="26" height="26"/></g>
+          <rect class="line" x="60" y="120" width="64" height="9" rx="4.5"/>
+          <rect class="line soft" x="71" y="137" width="42" height="9" rx="4.5"/>
+          <rect class="strap" x="239" y="26" width="30" height="144" rx="15"/>
+          <circle class="watch" cx="254" cy="98" r="46"/>
+          <circle class="watch-ring" cx="254" cy="98" r="38"/>
+          <text class="clock" id="clock" x="254" y="105" text-anchor="middle">10:08</text>
+          <g class="ecg" mask="url(#fade-mask)"><svg x="227" y="83" width="54" height="30" overflow="hidden"><path d="M0 18.6L3.38 18.6L4.73 16.62L6.08 18.6L8.78 18.6L9.79 21.08L11.14 2.1L12.49 24.38L13.84 18.6L18.56 18.6L20.93 14.97L23.63 18.6L33.75 18.6L37.13 18.6L38.48 16.62L39.82 18.6L42.52 18.6L43.54 21.08L44.89 2.1L46.24 24.38L47.59 18.6L52.31 18.6L54.68 14.97L57.38 18.6L67.5 18.6L70.88 18.6L72.23 16.62L73.58 18.6L76.27 18.6L77.29 21.08L78.64 2.1L79.99 24.38L81.34 18.6L86.06 18.6L88.42 14.97L91.13 18.6L101.25 18.6"/></svg></g>
+        </svg>
+      </div>
     </section>
 
     <aside class="caution">
+      <span class="badge rose" aria-hidden="true"><svg class="shape"><use href="#s-sunny"/></svg><svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg></span>
       <h2>Not a medical device</h2>
       <p>LibreWrist is a proof of concept built through reverse engineering. It feeds Samsung's apps from its own sensor code, and the readings have no clinical validation. Do not use them for medical decisions. <a href="https://github.com/LibreStatic/LibreWrist#readme">What has been compared so far</a></p>
     </aside>
@@ -78,37 +118,57 @@
 
       <div class="actions">
         <div class="action" id="install-card">
+          <span class="badge " aria-hidden="true"><svg class="shape"><use href="#s-cookie9"/></svg><svg class="icon" aria-hidden="true"><use href="#i-add_to_home_screen"/></svg></span>
           <h3>Put this page on your home screen</h3>
           <p id="install-text">In Chrome, open the ⋮ menu and choose <b>Add to Home screen</b>, then <b>Install</b>.</p>
-          <button class="button tonal" id="install" type="button" hidden>Add to home screen</button>
+          <button class="button tonal" id="install" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-add_to_home_screen"/></svg>Add to home screen</button>
         </div>
         <div class="action" id="push-card" hidden>
+          <span class="badge rose" aria-hidden="true"><svg class="shape"><use href="#s-clover"/></svg><svg class="icon" aria-hidden="true"><use href="#i-notifications_active"/></svg></span>
           <h3>Get a notification for each version</h3>
           <p id="push-text" role="status">Tap the notification and the new APK downloads.</p>
-          <button class="button tonal" id="push" type="button">Turn on notifications</button>
+          <button class="button tonal" id="push" type="button"><svg class="icon" aria-hidden="true"><use href="#i-notifications_active"/></svg><span id="push-label">Turn on notifications</span></button>
           <p class="meta">Your browser's push address is stored to reach you, and nothing else. Turning this off deletes it.</p>
         </div>
       </div>
 
       <div class="before">
-        <h3>Before you uninstall LibreWrist</h3>
-        <p>Uninstalling it deletes your signing key. Without that key you cannot update the apps you already have: you would have to remove them, and their data, and start over.</p>
-        <ol>
-          <li>In LibreWrist, open <b>Signing key</b> and choose <b>Export a backup</b>. Keep the file and its password.</li>
-          <li>Write down your <b>package prefix</b>, shown while you customize a build. Updates need the same one.</li>
-          <li>When you install LibreWrist again, choose <b>Import a key</b> before you build, and check that the prefix matches.</li>
-        </ol>
-        <p>If you allowed the copy in your Google account, LibreWrist restores the key by itself. Keep the file anyway.</p>
+        <!-- Tic, the app's guide (ui/guide/GuidePet.kt), pointing at the steps. -->
+        <svg class="tic" viewBox="0 0 112 130" aria-hidden="true">
+          <g class="tic-body">
+            <path class="limb" d="M42 98v19M58 98v19" stroke-width="5"/>
+            <g fill="#ff8a65"><ellipse cx="39" cy="119.5" rx="7" ry="4"/><ellipse cx="61" cy="119.5" rx="7" ry="4"/><rect x="35" y="7" width="30" height="24" rx="7"/><rect x="35" y="80" width="30" height="21" rx="7"/></g>
+            <path d="M39 14h22M39 21h22M39 89h22M39 95h22" stroke="#d9673f" stroke-width="1.6" stroke-linecap="round"/>
+            <rect x="79" y="49" width="6" height="11" rx="2" fill="#2b2d3a"/>
+            <circle cx="50" cy="55" r="30" fill="#2b2d3a"/><circle cx="50" cy="55" r="24" fill="#3d5afe"/>
+            <path d="M33 42a22 22 0 0 1 15-9" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="3" stroke-linecap="round"/>
+            <g fill="#ff9ebb" fill-opacity=".7"><circle cx="35.5" cy="61" r="3"/><circle cx="64.5" cy="61" r="3"/></g>
+            <g class="tic-eyes" fill="#fff"><ellipse cx="42" cy="52" rx="3.8" ry="4.8"/><ellipse cx="58" cy="52" rx="3.8" ry="4.8"/></g>
+            <path d="M44.5 61.5q5.5 4.5 11 0" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
+            <g transform="translate(21 64) rotate(112)"><path class="limb" d="M0 0h19" stroke-width="4.5"/><circle cx="22" cy=".5" r="5.4" class="glove"/></g>
+            <g class="tic-arm"><path class="limb" d="M79 66h19" stroke-width="4.5"/><circle cx="101" cy="66.5" r="5.4" class="glove"/></g>
+          </g>
+        </svg>
+        <div class="before-text">
+          <h3>Before you uninstall LibreWrist</h3>
+          <p>Uninstalling it deletes your signing key. Without that key you cannot update the apps you already have: you would have to remove them, and their data, and start over.</p>
+          <ol class="group">
+            <li><span class="badge " aria-hidden="true"><svg class="shape"><use href="#s-cookie9"/></svg><svg class="icon" aria-hidden="true"><use href="#i-key"/></svg></span><p>In LibreWrist, open <b>Signing key</b> and choose <b>Export a backup</b>. Keep the file and its password.</p></li>
+            <li><span class="badge " aria-hidden="true"><svg class="shape"><use href="#s-flower"/></svg><svg class="icon" aria-hidden="true"><use href="#i-edit_note"/></svg></span><p>Write down your <b>package prefix</b>, shown while you customize a build. Updates need the same one.</p></li>
+            <li><span class="badge " aria-hidden="true"><svg class="shape"><use href="#s-clover"/></svg><svg class="icon" aria-hidden="true"><use href="#i-settings_backup_restore"/></svg></span><p>When you install LibreWrist again, choose <b>Import a key</b> before you build, and check that the prefix matches.</p></li>
+          </ol>
+          <p>If you allowed the copy in your Google account, LibreWrist restores the key by itself. Keep the file anyway.</p>
+        </div>
       </div>
     </section>
 
     <section aria-labelledby="does-title">
       <h2 id="does-title">What you get on the watch</h2>
       <dl class="features">
-        <div><dt>ECG and blood pressure</dt><dd>Measure on the watch. Results sync to the phone and export as PDF. Blood pressure needs a cuff to calibrate.</dd></div>
-        <div><dt>Heart rhythm alerts</dt><dd>Irregular rhythm notifications, turned on from the phone app.</dd></div>
-        <div><dt>Sleep apnea</dt><dd>Available in every country. Expect more battery use overnight.</dd></div>
-        <div><dt>Alarms, calls and notifications</dt><dd>Our own bridge brings them from the phone over Bluetooth.</dd></div>
+        <div><span class="badge rose" aria-hidden="true"><svg class="shape"><use href="#s-cookie9"/></svg><svg class="icon" aria-hidden="true"><use href="#i-monitor_heart"/></svg></span><dt>ECG and blood pressure</dt><dd>Measure on the watch. Results sync to the phone and export as PDF. Blood pressure needs a cuff to calibrate.</dd></div>
+        <div><span class="badge " aria-hidden="true"><svg class="shape"><use href="#s-sunny"/></svg><svg class="icon" aria-hidden="true"><use href="#i-favorite"/></svg></span><dt>Heart rhythm alerts</dt><dd>Irregular rhythm notifications, turned on from the phone app.</dd></div>
+        <div><span class="badge " aria-hidden="true"><svg class="shape"><use href="#s-flower"/></svg><svg class="icon" aria-hidden="true"><use href="#i-bedtime"/></svg></span><dt>Sleep apnea</dt><dd>Available in every country. Expect more battery use overnight.</dd></div>
+        <div><span class="badge rose" aria-hidden="true"><svg class="shape"><use href="#s-clover"/></svg><svg class="icon" aria-hidden="true"><use href="#i-bluetooth"/></svg></span><dt>Alarms, calls and notifications</dt><dd>Our own bridge brings them from the phone over Bluetooth.</dd></div>
       </dl>
     </section>
 
@@ -116,12 +176,12 @@
       <h2 id="setup-title">Setup happens on the phone</h2>
       <p class="lead">No PC, no root and no factory reset. The original apps are never uninstalled.</p>
       <ol class="steps">
-        <li><img src="walkthrough/05-watch-adb-pairing.png" width="432" height="964" loading="lazy" alt="LibreWrist screen for pairing the watch over Wi-Fi"><h3>Pair</h3><p>Connect to the watch over your own Wi-Fi.</p></li>
-        <li><img src="walkthrough/09-official-apps.png" width="432" height="964" loading="lazy" alt="LibreWrist screen listing the official apps to bring"><h3>Bring the official apps</h3><p>You download them; LibreWrist checks each one.</p></li>
-        <li><img src="walkthrough/12-building.png" width="432" height="964" loading="lazy" alt="LibreWrist screen while it builds the patched apps"><h3>Build</h3><p>Patched and signed with a key made on your phone.</p></li>
-        <li><img src="walkthrough/19-self-test.png" width="432" height="964" loading="lazy" alt="LibreWrist self-test screen"><h3>Install and test</h3><p>A self-test checks both devices.</p></li>
+        <li><img src="walkthrough/05-watch-adb-pairing.png" width="432" height="964" loading="lazy" alt="LibreWrist screen for pairing the watch over Wi-Fi"><h3><span class="badge rose" aria-hidden="true"><svg class="shape"><use href="#s-clover"/></svg><svg class="icon" aria-hidden="true"><use href="#i-link"/></svg></span>Pair</h3><p>Connect to the watch over your own Wi-Fi.</p></li>
+        <li><img src="walkthrough/09-official-apps.png" width="432" height="964" loading="lazy" alt="LibreWrist screen listing the official apps to bring"><h3><span class="badge " aria-hidden="true"><svg class="shape"><use href="#s-flower"/></svg><svg class="icon" aria-hidden="true"><use href="#i-inventory_2"/></svg></span>Bring the official apps</h3><p>You download them; LibreWrist checks each one.</p></li>
+        <li><img src="walkthrough/12-building.png" width="432" height="964" loading="lazy" alt="LibreWrist screen while it builds the patched apps"><h3><span class="badge " aria-hidden="true"><svg class="shape"><use href="#s-cookie9"/></svg><svg class="icon" aria-hidden="true"><use href="#i-build"/></svg></span>Build</h3><p>Patched and signed with a key made on your phone.</p></li>
+        <li><img src="walkthrough/19-self-test.png" width="432" height="964" loading="lazy" alt="LibreWrist self-test screen"><h3><span class="badge rose" aria-hidden="true"><svg class="shape"><use href="#s-sunny"/></svg><svg class="icon" aria-hidden="true"><use href="#i-checklist"/></svg></span>Install and test</h3><p>A self-test checks both devices.</p></li>
       </ol>
-      <p class="links"><a href="quick-start.mp4">Watch the 90-second video</a> <a href="https://github.com/LibreStatic/LibreWrist#walkthrough">Read the full walkthrough</a> <a href="https://github.com/LibreStatic/LibreWrist#compatibility">Check your watch and phone</a></p>
+      <p class="links"><a class="chip" href="quick-start.mp4"><svg class="icon" aria-hidden="true"><use href="#i-play_circle"/></svg>Watch the 90-second video</a> <a class="chip" href="https://github.com/LibreStatic/LibreWrist#walkthrough"><svg class="icon" aria-hidden="true"><use href="#i-menu_book"/></svg>Read the full walkthrough</a> <a class="chip" href="https://github.com/LibreStatic/LibreWrist#compatibility"><svg class="icon" aria-hidden="true"><use href="#i-devices"/></svg>Check your watch and phone</a></p>
     </section>
   </main>
 
