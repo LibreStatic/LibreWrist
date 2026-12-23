@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>LibreWrist: Samsung Health Monitor on a non-Samsung phone</title>
+  <meta name="description" content="Use Samsung Health Monitor on a Galaxy Watch paired with a non-Samsung Android phone. No PC, no root, no factory reset.">
+  <meta name="theme-color" content="#fbf8ff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121318" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="LibreWrist">
+  <meta property="og:description" content="Samsung Health Monitor on a Galaxy Watch paired with a non-Samsung Android phone.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://librewrist.librestatic.com/">
+  <meta property="og:image" content="https://librewrist.librestatic.com/icons/icon-512.png">
+  <link rel="canonical" href="https://librewrist.librestatic.com/">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/maskable-512.png">
+  <link rel="preload" href="fonts/google-sans-flex.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="config.js" defer></script>
+  <script src="release.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="bar">
+    <a class="wordmark" href="./">LibreWrist</a>
+    <a href="https://github.com/LibreStatic/LibreWrist">Source on GitHub</a>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="pitch">
+        <h1>Your Galaxy Watch, on a phone that isn't a Galaxy</h1>
+        <p class="lead">LibreWrist patches the official Samsung Health Monitor apps on your own phone, so ECG, blood pressure, heart rhythm alerts and sleep apnea work without a Samsung phone.</p>
+
+        <div class="get">
+          <a class="button primary" id="download" href="https://github.com/LibreStatic/LibreWrist/releases/latest">Download the APK</a>
+          <p id="release-line" class="meta" role="status">Android 12 or newer</p>
+          <p id="started" class="started" role="status" hidden></p>
+          <details>
+            <summary>Choose another build</summary>
+            <fieldset id="variants">
+              <legend>This page remembers your choice</legend>
+              <label><input type="radio" name="variant" value="default" checked><span><b>Recommended</b> For everyone.</span></label>
+              <label><input type="radio" name="variant" value="guide"><span><b>With the interactive guide</b> Points at each setting for you. It uses an accessibility service, so Play Protect may block it. Installs as a separate app.</span></label>
+              <label><input type="radio" name="variant" value="noguide"><span><b>noguide</b> Only if you already have this one installed.</span></label>
+            </fieldset>
+            <p class="hash" id="hash-row" hidden>SHA-256 <code id="hash"></code></p>
+          </details>
+        </div>
+      </div>
+
+      <svg class="scene" viewBox="0 0 420 330" role="img" aria-label="A phone and a watch linked by a wave">
+        <path class="petal-phone" d="M150 38c24-14 50-3 58 21 24 8 34 33 22 56 12 23 2 48-22 56 2 26-18 45-43 42-15 21-42 23-59 5-25 5-47-12-47-38-23-11-31-37-17-58-13-22-3-48 20-57 1-26 25-42 49-35 9-6 24-6 39 8z"/>
+        <rect class="phone" x="74" y="30" width="126" height="238" rx="28"/>
+        <rect class="phone-soft" x="118" y="46" width="38" height="7" rx="3.5"/>
+        <circle class="phone-badge" cx="137" cy="118" r="31"/>
+        <path class="heart" d="M137 135c-19-12-20-31-8-32 4 0 7 3 8 6 1-3 4-6 8-6 12 1 11 20-8 32z"/>
+        <rect class="phone-line" x="98" y="176" width="78" height="10" rx="5"/>
+        <rect class="phone-soft" x="111" y="198" width="52" height="10" rx="5"/>
+        <path class="wave" pathLength="100" d="M208 160c8-26 16-26 22 0s14 26 21 0 14-26 21 0 12 22 18 6"/>
+        <rect class="strap" x="318" y="62" width="40" height="196" rx="20"/>
+        <circle class="watch" cx="338" cy="160" r="60"/>
+        <circle class="watch-ring" cx="338" cy="160" r="50"/>
+        <text class="clock" id="clock" x="338" y="170" text-anchor="middle">5:42</text>
+      </svg>
+    </section>
+
+    <aside class="caution">
+      <h2>Not a medical device</h2>
+      <p>LibreWrist is a proof of concept built through reverse engineering. It feeds Samsung's apps from its own sensor code, and the readings have no clinical validation. Do not use them for medical decisions. <a href="https://github.com/LibreStatic/LibreWrist#readme">What has been compared so far</a></p>
+    </aside>
+
+    <section class="updates" aria-labelledby="updates-title">
+      <h2 id="updates-title">Updates without keeping the app</h2>
+      <p class="lead">Some banking apps object to having LibreWrist installed. You only need it to patch and update, so you can remove it afterwards and come back here for the next version. The apps it built keep working.</p>
+
+      <div class="actions">
+        <div class="action" id="install-card">
+          <h3>Put this page on your home screen</h3>
+          <p id="install-text">In Chrome, open the ⋮ menu and choose <b>Add to Home screen</b>, then <b>Install</b>.</p>
+          <button class="button tonal" id="install" type="button" hidden>Add to home screen</button>
+        </div>
+        <div class="action" id="push-card" hidden>
+          <h3>Get a notification for each version</h3>
+          <p id="push-text" role="status">Tap the notification and the new APK downloads.</p>
+          <button class="button tonal" id="push" type="button">Turn on notifications</button>
+          <p class="meta">Your browser's push address is stored to reach you, and nothing else. Turning this off deletes it.</p>
+        </div>
+      </div>
+
+      <div class="before">
+        <h3>Before you uninstall LibreWrist</h3>
+        <p>Uninstalling it deletes your signing key. Without that key you cannot update the apps you already have: you would have to remove them, and their data, and start over.</p>
+        <ol>
+          <li>In LibreWrist, open <b>Signing key</b> and choose <b>Export a backup</b>. Keep the file and its password.</li>
+          <li>Write down your <b>package prefix</b>, shown while you customize a build. Updates need the same one.</li>
+          <li>When you install LibreWrist again, choose <b>Import a key</b> before you build, and check that the prefix matches.</li>
+        </ol>
+        <p>If you allowed the copy in your Google account, LibreWrist restores the key by itself. Keep the file anyway.</p>
+      </div>
+    </section>
+
+    <section aria-labelledby="does-title">
+      <h2 id="does-title">What you get on the watch</h2>
+      <dl class="features">
+        <div><dt>ECG and blood pressure</dt><dd>Measure on the watch. Results sync to the phone and export as PDF. Blood pressure needs a cuff to calibrate.</dd></div>
+        <div><dt>Heart rhythm alerts</dt><dd>Irregular rhythm notifications, turned on from the phone app.</dd></div>
+        <div><dt>Sleep apnea</dt><dd>Available in every country. Expect more battery use overnight.</dd></div>
+        <div><dt>Alarms, calls and notifications</dt><dd>Our own bridge brings them from the phone over Bluetooth.</dd></div>
+      </dl>
+    </section>
+
+    <section aria-labelledby="setup-title">
+      <h2 id="setup-title">Setup happens on the phone</h2>
+      <p class="lead">No PC, no root and no factory reset. The original apps are never uninstalled.</p>
+      <ol class="steps">
+        <li><img src="walkthrough/05-watch-adb-pairing.png" width="432" height="964" loading="lazy" alt="LibreWrist screen for pairing the watch over Wi-Fi"><h3>Pair</h3><p>Connect to the watch over your own Wi-Fi.</p></li>
+        <li><img src="walkthrough/09-official-apps.png" width="432" height="964" loading="lazy" alt="LibreWrist screen listing the official apps to bring"><h3>Bring the official apps</h3><p>You download them; LibreWrist checks each one.</p></li>
+        <li><img src="walkthrough/12-building.png" width="432" height="964" loading="lazy" alt="LibreWrist screen while it builds the patched apps"><h3>Build</h3><p>Patched and signed with a key made on your phone.</p></li>
+        <li><img src="walkthrough/19-self-test.png" width="432" height="964" loading="lazy" alt="LibreWrist self-test screen"><h3>Install and test</h3><p>A self-test checks both devices.</p></li>
+      </ol>
+      <p class="links"><a href="quick-start.mp4">Watch the 90-second video</a> <a href="https://github.com/LibreStatic/LibreWrist#walkthrough">Read the full walkthrough</a> <a href="https://github.com/LibreStatic/LibreWrist#compatibility">Check your watch and phone</a></p>
+    </section>
+  </main>
+
+  <footer>
+    <p>LibreWrist is free software under the MIT licence. It contains no Samsung code or APKs, is not affiliated with or endorsed by Samsung, and is not Dante's SHM MOD.</p>
+    <p class="links"><a href="https://github.com/LibreStatic/LibreWrist/blob/main/docs/privacy.md">Privacy</a> <a href="https://github.com/LibreStatic/LibreWrist/issues">Report a problem</a> <a href="https://github.com/LibreStatic/LibreWrist/releases">All versions</a></p>
+  </footer>
+</body>
+</html>
