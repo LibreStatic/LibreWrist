@@ -71,8 +71,14 @@ address the bridge records after its first authenticated session and exposes to 
 `<prefix>.shmbridge.watch.link`), the system binds the bridge's `CompanionDeviceService` while the
 phone is connected, and the process stays perceptible without a notification. Without an
 association the link runs in a `connectedDevice` foreground service with an ongoing notification.
-Updating an associated bridge makes the Companion Device Manager drop its Doze exemption, so the
-patcher applies it again after the link step.
+The binding alone does not keep a Samsung watch from freezing the bridge (`FreecessController` in the
+log): a frozen bridge reads nothing from the phone until the screen turns on, one of its alarms
+fires or the phone reconnects. Packages on the Doze allow-list are not frozen. The Companion Device
+Manager rewrites that entry on every connect, disconnect and update of an associated app: it adds
+the app only if it requests `REQUEST_COMPANION_RUN_IN_BACKGROUND` and its device is connected, and
+removes it otherwise. The bridge requests it since 1.20, so each reconnection restores the
+exemption. An update still drops it until the next one, so the patcher applies it again after the
+link step.
 The patcher's revert removes the association before uninstalling the bridge.
 
 The only configuration is the mirrored capabilities (`caps`), changed through the bridge debug
@@ -190,6 +196,9 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
   - Samsung's dismiss only reaches its alert screen. So a copy that is already ringing is dismissed
     before the fork rings. A copy hidden behind the fork's alert is dismissed while the fork is
     stopped for a moment; the fork's own dismiss from that stop is not sent to the phone.
+- The steps above run from `Handler` timers, which stop while the CPU is suspended. The watch bridge
+  therefore holds a partial wake lock (`AlarmWake`, 30 s) from each `alarm/ring`, each local fire
+  that rings, and each `alarm/stop` within 30 min of a phone ring.
 
 ### Calls
 - Phone → watch `call/state` `{"s":"ringing|offhook|idle"}`; watch → phone `call/answer`,

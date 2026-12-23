@@ -219,6 +219,7 @@ public final class AlarmMirror {
                 break;
         }
         Log.i(BridgeHub.TAG, "local alarm: no ring from the phone in " + GRACE_MS + " ms, the local one rings");
+        AlarmWake.hold(c);
         if (AlarmFork.enabled(c) && AlarmFork.ringLocalIfFree(c, r.t > 0 ? r.t : System.currentTimeMillis())) {
             return;
         }
@@ -246,6 +247,8 @@ public final class AlarmMirror {
             Log.i(BridgeHub.TAG, "alarm/ring ignored: alarm sync is off");
             return;
         }
+        // Before the ring is recorded: from then on the local alarm no longer covers this ring.
+        AlarmWake.hold(c);
         final long now = System.currentTimeMillis();
         final long ts = postTime > 0 ? postTime : prefs(c).getLong(K_T, now);
         recordPhoneRing(c, now);
@@ -285,11 +288,14 @@ public final class AlarmMirror {
     /** {@code alarm/stop} from the phone. */
     static void onPhoneStop(Context c, String id) {
         Log.i(BridgeHub.TAG, "alarm/stop id=" + id);
+        long ringAt = prefs(c).getLong(K_RING_AT, 0);
+        boolean recentRing = ringAt > 0 && System.currentTimeMillis() - ringAt < SamsungAlarm.USAGE_LOOKBACK_MS;
+        // Without a recent ring there is nothing to stop, and so no reason to keep the watch awake.
+        if (recentRing) AlarmWake.hold(c);
         AlarmFork.stop(c, id);
         AlarmRinger.stopFromPhone(c, id);
         // A copy of this alarm in Samsung's own Alarm app would keep ringing otherwise.
-        long ringAt = prefs(c).getLong(K_RING_AT, 0);
-        if (syncEnabled(c) && ringAt > 0 && System.currentTimeMillis() - ringAt < SamsungAlarm.USAGE_LOOKBACK_MS) {
+        if (syncEnabled(c) && recentRing) {
             SamsungAlarm.dismissDuplicate(c, ringAt);
         }
     }
