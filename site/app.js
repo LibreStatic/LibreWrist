@@ -10,37 +10,50 @@ const store = {
   },
 };
 
+const downloadLinks = [...document.querySelectorAll("[data-download]")];
 const variantInputs = [...document.querySelectorAll('input[name="variant"]')];
 let release = null;
 
-const selectedVariant = () => variantInputs.find((input) => input.checked).value;
+const selectedInput = () => variantInputs.find((input) => input.checked);
+const selectedVariant = () => selectedInput().value;
 const selectedApk = () => release?.apks[selectedVariant()];
 
 function render() {
   const apk = selectedApk();
-  $("download").href = apk?.url ?? LibreWrist.RELEASES_URL;
+  for (const link of downloadLinks) link.href = apk?.url ?? LibreWrist.RELEASES_URL;
+  $("choose-label").textContent = selectedVariant() === "default"
+    ? "Choose another build"
+    : `Build: ${selectedInput().closest("label").querySelector("b").textContent}`;
   $("hash-row").hidden = !apk?.sha256;
   if (!apk) {
     $("release-line").textContent = "Android 12 or newer. The button opens the latest release on GitHub.";
     return;
   }
-  $("download-label").textContent = `Download ${release.version}`;
+  for (const link of downloadLinks) link.querySelector("span").textContent = `Download ${release.version}`;
   $("hash").textContent = apk.sha256;
   const date = new Date(release.publishedAt).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
-  const parts = [`Released ${date}`, `${Math.round(apk.size / 1e6)} MB`, "Android 12 or newer"];
   const last = store.get(`downloaded.${selectedVariant()}`);
-  if (last) {
-    parts.push(last.build === release.build ? "you already downloaded it here" : `you last downloaded ${last.version}`);
-  }
-  $("release-line").textContent = parts.join(", ");
+  // One note at a time: a longer line would wrap and push the page down after a download.
+  const note = !last ? "Android 12 or newer" : last.build === release.build ? "already downloaded" : `you had ${last.version}`;
+  $("release-line").textContent = `Released ${date}, ${Math.round(apk.size / 1e6)} MB, ${note}`;
+}
+
+let toastTimer;
+function toast(message) {
+  $("toast-text").textContent = message;
+  $("toast").classList.add("open");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(closeToast, 15_000);
+}
+function closeToast() {
+  $("toast").classList.remove("open");
 }
 
 function noteDownload() {
   dispatchEvent(new Event("backdrop-burst"));
   if (!selectedApk()) return;
   store.set(`downloaded.${selectedVariant()}`, { version: release.version, build: release.build });
-  $("started").textContent = `Downloading ${release.version}. Open the file when it finishes. If Android asks, allow your browser to install apps.`;
-  $("started").hidden = false;
+  toast(`Downloading ${release.version}. Open the file when it finishes. If Android asks, allow your browser to install apps.`);
   render();
 }
 
@@ -53,10 +66,7 @@ async function loadRelease() {
   } catch (error) {
     console.warn("Could not read the latest release", error);
     render();
-    if (autoDownload) {
-      $("started").textContent = "The download could not start by itself. Use the button to get the new version.";
-      $("started").hidden = false;
-    }
+    if (autoDownload) toast("The download could not start by itself. Use the button to get the new version.");
     return;
   }
   render();
@@ -76,6 +86,13 @@ function setUpVariants() {
       render();
     });
   }
+  const dialog = $("builds");
+  $("choose").addEventListener("click", () => {
+    dialog.showModal();
+    selectedInput().focus();
+  });
+  // The form fills the dialog, so a click on the dialog itself landed outside, on the backdrop.
+  dialog.addEventListener("click", (event) => { if (event.target === dialog) dialog.close(); });
 }
 
 function setUpInstall() {
@@ -186,7 +203,13 @@ function tick() {
 tick();
 setUpVariants();
 setUpInstall();
-$("download").addEventListener("click", noteDownload);
+for (const link of downloadLinks) {
+  link.addEventListener("click", () => {
+    $("builds").close();
+    noteDownload();
+  });
+}
+$("toast-close").addEventListener("click", closeToast);
 loadRelease();
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js")
