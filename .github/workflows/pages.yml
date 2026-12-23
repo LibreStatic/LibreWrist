@@ -24,7 +24,10 @@ permissions:
 
 # A run that skips its jobs must not push a waiting deployment out of the queue.
 concurrency:
-  group: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.conclusion != 'success' && 'pages-skipped' || 'pages' }}
+  group: >-
+    ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' ||
+    (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'))
+    && 'pages' || 'pages-skipped' }}
   cancel-in-progress: false
 
 jobs:
