@@ -93,6 +93,8 @@ public final class AlarmSimTest {
 
         // phone: the Clock app's real next ring, Android's view of it and Xiaomi's setting
         long truth, reported, vendor = -1;
+        /** Another app's alarm clock, or one without a show intent, that Android may report instead (0: none). */
+        long other;
         final AlarmNextPublisher pub = new AlarmNextPublisher();
         int retryTok, followTok;
         String phoneRingId;
@@ -142,6 +144,7 @@ public final class AlarmSimTest {
             this.rnd = new Random(seed);
             this.fork = fork;
             this.xiaomi = xiaomi;
+            if (xiaomi) vendor = 0;
         }
 
         // ---- scheduler
@@ -204,12 +207,25 @@ public final class AlarmSimTest {
             phoneRead(false);
         }
 
+        /** Another app sets an alarm clock for {@code t}; it is gone once it fires. */
+        void otherAlarm(long t) {
+            other = t;
+            phoneCallback();
+            at(t, this::phoneCallback);
+        }
+
         /** {@code CommsHub.readAlarmNext}, with the Android reads replaced by the simulated ones. */
         void phoneRead(boolean timer) {
             if (!timer) pub.requested();
             long rep = androidReported();
-            // No Clock alarm clock: null, whatever Xiaomi's setting says (CommsHub reads it only for one).
-            long t = rep <= 0 ? 0 : xiaomi ? AlarmWindow.realTrigger(rep, vendor) : rep;
+            long t;
+            if (other > now && (rep <= 0 || other <= rep)) {
+                // Android names no Clock app: only Xiaomi's setting tells its next ring.
+                rep = t = Math.max(0, AlarmWindow.behindAnother(other, vendor, now));
+            } else {
+                // No alarm clock at all: null, whatever Xiaomi's setting says.
+                t = rep <= 0 ? 0 : xiaomi ? AlarmWindow.realTrigger(rep, vendor) : rep;
+            }
             AlarmNextPublisher.Step st = pub.read(timer, rep, t, now);
             retryTok++;
             if (st.cancelFollowUp) followTok++;
@@ -858,6 +874,14 @@ public final class AlarmSimTest {
             } else {
                 // A duplicate hello (the watch reconnects inside the same session).
                 sim.at(at, () -> { if (sim.up) sim.at(sim.now + 100, () -> sim.phoneRead(false)); });
+            }
+        }
+        if (xiaomi) {
+            // HyperOS sets an alarm clock of its own about 5 min ahead when the screen locks.
+            Random o = new Random(~seed);
+            for (long at = T0; at < T0 + horizon; at += (long) (o.nextDouble() * 30 * MIN)) {
+                final long ahead = (long) (o.nextDouble() * 8 * MIN);
+                sim.at(at, () -> sim.otherAlarm(sim.now + ahead));
             }
         }
         sim.runUntil(T0 + horizon);
@@ -1622,6 +1646,30 @@ public final class AlarmSimTest {
         }
     }
 
+    /** #57: another app's alarm clock, or a snooze without a show intent, hid the Clock app's ring. */
+    static void anotherAppsAlarmKeepsTheRing() {
+        Sim sim = new Sim(5, false, true);
+        sim.pRefuseSend = 0;
+        sim.autoUser = false;
+        sim.disk.slots = true;
+        sim.linkUp();
+        sim.setTruth(T0 + 30 * MIN);
+        sim.runUntil(T0 + 10 * S);
+        eq(T0 + 30 * MIN, sim.disk.t, "the ring reaches the watch");
+        sim.otherAlarm(sim.now + 5 * MIN);
+        sim.runUntil(sim.now + 10 * S);
+        eq(T0 + 30 * MIN, sim.disk.t, "kept while another app's alarm clock comes first");
+        sim.setTruth(T0 + 40 * MIN);
+        sim.runUntil(sim.now + 10 * S);
+        eq(T0 + 40 * MIN, sim.disk.t, "an edit behind the other alarm clock arrives");
+        sim.otherAlarm(T0 + 40 * MIN);
+        sim.runUntil(sim.now + 10 * S);
+        eq(T0 + 40 * MIN, sim.disk.t, "the same time without an owner");
+        sim.setTruth(0);
+        sim.runUntil(sim.now + 10 * S);
+        eq(0L, sim.disk.t, "alarm off: Xiaomi's explicit zero clears it");
+    }
+
     static void publisherSendsSettledRequests() {
         Sim sim = new Sim(3, false, true);
         sim.pRefuseSend = 0;
@@ -1752,6 +1800,7 @@ public final class AlarmSimTest {
         int runs = Integer.getInteger("sim.runs", 300);
         k.run("random runs: AlarmRinger, plain Clock (" + runs + ")", () -> randomRuns(false, false, runs));
         k.run("random runs: fork, plain Clock (" + runs + ")", () -> randomRuns(true, false, runs));
+        k.run("another app's alarm clock keeps the ring", AlarmSimTest::anotherAppsAlarmKeepsTheRing);
         k.run("random runs: AlarmRinger, Xiaomi Clock (" + runs + ")", () -> randomRuns(false, true, runs));
         k.run("random runs: fork, Xiaomi Clock (" + runs + ")", () -> randomRuns(true, true, runs));
         System.exit(k.finish());

@@ -17,7 +17,7 @@ decides whether a stop ends what the fork shows when the stop is carried out.
 `AlarmWindow` (phone) classifies Clock notifications as the ring or a pre-alarm reminder. It feeds
 the phone's `alarm/ring`. Its history gets trigger times from two producers: a schedule read
 that handles a request (a callback or a hello), and a notification that looks like a ringing Clock
-alarm, which records Android's live alarm clock (`CommsHub.ringAllowed`) before it is classified.
+alarm, which records the Clock app's live next alarm (`CommsHub.ringAllowed`) before it is classified.
 A timer read alone (the settling retry with no request, or the follow-up) never adds one.
 
 ## Phone: `alarm/next`
@@ -35,6 +35,9 @@ time the link queue accepted.
   a callback. A settled read clears the first flag, so a later timer read does not teach the
   ring history. A request always sends. A timer read with no send pending sends only a time the
   queue has not accepted yet.
+- **Another app's alarm clock**: while Android's next alarm clock belongs to another app, or names no
+  owner, the Clock app's next ring is Xiaomi's setting when it is current (`AlarmWindow.behindAnother`),
+  used as both times of the pair. Without that setting the read is "no alarm".
 - **Send**: only an accepted send is recorded, and only it clears the second flag. A refused one is
   sent again by the next read or hello, even for a time accepted earlier: the watch may have
   dropped its copy since (alarm sync turned off and on). A frame dropped by a disconnect is sent again by the hello after the reconnect, since
@@ -149,14 +152,14 @@ ring that took over keeps sounding.
 ## Tests
 
 `shm-bridge/common/test/.../AlarmSimTest.java` runs these five classes together against a simulated
-phone (Clock app, Android's next alarm clock, Xiaomi's setting), link (refused sends, frames dropped
+phone (Clock app, Android's next alarm clock, other apps' alarm clocks, Xiaomi's setting), link (refused sends, frames dropped
 by a disconnect, reconnect hellos that replay the live ring, reused ids), platform (refused arming, delivery jitter, receiver delays,
 duplicate deliveries, updated extras), process deaths at the commit points, reboots, the fork's
 single alert with its delayed and late stops, late user actions and failed starts, and `AlarmRinger`. An independent reference model reads only
 what the watch received, which fires the platform delivered and when, what the user did and what
 rang, and decides from the invariants above what had to ring. Scripted sequences cover each
 historical finding. `AlarmSlotTest` and `AlarmWindowTest` cover the helpers, and the phone's
-`RingBookTest` the ring names. Run with
+`RingBookTest` the ring names and `ClockRingTest` which notifications ring. Run with
 `-Dsim.runs=N` for more random runs (300 per mode by default).
 
 ## Accepted limitations

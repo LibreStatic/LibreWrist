@@ -6,7 +6,7 @@ picks another name) that imitates the pre-alarm reminders of the Xiaomi
 HyperOS 4 Clock app, to reproduce GitHub issues #54 and #57 on an emulator with the phone bridge
 installed. It is never shipped, staged or prefixed.
 
-The package contains `deskclock`, so `NotifCodec.isClockPackage` treats it as the Clock app. It:
+The package contains `deskclock`, so `ClockRing.isClockPackage` treats it as the Clock app. It:
 
 1. calls `AlarmManager.setAlarmClock()` for T with a show intent of its own activity (so
    `getNextAlarmClock()` reports this package as owner);
@@ -55,7 +55,7 @@ adb shell am start -n com.android.deskclock/test.deskclock.sim.MainActivity --ez
 
 Built with another `CLOCK_SIM_PACKAGE`, the app is no longer treated as Xiaomi's Clock, so the bridge
 ignores `next_alarm_clock_long` and the "after the fix" `alarm/next` lines below do not apply. If
-the name still counts as a Clock app for the bridge (`NotifCodec.isClockPackage`: it contains
+the name still counts as a Clock app for the bridge (`ClockRing.isClockPackage`: it contains
 `deskclock` or `.clockpackage`, or ends in `.clock`), `alarm/next` carries the reported pre-alert
 times; otherwise it carries `t=null` and the reminders are not Clock alarms at all. Replace `com.android.deskclock` with that name in the
 install, grant and start commands.
@@ -76,6 +76,25 @@ adb logcat -v epoch -s ClockSim SHMBridgeComms
   reminder logs `alarm/seen` and `alarm/early ... pre-alarm
   reminder, not mirrored` (no ring, no ordinary notification); `alarm/ring` appears only for the notification posted at T
   (and after a snooze). Keep both leads above 2 min: closer than that counts as the ring.
+
+## Xiaomi's own notifications (#57)
+
+`--ez xiaomi true` posts what Xiaomi Clock 18.33.0 posts on HyperOS 4: no category, Chinese action
+titles, the reminder under another id (not ongoing, no full-screen intent), and a snooze countdown that
+reuses the ring's id on `channel_id_deskclock_snooze`. The snooze's alarm clock has no show intent.
+`--el other_s N` adds an alarm clock without an owner to a running case.
+
+```bash
+sim=com.android.deskclock/test.deskclock.sim.MainActivity
+adb shell am start -n "$sim" --ez xiaomi true --el delay_s 200 --el lead1_s 170 --el lead2_s 140
+adb shell am start --activity-single-top -n "$sim" --el other_s 90
+```
+
+- Phone bridge 1.15: no `alarm/seen` and no `alarm/ring` at T, and `alarm/next t=null` once the other alarm
+  clock is the earliest one.
+- Phone bridge 1.16: `alarm/next` keeps T (`next_alarm_clock_long used`), `alarm/ring` at T and after a
+  snooze, `alarm/stop` when it is snoozed. The reminders log `alarm/seen` only: they never ring (with
+  notification sync on they are mirrored as ordinary notifications, as in 1.15).
 
 ## Silent bedtime (#57)
 
