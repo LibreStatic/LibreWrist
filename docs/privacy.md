@@ -187,8 +187,8 @@ There is no Samsung server traffic from the patcher, no analytics, and no other 
 ## The landing page
 
 <https://librewrist.librestatic.com/> is separate from the patcher and works without it. It is hosted
-by GitHub Pages and asks `api.github.com` for the latest release, so GitHub sees your visit like any
-other. It has no analytics or cookies. Your browser remembers the build you chose and
+by GitHub Pages, so GitHub sees your visit like any other. It asks `api.github.com` for the latest
+release only when its own copy cannot be read. It has no analytics or cookies. Your browser remembers the build you chose and
 the last version of each build you downloaded; that stays in the browser.
 
 Notifications are off until you turn them on. Then the push address your browser creates (a random web

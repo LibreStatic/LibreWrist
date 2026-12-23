@@ -13,17 +13,28 @@ on:
       - "docs/media/**"
       - "docs/images/walkthrough/**"
       - ".github/workflows/pages.yml"
+  # Releases made with GITHUB_TOKEN start no workflows, so follow the one that makes them.
+  workflow_run:
+    workflows: ["Patcher release"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A run that skips its jobs must not push a waiting deployment out of the queue.
 concurrency:
-  group: pages
+  group: >-
+    ${{ github.ref == 'refs/heads/main' && (github.event_name != 'workflow_run' ||
+    (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main'))
+    && 'pages' || 'pages-skipped' }}
   cancel-in-progress: false
 
 jobs:
   build:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -32,6 +43,18 @@ jobs:
           persist-credentials: false
 
       - run: scripts/build_site.sh "$RUNNER_TEMP/site"
+
+      # What the page offers. Run this workflow by hand after editing or deleting a release. Without
+      # the file, the page asks GitHub itself.
+      - name: Add the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" \
+            --jq '{tag_name, published_at, assets: [.assets[] | {name, browser_download_url, size, digest}]}' \
+            > "$RUNNER_TEMP/release.json" \
+            && mv "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/site/" \
+            || echo "::warning::no latest release could be read; publishing the page without release.json"
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:

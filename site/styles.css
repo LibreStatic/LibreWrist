@@ -50,6 +50,9 @@
 }
 
 * { box-sizing: border-box; }
+/* The gutter keeps the page still when an open dialog hides the scrollbar. */
+html { scrollbar-gutter: stable; }
+html:has(dialog[open]) { overflow: hidden; }
 [hidden] { display: none !important; }
 
 body {
@@ -81,7 +84,7 @@ body {
   padding-block: 1.25rem;
 }
 
-h1, h2, h3, .wordmark, .button, .chip, summary, dt {
+h1, h2, h3, .wordmark, .button, .chip, .link-button, dt {
   font-variation-settings: "ROND" 100;
   text-wrap: balance;
 }
@@ -129,7 +132,6 @@ main > section { display: grid; gap: 1.75rem; }
 }
 .pitch { display: grid; gap: 1.5rem; }
 .get { display: grid; gap: 0.75rem; justify-items: start; }
-.started { padding: 0.85rem 1.25rem; border-radius: 1.5rem; background: var(--primary-box); color: var(--on-primary-box); }
 
 .button {
   display: inline-flex;
@@ -155,20 +157,82 @@ main > section { display: grid; gap: 1.75rem; }
 .primary .icon { width: 2rem; height: 2rem; }
 .primary:hover .icon { animation: drop 0.7s ease-in-out infinite; }
 
-summary {
-  display: flex;
+.link-button {
+  display: inline-flex;
   align-items: center;
   gap: 0.25rem;
   width: fit-content;
   min-height: 2.75rem;
+  padding: 0.4rem 1rem;
+  border: 0;
+  border-radius: 1.5rem;
+  background: none;
   color: var(--primary);
+  font: inherit;
   font-weight: 650;
-  list-style: none;
   cursor: pointer;
+  transition: background-color 0.2s, border-radius 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), scale 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
 }
-summary::-webkit-details-marker { display: none; }
-summary .icon { transition: rotate 0.3s; }
-details[open] summary .icon { rotate: 180deg; }
+.link-button:hover { background: color-mix(in srgb, var(--primary) 12%, transparent); }
+.link-button:active { border-radius: 0.9rem; scale: 0.97; }
+#choose { margin-inline-start: -1rem; }
+#choose .icon { transition: rotate 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+body:has(#builds[open]) #choose .icon { rotate: 180deg; }
+
+/* A dialog over the page: centred on wide screens, a bottom sheet on phones. */
+.sheet {
+  width: min(100% - 2rem, 35rem);
+  max-width: none;
+  max-height: min(100dvh - 2rem, 48rem);
+  padding: 0;
+  border: 0;
+  border-radius: 2.25rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  background: var(--panel-high);
+  color: var(--ink);
+  opacity: 0;
+  translate: 0 1.5rem;
+  scale: 0.94;
+  transition: opacity 0.2s, translate 0.4s cubic-bezier(0.2, 0.9, 0.3, 1), scale 0.4s cubic-bezier(0.3, 1.4, 0.5, 1), display 0.4s allow-discrete, overlay 0.4s allow-discrete;
+}
+.sheet[open] { opacity: 1; translate: 0 0; scale: 1; }
+@starting-style { .sheet[open] { opacity: 0; translate: 0 1.5rem; scale: 0.94; } }
+.sheet::backdrop {
+  background: #0009;
+  opacity: 0;
+  transition: opacity 0.3s, display 0.4s allow-discrete, overlay 0.4s allow-discrete;
+}
+.sheet[open]::backdrop { opacity: 1; }
+@starting-style { .sheet[open]::backdrop { opacity: 0; } }
+.sheet form { display: grid; gap: 1.25rem; padding: 1.75rem; }
+.sheet h2 { font-size: 1.75rem; }
+.sheet label { transition: background-color 0.25s, color 0.25s; }
+.sheet-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+
+/* Floats over the page, so a message never moves what is under it. */
+.toast {
+  position: fixed;
+  inset-inline: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  max-width: min(100% - 2rem, 36rem);
+  margin-inline: auto;
+  padding: 0.75rem 0.6rem 0.75rem 1.5rem;
+  border-radius: 1.75rem;
+  background: var(--ink);
+  color: var(--bg);
+  visibility: hidden;
+  opacity: 0;
+  translate: 0 1.5rem;
+  transition: opacity 0.25s, translate 0.4s cubic-bezier(0.3, 1.4, 0.5, 1), visibility 0.4s;
+}
+.toast.open { visibility: visible; opacity: 1; translate: 0 0; }
+.toast button { display: grid; flex: none; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
 
 /* Grouped rows: big outer corners, small inner ones, as in the app's lists. */
 .group, fieldset, .features { display: grid; gap: 0.2rem; }
@@ -176,13 +240,13 @@ details[open] summary .icon { rotate: 180deg; }
 .group > :first-child, legend + label { border-start-start-radius: 1.75rem; border-start-end-radius: 1.75rem; }
 .group > :last-child, label:last-child { border-end-start-radius: 1.75rem; border-end-end-radius: 1.75rem; }
 
-fieldset { max-width: 34rem; margin: 0; padding: 0; border: 0; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 legend { padding: 0 0 0.6rem; color: var(--ink-soft); font-size: 0.95rem; }
 label { display: flex; gap: 0.9rem; align-items: baseline; padding: 0.9rem 1.25rem; cursor: pointer; }
 label:has(:checked) { background: var(--primary-box); color: var(--on-primary-box); }
 label b { display: block; }
 input[type="radio"] { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--primary); translate: 0 0.15rem; }
-.hash { max-width: 34rem; margin-top: 0.75rem; color: var(--ink-soft); font-size: 0.85rem; }
+.hash { color: var(--ink-soft); font-size: 0.85rem; }
 code { overflow-wrap: anywhere; }
 
 /* The hero panel. Its svg uses the app's own measures, so CSS lengths inside it are app dp. */
@@ -338,6 +402,22 @@ footer p:first-child { max-width: 46rem; }
     scroll-padding-inline: 1.25rem;
   }
   .steps li { scroll-snap-align: start; }
+}
+
+@media (max-width: 36rem) {
+  .sheet {
+    width: 100%;
+    max-height: calc(100dvh - 3rem);
+    margin-bottom: 0;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    opacity: 1;
+    translate: 0 100%;
+    scale: 1;
+  }
+  .sheet form { padding: 1.75rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); }
+  .sheet-actions .button { flex: 1; }
+  @starting-style { .sheet[open] { opacity: 1; translate: 0 100%; scale: 1; } }
 }
 
 @media (prefers-reduced-motion: reduce) {
