@@ -823,8 +823,8 @@ final class CommsHub implements BridgeLink.Listener {
 
     /**
      * alarm/snooze|dismiss: in order (1) the action of the Clock app's notification,
-     * (2) ACTION_SNOOZE_ALARM / ACTION_DISMISS_ALARM (ALARM_SEARCH_MODE_NEXT) with the
-     * BAL exemption, (3) cancelNotification. After each step it checks at 2.5 s whether the
+     * (2) ACTION_SNOOZE_ALARM / ACTION_DISMISS_ALARM (ALARM_SEARCH_MODE_NEXT) to that
+     * app with the BAL exemption, (3) cancelNotification. After each step it checks at 2.5 s whether the
      * alarm is still ringing; if so, it moves on to the next one. {@code named} is the ring the user
      * acted on (0 from an older watch bridge: the one ringing now); every step checks it again, so
      * neither a late action nor a retry reaches a later ring under the same id. {@code waits}: how
@@ -873,8 +873,8 @@ final class CommsHub implements BridgeLink.Listener {
                 try {
                     Intent it = new Intent(snooze ? AlarmClock.ACTION_SNOOZE_ALARM : AlarmClock.ACTION_DISMISS_ALARM);
                     if (!snooze) it.putExtra(AlarmClock.EXTRA_ALARM_SEARCH_MODE, AlarmClock.ALARM_SEARCH_MODE_NEXT);
-                    String cp = clockPackage();
-                    if (!cp.isEmpty()) it.setPackage(cp);
+                    // The app that rings, not the default Clock app: another one may have its own alarm.
+                    it.setPackage(s.getPackageName());
                     it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     ctx.startActivity(it);
                     tried = true;

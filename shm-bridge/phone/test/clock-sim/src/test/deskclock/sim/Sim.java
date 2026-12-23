@@ -206,6 +206,7 @@ final class Sim {
 
     static void postRinging(Context c, long t) {
         if (xiaomi(c)) {
+            c.getSystemService(NotificationManager.class).cancel(MI_REMINDER_ID);
             postXiaomi(c, MI_RING_ID, MI_ALARM, "Alarm ringing", t, true, true, true, true);
             log("ringing posted at=" + System.currentTimeMillis() + " T=" + t);
             return;
@@ -219,6 +220,7 @@ final class Sim {
     static void dismiss(Context c) {
         c.getSystemService(NotificationManager.class).cancel(NOTIF_TAG, NOTIF_ID);
         c.getSystemService(NotificationManager.class).cancel(MI_RING_ID);
+        c.getSystemService(NotificationManager.class).cancel(MI_REMINDER_ID);
         putNextAlarm(c, 0);
         log("dismissed at=" + System.currentTimeMillis());
     }

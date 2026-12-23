@@ -181,7 +181,7 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
 - Watch → phone: `alarm/snooze`, `alarm/dismiss`, with the `ring` the user acted on. The phone checks
   it on arrival and before each step, so a late action or a retry never reaches a later ring under
   the same id (an older watch bridge sends no `ring`: the one ringing on arrival). (The phone tries the Clock app notification
-  action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM`, and finally `cancelNotification`).
+  action, then `ACTION_SNOOZE_ALARM`/`ACTION_DISMISS_ALARM` to the app that rings, and finally `cancelNotification`).
 - UI priority on the watch: Alarm fork → `AlarmRinger` (our own fallback). The fork shows one
   alert, so the watch's own fallback ring does not take it over while it shows a phone alert, or
   within 2.5 s of a stop it may still apply: `AlarmRinger` rings instead. A phone `alarm/stop`
