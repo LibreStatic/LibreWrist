@@ -282,7 +282,8 @@ the test: the test does not start while BP runs, a BP start ends a running test,
 only stops the probe of its own run (`GreenProbe.stop(Run)`), never one BP started afterwards. The phone
 reads the end line over `logcat` and shows it: more than half of the readings with status 0 means the
 green light works, unless the `mad=` of the run's own `green:` lines stays at the noise level (median below
-60, first line left out), which it reports as no signal too: on the Galaxy Watch Ultra of #103 every status
+60, first line left out; with fewer than two lines left the statuses alone decide), which it reports as no
+signal too: on the Galaxy Watch Ultra of #103 every status
 was 0 while `mad` stayed at 28 to 30, against 660 to 1400 on the Watch8 Classic of #42 when its green light
 worked. Otherwise it reports no signal (a `-1` majority is the #42 symptom), no readings, or
 that Health Platform developer mode is off. The patcher clears the property when the test ends, also when it is cancelled, so a later start of the watch app does not run the probe again; a new value starts the next run. In case the clear never reaches the watch, the nonce is the phone's wall clock in ms and the driver ignores (`failed: expired`) any nonce more than 2 minutes away from the watch clock. Within those 2 minutes, a new SHM process does not rerun a nonce an earlier process already ran: the driver keeps the last nonce it ran in `shminterop-green-probe-last` in the app's files directory and logs `failed: already run` for it, also when that file cannot be read or written (it fails closed). Before it force-stops SHM, the phone reads the `BpAdapter` log of the running SHM process (`pidof`, then `logcat --pid`; no process means no measurement, and a killed process's lines are ignored): when the last `start:` line comes after the last `stop` line, a measurement is running, the inert driver could not refuse, and the phone reports it as busy instead of restarting the app.

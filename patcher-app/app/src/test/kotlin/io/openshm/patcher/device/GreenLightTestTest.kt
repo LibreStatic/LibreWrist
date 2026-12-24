@@ -102,6 +102,9 @@ class GreenLightTestTest {
         // One movement does not hide it.
         val moved = listOf(line("start"), stats("178.06"), stats("29.91"), stats("900.00"), stats("28.05"), line("done: n=400 st={0:400}"))
         assertEquals(GreenLightResult.Flat(400), FakeWatch(moved).test.run())
+        // An even count takes the mean of the two middle values (49.5 here).
+        val even = listOf(line("start"), stats("178.00"), stats("28.00"), stats("29.00"), stats("70.00"), stats("80.00"), line("done: n=500 st={0:500}"))
+        assertEquals(GreenLightResult.Flat(500), FakeWatch(even).test.run())
         // The working run of #42.
         val pulse = listOf(line("start"), stats("1963.55"), stats("1259.18"), stats("1189.29"), line("done: n=400 st={0:400}"))
         assertEquals(GreenLightResult.Works(400), FakeWatch(pulse).test.run())
@@ -114,8 +117,8 @@ class GreenLightTestTest {
     }
 
     @Test fun flatReadingsBelongToTheirOwnRunAndPath() = runBlocking {
-        // Statistics left in the log by an earlier run are not counted.
-        val earlier = listOf(stats("29.00"), stats("29.00"), stats("29.00"), stats("29.00"))
+        // Statistics left in the log by an earlier run are not counted; with these six the run would be flat.
+        val earlier = List(6) { stats("29.00") }
         val now = listOf(line("start"), stats("1963.55"), stats("1259.18"), stats("1189.29"), line("done: n=400 st={0:400}"))
         assertEquals(GreenLightResult.Works(400), FakeWatch(earlier + now).test.run())
 

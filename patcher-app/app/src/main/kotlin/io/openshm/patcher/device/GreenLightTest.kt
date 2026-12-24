@@ -385,7 +385,10 @@ class GreenLightTest(
          */
         internal fun isFlat(mads: List<Double>): Boolean {
             val settled = mads.drop(1).sorted()
-            return settled.size >= 2 && settled[settled.size / 2] < FLAT_MAD
+            if (settled.size < 2) return false
+            // The mean of the two middle values; both are the same one for an odd count.
+            val median = (settled[(settled.size - 1) / 2] + settled[settled.size / 2]) / 2
+            return median < FLAT_MAD
         }
 
         fun resultOf(line: GreenLightLine): GreenLightResult = when (line) {
