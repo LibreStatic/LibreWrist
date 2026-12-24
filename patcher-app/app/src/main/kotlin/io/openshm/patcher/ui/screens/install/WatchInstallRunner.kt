@@ -222,15 +222,12 @@ internal class WatchInstallRunner(
         }
         // A fresh install starts without grants: what earlier runs applied went with the old copy.
         var fresh = false
-        try {
+        val result = try {
+            // When this cannot be told, nothing is sent: the grants and the undo depend on it, and a retry can still tell.
             if (device.packageKind(item.packageName) == PackageKind.Missing) {
                 applied.forget(item.outputId)
                 fresh = true
             }
-        } catch (e: IOException) {
-            // the install below reports a broken link
-        }
-        val result = try {
             device.install(file) { fraction ->
                 state.update { it.updateItem(index) { item -> item.copy(progress = fraction.coerceIn(0f, 1f)) } }
             }
