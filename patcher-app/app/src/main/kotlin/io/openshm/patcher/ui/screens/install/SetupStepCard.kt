@@ -1,5 +1,6 @@
 package io.openshm.patcher.ui.screens.install
 
+import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
@@ -143,7 +144,11 @@ fun SetupStepCard(
             } else {
                 InstructionText(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth())
             }
-            if (step == DebugStep.UnlockDeveloperOptions) {
+            val offerUnlock = SetupProbe.offerUnlock(step, Build.VERSION.SDK_INT)
+            if (offerUnlock) {
+                InstructionText(stringResource(R.string.setup_step_unlock_hint), style = MaterialTheme.typography.bodySmall)
+            }
+            if (step == DebugStep.UnlockDeveloperOptions || offerUnlock) {
                 OutlinedAction(stringResource(R.string.setup_step_unlock_action), onOpenAboutPhone, Icons.Outlined.Info)
             }
         }

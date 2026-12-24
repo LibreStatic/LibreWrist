@@ -15,4 +15,5 @@
     <string name="setup_step_unlock_notification">开发者选项仍处于隐藏状态。在“关于手机”中点按“版本号”7 次（三星手机在“软件信息”中），然后回到 LibreWrist。</string>
     <string name="setup_blocked_way_out_install">请改用上方每一项各自的按钮逐项开启。</string>
     <string name="setup_blocked_way_out_unattended">返回并关闭无人值守模式，手动设置此手机。</string>
+    <string name="setup_step_unlock_hint">如果找不到开发者选项，请打开关于手机，连续点按版本号 7 次。</string>
 </resources>

@@ -15,4 +15,5 @@
     <string name="setup_step_unlock_notification">डेवलपर विकल्प अभी छिपे हुए हैं। फ़ोन के बारे में में बिल्ड नंबर पर 7 बार टैप करें (Samsung फ़ोन में यह सॉफ़्टवेयर जानकारी में होता है), फिर LibreWrist पर वापस आएँ।</string>
     <string name="setup_blocked_way_out_install">इसके बजाय ऊपर दी गई हर चीज़ को उसके अपने बटन से चालू करें।</string>
     <string name="setup_blocked_way_out_unattended">वापस जाएँ और इस फ़ोन को हाथ से सेट करने के लिए बिना निगरानी मोड बंद करें।</string>
+    <string name="setup_step_unlock_hint">अगर डेवलपर विकल्प नहीं दिखते हैं, तो फ़ोन के बारे में खोलें और बिल्ड नंबर पर 7 बार टैप करें।</string>
 </resources>

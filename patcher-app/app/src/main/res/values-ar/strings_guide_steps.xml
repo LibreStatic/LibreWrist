@@ -15,4 +15,5 @@
     <string name="setup_step_unlock_notification">خيارات المطوّر ما زالت مخفية. في «حول الهاتف»، انقر على «رقم الإصدار» 7 مرات (في هواتف Samsung تجده ضمن «معلومات البرنامج»)، ثم عُد إلى LibreWrist.</string>
     <string name="setup_blocked_way_out_install">فعّل كل عنصر أعلاه بالزر الخاص به بدلاً من ذلك.</string>
     <string name="setup_blocked_way_out_unattended">ارجع وأوقف الوضع التلقائي لإعداد هذا الهاتف يدويًا.</string>
+    <string name="setup_step_unlock_hint">إذا لم تظهر خيارات المطوّر، افتح حول الهاتف وانقر على رقم الإصدار 7 مرات.</string>
 </resources>

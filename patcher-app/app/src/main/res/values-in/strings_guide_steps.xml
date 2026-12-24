@@ -15,4 +15,5 @@
     <string name="setup_step_unlock_notification">Opsi developer masih tersembunyi. Di Tentang ponsel, ketuk Nomor build 7 kali (di ponsel Samsung ada di Informasi perangkat lunak), lalu kembali ke LibreWrist.</string>
     <string name="setup_blocked_way_out_install">Sebagai gantinya, aktifkan setiap item di atas dengan tombolnya sendiri.</string>
     <string name="setup_blocked_way_out_unattended">Kembali dan nonaktifkan mode tanpa pengawasan untuk menyiapkan ponsel ini secara manual.</string>
+    <string name="setup_step_unlock_hint">Jika Opsi developer tidak muncul, buka Tentang ponsel dan ketuk Nomor build 7 kali.</string>
 </resources>

@@ -15,4 +15,5 @@
     <string name="setup_step_unlock_notification">Die Entwickleroptionen sind noch ausgeblendet. Tippe unter „Über das Telefon“ 7-mal auf „Build-Nummer“ (bei Samsung unter „Softwareinformationen“) und kehre dann zu LibreWrist zurück.</string>
     <string name="setup_blocked_way_out_install">Schalte stattdessen jeden Eintrag oben mit seiner eigenen Schaltfläche ein.</string>
     <string name="setup_blocked_way_out_unattended">Geh zurück und schalte den unbeaufsichtigten Modus aus, um dieses Telefon von Hand einzurichten.</string>
+    <string name="setup_step_unlock_hint">Fehlen die Entwickleroptionen? Öffne Über das Telefon und tippe 7-mal auf Build-Nummer.</string>
 </resources>

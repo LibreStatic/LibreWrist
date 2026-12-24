@@ -2,6 +2,7 @@ package io.openshm.patcher.device
 
 import android.content.Context
 import android.database.ContentObserver
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.UserManager
@@ -95,13 +96,24 @@ object SetupProbe {
     /** Notifications have no `**bold**`: the markers are dropped. */
     fun plain(text: String): String = text.replace("**", "")
 
+    // Android 17 can return 0 to third-party apps even when Developer options are on.
+    internal fun developerOptions(sdk: Int, enabled: Boolean?): Boolean? =
+        if (sdk >= 37 && enabled == false) null else enabled
+
+    // A redacted zero can also mean the menu really is hidden. Keep the wireless actions available.
+    internal fun offerUnlock(step: DebugStep, sdk: Int): Boolean =
+        sdk >= 37 && step == DebugStep.TurnOnWirelessDebugging
+
     fun read(context: Context): DebugSetupState {
         val resolver = context.contentResolver
         return DebugSetupState(
             debuggingBlocked = runCatching {
                 context.getSystemService(UserManager::class.java)?.hasUserRestriction(UserManager.DISALLOW_DEBUGGING_FEATURES)
             }.getOrNull(),
-            developerOptions = readFlag { Settings.Global.getInt(resolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) },
+            developerOptions = developerOptions(
+                Build.VERSION.SDK_INT,
+                readFlag { Settings.Global.getInt(resolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED) },
+            ),
             adbWifi = readFlag { Settings.Global.getInt(resolver, ADB_WIFI_ENABLED) },
         )
     }

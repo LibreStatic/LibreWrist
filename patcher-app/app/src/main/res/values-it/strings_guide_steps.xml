@@ -15,4 +15,5 @@
     <string name="setup_step_unlock_notification">Le opzioni sviluppatore sono ancora nascoste. In Informazioni sul telefono tocca 7 volte Numero build (sui Samsung si trova in Informazioni software), poi torna su LibreWrist.</string>
     <string name="setup_blocked_way_out_install">Attiva invece ogni voce qui sopra con il suo pulsante.</string>
     <string name="setup_blocked_way_out_unattended">Torna indietro e disattiva la modalità automatica per configurare questo telefono a mano.</string>
+    <string name="setup_step_unlock_hint">Se non vedi le Opzioni sviluppatore, apri Informazioni sul telefono e tocca 7 volte Numero build.</string>
 </resources>
