@@ -863,7 +863,7 @@ final class CommsHub implements BridgeLink.Listener {
         boolean tried = false;
         switch (step) {
             case 0: {
-                int i = NotifCodec.actionIndex(s.getNotification(), snooze ? ClockRing.SNOOZE : ClockRing.DISMISS);
+                int i = NotifCodec.alarmAction(s, snooze);
                 if (i >= 0) tried = sendPi(s.getNotification().actions[i].actionIntent, null);
                 Log.i(TAG, what + " id=" + id + " step 1 (notification action): "
                         + (i < 0 ? "no action" : tried ? "sent" : "failed"));

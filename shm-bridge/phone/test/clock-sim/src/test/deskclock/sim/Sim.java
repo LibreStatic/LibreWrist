@@ -54,11 +54,16 @@ final class Sim {
         return c.getSharedPreferences("sim", Context.MODE_PRIVATE).getBoolean("xiaomi", false);
     }
 
-    static void setXiaomi(Context c, boolean on) {
-        c.getSharedPreferences("sim", Context.MODE_PRIVATE).edit().putBoolean("xiaomi", on).commit();
+    static void setXiaomi(Context c, boolean on, String dismiss, String snooze) {
+        c.getSharedPreferences("sim", Context.MODE_PRIVATE).edit().putBoolean("xiaomi", on)
+                .putString("dismiss", dismiss).putString("snooze", snooze).commit();
     }
 
-    /** A notification of Xiaomi's Clock: no category, Chinese action titles. */
+    private static String title(Context c, String key, String chinese) {
+        return c.getSharedPreferences("sim", Context.MODE_PRIVATE).getString(key, chinese);
+    }
+
+    /** A notification of Xiaomi's Clock: no category; Chinese action titles unless the start named others. */
     private static void postXiaomi(Context c, int id, String channel, String text, long t, boolean ongoing,
                                    boolean fullScreen, boolean dismiss, boolean snooze) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
@@ -72,9 +77,9 @@ final class Sim {
             b.setFullScreenIntent(PendingIntent.getActivity(c, RC_FSI, fsi,
                     PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE), true);
         }
-        if (dismiss) b.addAction(new Notification.Action.Builder(icon, "关闭闹钟",
+        if (dismiss) b.addAction(new Notification.Action.Builder(icon, title(c, "dismiss", "关闭闹钟"),
                 receiverPi(c, RC_DISMISS, ACTION_DISMISS, t)).build());
-        if (snooze) b.addAction(new Notification.Action.Builder(icon, "稍后提醒",
+        if (snooze) b.addAction(new Notification.Action.Builder(icon, title(c, "snooze", "稍后提醒"),
                 receiverPi(c, RC_SNOOZE, ACTION_SNOOZE, t)).build());
         nm.notify(id, b.build());
     }

@@ -105,7 +105,7 @@ final class NotifCodec {
         return n != null && ClockRing.rings(n.fullScreenIntent != null,
                 (n.flags & Notification.FLAG_INSISTENT) != 0,
                 (n.flags & Notification.FLAG_ONGOING_EVENT) != 0,
-                actionIndex(n, ClockRing.SNOOZE) >= 0);
+                alarmAction(sbn, true) >= 0);
     }
 
     /** Signals isRingingAlarm() looked at, for the log (no content); null if not a Clock alarm. */
@@ -115,7 +115,7 @@ final class NotifCodec {
         return "fsi=" + (n.fullScreenIntent != null)
                 + " insistent=" + ((n.flags & Notification.FLAG_INSISTENT) != 0)
                 + " ongoing=" + ((n.flags & Notification.FLAG_ONGOING_EVENT) != 0)
-                + " snooze=" + (actionIndex(n, ClockRing.SNOOZE) >= 0);
+                + " snooze=" + (alarmAction(sbn, true) >= 0);
     }
 
     private static Notification clockAlarm(StatusBarNotification sbn, String clockPkg) {
@@ -143,10 +143,20 @@ final class NotifCodec {
     }
 
     static int actionIndex(Notification n, Pattern p) {
-        if (n == null || n.actions == null) return -1;
+        return ClockRing.find(titles(n), p);
+    }
+
+    /** Index of the Snooze or Dismiss action of a Clock app's alarm ({@link ClockRing#action}), -1 if none. */
+    static int alarmAction(StatusBarNotification sbn, boolean snooze) {
+        Notification n = sbn.getNotification();
+        return ClockRing.action(sbn.getPackageName(), n.getChannelId(), titles(n), snooze);
+    }
+
+    private static CharSequence[] titles(Notification n) {
+        if (n == null || n.actions == null) return new CharSequence[0];
         CharSequence[] titles = new CharSequence[n.actions.length];
         for (int i = 0; i < titles.length; i++) titles[i] = n.actions[i].title;
-        return ClockRing.find(titles, p);
+        return titles;
     }
 
     static JSONObject post(Context ctx, StatusBarNotification sbn,
@@ -294,7 +304,7 @@ final class NotifCodec {
         o.put("ring", ring);
         String label = str(ex.getCharSequence(Notification.EXTRA_TITLE), 128);
         if (label != null && !label.isEmpty()) o.put("label", label);
-        o.put("canSnooze", actionIndex(n, ClockRing.SNOOZE) >= 0);
+        o.put("canSnooze", alarmAction(sbn, true) >= 0);
         return o;
     }
 }

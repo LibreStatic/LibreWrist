@@ -41,8 +41,11 @@ final class ClockRing {
     /** An alarm notification of a Clock app: ringing, or a reminder about an alarm. */
     static boolean isAlarm(String pkg, String clockPkg, String category, String channel) {
         if (!isClockPackage(pkg, clockPkg)) return false;
-        return CATEGORY_ALARM.equals(category)
-                || category == null && XIAOMI_CLOCK.equals(pkg) && XIAOMI_ALARM_CHANNEL.equals(channel);
+        return CATEGORY_ALARM.equals(category) || category == null && isXiaomiAlarm(pkg, channel);
+    }
+
+    private static boolean isXiaomiAlarm(String pkg, String channel) {
+        return XIAOMI_CLOCK.equals(pkg) && XIAOMI_ALARM_CHANNEL.equals(channel);
     }
 
     /**
@@ -52,6 +55,20 @@ final class ClockRing {
      */
     static boolean rings(boolean fullScreen, boolean insistent, boolean ongoing, boolean snoozeAction) {
         return fullScreen || insistent || ongoing && snoozeAction;
+    }
+
+    /**
+     * Index of the Snooze or Dismiss action of an alarm notification, -1 if none. The title decides;
+     * Xiaomi's Clock has more languages (over 80) than the patterns, but its ring always carries two
+     * actions, Dismiss and then Snooze, so there the position tells what the titles do not. Its
+     * reminder has a single action, which only the title can name.
+     */
+    static int action(String pkg, String channel, CharSequence[] titles, boolean snooze) {
+        int i = find(titles, snooze ? SNOOZE : DISMISS);
+        if (i >= 0 || titles.length != 2 || !isXiaomiAlarm(pkg, channel)) return i;
+        int other = find(titles, snooze ? DISMISS : SNOOZE);
+        if (other >= 0) return 1 - other;
+        return snooze ? 1 : 0;
     }
 
     /** Index of the first title that {@code p} finds, -1 if none; a title may be null. */

@@ -142,7 +142,9 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
   `alarm/stop`. The ring is a Clock app notification of category alarm with a full-screen intent, the insistent
   flag, or ongoing with a snooze action (`ClockRing`). Xiaomi's Clock sets no category, so its
   `channel_id_deskclock_alarm` channel counts instead; the snooze countdown, which reuses the ring's id on
-  another channel, ends the ring. Time window: the phone only sends `alarm/ring` when the Clock notification is
+  another channel, ends the ring. Snooze and Dismiss are found by their titles; in a language the titles do
+  not cover, Xiaomi's ring gives them by position (always Dismiss, then Snooze), since its Clock only opens on
+  the `AlarmClock` intents and an ongoing notification cannot be cancelled. Time window: the phone only sends `alarm/ring` when the Clock notification is
   posted within 2 min before to 10 min after a known trigger time of the same Clock app (one history per owner package; a snooze is recorded as
   a trigger time too; history of 24 h, kept because the Clock app advances its next alarm when
   it fires; a future trigger that the next alarm no longer reports was moved or cancelled and is
