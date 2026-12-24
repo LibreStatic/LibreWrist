@@ -43,7 +43,7 @@ data class RevertProbe(val items: List<RevertItem>, val watch: WatchReach)
 enum class SkipReason {
     NotInstalled, SystemApp, NothingToDo, NotOurs,
 
-    /** The signer of a package with a vendor name could not be read and the user did not include it. */
+    /** The signer could not be read, so the package was left alone and may still be ours: not [settled]. */
     NotVerified,
 }
 
@@ -59,8 +59,9 @@ sealed interface StepOutcome {
     data class WatchUnreachable(val message: String) : StepOutcome
 }
 
-/** A step that left nothing behind: it worked, or there was nothing to do or it must not be touched. */
-val StepOutcome.settled: Boolean get() = this is StepOutcome.Done || this is StepOutcome.Skipped
+/** A step that left nothing of ours behind: it worked, or there was nothing to do or it is not ours. */
+val StepOutcome.settled: Boolean
+    get() = this is StepOutcome.Done || (this is StepOutcome.Skipped && reason != SkipReason.NotVerified)
 
 /**
  * [complete] is true only when the watch was covered and every step settled: nothing is left on either
@@ -270,7 +271,8 @@ class RevertRunner(
             when {
                 match == SignerMatch.Foreign -> Presence.Foreign to false
                 // The helper's name alone does not make it ours, and the user cannot tell either.
-                match == SignerMatch.Unknown && c.pkg == TRUST_HELPER_PACKAGE -> Presence.Foreign to false
+                // It stays in the plan, so the run checks it again and is not complete while it cannot be told.
+                match == SignerMatch.Unknown && c.pkg == TRUST_HELPER_PACKAGE -> Presence.Unknown to false
                 else -> presence to !mayRemove(match, unverifiedAllowed = prefixed(c.outputId))
             }
         } catch (e: Down) {

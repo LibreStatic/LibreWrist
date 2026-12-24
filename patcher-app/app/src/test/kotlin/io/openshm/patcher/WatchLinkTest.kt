@@ -12,6 +12,7 @@ import io.openshm.patcher.adb.PairingFailure
 import io.openshm.patcher.adb.WrongDeviceReason
 import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.DisconnectResult
+import io.openshm.patcher.device.SameWatchClient
 import io.openshm.patcher.device.WatchConnection
 import io.openshm.patcher.device.WatchHostStore
 import io.openshm.patcher.device.WatchLink
@@ -49,6 +50,10 @@ private class FakeWatchBackend(
     val pairs = mutableListOf<Triple<String, Int, String>>()
     val transports = mutableListOf<FakeWatchTransport>()
 
+    /** Serial the next connection reports to a plain `getprop`; null: unreadable. */
+    @Volatile
+    var serial: String? = "R5CT123ABC"
+
     /** Commands named `block` wait until this is set (or their channel is closed). */
     @Volatile
     var released = false
@@ -74,6 +79,7 @@ private class FakeWatchTransport(private val backend: FakeWatchBackend) : AdbTra
     @Volatile
     override var isConnected = true
     val commands = java.util.Collections.synchronizedList(mutableListOf<String>())
+    private val serial = backend.serial
 
     override fun open(destination: String): AdbChannel {
         if (!destination.startsWith("shell,v2,raw:")) throw ConnectException("not scripted")
@@ -81,6 +87,7 @@ private class FakeWatchTransport(private val backend: FakeWatchBackend) : AdbTra
         commands += command
         return when (command) {
             WatchLink.VERIFY_COMMAND -> backend.props?.let { channel(frames(it, 0)) } ?: channel(frames("", 1))
+            "getprop ro.serialno" -> serial?.let { channel(frames("$it\n", 0)) } ?: channel(frames("", 0))
             "block" -> channel(frames("done", 0), blocking = true)
             else -> channel(frames("ok", 0))
         }
@@ -684,6 +691,32 @@ class WatchLinkTest {
         assertTrue(fresh.isConnected)
         lease.release()
         logs.release()
+    }
+
+    @Test
+    fun aSameWatchClientHandsOutOnlyConnectionsToTheWatchItStartedWith() = runBlocking {
+        val backend = FakeWatchBackend()
+        val l = link(backend, MemoryHostStore("192.0.2.9"), watch + connectService("192.0.2.20", 43000))
+        val lease = l.acquire(AdbPurpose.SelfTest)
+        val same = SameWatchClient(lease)
+        val first = same.client()
+        assertEquals("R5CT123ABC", same.serial)
+
+        // The same watch on a new connection is still the same watch.
+        l.disconnect()
+        val again = same.client()
+        assertFalse(again === first)
+        assertEquals("the check runs on the connection that is handed out", "getprop ro.serialno", backend.transports.last().commands.last())
+
+        l.pair("192.0.2.20", 37115, "123456")
+        for (other in listOf("NEWWATCH99", null)) {
+            backend.serial = other
+            l.disconnect()
+            assertTrue(runCatching { same.client() }.exceptionOrNull() is java.io.IOException)
+        }
+        assertFalse("the earlier client never reaches the new watch", again.isConnected)
+        assertEquals("R5CT123ABC", same.serial)
+        lease.release()
     }
 
     @Test
