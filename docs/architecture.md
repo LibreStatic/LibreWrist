@@ -285,9 +285,12 @@ that is looked up again right before every uninstall. The keys that signed a hel
 that only grows and counts for no other app, so a left helper stays recognisable after a key change, a repair on
 another watch or an undo. Each step checks that the watch is still the one the repair started with, and a new repair
 starts only after the cleanup of an earlier one has ended. The signer is compared by the short certificate hash that
-`dumpsys package` prints, as for every other copy on the watch. The phone is polled until it processes the list; the
-uninstall publishes the list once more. A helper left on a watch that is then replaced by another one stays there
-until that watch is connected and tested again.
+`dumpsys package` prints, as for every other copy on the watch. The phone is polled for up to 60 seconds; the
+uninstall publishes the list once more, so it is polled for up to 30 seconds after that too, and then the row says
+that the repair was not enough. A helper left on a watch that is then replaced by another one stays there until that
+watch is connected again and the user presses Fix in the self-test or undoes all changes. When LibreWrist itself was
+uninstalled in between and the signing key is not restored, the helper counts as an unknown app and has to be
+uninstalled from the watch by hand.
 
 ## Device-free tests
 
