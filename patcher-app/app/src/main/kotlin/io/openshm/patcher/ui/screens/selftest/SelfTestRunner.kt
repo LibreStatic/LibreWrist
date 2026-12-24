@@ -172,6 +172,9 @@ internal const val WEAR_ROW_ID = "watch-data-layer"
 /** Row id of the check that watch settings from Galaxy Wearable can reach the watch. */
 internal const val WATCH_SETTINGS_ROW_ID = "watch-settings-link"
 
+/** Row id of the check for what earlier setups and repairs left on the watch. */
+internal const val WATCH_LEFTOVERS_ROW_ID = "watch-leftovers"
+
 /** Row id of the watch access check of output [outputId]. */
 internal fun watchGrantsRowId(outputId: String) = "watch-grants-$outputId"
 
@@ -255,7 +258,7 @@ internal class SelfTestRunner(
                 }
             }
             if (hasBridge(Device.Watch)) {
-                add(Check(SECTION_WATCH, pendingRow("watch-leftovers", text(R.string.selftest_leftovers_title), SelfTestFix.InstallWatch)) { watchLeftovers(it) })
+                add(Check(SECTION_WATCH, pendingRow(WATCH_LEFTOVERS_ROW_ID, text(R.string.selftest_leftovers_title), SelfTestFix.InstallWatch)) { watchLeftovers(it) })
             }
             wearPackage()?.let { pkg ->
                 add(Check(SECTION_WATCH, pendingRow(WEAR_ROW_ID, text(R.string.selftest_wear_title), null)) { wearDataLayer(it, pkg) })
@@ -485,13 +488,20 @@ internal class SelfTestRunner(
         if (!context.watchAvailable()) return skippedWatch()
         val listed = context.shell("pm list packages")
         if (!listed.isSuccess) return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_error))
-        val found = LeftoverBridges.find(catalogue.outputs, Device.Watch, prefix, PmParsers.parsePackageList(listed.stdout))
+        val installed = PmParsers.parsePackageList(listed.stdout)
+        // Besides old copies, the helper that an interrupted watch settings repair left (see [WatchTrustRefresh]).
+        val found = LeftoverBridges.find(catalogue.outputs, Device.Watch, prefix, installed) + installed.filter { it == TRUST_HELPER_PACKAGE }
         val ours = watchOwnSignatures()
         val signers = found.associateWith { pkg ->
             val dump = context.shell("dumpsys package $pkg")
             signerMatch(if (dump.isSuccess) parseSignatureHashes(dump.stdout, pkg) else null, ours)
         }
-        return leftoversOutcome(splitBySigner(found) { signers.getValue(it) }, SelfTestFix.InstallWatch)
+        val scan = splitBySigner(found) { signers.getValue(it) }
+        if (scan.ours == listOf(TRUST_HELPER_PACKAGE)) {
+            return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_trust_helper_left), SelfTestFix.RemoveTrustHelper)
+        }
+        // The install step removes the old copies but not the helper, which is reported once they are gone.
+        return leftoversOutcome(scan.copy(ours = scan.ours - TRUST_HELPER_PACKAGE), SelfTestFix.InstallWatch)
     }
 
     /**
@@ -632,10 +642,6 @@ internal class SelfTestRunner(
      * setting changes. Never a failure: the health features work without it and a failure would block the setup.
      */
     private suspend fun watchSettingsLink(context: RunContext): Outcome {
-        // First, whatever the phone says: an interrupted repair must never leave the helper unnoticed.
-        if (trustHelperOnWatch(context)) {
-            return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_trust_helper_left), SelfTestFix.RemoveTrustHelper)
-        }
         val plugins = catalogue.platform.companionApp.watchPlugins
         if (withContext(io) { plugins.none { packages.inspect(it) != null } }) {
             return Outcome(CheckStatus.Passed, text(R.string.selftest_detail_trust_not_needed))
@@ -661,12 +667,6 @@ internal class SelfTestRunner(
             )
             WearTrustState.Processed -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_trust_ok))
         }
-    }
-
-    private suspend fun trustHelperOnWatch(context: RunContext): Boolean = try {
-        context.watchAvailable() && watchPath(context, TRUST_HELPER_PACKAGE) != null
-    } catch (e: IOException) {
-        false
     }
 
     // Shared

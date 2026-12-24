@@ -17,6 +17,7 @@ import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import io.openshm.patcher.ui.screens.selftest.TRUST_HELPER_PACKAGE
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -396,5 +397,22 @@ class RevertRunnerTest {
         assertEquals(listOf("uninstall:${outputPkg("bridge-phone", old)}"), phone.calls)
         runner(phone, watch, scope = RevertScope.Output("bridge-watch")).probeAndRun()
         assertEquals(listOf("uninstall:${outputPkg("bridge-watch", old)}"), watch.calls)
+    }
+
+    @Test
+    fun aHelperLeftByAnInterruptedRepairIsRemovedUnlessAnotherKeySignedIt() {
+        val own = io.openshm.patcher.data.SignerRecord("aa", "bb")
+        for (scope in listOf(RevertScope.All, RevertScope.Watch)) {
+            val (phone, watch) = fullInstall()
+            watch.kinds[TRUST_HELPER_PACKAGE] = PackageKind.User
+            watch.signers[TRUST_HELPER_PACKAGE] = setOf("bb")
+            runner(phone, watch, scope = scope, ownSigner = own).probeAndRun()
+            assertTrue("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
+        }
+        val (phone, watch) = fullInstall()
+        watch.kinds[TRUST_HELPER_PACKAGE] = PackageKind.User
+        watch.signers[TRUST_HELPER_PACKAGE] = setOf("cc")
+        runner(phone, watch, ownSigner = own).probeAndRun()
+        assertFalse("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
     }
 }

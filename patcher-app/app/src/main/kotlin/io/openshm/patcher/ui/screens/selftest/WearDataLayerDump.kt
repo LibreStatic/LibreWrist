@@ -343,15 +343,17 @@ internal enum class WearTrustState {
 
 /**
  * Classifies [phone] (null when it could not be read). The watch checked is the one [watch] (the watch's own dump)
- * names as its local node, if the phone sees it; otherwise every watch the phone sees must be processed.
+ * names as its local node: another watch the phone sees says nothing about it. Only when the watch does not say which
+ * node it is, every watch the phone sees must be processed.
  */
 internal fun classifyWearTrust(phone: WearDataLayerDump?, watch: WearDataLayerDump?): WearTrustState {
     if (phone == null) return WearTrustState.PhoneUnavailable
     if (phone.isEmpty) return WearTrustState.NoWearService
     val watchIds = phone.reachableWatchIds()
     if (watchIds.isEmpty()) return WearTrustState.WatchNotSeen
-    val processed = phone.processedNodes ?: return WearTrustState.Unknown
     val localIds = watch?.apps.orEmpty().flatMap { it.nodes }.filter { it.local }.map { it.nodeId }.toSet()
-    val checked = localIds.intersect(watchIds).ifEmpty { watchIds }
+    val checked = if (localIds.isEmpty()) watchIds else localIds.intersect(watchIds)
+    if (checked.isEmpty()) return WearTrustState.WatchNotSeen
+    val processed = phone.processedNodes ?: return WearTrustState.Unknown
     return if (checked.all { it in processed }) WearTrustState.Processed else WearTrustState.Missing
 }

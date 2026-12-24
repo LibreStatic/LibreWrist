@@ -1,5 +1,6 @@
 package io.openshm.patcher
 
+import io.openshm.patcher.ui.screens.selftest.TrustHelper
 import io.openshm.patcher.ui.screens.selftest.TrustRefreshProblem
 import io.openshm.patcher.ui.screens.selftest.TrustRefreshResult
 import io.openshm.patcher.ui.screens.selftest.WatchTrustRefresh
@@ -18,7 +19,7 @@ class WatchTrustRefreshTest {
     private val calls = mutableListOf<String>()
     private var state = WearTrustState.Missing
     private var stateThrows = false
-    private var helper = false
+    private var helper = TrustHelper.Absent
     private var helperThrows = false
     private var prepared = true
     private var installResults = ArrayDeque(listOf(true))
@@ -37,7 +38,7 @@ class WatchTrustRefreshTest {
             if (pollThrows) throw IOException("closed")
             polls >= processedAfter
         },
-        helperInstalled = { calls += "helper"; if (helperThrows) throw IOException("unreachable"); helper },
+        helperOnWatch = { calls += "helper"; if (helperThrows) throw IOException("unreachable"); helper },
         prepare = { calls += "prepare"; prepared },
         install = { calls += "install"; installResults.removeFirstOrNull() ?: false },
         // Suspends like the real one, so it only gets this far after a cancellation when it is protected from it.
@@ -72,11 +73,11 @@ class WatchTrustRefreshTest {
     @Test
     fun `removing a leftover helper installs nothing and does not need the phone`() {
         state = WearTrustState.PhoneUnavailable
-        helper = true
+        helper = TrustHelper.Ours
         assertEquals(TrustRefreshResult.Recheck, runBlocking { refresh().removeLeftover() })
         assertEquals(listOf("helper", "uninstall"), calls)
         calls.clear()
-        helper = false
+        helper = TrustHelper.Absent
         assertEquals(TrustRefreshResult.Recheck, runBlocking { refresh().removeLeftover() })
         assertEquals(listOf("helper"), calls)
     }
@@ -91,7 +92,7 @@ class WatchTrustRefreshTest {
     @Test
     fun `a helper that cannot be prepared changes nothing`() {
         prepared = false
-        helper = true
+        helper = TrustHelper.Ours
         assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Prepare), run())
         assertEquals(listOf("state", "helper", "prepare"), calls)
     }
@@ -99,16 +100,27 @@ class WatchTrustRefreshTest {
     @Test
     fun `already processed only removes a leftover helper`() {
         state = WearTrustState.Processed
-        helper = true
+        helper = TrustHelper.Ours
         assertEquals(TrustRefreshResult.Fixed, run())
         assertEquals(listOf("state", "helper", "uninstall"), calls)
     }
 
     @Test
     fun `a leftover helper is removed before the install`() {
-        helper = true
+        helper = TrustHelper.Ours
         assertEquals(TrustRefreshResult.Fixed, run())
         assertEquals(listOf("state", "helper", "prepare", "uninstall", "install", "poll", "uninstall"), calls)
+    }
+
+    @Test
+    fun `an app of another key under the helper's name is never touched`() {
+        helper = TrustHelper.Foreign
+        assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Install), run())
+        assertEquals(listOf("state", "helper"), calls)
+        assertEquals(TrustRefreshResult.Recheck, runBlocking { refresh().removeLeftover() })
+        state = WearTrustState.Processed
+        assertEquals(TrustRefreshResult.Fixed, run())
+        assertEquals(0, count("uninstall"))
     }
 
     @Test

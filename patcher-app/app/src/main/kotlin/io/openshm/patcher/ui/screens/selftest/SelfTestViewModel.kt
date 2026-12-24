@@ -15,6 +15,7 @@ import io.openshm.patcher.data.ownSigner
 import io.openshm.patcher.data.signingKeyStore
 import io.openshm.patcher.engine.Patcher
 import io.openshm.patcher.device.SessionPhoneInstaller
+import io.openshm.patcher.ui.screens.install.SignerMatch
 import io.openshm.patcher.ui.screens.install.signerMatch
 import android.util.Log
 import io.openshm.patcher.R
@@ -139,25 +140,26 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         val row = _state.value.sections.flatMap { it.rows }.firstOrNull { it.id == rowId } ?: return null
         if (row.status != CheckStatus.Failed && row.status != CheckStatus.Warning) return null
         val fix = row.fix ?: return null
+        // A repair is changing the watch: no other fix may change it, or pair another watch, in the meantime.
+        if (repairing) return null
         if (fix == SelfTestFix.ReinstallWatchApp) {
             // Asked first, and only while no run is under way; never navigates.
-            if (rowId == WEAR_ROW_ID && !repairing && !_state.value.running && runner.wearWatchOutput() != null) {
+            if (rowId == WEAR_ROW_ID && !_state.value.running && runner.wearWatchOutput() != null) {
                 _state.update { it.copy(confirmingReinstall = true) }
             }
             return null
         }
         if (fix == SelfTestFix.RefreshWatchTrust) {
-            if (rowId == WATCH_SETTINGS_ROW_ID && !repairing && !_state.value.running) {
+            if (rowId == WATCH_SETTINGS_ROW_ID && !_state.value.running) {
                 _state.update { it.copy(confirmingTrustRefresh = true) }
             }
             return null
         }
         if (fix == SelfTestFix.RemoveTrustHelper) {
             // Only takes away LibreWrist's own helper, as the row says, so there is nothing to confirm.
-            if (rowId == WATCH_SETTINGS_ROW_ID) refreshWatchTrust(removeOnly = true)
+            if (rowId == WATCH_LEFTOVERS_ROW_ID) refreshWatchTrust(removeOnly = true)
             return null
         }
-        if (repairing && fix == SelfTestFix.WatchGrants) return null
         if (fix == SelfTestFix.WatchGrants) {
             val outputId = outputOfWatchGrantsRow(rowId) ?: return null
             val plan = watchGrantFix(
@@ -295,7 +297,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
      * The confirmed repair of the watch settings row (see [WatchTrustRefresh]): the bundled helper is signed with the
      * user's key, installed on the watch, waited for and uninstalled, then the checks run again. Same guards as
      * [reinstallWatchApp]; running past the limit still uninstalls the helper. [removeOnly] installs nothing and only
-     * removes a helper that an interrupted repair left.
+     * removes a helper that an interrupted repair left; its progress shows in the row that reports it.
      */
     private fun refreshWatchTrust(removeOnly: Boolean = false) {
         _state.update { it.copy(confirmingTrustRefresh = false) }
@@ -303,7 +305,9 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         refreshingTrust = true
         _state.update { it.copy(keepScreenOn = true) }
         val application = getApplication<Application>()
-        _state.update { it.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(status = CheckStatus.Running, detail = SelfTestText(R.string.selftest_trust_progress)) } }
+        val rowId = if (removeOnly) WATCH_LEFTOVERS_ROW_ID else WATCH_SETTINGS_ROW_ID
+        val progress = SelfTestText(if (removeOnly) R.string.leftover_removing_title else R.string.selftest_trust_progress)
+        _state.update { it.withRow(rowId) { row -> row.copy(status = CheckStatus.Running, detail = progress) } }
         job = viewModelScope.launch {
             val dir = File(application.cacheDir, "trust-refresh")
             var result: TrustRefreshResult = TrustRefreshResult.Stopped(TrustRefreshProblem.Unreachable)
@@ -317,16 +321,23 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                             (readPhoneWearDump() as? PhoneWearRead.Read)?.let { parseWearDataLayerDump(it.dump.text) },
                             watchDump,
                         )
+                        suspend fun helperListed() = TRUST_HELPER_PACKAGE in device.listPackages() // throws when the query fails
                         WatchTrustRefresh(
                             readState = {
-                                watchDump = watchLease.client().shell(WEAR_DUMP_COMMAND).takeIf { it.isSuccess }?.let { parseWearDataLayerDump(it.stdout) }
+                                val dump = watchLease.client().shell(WEAR_DUMP_COMMAND)
+                                if (!dump.isSuccess) throw IOException("the watch's Wear Data Layer could not be read")
+                                watchDump = parseWearDataLayerDump(dump.stdout)
                                 phoneState()
                             },
                             phoneProcessed = { phoneState() == WearTrustState.Processed },
-                            helperInstalled = { device.isInstalled(TRUST_HELPER_PACKAGE) },
+                            helperOnWatch = {
+                                if (!helperListed()) TrustHelper.Absent
+                                else if (signerMatch(device.signatureHashes(TRUST_HELPER_PACKAGE), watchOwnSignatures()) == SignerMatch.Ours) TrustHelper.Ours
+                                else TrustHelper.Foreign
+                            },
                             prepare = { prepareTrustHelper(dir, apk) },
                             install = { device.install(apk) {} is InstallResult.Success },
-                            uninstall = { device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !device.isInstalled(TRUST_HELPER_PACKAGE) },
+                            uninstall = { device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !helperListed() },
                             log = { Log.i(TAG, it) },
                             onWaiting = { _state.update { s -> s.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(detail = SelfTestText(R.string.selftest_trust_waiting)) } } },
                         ).let { if (removeOnly) it.removeLeftover() else it.run() }
@@ -349,7 +360,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                 start()
             } else {
                 _state.update {
-                    it.withRow(WATCH_SETTINGS_ROW_ID) { row ->
+                    it.withRow(rowId) { row ->
                         row.copy(status = CheckStatus.Warning, detail = SelfTestText(stopped.problem.errorRes()), fix = if (removeOnly) SelfTestFix.RemoveTrustHelper else SelfTestFix.RefreshWatchTrust)
                     }
                 }

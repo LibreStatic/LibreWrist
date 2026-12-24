@@ -157,7 +157,7 @@ class WearDataLayerDumpTest {
     }
 
     @Test
-    fun `only the watch over ADB is checked when it names a node the phone sees`() {
+    fun `only the watch over ADB is checked when it names its node`() {
         // Two watches: the other one is processed, the one over ADB is not (and the reverse).
         fun phone(processed: List<String>) = wearDump(processed = processed).replace(
             "                                 cloud :      cloud :    1 :    false :    false",
@@ -167,9 +167,10 @@ class WearDataLayerDumpTest {
         val overAdb = wearDump(watchIsLocal = true)
         assertEquals(WearTrustState.Missing, trust(phone(listOf("77aa77aa")), overAdb))
         assertEquals(WearTrustState.Processed, trust(phone(listOf("ddb4a2ee")), overAdb))
+        // The phone does not see the watch over ADB: the others say nothing about it.
+        assertEquals(WearTrustState.WatchNotSeen, trust(phone(listOf("ddb4a2ee", "77aa77aa")), wearDump(watchNodeId = "99999999", watchIsLocal = true)))
         // Without the watch's own id, every watch must be processed.
         assertEquals(WearTrustState.Missing, trust(phone(listOf("ddb4a2ee"))))
-        assertEquals(WearTrustState.Missing, trust(phone(listOf("ddb4a2ee")), wearDump(watchNodeId = "99999999", watchIsLocal = true)))
         assertEquals(WearTrustState.Processed, trust(phone(listOf("ddb4a2ee", "77aa77aa"))))
     }
 

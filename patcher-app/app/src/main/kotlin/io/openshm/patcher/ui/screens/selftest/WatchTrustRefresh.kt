@@ -8,6 +8,9 @@ import kotlinx.coroutines.withContext
 /** The codeless helper app the repair installs on the watch for a moment (`patcher-app/trust-refresh`). */
 internal const val TRUST_HELPER_PACKAGE = "io.openshm.trustrefresh"
 
+/** The helper's own app label, as its manifest has it. */
+internal const val TRUST_HELPER_LABEL = "LibreWrist link helper"
+
 /** Why the repair of the watch settings link stopped. */
 internal enum class TrustRefreshProblem {
     /** Nothing changed: the watch could not be reached, or this phone's state could not be read. */
@@ -18,6 +21,17 @@ internal enum class TrustRefreshProblem {
 
     /** The watch did not take the helper. */
     Install,
+}
+
+/** What the watch has under [TRUST_HELPER_PACKAGE] before a repair. */
+internal enum class TrustHelper {
+    Absent,
+
+    /** An earlier repair left it: our key signed it. */
+    Ours,
+
+    /** Another key signed it, or its signer cannot be read: never removed. */
+    Foreign,
 }
 
 /** How a [WatchTrustRefresh.run] ended. */
@@ -52,12 +66,13 @@ internal class WatchTrustRefresh(
     private val readState: suspend () -> WearTrustState,
     /** True when the phone has processed the watch's data by now. */
     private val phoneProcessed: suspend () -> Boolean,
-    private val helperInstalled: suspend () -> Boolean,
+    /** [IOException] when it cannot be told: a failed query never counts as an absent helper. */
+    private val helperOnWatch: suspend () -> TrustHelper,
     /** Builds and signs the helper APK; true on success. */
     private val prepare: suspend () -> Boolean,
     /** Installs the prepared helper; true on success. */
     private val install: suspend () -> Boolean,
-    /** Uninstalls the helper; true when it is not installed afterwards. */
+    /** Uninstalls the helper; true only when it is known to be gone. */
     private val uninstall: suspend () -> Boolean,
     /** Short facts only; never dumps. */
     private val log: (String) -> Unit = {},
@@ -67,21 +82,23 @@ internal class WatchTrustRefresh(
 ) {
     suspend fun run(): TrustRefreshResult {
         val state: WearTrustState
-        val leftover: Boolean
+        val before: TrustHelper
         try {
             state = readState()
             if (state != WearTrustState.Processed && state != WearTrustState.Missing) {
                 log("watch settings repair: state $state")
                 return stop(TrustRefreshProblem.Unreachable)
             }
-            leftover = helperInstalled()
+            before = helperOnWatch()
         } catch (e: IOException) {
             log("watch settings repair: state not read: ${e.javaClass.simpleName}")
             return stop(TrustRefreshProblem.Unreachable)
         }
         if (state == WearTrustState.Processed) {
-            return if (!leftover || removeHelper()) TrustRefreshResult.Fixed else TrustRefreshResult.FixedButHelperLeft
+            return if (before != TrustHelper.Ours || removeHelper()) TrustRefreshResult.Fixed else TrustRefreshResult.FixedButHelperLeft
         }
+        // It would block the install, and the cleanup after that must not remove an app that is not ours.
+        if (before == TrustHelper.Foreign) return stop(TrustRefreshProblem.Install)
         val prepared = try {
             prepare()
         } catch (e: IOException) {
@@ -90,7 +107,7 @@ internal class WatchTrustRefresh(
         }
         if (!prepared) return stop(TrustRefreshProblem.Prepare)
         // An earlier helper may be signed with an earlier key, which an install cannot replace.
-        if (leftover) removeHelper()
+        if (before == TrustHelper.Ours) removeHelper()
 
         var installed = false
         var processed = false
@@ -118,13 +135,13 @@ internal class WatchTrustRefresh(
 
     /** Only removes a helper that an earlier repair left on the watch. */
     suspend fun removeLeftover(): TrustRefreshResult {
-        val leftover = try {
-            helperInstalled()
+        val before = try {
+            helperOnWatch()
         } catch (e: IOException) {
             log("watch settings repair: helper not looked for: ${e.javaClass.simpleName}")
             return stop(TrustRefreshProblem.Unreachable)
         }
-        if (leftover) removeHelper()
+        if (before == TrustHelper.Ours) removeHelper()
         return TrustRefreshResult.Recheck
     }
 

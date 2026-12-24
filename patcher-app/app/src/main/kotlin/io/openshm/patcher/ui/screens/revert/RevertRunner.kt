@@ -18,6 +18,8 @@ import io.openshm.patcher.device.WatchDevice
 import io.openshm.patcher.engine.RevertSetting
 import io.openshm.patcher.ui.screens.install.BridgePairer
 import io.openshm.patcher.ui.screens.install.PhoneBridgeLink
+import io.openshm.patcher.ui.screens.selftest.TRUST_HELPER_LABEL
+import io.openshm.patcher.ui.screens.selftest.TRUST_HELPER_PACKAGE
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
@@ -144,7 +146,9 @@ class RevertRunner(
             else -> emptyList()
         }
         val prefixes = RevertPlan.prefixes(storedPrefix, outputs, watchPackages, phonePackages)
-        val candidates = RevertPlan.candidates(outputs, prefixes, exclude = setOf(ownPackage)).filter(scope::includes)
+        // The helper of the self-test's watch settings repair is only there when a repair was interrupted.
+        val helper = watchPackages.filter { it == TRUST_HELPER_PACKAGE }.map { RevertCandidate(Device.Watch, TRUST_HELPER_LABEL, it) }
+        val candidates = (RevertPlan.candidates(outputs, prefixes, exclude = setOf(ownPackage)) + helper).filter(scope::includes)
 
         val items = ArrayList<RevertItem>()
         for (c in candidates.filter { it.device == Device.Phone }) {

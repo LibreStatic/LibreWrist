@@ -340,22 +340,44 @@ class SelfTestRunnerTest {
     }
 
     @Test
-    fun `a helper left on the watch warns and offers the repair again`() {
-        withWatchPlugin()
-        world.watchInstalled[TRUST_HELPER_PACKAGE] = "/data/app/~~x==/helper/base.apk"
-        fun expectHelperLeft() {
-            val row = settingsRow()
+    fun `a helper left on the watch is reported whatever the phone says, and can be removed`() {
+        world.leftoverWatch += TRUST_HELPER_PACKAGE
+        for (dump in listOf(wearDump(), wearDump(processed = emptyList()), null)) {
+            world.phoneWearDump = dump
+            val row = run().row("watch-leftovers")
             assertEquals(CheckStatus.Warning, row.status)
             assertEquals(R.string.selftest_detail_trust_helper_left, row.detail?.res)
             assertEquals(SelfTestFix.RemoveTrustHelper, row.fix)
         }
-        expectHelperLeft()
-        world.phoneWearDump = wearDump(processed = emptyList())
-        expectHelperLeft()
-        val state = run()
-        assertEquals(state, applyTrustRefreshFallback(state, tried = true))
-        world.phoneWearDump = null
-        expectHelperLeft()
+    }
+
+    @Test
+    fun `an app under the helper's name that another key signed is never offered for removal`() {
+        world.leftoverWatch += TRUST_HELPER_PACKAGE
+        world.foreignLeftovers += TRUST_HELPER_PACKAGE
+        val row = run().row("watch-leftovers")
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_leftovers_foreign, row.detail?.res)
+        assertNull(row.fix)
+    }
+
+    @Test
+    fun `old copies come before a left helper, which the install step does not remove`() {
+        world.leftoverWatch += listOf("io.openshm.u98ff48.shmbridge.watch", TRUST_HELPER_PACKAGE)
+        val row = run().row("watch-leftovers")
+        assertEquals(CheckStatus.Failed, row.status)
+        assertEquals(listOf("io.openshm.u98ff48.shmbridge.watch"), row.detail?.args)
+        assertEquals(SelfTestFix.InstallWatch, row.fix)
+    }
+
+    @Test
+    fun `another watch on the phone does not answer for the one over ADB`() {
+        withWatchPlugin()
+        world.watchWearDump = wearDump(watchNodeId = "99999999", watchIsLocal = true)
+        val row = settingsRow()
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_wear_watch_not_seen, row.detail?.res)
+        assertNull(row.fix)
     }
 
     @Test

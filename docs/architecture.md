@@ -271,15 +271,18 @@ watch does not send the old item again. It resends the list only when the conten
 
 **Detection.** The self-test reads the same Wear Data Layer dump as the capability check (once per run, parsed in
 memory only). Its section "Nodes with trusted peers data processed" lists node ids without a separator, so the
-watch's id is tested with `contains`. A dump without the section is reported as not checkable. The row is a warning,
+watch's id is tested with `contains`. The id comes from the watch's own dump, so another watch on the same phone does
+not answer for it. A dump without the section is reported as not checkable. The row is a warning,
 never a failure, and is "not needed" when no watch plugin is installed on the phone.
 
 **Repair.** The patcher bundles a codeless helper (`patcher-app/trust-refresh`, package `io.openshm.trustrefresh`)
 that declares `wear-trusted-peer-packages` naming only itself with an all-zero certificate digest: it changes the
 list and trusts nobody. The helper is signed on the phone with the user's key, installed on the watch, and always
 uninstalled again, also after a failure or cancellation. When that is not possible (the app process dies, or the
-watch disconnects), the next self-test finds the helper on the watch and offers to remove it. The phone is polled
-until it processes the list; the uninstall publishes the list once more.
+watch disconnects), the self-test's row for copies of earlier setups finds the helper on the watch and offers to
+remove it, and "Undo all changes" removes it too; an app under that name that another key signed is left alone. The
+phone is polled until it processes the list; the uninstall publishes the list once more. A helper left on a watch that
+is then replaced by another one stays there until that watch is connected and tested again.
 
 ## Device-free tests
 
