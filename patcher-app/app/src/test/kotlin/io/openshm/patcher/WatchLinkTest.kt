@@ -727,6 +727,13 @@ class WatchLinkTest {
         }
         assertFalse("the earlier client never reaches the new watch", again.isConnected)
         assertEquals("R5CT123ABC", same.serial)
+
+        // A new check of what is there may be for the new watch.
+        backend.serial = "NEWWATCH99"
+        l.disconnect()
+        same.startOver()
+        assertTrue(same.client().isConnected)
+        assertEquals("NEWWATCH99", same.serial)
         lease.release()
     }
 

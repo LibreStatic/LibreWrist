@@ -94,15 +94,20 @@ internal suspend fun AdbClient.serialNumber(): String =
         ?: throw IOException("the watch's serial cannot be read")
 
 /**
- * Hands out [source]'s client only while it is the watch of the first call; another one paired meanwhile throws an
- * [IOException]. The serial is read on the very client that is returned, so a command sent on that client reaches the
- * watch that was checked.
+ * Hands out [source]'s client only while it is the watch of the first call (or of the first after [startOver]);
+ * another one paired meanwhile throws an [IOException]. The serial is read on the very client that is returned, so a
+ * command sent on that client reaches the watch that was checked.
  */
 internal class SameWatchClient(private val source: WatchClientSource) : WatchClientSource {
-    /** The watch of the first call, or null before it. */
+    /** The watch of that first call, or null before it. */
     @Volatile
     var serial: String? = null
         private set
+
+    /** The next call may be for another watch: a new check of what is there starts. */
+    fun startOver() {
+        serial = null
+    }
 
     override suspend fun client(): AdbClient {
         val client = source.client()
