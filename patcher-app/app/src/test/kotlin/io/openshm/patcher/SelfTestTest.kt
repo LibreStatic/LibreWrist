@@ -391,6 +391,11 @@ class SelfTestRunnerTest {
         assertEquals(CheckStatus.Warning, row.status)
         assertEquals(R.string.selftest_detail_wear_watch_not_seen, row.detail?.res)
         assertNull(row.fix)
+        world.watchWearDump = null
+        val unidentified = settingsRow()
+        assertEquals(CheckStatus.Warning, unidentified.status)
+        assertEquals(R.string.selftest_detail_error, unidentified.detail?.res)
+        assertNull(unidentified.fix)
     }
 
     @Test

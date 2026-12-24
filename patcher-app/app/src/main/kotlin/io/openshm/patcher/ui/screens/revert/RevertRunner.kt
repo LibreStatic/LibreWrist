@@ -264,8 +264,11 @@ class RevertRunner(
     private suspend fun presenceWithSigner(device: Device, c: RevertCandidate, presence: Presence): Pair<Presence, Boolean> {
         if (presence != Presence.Present) return presence to false
         return try {
-            when (val match = signer(device, c.pkg)) {
-                SignerMatch.Foreign -> Presence.Foreign to false
+            val match = signer(device, c.pkg)
+            when {
+                match == SignerMatch.Foreign -> Presence.Foreign to false
+                // The helper's name alone does not make it ours, and the user cannot tell either.
+                match == SignerMatch.Unknown && c.pkg == TRUST_HELPER_PACKAGE -> Presence.Foreign to false
                 else -> presence to !mayRemove(match, unverifiedAllowed = prefixed(c.outputId))
             }
         } catch (e: Down) {

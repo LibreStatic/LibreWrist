@@ -279,6 +279,19 @@ private fun WearDataLayerDump.reachableWatchIds(): Set<String> =
     (reachable.filter { it.isWatch }.map { it.id } +
         apps.flatMap { it.nodes }.filter { it.isWatch && !it.unreachable && !it.local }.map { it.nodeId }).toSet()
 
+/**
+ * The node ids a watch gives itself in its own dump, read through [shell] (null when a command gives nothing): from
+ * Google Play services, else from Wear OS China. Empty when neither says.
+ */
+internal suspend fun readWatchNodeIds(shell: suspend (String) -> String?): Set<String> {
+    for (command in listOf(WEAR_DUMP_COMMAND, WEAR_DUMP_COMMAND_CN)) {
+        val nodes = shell(command)?.let(::parseWearDataLayerDump)?.apps.orEmpty().flatMap { it.nodes }
+        val ids = nodes.filter { it.local && it.isWatch }.map { it.nodeId }.toSet()
+        if (ids.isNotEmpty()) return ids
+    }
+    return emptySet()
+}
+
 private fun WearDataLayerDump.showsWatch(): Boolean = reachableWatchIds().isNotEmpty()
 
 /** What the self-test makes of the two dumps for one package. */
@@ -334,6 +347,9 @@ internal enum class WearTrustState {
     /** The phone lists no watch among the reachable nodes. */
     WatchNotSeen,
 
+    /** The watch over ADB does not say which node it is, so nothing the phone lists can be tied to it. */
+    WatchUnidentified,
+
     /** The phone's dump has no processed-nodes section. */
     Unknown,
 
@@ -342,17 +358,17 @@ internal enum class WearTrustState {
 }
 
 /**
- * Classifies [phone] (null when it could not be read). The watch checked is the one [watch] (the watch's own dump)
- * names as its local node: another watch the phone sees says nothing about it. Only when the watch does not say which
- * node it is, every watch the phone sees must be processed.
+ * Classifies [phone] (null when it could not be read). [watchNodes] is what [readWatchNodeIds] says about the watch
+ * over ADB: only that watch is checked, as another one the phone sees says nothing about it. Without a watch over ADB
+ * (null) no single watch is meant, and every watch the phone sees must be processed.
  */
-internal fun classifyWearTrust(phone: WearDataLayerDump?, watch: WearDataLayerDump?): WearTrustState {
+internal fun classifyWearTrust(phone: WearDataLayerDump?, watchNodes: Set<String>?): WearTrustState {
     if (phone == null) return WearTrustState.PhoneUnavailable
     if (phone.isEmpty) return WearTrustState.NoWearService
     val watchIds = phone.reachableWatchIds()
     if (watchIds.isEmpty()) return WearTrustState.WatchNotSeen
-    val localIds = watch?.apps.orEmpty().flatMap { it.nodes }.filter { it.local }.map { it.nodeId }.toSet()
-    val checked = if (localIds.isEmpty()) watchIds else localIds.intersect(watchIds)
+    if (watchNodes != null && watchNodes.isEmpty()) return WearTrustState.WatchUnidentified
+    val checked = watchNodes?.intersect(watchIds) ?: watchIds
     if (checked.isEmpty()) return WearTrustState.WatchNotSeen
     val processed = phone.processedNodes ?: return WearTrustState.Unknown
     return if (checked.all { it in processed }) WearTrustState.Processed else WearTrustState.Missing

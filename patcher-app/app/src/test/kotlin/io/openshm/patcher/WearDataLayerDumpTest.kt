@@ -11,6 +11,7 @@ import io.openshm.patcher.ui.screens.selftest.classifyWearDataLayer
 import io.openshm.patcher.ui.screens.selftest.matchesWearPackage
 import io.openshm.patcher.ui.screens.selftest.pairingMiss
 import io.openshm.patcher.ui.screens.selftest.parseWearDataLayerDump
+import io.openshm.patcher.ui.screens.selftest.readWatchNodeIds
 import io.openshm.patcher.ui.screens.selftest.readWearDumpWithFallback
 import io.openshm.patcher.ui.screens.selftest.safeWearShell
 import kotlinx.coroutines.runBlocking
@@ -143,7 +144,10 @@ class WearDataLayerDumpTest {
     }
 
     private fun trust(phone: String?, watch: String? = null) =
-        classifyWearTrust(phone?.let(::parseWearDataLayerDump), watch?.let(::parseWearDataLayerDump))
+        classifyWearTrust(
+            phone?.let(::parseWearDataLayerDump),
+            watch?.let { dump -> runBlocking { readWatchNodeIds { if (it == WEAR_DUMP_COMMAND) dump else null } } },
+        )
 
     @Test
     fun `every trust verdict`() {
@@ -169,9 +173,22 @@ class WearDataLayerDumpTest {
         assertEquals(WearTrustState.Processed, trust(phone(listOf("ddb4a2ee")), overAdb))
         // The phone does not see the watch over ADB: the others say nothing about it.
         assertEquals(WearTrustState.WatchNotSeen, trust(phone(listOf("ddb4a2ee", "77aa77aa")), wearDump(watchNodeId = "99999999", watchIsLocal = true)))
-        // Without the watch's own id, every watch must be processed.
+        // Neither does the phone's list when the watch does not say which node it is.
+        assertEquals(WearTrustState.WatchUnidentified, trust(phone(listOf("ddb4a2ee", "77aa77aa")), "No services match\n"))
+        // Without a watch over ADB, every watch must be processed.
         assertEquals(WearTrustState.Missing, trust(phone(listOf("ddb4a2ee"))))
         assertEquals(WearTrustState.Processed, trust(phone(listOf("ddb4a2ee", "77aa77aa"))))
+    }
+
+    @Test
+    fun `the watch's own id comes from Wear OS China when Google Play services does not have it`() {
+        fun ids(vararg outputs: Pair<String, String?>) = runBlocking { readWatchNodeIds { outputs.toMap()[it] } }
+        val own = wearDump(watchIsLocal = true)
+        assertEquals(setOf("ddb4a2ee"), ids(WEAR_DUMP_COMMAND to own))
+        assertEquals(setOf("ddb4a2ee"), ids(WEAR_DUMP_COMMAND to "No services match\n", WEAR_DUMP_COMMAND_CN to own))
+        assertEquals(emptySet<String>(), ids())
+        // The phone in its own dump is no watch.
+        assertEquals(emptySet<String>(), ids(WEAR_DUMP_COMMAND to wearDump()))
     }
 
     // classification

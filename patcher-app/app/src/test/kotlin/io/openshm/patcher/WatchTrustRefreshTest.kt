@@ -124,6 +124,14 @@ class WatchTrustRefreshTest {
     }
 
     @Test
+    fun `a leftover helper that stays is not installed over`() {
+        helper = TrustHelper.Ours
+        uninstallResults = ArrayDeque(listOf(false, false))
+        assertEquals(TrustRefreshResult.Recheck, run())
+        assertEquals(0, count("install"))
+    }
+
+    @Test
     fun `a failing install is retried once and still uninstalls`() {
         installResults = ArrayDeque(listOf(false, false))
         assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Install), run())

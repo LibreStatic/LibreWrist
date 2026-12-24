@@ -652,7 +652,12 @@ internal class SelfTestRunner(
         val phoneRaw = (read as? PhoneWearRead.Read)?.dump
         val china = phoneRaw?.fromWearOsChina == true
         val phone = phoneRaw?.let { parseWearDataLayerDump(it.text) }
-        return when (classifyWearTrust(phone, watchWearDump(context))) {
+        val watchNodes = if (context.watchAvailable()) {
+            readWatchNodeIds { command -> context.shell(command).takeIf { it.isSuccess }?.stdout }
+        } else {
+            null
+        }
+        return when (classifyWearTrust(phone, watchNodes)) {
             WearTrustState.PhoneUnavailable -> phoneDumpUnavailable(read)
             WearTrustState.NoWearService -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_wear_no_service), noFix = true)
             WearTrustState.WatchNotSeen -> Outcome(
@@ -660,6 +665,7 @@ internal class SelfTestRunner(
                 text(if (china) R.string.selftest_detail_wear_watch_not_seen_cn else R.string.selftest_detail_wear_watch_not_seen),
                 noFix = true,
             )
+            WearTrustState.WatchUnidentified -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_error), noFix = true)
             WearTrustState.Unknown -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_trust_unknown), noFix = true)
             WearTrustState.Missing -> Outcome(
                 CheckStatus.Warning,

@@ -316,17 +316,27 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                     watchLease.using {
                         val device = AdbWatchDevice(watchLease)
                         val apk = File(dir, "helper.apk")
-                        var watchDump: WearDataLayerDump? = null
+                        var watchNodes = emptySet<String>()
+                        var serial: String? = null
+                        // Every step is for the watch the repair started with: another one paired meanwhile ends it.
+                        suspend fun sameWatch() {
+                            val now = watchLease.client().shell("getprop ro.serialno").stdout.trim()
+                            if (serial == null) serial = now
+                            if (now != serial) throw IOException("another watch is connected")
+                        }
                         suspend fun phoneState() = classifyWearTrust(
                             (readPhoneWearDump() as? PhoneWearRead.Read)?.let { parseWearDataLayerDump(it.dump.text) },
-                            watchDump,
+                            watchNodes,
                         )
-                        suspend fun helperListed() = TRUST_HELPER_PACKAGE in device.listPackages() // throws when the query fails
+                        // Throws when the query fails.
+                        suspend fun helperListed(): Boolean {
+                            sameWatch()
+                            return TRUST_HELPER_PACKAGE in device.listPackages()
+                        }
                         WatchTrustRefresh(
                             readState = {
-                                val dump = watchLease.client().shell(WEAR_DUMP_COMMAND)
-                                if (!dump.isSuccess) throw IOException("the watch's Wear Data Layer could not be read")
-                                watchDump = parseWearDataLayerDump(dump.stdout)
+                                sameWatch()
+                                watchNodes = readWatchNodeIds { command -> watchLease.client().shell(command).takeIf { it.isSuccess }?.stdout }
                                 phoneState()
                             },
                             phoneProcessed = { phoneState() == WearTrustState.Processed },
@@ -336,8 +346,13 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                                 else TrustHelper.Foreign
                             },
                             prepare = { prepareTrustHelper(dir, apk) },
-                            install = { device.install(apk) {} is InstallResult.Success },
-                            uninstall = { device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !helperListed() },
+                            install = {
+                                sameWatch()
+                                // Recorded like the setup's apps, so a helper left behind is still ours after a key change.
+                                ownSigner(application)?.let { PrefsSetupJournal.get(application).installed(Device.Watch, TRUST_HELPER_PACKAGE, it) }
+                                device.install(apk) {} is InstallResult.Success
+                            },
+                            uninstall = { sameWatch(); device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !helperListed() },
                             log = { Log.i(TAG, it) },
                             onWaiting = { _state.update { s -> s.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(detail = SelfTestText(R.string.selftest_trust_waiting)) } } },
                         ).let { if (removeOnly) it.removeLeftover() else it.run() }

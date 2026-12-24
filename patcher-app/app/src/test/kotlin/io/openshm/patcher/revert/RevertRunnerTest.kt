@@ -409,10 +409,14 @@ class RevertRunnerTest {
             runner(phone, watch, scope = scope, ownSigner = own).probeAndRun()
             assertTrue("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
         }
-        val (phone, watch) = fullInstall()
-        watch.kinds[TRUST_HELPER_PACKAGE] = PackageKind.User
-        watch.signers[TRUST_HELPER_PACKAGE] = setOf("cc")
-        runner(phone, watch, ownSigner = own).probeAndRun()
-        assertFalse("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
+        // Neither with another key's signature nor with an unreadable one, which the user cannot include either.
+        for (signer in listOf(setOf("cc"), null)) {
+            val (phone, watch) = fullInstall()
+            watch.kinds[TRUST_HELPER_PACKAGE] = PackageKind.User
+            signer?.let { watch.signers[TRUST_HELPER_PACKAGE] = it }
+            val (probe, _) = runner(phone, watch, ownSigner = own).probeAndRun()
+            assertEquals(Presence.Foreign, probe.items.single { it.pkg == TRUST_HELPER_PACKAGE }.presence)
+            assertFalse("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
+        }
     }
 }

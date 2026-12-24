@@ -107,7 +107,7 @@ internal class WatchTrustRefresh(
         }
         if (!prepared) return stop(TrustRefreshProblem.Prepare)
         // An earlier helper may be signed with an earlier key, which an install cannot replace.
-        if (before == TrustHelper.Ours) removeHelper()
+        if (before == TrustHelper.Ours && !removeHelper()) return TrustRefreshResult.Recheck
 
         var installed = false
         var processed = false
