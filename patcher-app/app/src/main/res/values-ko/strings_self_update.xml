@@ -113,6 +113,7 @@
     <string name="green_result_works_detail">%2$d개 중 %1$d개 측정값이 유효함</string>
     <string name="green_result_no_signal_title">녹색 신호 없음</string>
     <string name="green_result_no_signal_detail">센서가 응답했지만 유효한 측정값이 없습니다. 밴드를 조이고 다시 시도하세요.</string>
+    <string name="green_result_flat_detail">센서가 측정값을 유효하다고 표시했지만 맥박이 보이지 않습니다. 밴드를 조이고 다시 시도하세요.</string>
     <string name="green_result_dev_mode_title">개발자 모드가 꺼져 있음</string>
     <string name="green_result_busy_title">시계가 사용 중입니다</string>
     <string name="green_result_failed_title">테스트 실패</string>

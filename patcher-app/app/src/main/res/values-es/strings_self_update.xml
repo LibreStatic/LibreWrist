@@ -113,6 +113,7 @@
     <string name="green_result_works_detail">%1$d de %2$d lecturas válidas</string>
     <string name="green_result_no_signal_title">Sin señal verde</string>
     <string name="green_result_no_signal_detail">El sensor respondió, pero sin lecturas válidas. Ajusta la correa e inténtalo de nuevo.</string>
+    <string name="green_result_flat_detail">El sensor marcó las lecturas como válidas, pero no muestran pulso. Ajusta la correa e inténtalo de nuevo.</string>
     <string name="green_result_dev_mode_title">El modo de desarrollador está desactivado</string>
     <string name="green_result_busy_title">El reloj está ocupado</string>
     <string name="green_result_failed_title">La prueba falló</string>

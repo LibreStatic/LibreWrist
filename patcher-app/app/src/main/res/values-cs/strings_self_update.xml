@@ -113,6 +113,7 @@
     <string name="green_result_works_detail">%1$d z %2$d hodnot platných</string>
     <string name="green_result_no_signal_title">Žádný zelený signál</string>
     <string name="green_result_no_signal_detail">Senzor odpověděl, ale bez platných hodnot. Utáhněte řemínek a zkuste to znovu.</string>
+    <string name="green_result_flat_detail">Senzor označil hodnoty jako platné, ale není v nich vidět tep. Utáhněte řemínek a zkuste to znovu.</string>
     <string name="green_result_dev_mode_title">Režim pro vývojáře je vypnutý</string>
     <string name="green_result_busy_title">Hodinky jsou zaneprázdněné</string>
     <string name="green_result_failed_title">Test selhal</string>

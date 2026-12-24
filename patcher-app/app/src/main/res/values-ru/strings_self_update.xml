@@ -113,6 +113,7 @@
     <string name="green_result_works_detail">Верных показаний: %1$d из %2$d</string>
     <string name="green_result_no_signal_title">Нет зелёного сигнала</string>
     <string name="green_result_no_signal_detail">Датчик ответил, но без верных показаний. Затяните ремешок и повторите.</string>
+    <string name="green_result_flat_detail">Датчик отметил показания как верные, но пульса в них не видно. Затяните ремешок и повторите.</string>
     <string name="green_result_dev_mode_title">Режим разработчика выключен</string>
     <string name="green_result_busy_title">Часы заняты</string>
     <string name="green_result_failed_title">Тест не удался</string>

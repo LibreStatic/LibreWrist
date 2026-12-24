@@ -113,6 +113,7 @@
     <string name="green_result_works_detail">%2$d 個讀數中有 %1$d 個有效</string>
     <string name="green_result_no_signal_title">沒有綠光訊號</string>
     <string name="green_result_no_signal_detail">感測器有回應，但沒有有效讀數。請收緊錶帶後重試。</string>
+    <string name="green_result_flat_detail">感測器將讀數標記為有效，但其中沒有脈搏。請收緊錶帶後重試。</string>
     <string name="green_result_dev_mode_title">開發人員模式已關閉</string>
     <string name="green_result_busy_title">手錶忙碌中</string>
     <string name="green_result_failed_title">測試失敗</string>

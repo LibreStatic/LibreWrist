@@ -113,6 +113,7 @@
     <string name="green_result_works_detail">%1$d mesures valides sur %2$d</string>
     <string name="green_result_no_signal_title">Aucun signal vert</string>
     <string name="green_result_no_signal_detail">Le capteur a répondu, mais sans mesures valides. Serrez le bracelet et réessayez.</string>
+    <string name="green_result_flat_detail">Le capteur a marqué les mesures comme valides, mais elles ne montrent aucun pouls. Serrez le bracelet et réessayez.</string>
     <string name="green_result_dev_mode_title">Le mode développeur est désactivé</string>
     <string name="green_result_busy_title">La montre est occupée</string>
     <string name="green_result_failed_title">Le test a échoué</string>

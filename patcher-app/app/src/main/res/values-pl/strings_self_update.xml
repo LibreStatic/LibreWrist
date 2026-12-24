@@ -113,6 +113,7 @@
     <string name="green_result_works_detail">%1$d z %2$d odczytów prawidłowych</string>
     <string name="green_result_no_signal_title">Brak zielonego sygnału</string>
     <string name="green_result_no_signal_detail">Czujnik odpowiedział, ale bez prawidłowych odczytów. Zaciśnij pasek i spróbuj ponownie.</string>
+    <string name="green_result_flat_detail">Czujnik oznaczył odczyty jako prawidłowe, ale nie widać w nich tętna. Zaciśnij pasek i spróbuj ponownie.</string>
     <string name="green_result_dev_mode_title">Tryb programisty jest wyłączony</string>
     <string name="green_result_busy_title">Zegarek jest zajęty</string>
     <string name="green_result_failed_title">Test się nie powiódł</string>

@@ -92,6 +92,44 @@ class GreenLightTestTest {
         assertEquals(GreenLightResult.Failed("unsupported"), GreenLightTest.resultOf(GreenLightLine.Failed("unsupported")))
     }
 
+    private fun stats(mad: String, source: String = "PPG_CONTINUOUS[GREEN]") =
+        "$source green: n=100 min=-5972 max=-5492 mean=-5713.0 st={0:100} mad=$mad"
+
+    @Test fun validReadingsWithoutAPulseAreNotAWorkingLight() = runBlocking {
+        // The 25 Hz run of #103: every status is 0, and only the first window, where the reading settles, moves.
+        val flat = listOf(line("start"), stats("178.06"), stats("29.91"), stats("28.05"), line("done: n=400 st={0:400}"))
+        assertEquals(GreenLightResult.Flat(400), FakeWatch(flat).test.run())
+        // One movement does not hide it.
+        val moved = listOf(line("start"), stats("178.06"), stats("29.91"), stats("900.00"), stats("28.05"), line("done: n=400 st={0:400}"))
+        assertEquals(GreenLightResult.Flat(400), FakeWatch(moved).test.run())
+        // The working run of #42.
+        val pulse = listOf(line("start"), stats("1963.55"), stats("1259.18"), stats("1189.29"), line("done: n=400 st={0:400}"))
+        assertEquals(GreenLightResult.Works(400), FakeWatch(pulse).test.run())
+        // Unusable statuses stay their own result, however flat the readings are.
+        val unusable = listOf(line("start"), stats("31.66"), stats("25.24"), stats("31.01"), line("done: n=400 st={-1:400}"))
+        assertEquals(GreenLightResult.NoSignal(400, mapOf(-1 to 400)), FakeWatch(unusable).test.run())
+        // Too few statistics to tell.
+        val short = listOf(line("start"), stats("178.06"), stats("29.91"), line("done: n=200 st={0:200}"))
+        assertEquals(GreenLightResult.Works(200), FakeWatch(short).test.run())
+    }
+
+    @Test fun flatReadingsBelongToTheirOwnRunAndPath() = runBlocking {
+        // Statistics left in the log by an earlier run are not counted.
+        val earlier = listOf(stats("29.00"), stats("29.00"), stats("29.00"), stats("29.00"))
+        val now = listOf(line("start"), stats("1963.55"), stats("1259.18"), stats("1189.29"), line("done: n=400 st={0:400}"))
+        assertEquals(GreenLightResult.Works(400), FakeWatch(earlier + now).test.run())
+
+        val onDemand = "PPG_ON_DEMAND[GREEN]"
+        val both = listOf(
+            od("start"), line("start"),
+            stats("173.90", onDemand), stats("1963.55"), stats("30.03", onDemand), stats("1259.18"), stats("30.47", onDemand), stats("1189.29"),
+            od("done: n=2000 st={0:2000}"), line("done: n=400 st={0:400}"),
+        )
+        val report = FakeWatch(both).test.run(GreenLightMode.Both)
+        assertEquals(GreenLightResult.Flat(2000), report[GreenLightSource.OnDemand])
+        assertEquals(GreenLightResult.Works(400), report[GreenLightSource.Continuous])
+    }
+
     @Test fun readsTheLauncherFromResolveActivityOutput() {
         val out = "priority=0 preferredOrder=0\n$pkg/.main.MainActivity\n"
         assertEquals(".main.MainActivity", GreenLightTest.parseLauncher(out, pkg))
