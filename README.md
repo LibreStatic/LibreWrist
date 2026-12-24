@@ -680,8 +680,9 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
 
 - :mag: **Samsung Health+ starts the Vitals baseline from zero after a reinstall** ([#73](https://github.com/LibreStatic/LibreWrist/issues/73))
   - **Status:** not confirmed yet. After Samsung Health+ is rebuilt or installed again, the 7-night Vitals baseline does not count the nights that were already synced, so it needs 7 new nights. The reporter got the past nights counted in a local build that also adds the synced history of the past 28 days to the baseline.
-- :mag: **On Android 17 the patcher says Developer options are hidden and cannot pair with this phone's Wireless debugging** ([#77](https://github.com/LibreStatic/LibreWrist/issues/77))
-  - **Status:** not confirmed yet. The reporter suspects that Android 17 always returns 0 to apps for the Developer options setting the patcher reads, so it asks to unlock Developer options that are already on. Without that pairing, the self-test cannot check that this phone sees the watch's Health Monitor.
+- :construction: **On Android 17 the patcher says Developer options are hidden and cannot pair with this phone's Wireless debugging** ([#77](https://github.com/LibreStatic/LibreWrist/issues/77))
+  - **Cause:** Android 17 can report that Developer options are off even when they are on. The patcher then opens About phone instead of Wireless debugging.
+  - **Status:** the reporter completed pairing on a Pixel 8 Pro with a local fix and the guide advanced after Wireless debugging was switched off and back on. The fix has not been released yet.
   - **Workaround:** none known for the pairing. The other checks and the ECG transfer work without it.
 - :mag: **On Xiaomi HyperOS (Android 16) this phone's Wireless debugging pairs, but the connection then fails** ([#85](https://github.com/LibreStatic/LibreWrist/issues/85))
   - **Status:** not confirmed yet. Pairing succeeds and LibreWrist is listed under **Paired devices**, but after about 15 seconds the patcher reports "The Wireless debugging connect service was not found": the phone does not announce the connection service where the patcher looks for it. The reporter got it working in a local build that also accepts the connection port by hand.
