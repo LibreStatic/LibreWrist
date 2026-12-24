@@ -8,6 +8,7 @@
 // Output (merged into every variant's assets):
 //   owncode/injections/{watch-mod,alarm-fork}.dex    one classes.dex each
 //   owncode/tools/keep-awake.dex                     helper the patcher runs on the watch during installs
+//   owncode/tools/trust-refresh.apk                  unsigned, codeless (patcher-app/trust-refresh)
 //   owncode/apps/shm-bridge-{watch,phone}.apk      unsigned (the catalogue `ownApp` path with "/" as "-")
 //   catalogue/{catalogue.json,catalogue.json.sig,catalogue.pub}
 //
@@ -136,6 +137,39 @@ abstract class BuildOwnCode @Inject constructor(private val exec: ExecOperations
         dir.walkTopDown().filter { it.isFile && it.extension == "java" }.map { it.path }.sorted().toList().toTypedArray()
 }
 
+/** Links a resource-free, codeless APK from its manifest with aapt2 alone (unsigned). */
+@CacheableTask
+abstract class LinkManifestApk @Inject constructor(private val exec: ExecOperations) : DefaultTask() {
+    @get:InputFile @get:PathSensitive(PathSensitivity.RELATIVE) abstract val manifest: RegularFileProperty
+    @get:Input abstract val minSdk: Property<Int>
+    @get:Input abstract val targetSdk: Property<Int>
+    @get:Input abstract val buildToolsVersion: Property<String>
+    @get:Input abstract val platformApi: Property<String>
+    @get:Internal abstract val buildToolsDir: Property<File>
+    @get:Internal abstract val platformJar: Property<File>
+    @get:InputFiles @get:PathSensitive(PathSensitivity.NONE) abstract val toolFiles: ConfigurableFileCollection
+    @get:OutputFile abstract val output: RegularFileProperty
+
+    @TaskAction
+    fun link() {
+        val aapt2 = File(buildToolsDir.get(), "aapt2")
+        val missing = listOf(platformJar.get(), aapt2).filter { !it.isFile }
+        if (missing.isNotEmpty()) throw GradleException(
+            "Missing Android SDK pieces for the own-code assets: ${missing.joinToString()} " +
+                "(set ANDROID_HOME, BUILD_TOOLS_VERSION=${buildToolsVersion.get()}, PLATFORM_API=${platformApi.get()})")
+        val out = output.get().asFile.also { it.parentFile.mkdirs() }
+        val log = ByteArrayOutputStream()
+        val r = exec.exec {
+            commandLine(
+                aapt2.path, "link", "-o", out.path, "-I", platformJar.get().path, "--manifest", manifest.get().asFile.path,
+                "--min-sdk-version", minSdk.get().toString(), "--target-sdk-version", targetSdk.get().toString(),
+            )
+            standardOutput = log; errorOutput = log; isIgnoreExitValue = true
+        }
+        if (r.exitValue != 0) throw GradleException("aapt2 link failed (exit ${r.exitValue}):\n$log")
+    }
+}
+
 val stagingDir = layout.buildDirectory.dir("intermediates/ownCode")
 
 fun registerBuild(name: String, out: String, apk: Boolean, cfg: BuildOwnCode.() -> Unit) =
@@ -177,6 +211,18 @@ val keepAwake = registerBuild("buildKeepAwakeDex", "owncode/tools/keep-awake.dex
     sources.set(repoRoot.resolve("patcher-app/keep-awake/src"))
     javaRelease.set(8); minSdk.set(30)
 }
+// The codeless helper of the self-test's watch settings repair, signed on the phone at repair time.
+val trustRefresh = tasks.register<LinkManifestApk>("buildTrustRefreshApk") {
+    group = "build"
+    manifest.set(repoRoot.resolve("patcher-app/trust-refresh/AndroidManifest.xml"))
+    minSdk.set(30); targetSdk.set(36)
+    buildToolsVersion.set(btVersion)
+    platformApi.set(apiLevel)
+    buildToolsDir.set(btDir)
+    platformJar.set(pjFile)
+    toolFiles.from(btDir.map { File(it, "aapt2") }, pjFile)
+    output.set(stagingDir.map { it.file("owncode/tools/trust-refresh.apk") })
+}
 val bridgeWatch = bridge("watch", 30, 36)
 val bridgePhone = bridge("phone", 29, 35)
 
@@ -200,7 +246,7 @@ abstract class AssembleOwnCodeAssets @Inject constructor(private val fs: FileSys
 val ownCodeAssets = tasks.register<AssembleOwnCodeAssets>("ownCodeAssets") {
     group = "build"
     description = "Builds the placeholder-form own-code assets and copies the signed catalogue."
-    dependsOn(watchMod, alarmFork, keepAwake, bridgeWatch, bridgePhone)
+    dependsOn(watchMod, alarmFork, keepAwake, trustRefresh, bridgeWatch, bridgePhone)
     built.set(stagingDir)
     catalogue.from(
         repoRoot.resolve("catalogue/catalogue.json"), repoRoot.resolve("catalogue/catalogue.json.sig"),

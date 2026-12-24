@@ -261,6 +261,25 @@ and starts a `GuideSession` for each guided hand-off; the service stays inert wi
 build compiles `src/guideOff`, which binds `installedGuide` to `NoGuide`, so their APKs contain neither
 the service nor its code.
 
+## Watch settings link (self-test row and repair)
+
+**Cause.** Google Play services on the watch publishes a trust list (the `/trusted_packages` Data Layer item) that
+says which phone package may read a watch package's Data Layer items. If the phone never received or processed it,
+Galaxy Wearable's watch plugin reads nothing for every watch setting and silently drops changes. This happens when a
+watch returns to a phone after it was moved to other phones: the phone keeps its sequence high-water mark, so the
+watch does not send the old item again. It resends the list only when the content changes.
+
+**Detection.** The self-test reads the same Wear Data Layer dump as the capability check (once per run, parsed in
+memory only). Its section "Nodes with trusted peers data processed" lists node ids without a separator, so the
+watch's id is tested with `contains`. A dump without the section is reported as not checkable. The row is a warning,
+never a failure, and is "not needed" when no watch plugin is installed on the phone.
+
+**Repair.** The patcher bundles a codeless helper (`patcher-app/trust-refresh`, package `io.openshm.trustrefresh`)
+that declares `wear-trusted-peer-packages` naming only itself with an all-zero certificate digest: it changes the
+list and trusts nobody. The helper is signed on the phone with the user's key, installed on the watch, and always
+uninstalled again, also after a failure or cancellation. The phone is polled until it processes the list; the
+uninstall publishes the list once more.
+
 ## Device-free tests
 
 - `shm-bridge/watch/test/run-tests.sh` — watch mux, link policy, association store, TLS channel.

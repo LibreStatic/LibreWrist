@@ -12,6 +12,8 @@ import io.openshm.patcher.data.SetupSession
 import io.openshm.patcher.data.Device
 import io.openshm.patcher.data.PrefsSetupJournal
 import io.openshm.patcher.data.ownSigner
+import io.openshm.patcher.data.signingKeyStore
+import io.openshm.patcher.engine.Patcher
 import io.openshm.patcher.device.SessionPhoneInstaller
 import io.openshm.patcher.ui.screens.install.signerMatch
 import android.util.Log
@@ -95,9 +97,16 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     private var saved = false
     private var rerunOnResume = false
     private var reinstalling = false
+    private var refreshingTrust = false
+
+    /** A repair is changing the watch: no run, navigation result or other fix may cancel it. */
+    private val repairing get() = reinstalling || refreshingTrust
 
     /** A reinstall of the watch app ran past its uninstall in this session: another one is no longer offered. */
     private var reinstallTried = false
+
+    /** The watch settings repair ran in this session: a row still missing afterwards says it was not enough. */
+    private var trustRefreshTried = false
 
     init {
         io.openshm.patcher.data.InstallConsent.attach(io.openshm.patcher.data.PrefsConsent(application))
@@ -112,9 +121,11 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                 saveIfFinished()
             }
             SelfTestEvent.AskAgain -> _state.update { it.askAgain() }
-            SelfTestEvent.Rerun -> if (!reinstalling) start()
+            SelfTestEvent.Rerun -> if (!repairing) start()
             SelfTestEvent.ConfirmReinstall -> reinstallWatchApp()
             SelfTestEvent.DismissReinstall -> _state.update { it.copy(confirmingReinstall = false) }
+            SelfTestEvent.ConfirmTrustRefresh -> refreshWatchTrust()
+            SelfTestEvent.DismissTrustRefresh -> _state.update { it.copy(confirmingTrustRefresh = false) }
             // Handled by the screen host: they need navigation and the activity.
             is SelfTestEvent.Fix, SelfTestEvent.Share -> Unit
         }
@@ -130,11 +141,18 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         val fix = row.fix ?: return null
         if (fix == SelfTestFix.ReinstallWatchApp) {
             // Asked first, and only while no run is under way; never navigates.
-            if (rowId == WEAR_ROW_ID && !reinstalling && !_state.value.running && runner.wearWatchOutput() != null) {
+            if (rowId == WEAR_ROW_ID && !repairing && !_state.value.running && runner.wearWatchOutput() != null) {
                 _state.update { it.copy(confirmingReinstall = true) }
             }
             return null
         }
+        if (fix == SelfTestFix.RefreshWatchTrust) {
+            if (rowId == WATCH_SETTINGS_ROW_ID && !repairing && !_state.value.running) {
+                _state.update { it.copy(confirmingTrustRefresh = true) }
+            }
+            return null
+        }
+        if (repairing && fix == SelfTestFix.WatchGrants) return null
         if (fix == SelfTestFix.WatchGrants) {
             val outputId = outputOfWatchGrantsRow(rowId) ?: return null
             val plan = watchGrantFix(
@@ -198,7 +216,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     private fun reinstallWatchApp() {
         _state.update { it.copy(confirmingReinstall = false) }
         val out = runner.wearWatchOutput() ?: return
-        if (reinstalling || _state.value.running) return
+        if (repairing || _state.value.running) return
         reinstalling = true
         val application = getApplication<Application>()
         val pkg = out.packageName(session.packagePrefix)
@@ -268,6 +286,83 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    /**
+     * The confirmed repair of the watch settings row (see [WatchTrustRefresh]): the bundled helper is signed with the
+     * user's key, installed on the watch, waited for and uninstalled, then the checks run again. Same guards as
+     * [reinstallWatchApp]; running past the limit still uninstalls the helper.
+     */
+    private fun refreshWatchTrust() {
+        _state.update { it.copy(confirmingTrustRefresh = false) }
+        if (repairing || _state.value.running) return
+        refreshingTrust = true
+        val application = getApplication<Application>()
+        _state.update { it.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(status = CheckStatus.Running, detail = SelfTestText(R.string.selftest_trust_progress)) } }
+        job = viewModelScope.launch {
+            val dir = File(application.cacheDir, "trust-refresh")
+            var result: TrustRefreshResult = TrustRefreshResult.Stopped(TrustRefreshProblem.Unreachable)
+            try {
+                result = withTimeoutOrNull(TRUST_REFRESH_LIMIT_MS) {
+                    watchLease.using {
+                        val device = AdbWatchDevice(watchLease)
+                        val apk = File(dir, "helper.apk")
+                        var watchDump: WearDataLayerDump? = null
+                        suspend fun phoneState() = classifyWearTrust(
+                            (readPhoneWearDump() as? PhoneWearRead.Read)?.let { parseWearDataLayerDump(it.dump.text) },
+                            watchDump,
+                        )
+                        WatchTrustRefresh(
+                            readState = {
+                                watchDump = watchLease.client().shell(WEAR_DUMP_COMMAND).takeIf { it.isSuccess }?.let { parseWearDataLayerDump(it.stdout) }
+                                phoneState()
+                            },
+                            phoneProcessed = { phoneState() == WearTrustState.Processed },
+                            helperInstalled = { device.isInstalled(TRUST_HELPER_PACKAGE) },
+                            prepare = { prepareTrustHelper(dir, apk) },
+                            install = { device.install(apk) {} is InstallResult.Success },
+                            uninstall = { device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !device.isInstalled(TRUST_HELPER_PACKAGE) },
+                            log = { Log.i(TAG, it) },
+                            onWaiting = { _state.update { s -> s.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(detail = SelfTestText(R.string.selftest_trust_waiting)) } } },
+                        ).run()
+                    }
+                } ?: TrustRefreshResult.NotYet(helperLeft = false) // unknown here; the checks look for the helper
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "watch settings repair failed: ${e.javaClass.simpleName}")
+            } finally {
+                dir.deleteRecursively()
+                refreshingTrust = false
+            }
+            val stopped = result as? TrustRefreshResult.Stopped
+            if (stopped == null) {
+                trustRefreshTried = true
+                start()
+            } else {
+                _state.update {
+                    it.withRow(WATCH_SETTINGS_ROW_ID) { row ->
+                        row.copy(status = CheckStatus.Warning, detail = SelfTestText(stopped.problem.errorRes()), fix = SelfTestFix.RefreshWatchTrust)
+                    }
+                }
+                saveIfFinished()
+            }
+        }
+    }
+
+    /** Writes the bundled helper, signed with the user's key, to [apk]; false when that fails. */
+    private suspend fun prepareTrustHelper(dir: File, apk: File): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val application = getApplication<Application>()
+            dir.mkdirs()
+            val unsigned = File(dir, "unsigned.apk")
+            application.assets.open(TRUST_HELPER_ASSET).use { input -> unsigned.outputStream().use { input.copyTo(it) } }
+            Patcher.signStandalone(unsigned, apk, signingKeyStore(application).load(), TRUST_HELPER_MIN_SDK)
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "preparing the watch helper failed: ${e.javaClass.simpleName}")
+            false
+        }
+    }
+
     /** True when the phone's Wear Data Layer now sees [pkg]'s capabilities from the watch. */
     private suspend fun phoneSeesWatchApp(pkg: String): Boolean {
         val phone = (readPhoneWearDump() as? PhoneWearRead.Read)?.let { parseWearDataLayerDump(it.dump.text) }
@@ -281,7 +376,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
 
     /** The screen is in front again; after a fix the checks run once more. */
     fun onResumed() {
-        if (rerunOnResume) {
+        if (rerunOnResume && !repairing) {
             rerunOnResume = false
             start()
         }
@@ -318,7 +413,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         _state.value = runner.initial()
         job = viewModelScope.launch {
             watchLease.using { runner.run(_state) }
-            _state.update { applyReinstallFallback(it, reinstallTried) }
+            _state.update { applyTrustRefreshFallback(applyReinstallFallback(it, reinstallTried), trustRefreshTried) }
             saveIfFinished()
         }
     }
@@ -379,7 +474,8 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     }
 
     override fun onCleared() {
-        watchLease.close()
+        // A cancelled repair still has to remove its helper over this lease: close it once the job has ended.
+        job?.invokeOnCompletion { watchLease.close() } ?: watchLease.close()
         super.onCleared()
     }
 
@@ -392,6 +488,11 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
 
         /** Upper bound of a whole reinstall (uninstall, two installs, the wait for the phone, each phone read). */
         const val REINSTALL_LIMIT_MS = 15 * 60_000L
+
+        /** Upper bound of the whole watch settings repair; the helper is uninstalled even past it. */
+        const val TRUST_REFRESH_LIMIT_MS = 10 * 60_000L
+        const val TRUST_HELPER_ASSET = "owncode/tools/trust-refresh.apk"
+        const val TRUST_HELPER_MIN_SDK = 30
 
         /** Phases that need the user (a settings screen or a code): the silent attempt gives up there. */
         /** The attempt stopped to ask the user for pairing (or for Wireless debugging to be turned on). */
@@ -417,6 +518,12 @@ private fun ReinstallProblem.fixAfter(): SelfTestFix = when (this) {
     ReinstallProblem.Install, ReinstallProblem.GrantsReview, ReinstallProblem.GrantsFailed -> SelfTestFix.InstallWatch
     ReinstallProblem.BuildFile -> SelfTestFix.Build
     else -> SelfTestFix.ReinstallWatchApp
+}
+
+private fun TrustRefreshProblem.errorRes(): Int = when (this) {
+    TrustRefreshProblem.Unreachable -> R.string.selftest_trust_error_unreachable
+    TrustRefreshProblem.Prepare -> R.string.selftest_trust_error_prepare
+    TrustRefreshProblem.Install -> R.string.selftest_trust_error_install
 }
 
 /** [text] with every occurrence of [prefix] replaced by `<prefix>`; a blank or very short prefix is left alone. */

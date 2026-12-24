@@ -467,7 +467,9 @@ The patcher runs these checks:
 - it confirms what is installed on both devices, with which signature;
 - it confirms that permissions are granted;
 - it checks that no copy of our apps from an earlier package prefix is left on either device;
-- it checks that the bridge link between the phone and the watch is up.
+- it checks that the bridge link between the phone and the watch is up;
+- it checks that watch settings from Galaxy Wearable can reach the watch, when Galaxy Wearable's watch plugin is
+  installed, and can repair it.
 
 It then asks you a few questions about what you see on the devices. When every check passes, you
 are done. **Share report** produces a report with versions and results only, which is useful if

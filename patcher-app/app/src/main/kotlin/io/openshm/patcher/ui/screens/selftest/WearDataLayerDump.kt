@@ -38,6 +38,11 @@ internal data class WearDataLayerDump(
     val apps: List<WearAppBlock>,
     /** Node id to the package fields of the apps whose data from that node is held back. */
     val denylist: Map<String, List<String>>,
+    /**
+     * The node ids whose trusted-peers data this device has processed, as printed: the ids run together without a
+     * separator, so test one with `contains`. Null when the dump has no such section (it is then unknown).
+     */
+    val processedNodes: String? = null,
 ) {
     /** Nothing at all could be read: the command failed or its output is not this service's dump. */
     val isEmpty: Boolean get() = reachable.isEmpty() && apps.isEmpty() && denylist.isEmpty()
@@ -77,6 +82,7 @@ private fun parse(output: String): WearDataLayerDump {
     val reachable = ArrayList<WearNode>()
     val apps = ArrayList<WearAppBlock>()
     var denylist: Map<String, List<String>> = emptyMap()
+    var processedNodes: String? = null
 
     var inTable = false
     var currentApp: Pair<String, String>? = null
@@ -100,6 +106,12 @@ private fun parse(output: String): WearDataLayerDump {
         val line = lines[i]
         i++
         val trimmed = line.trim()
+        if (trimmed.startsWith(PROCESSED_NODES_HEADER)) {
+            inTable = false
+            closeApp()
+            processedNodesAt(lines, i)?.let { processedNodes = it }
+            continue
+        }
         if (trimmed.startsWith("Reachable Nodes:")) {
             inTable = true
             continue
@@ -150,7 +162,24 @@ private fun parse(output: String): WearDataLayerDump {
         if (trimmed.isNotEmpty()) closeApp()
     }
     closeApp()
-    return WearDataLayerDump(reachable, apps, denylist)
+    return WearDataLayerDump(reachable, apps, denylist, processedNodes)
+}
+
+private const val PROCESSED_NODES_HEADER = "Nodes with trusted peers data processed:"
+
+/**
+ * The text from line [start] up to the first `=` run, which Google Play services prints right after the last node id
+ * (with no line break when there is at least one). Null when no `=` run follows, as the shape is then unknown.
+ */
+private fun processedNodesAt(lines: List<String>, start: Int): String? {
+    val ids = StringBuilder()
+    for (i in start until lines.size) {
+        val line = lines[i]
+        val end = line.indexOf('=')
+        if (end >= 0) return ids.append(line.substring(0, end).trim()).toString()
+        ids.append(line.trim())
+    }
+    return null
 }
 
 /** `{nodeId=[AppKey[pkg,sha], ...], nodeId2=[...]}` (one line); entries that do not parse are skipped. */
@@ -245,9 +274,12 @@ internal suspend fun safeWearShell(command: String, onFailure: (java.io.IOExcept
         null
     }
 
-/** True when a remote watch node is reachable, by the same rule [classifyWearDataLayer] uses for its watch ids. */
-private fun WearDataLayerDump.showsWatch(): Boolean =
-    reachable.any { it.isWatch } || apps.flatMap { it.nodes }.any { it.isWatch && !it.unreachable && !it.local }
+/** The ids of the watches this dump's device can reach: the node table's and the reachable remote capability nodes'. */
+private fun WearDataLayerDump.reachableWatchIds(): Set<String> =
+    (reachable.filter { it.isWatch }.map { it.id } +
+        apps.flatMap { it.nodes }.filter { it.isWatch && !it.unreachable && !it.local }.map { it.nodeId }).toSet()
+
+private fun WearDataLayerDump.showsWatch(): Boolean = reachableWatchIds().isNotEmpty()
 
 /** What the self-test makes of the two dumps for one package. */
 internal enum class WearDataLayerVerdict {
@@ -282,12 +314,44 @@ internal fun classifyWearDataLayer(pkg: String, phone: WearDataLayerDump?, watch
     if (phone == null) return WearDataLayerVerdict.PhoneUnavailable
     if (phone.isEmpty) return WearDataLayerVerdict.NoWearService
     val entries = phone.entriesOf(pkg)
-    val watchIds = (phone.reachable.filter { it.isWatch }.map { it.id } +
-        phone.apps.flatMap { it.nodes }.filter { it.isWatch && !it.unreachable && !it.local }.map { it.nodeId }).toSet()
+    val watchIds = phone.reachableWatchIds()
     if (watchIds.isEmpty()) return WearDataLayerVerdict.WatchNotSeen
     if (entries.any { it.isWatch && !it.unreachable && it.capabilities.isNotEmpty() }) return WearDataLayerVerdict.Seen
     if (watchIds.any { id -> phone.denylist[id].orEmpty().any { matchesWearPackage(it, GMS_PACKAGE) } }) return WearDataLayerVerdict.TransferPending
     val watchKnown = watch != null && !watch.isEmpty && watch.apps.isNotEmpty()
     if (watchKnown && watch!!.entriesOf(pkg).none { it.local && it.capabilities.isNotEmpty() }) return WearDataLayerVerdict.WatchNotPublishing
     return WearDataLayerVerdict.NotReceived
+}
+
+/** Whether the phone has processed the watch's trusted-peers data, without which settings sent to the watch are dropped. */
+internal enum class WearTrustState {
+    /** There is no phone dump: this phone's Wireless debugging could not be used. */
+    PhoneUnavailable,
+
+    /** Neither Google Play services nor Wear OS China expose a Wear Data Layer service. */
+    NoWearService,
+
+    /** The phone lists no watch among the reachable nodes. */
+    WatchNotSeen,
+
+    /** The phone's dump has no processed-nodes section. */
+    Unknown,
+
+    Processed,
+    Missing,
+}
+
+/**
+ * Classifies [phone] (null when it could not be read). The watch checked is the one [watch] (the watch's own dump)
+ * names as its local node, if the phone sees it; otherwise every watch the phone sees must be processed.
+ */
+internal fun classifyWearTrust(phone: WearDataLayerDump?, watch: WearDataLayerDump?): WearTrustState {
+    if (phone == null) return WearTrustState.PhoneUnavailable
+    if (phone.isEmpty) return WearTrustState.NoWearService
+    val watchIds = phone.reachableWatchIds()
+    if (watchIds.isEmpty()) return WearTrustState.WatchNotSeen
+    val processed = phone.processedNodes ?: return WearTrustState.Unknown
+    val localIds = watch?.apps.orEmpty().flatMap { it.nodes }.filter { it.local }.map { it.nodeId }.toSet()
+    val checked = localIds.intersect(watchIds).ifEmpty { watchIds }
+    return if (checked.all { it in processed }) WearTrustState.Processed else WearTrustState.Missing
 }

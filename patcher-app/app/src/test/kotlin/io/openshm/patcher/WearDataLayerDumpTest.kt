@@ -5,6 +5,8 @@ import io.openshm.patcher.ui.screens.selftest.WEAR_DUMP_COMMAND
 import io.openshm.patcher.ui.screens.selftest.WEAR_DUMP_COMMAND_CN
 import io.openshm.patcher.ui.screens.selftest.WearDataLayerDump
 import io.openshm.patcher.ui.screens.selftest.WearDataLayerVerdict
+import io.openshm.patcher.ui.screens.selftest.WearTrustState
+import io.openshm.patcher.ui.screens.selftest.classifyWearTrust
 import io.openshm.patcher.ui.screens.selftest.classifyWearDataLayer
 import io.openshm.patcher.ui.screens.selftest.matchesWearPackage
 import io.openshm.patcher.ui.screens.selftest.pairingMiss
@@ -30,6 +32,8 @@ internal fun wearDump(
     denylist: String = "{}",
     localCaps: List<String> = listOf("+ capability_bp", "+ capability_ecg"),
     watchIsLocal: Boolean = false,
+    /** The nodes whose trusted-peers data is processed; null leaves the whole section out. */
+    processed: List<String>? = listOf(watchNodeId),
 ): String {
     val field = if (hidden) "<hidden#${Integer.toHexString(PKG.hashCode())}>" else PKG
     val watchFlags = if (watchIsLocal) "local, isWatch: true" else "1 hops, isWatch: true"
@@ -40,6 +44,12 @@ internal fun wearDump(
         appendLine("                                 cloud :      cloud :    1 :    false :    false")
         if (watchInTable) appendLine("              Galaxy Watch5 Pro (8KTT) :   $watchNodeId :    1 :     true :     true")
         appendLine()
+        if (processed != null) {
+            appendLine("    Nodes with trusted peers data processed:")
+            // Google Play services prints the ids with no separator, directly followed by the rule.
+            appendLine((if (processed.isEmpty()) "    " else "      " + processed.joinToString("")) + "=================")
+            appendLine("    Remote Peer Maps")
+        }
         appendLine("97-CapabilityService")
         appendLine("    Capabilities:")
         appendLine("        App <<hidden#aaaaaaaa>, $GMS_SHA>:")
@@ -114,6 +124,53 @@ class WearDataLayerDumpTest {
         assertTrue(parseWearDataLayerDump("Can't find service: wearable\n").isEmpty)
         assertTrue(parseWearDataLayerDump("\u0000�{{{=[[[\n  App <\n  Node \"\n+ x\n    Denylist filter\n{a=[AppKey[").let { it.apps.isEmpty() && it.reachable.isEmpty() })
         assertTrue(parseWearDataLayerDump("Reachable Nodes:\n name : id\n   x : y : z\n").reachable.isEmpty())
+    }
+
+    // trusted-peers data
+
+    @Test
+    fun `the processed nodes are read from the dump, broken, healthy, concatenated or absent`() {
+        val broken = "    Nodes with trusted peers data processed:\n    =================\n    Remote Peer Maps\n"
+        assertEquals("", parseWearDataLayerDump(broken).processedNodes)
+        val healthy = "    Nodes with trusted peers data processed:\n      ddb4a2ee=================\n    Remote Peer Maps\n" +
+            "      Remote Peer Map for node: ddb4a2ee; Size: 8\n"
+        assertEquals("ddb4a2ee", parseWearDataLayerDump(healthy).processedNodes)
+        assertEquals("ddb4a2ee5367a223", parseWearDataLayerDump(wearDump(processed = listOf("ddb4a2ee", "5367a223"))).processedNodes)
+        assertNull(parseWearDataLayerDump(wearDump(processed = null)).processedNodes)
+        // The section does not swallow what follows it.
+        assertEquals(3, parseWearDataLayerDump(wearDump(processed = emptyList())).apps.size)
+        assertEquals(listOf("cloud", "ddb4a2ee"), parseWearDataLayerDump(wearDump()).reachable.map { it.id })
+    }
+
+    private fun trust(phone: String?, watch: String? = null) =
+        classifyWearTrust(phone?.let(::parseWearDataLayerDump), watch?.let(::parseWearDataLayerDump))
+
+    @Test
+    fun `every trust verdict`() {
+        assertEquals(WearTrustState.PhoneUnavailable, trust(null))
+        assertEquals(WearTrustState.NoWearService, trust("No services match: x\n"))
+        assertEquals(WearTrustState.WatchNotSeen, trust(wearDump(watchInTable = false, watchCaps = emptyList())))
+        assertEquals(WearTrustState.Unknown, trust(wearDump(processed = null)))
+        assertEquals(WearTrustState.Processed, trust(wearDump()))
+        assertEquals(WearTrustState.Missing, trust(wearDump(processed = emptyList())))
+        assertEquals(WearTrustState.Processed, trust(wearDump(processed = listOf("5367a223", "ddb4a2ee"))))
+    }
+
+    @Test
+    fun `only the watch over ADB is checked when it names a node the phone sees`() {
+        // Two watches: the other one is processed, the one over ADB is not (and the reverse).
+        fun phone(processed: List<String>) = wearDump(processed = processed).replace(
+            "                                 cloud :      cloud :    1 :    false :    false",
+            "                                 cloud :      cloud :    1 :    false :    false\n" +
+                "                      Other Watch :   77aa77aa :    1 :     true :     true",
+        )
+        val overAdb = wearDump(watchIsLocal = true)
+        assertEquals(WearTrustState.Missing, trust(phone(listOf("77aa77aa")), overAdb))
+        assertEquals(WearTrustState.Processed, trust(phone(listOf("ddb4a2ee")), overAdb))
+        // Without the watch's own id, every watch must be processed.
+        assertEquals(WearTrustState.Missing, trust(phone(listOf("ddb4a2ee"))))
+        assertEquals(WearTrustState.Missing, trust(phone(listOf("ddb4a2ee")), wearDump(watchNodeId = "99999999", watchIsLocal = true)))
+        assertEquals(WearTrustState.Processed, trust(phone(listOf("ddb4a2ee", "77aa77aa"))))
     }
 
     // classification

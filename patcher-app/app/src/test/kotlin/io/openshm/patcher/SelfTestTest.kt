@@ -31,6 +31,8 @@ import io.openshm.patcher.ui.screens.selftest.SelfTestRunner
 import io.openshm.patcher.ui.screens.selftest.SelfTestSection
 import io.openshm.patcher.ui.screens.selftest.SelfTestText
 import io.openshm.patcher.ui.screens.selftest.SelfTestUiState
+import io.openshm.patcher.ui.screens.selftest.TRUST_HELPER_PACKAGE
+import io.openshm.patcher.ui.screens.selftest.applyTrustRefreshFallback
 import io.openshm.patcher.ui.screens.selftest.WatchShell
 import io.openshm.patcher.ui.screens.selftest.answer
 import io.openshm.patcher.ui.screens.selftest.applyReinstallFallback
@@ -234,6 +236,118 @@ class SelfTestRunnerTest {
     }
 
     private fun automated(state: SelfTestUiState) = state.rows().filter { !it.isHuman }
+
+    private fun withWatchPlugin() {
+        val plugin = world.catalogue.platform.companionApp.watchPlugins.first()
+        world.installed[plugin] = InstalledPackage("1.0", setOf(CERT), null)
+    }
+
+    private fun settingsRow() = run().row("watch-settings-link")
+
+    @Test
+    fun `watch settings are not needed without a watch plugin on the phone`() {
+        world.phoneWearDump = wearDump(processed = emptyList())
+        val row = settingsRow()
+        assertEquals(CheckStatus.Passed, row.status)
+        assertEquals(R.string.selftest_detail_trust_not_needed, row.detail?.res)
+    }
+
+    @Test
+    fun `watch settings pass when processed, with the phone dump read once per run`() {
+        withWatchPlugin()
+        val state = run()
+        val row = state.row("watch-settings-link")
+        assertEquals(CheckStatus.Passed, row.status)
+        assertEquals(R.string.selftest_detail_trust_ok, row.detail?.res)
+        val ids = state.rows().map { it.id }
+        assertEquals(ids.indexOf("watch-data-layer") + 1, ids.indexOf("watch-settings-link"))
+        assertEquals(1, world.phoneDumpCalls)
+        // The next run reads the phone again.
+        run()
+        assertEquals(2, world.phoneDumpCalls)
+    }
+
+    @Test
+    fun `missing watch settings data warns with the repair and never blocks`() {
+        withWatchPlugin()
+        world.phoneWearDump = wearDump(processed = emptyList())
+        val state = run()
+        val row = state.row("watch-settings-link")
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_trust_missing, row.detail?.res)
+        assertEquals(SelfTestFix.RefreshWatchTrust, row.fix)
+        assertEquals(0, state.failedCount)
+
+        val after = applyTrustRefreshFallback(state, tried = true).row("watch-settings-link")
+        assertEquals(R.string.selftest_detail_trust_not_enough, after.detail?.res)
+        assertEquals(SelfTestFix.RefreshWatchTrust, after.fix)
+        assertEquals(CheckStatus.Warning, after.status)
+        assertEquals(row, applyTrustRefreshFallback(state, tried = false).row("watch-settings-link"))
+    }
+
+    @Test
+    fun `a passing row is left alone by the repair fallback`() {
+        withWatchPlugin()
+        val state = run()
+        assertEquals(state, applyTrustRefreshFallback(state, tried = true))
+    }
+
+    @Test
+    fun `missing watch settings data without the watch over ADB offers pairing`() {
+        withWatchPlugin()
+        world.watchConnected = false
+        world.phoneWearDump = wearDump(processed = emptyList())
+        val row = settingsRow()
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(SelfTestFix.WatchPair, row.fix)
+    }
+
+    @Test
+    fun `watch settings without a phone dump reuse the phone step and details`() {
+        withWatchPlugin()
+        world.phoneWearDump = null
+        for ((miss, detail) in listOf(
+            PhoneAdbMiss.Other to R.string.selftest_detail_wear_phone_unavailable,
+            PhoneAdbMiss.NotPaired to R.string.selftest_detail_wear_phone_not_paired,
+            PhoneAdbMiss.WirelessDebuggingOff to R.string.selftest_detail_wear_phone_debugging_off,
+        )) {
+            world.phoneMiss = miss
+            val row = settingsRow()
+            assertEquals(CheckStatus.Warning, row.status)
+            assertEquals(detail, row.detail?.res)
+            assertEquals(SelfTestFix.PhoneAdb, row.fix)
+        }
+    }
+
+    @Test
+    fun `watch settings without a service, a watch or the section only warn without a fix`() {
+        withWatchPlugin()
+        fun expect(detail: Int) {
+            val row = settingsRow()
+            assertEquals(CheckStatus.Warning, row.status)
+            assertEquals(detail, row.detail?.res)
+            assertNull(row.fix)
+        }
+        world.phoneWearDump = "No services match: com.google.android.wearable.app.cn\n"
+        expect(R.string.selftest_detail_wear_no_service)
+        world.phoneWearDump = wearDump(watchInTable = false, watchCaps = emptyList())
+        expect(R.string.selftest_detail_wear_watch_not_seen)
+        world.phoneWearDumpFromChina = true
+        expect(R.string.selftest_detail_wear_watch_not_seen_cn)
+        world.phoneWearDumpFromChina = false
+        world.phoneWearDump = wearDump(processed = null)
+        expect(R.string.selftest_detail_trust_unknown)
+    }
+
+    @Test
+    fun `a helper left on the watch warns and offers the repair again`() {
+        withWatchPlugin()
+        world.watchInstalled[TRUST_HELPER_PACKAGE] = "/data/app/~~x==/helper/base.apk"
+        val row = settingsRow()
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_trust_helper_left, row.detail?.res)
+        assertEquals(SelfTestFix.RefreshWatchTrust, row.fix)
+    }
 
     @Test
     fun `the Wear Data Layer row passes when the phone sees the watch capabilities`() {
@@ -644,8 +758,8 @@ class SelfTestRunnerTest {
     fun `watch not connected skips every watch row with a pairing fix and runs no command`() {
         world.watchConnected = false
         val state = run()
-        // The Wear Data Layer row is checked from the phone, so it is not skipped (its watch part is optional).
-        val watchRows = state.sections[1].rows.filter { it.id != "watch-data-layer" }
+        // The Wear Data Layer and watch settings rows are checked from the phone, so they are not skipped (their watch part is optional).
+        val watchRows = state.sections[1].rows.filter { it.id != "watch-data-layer" && it.id != "watch-settings-link" }
         assertTrue(watchRows.isNotEmpty())
         for (row in watchRows) {
             assertEquals(row.id, CheckStatus.Warning, row.status)
@@ -653,6 +767,7 @@ class SelfTestRunnerTest {
             assertEquals(SelfTestFix.WatchPair, row.fix)
         }
         assertEquals(CheckStatus.Passed, state.row("watch-data-layer").status)
+        assertEquals(R.string.selftest_detail_trust_not_needed, state.row("watch-settings-link").detail?.res)
         assertTrue(world.watchCommands.isEmpty())
         // The phone side is unaffected.
         assertEquals(CheckStatus.Passed, state.row("phone-pkg-shm-phone").status)

@@ -1,0 +1,149 @@
+package io.openshm.patcher
+
+import io.openshm.patcher.ui.screens.selftest.TrustRefreshProblem
+import io.openshm.patcher.ui.screens.selftest.TrustRefreshResult
+import io.openshm.patcher.ui.screens.selftest.WatchTrustRefresh
+import io.openshm.patcher.ui.screens.selftest.WearTrustState
+import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.yield
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class WatchTrustRefreshTest {
+    private val calls = mutableListOf<String>()
+    private var state = WearTrustState.Missing
+    private var stateThrows = false
+    private var helper = false
+    private var prepared = true
+    private var installResults = ArrayDeque(listOf(true))
+    private var uninstallResults = ArrayDeque<Boolean>()
+    private var processedAfter = 1
+    private var polls = 0
+    private var pollThrows = false
+    private var waited = 0L
+    private var pause: suspend (Long) -> Unit = { waited += it }
+
+    private fun refresh() = WatchTrustRefresh(
+        readState = { calls += "state"; if (stateThrows) throw IOException("unreachable"); state },
+        phoneProcessed = {
+            calls += "poll"
+            polls++
+            if (pollThrows) throw IOException("closed")
+            polls >= processedAfter
+        },
+        helperInstalled = { calls += "helper"; helper },
+        prepare = { calls += "prepare"; prepared },
+        install = { calls += "install"; installResults.removeFirstOrNull() ?: false },
+        uninstall = { calls += "uninstall"; uninstallResults.removeFirstOrNull() ?: true },
+        pause = { pause(it) },
+    )
+
+    private fun run() = runBlocking { refresh().run() }
+
+    private fun count(call: String) = calls.count { it == call }
+
+    @Test
+    fun `installs, waits for the phone and removes the helper`() {
+        processedAfter = 3
+        assertEquals(TrustRefreshResult.Fixed, run())
+        assertEquals(listOf("state", "helper", "prepare", "install", "poll", "poll", "poll", "uninstall"), calls)
+        assertEquals(15_000L, waited)
+    }
+
+    @Test
+    fun `an unreachable watch or an unreadable phone changes nothing`() {
+        stateThrows = true
+        assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Unreachable), run())
+        assertEquals(listOf("state"), calls)
+        calls.clear()
+        stateThrows = false
+        state = WearTrustState.PhoneUnavailable
+        assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Unreachable), run())
+        assertEquals(listOf("state"), calls)
+    }
+
+    @Test
+    fun `a helper that cannot be prepared changes nothing`() {
+        prepared = false
+        helper = true
+        assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Prepare), run())
+        assertEquals(listOf("state", "helper", "prepare"), calls)
+    }
+
+    @Test
+    fun `already processed only removes a leftover helper`() {
+        state = WearTrustState.Processed
+        helper = true
+        assertEquals(TrustRefreshResult.Fixed, run())
+        assertEquals(listOf("state", "helper", "uninstall"), calls)
+    }
+
+    @Test
+    fun `a leftover helper is removed before the install`() {
+        helper = true
+        assertEquals(TrustRefreshResult.Fixed, run())
+        assertEquals(listOf("state", "helper", "prepare", "uninstall", "install", "poll", "uninstall"), calls)
+    }
+
+    @Test
+    fun `a failing install is retried once and still uninstalls`() {
+        installResults = ArrayDeque(listOf(false, false))
+        assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Install), run())
+        assertEquals(2, count("install"))
+        assertEquals(1, count("uninstall"))
+        assertEquals(0, count("poll"))
+    }
+
+    @Test
+    fun `the uninstall publishes again, which can finish a timed out wait`() {
+        processedAfter = 14
+        assertEquals(TrustRefreshResult.Fixed, run())
+        assertEquals(12 + 2, count("poll"))
+        assertEquals(calls.indexOf("uninstall"), calls.indexOf("poll") + 12)
+    }
+
+    @Test
+    fun `never processed ends as not yet after both waits`() {
+        processedAfter = Int.MAX_VALUE
+        assertEquals(TrustRefreshResult.NotYet(helperLeft = false), run())
+        assertEquals(12 + 6, count("poll"))
+        assertEquals(90_000L, waited)
+        assertEquals(1, count("uninstall"))
+    }
+
+    @Test
+    fun `a failing uninstall is retried once and reported`() {
+        uninstallResults = ArrayDeque(listOf(false, false))
+        assertEquals(TrustRefreshResult.FixedButHelperLeft, run())
+        assertEquals(2, count("uninstall"))
+        calls.clear()
+        polls = 0
+        processedAfter = Int.MAX_VALUE
+        installResults = ArrayDeque(listOf(true))
+        uninstallResults = ArrayDeque(listOf(false, false))
+        assertEquals(TrustRefreshResult.NotYet(helperLeft = true), run())
+    }
+
+    @Test
+    fun `an IOException while polling still uninstalls`() {
+        pollThrows = true
+        assertEquals(TrustRefreshResult.NotYet(helperLeft = false), run())
+        assertEquals(1, count("uninstall"))
+    }
+
+    @Test
+    fun `cancellation still uninstalls`() = runBlocking {
+        val waiting = CompletableDeferred<Unit>()
+        pause = { waiting.complete(Unit); awaitCancellation() }
+        val job = launch { refresh().run() }
+        waiting.await()
+        yield()
+        job.cancelAndJoin()
+        assertEquals(listOf("state", "helper", "prepare", "install", "uninstall"), calls)
+    }
+}

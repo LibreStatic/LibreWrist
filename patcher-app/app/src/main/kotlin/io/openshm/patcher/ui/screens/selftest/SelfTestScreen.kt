@@ -52,8 +52,8 @@ data class SelfTestText(@StringRes val res: Int, val args: List<String> = emptyL
 internal fun SelfTestText.asString(): String = stringResource(res, *args.toTypedArray())
 
 /** The existing screen a failed row can send the user to. */
-/** How a row gets repaired: a screen to open, or [WatchGrants] and [ReinstallWatchApp], applied in place over watch ADB. */
-enum class SelfTestFix { InstallPhone, InstallWatch, WatchPair, Build, DisableStock, DevMode, WearablePairing, WearableTroubleshoot, WatchGrants, ReinstallWatchApp, Review, PhoneAdb }
+/** How a row gets repaired: a screen to open, or [WatchGrants], [ReinstallWatchApp] and [RefreshWatchTrust], applied in place over watch ADB. */
+enum class SelfTestFix { InstallPhone, InstallWatch, WatchPair, Build, DisableStock, DevMode, WearablePairing, WearableTroubleshoot, WatchGrants, ReinstallWatchApp, RefreshWatchTrust, Review, PhoneAdb }
 
 data class SelfTestRow(
     val id: String,
@@ -84,6 +84,8 @@ data class SelfTestUiState(
     val manualReused: Boolean = false,
     /** Asks the user to confirm reinstalling the watch app (the Fix of the Wear Data Layer row). */
     val confirmingReinstall: Boolean = false,
+    /** Asks the user to confirm the repair of the watch settings link (the Fix of its row). */
+    val confirmingTrustRefresh: Boolean = false,
 ) {
     private val allRows get() = sections.flatMap { it.rows }
     val passedCount: Int get() = allRows.count { it.status == CheckStatus.Passed }
@@ -150,6 +152,8 @@ sealed interface SelfTestEvent {
     data object Rerun : SelfTestEvent
     data object ConfirmReinstall : SelfTestEvent
     data object DismissReinstall : SelfTestEvent
+    data object ConfirmTrustRefresh : SelfTestEvent
+    data object DismissTrustRefresh : SelfTestEvent
     data class Answer(val yes: Boolean) : SelfTestEvent
     data object AskAgain : SelfTestEvent
 }
@@ -165,6 +169,9 @@ fun SelfTestScreen(
     val split = state.splitIndex()
     if (state.confirmingReinstall) {
         ReinstallWatchAppDialog(onConfirm = { onEvent(SelfTestEvent.ConfirmReinstall) }, onDismiss = { onEvent(SelfTestEvent.DismissReinstall) })
+    }
+    if (state.confirmingTrustRefresh) {
+        TrustRefreshDialog(onConfirm = { onEvent(SelfTestEvent.ConfirmTrustRefresh) }, onDismiss = { onEvent(SelfTestEvent.DismissTrustRefresh) })
     }
     // A question to answer, or a failed check to fix.
     UnattendedAttention(state.humanCheck != null || (state.finished && state.failedCount > 0))
@@ -205,6 +212,19 @@ private fun ReinstallWatchAppDialog(onConfirm: () -> Unit, onDismiss: () -> Unit
         title = { Text(stringResource(R.string.selftest_reinstall_title)) },
         text = { Text(stringResource(R.string.selftest_reinstall_body)) },
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.selftest_reinstall_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+/** Asks before the helper app is installed on the watch for the repair of the settings link. */
+@Composable
+private fun TrustRefreshDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    PatcherAlertDialog(
+        modifier = Modifier.testTag("selftest-trust-dialog"),
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.selftest_trust_dialog_title)) },
+        text = { Text(stringResource(R.string.selftest_trust_dialog_body)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.selftest_trust_confirm)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
