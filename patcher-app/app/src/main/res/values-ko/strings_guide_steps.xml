@@ -15,5 +15,5 @@
     <string name="setup_step_unlock_notification">개발자 옵션이 아직 숨겨져 있습니다. 휴대전화 정보에서 빌드 번호를 7번 탭한 다음(Samsung 휴대전화는 소프트웨어 정보 안에 있음) LibreWrist로 돌아오세요.</string>
     <string name="setup_blocked_way_out_install">대신 위의 각 항목을 해당 버튼으로 켜세요.</string>
     <string name="setup_blocked_way_out_unattended">뒤로 가서 무인 모드를 끄고 이 휴대전화를 직접 설정하세요.</string>
-    <string name="setup_step_unlock_hint">개발자 옵션이 보이지 않으면 휴대전화 정보를 열고 빌드 번호를 7번 탭하세요.</string>
+    <string name="setup_step_unlock_hint">개발자 옵션이 보이지 않으면 휴대전화 정보를 열고 빌드 번호를 7번 탭하세요 (Samsung 휴대전화는 소프트웨어 정보 안에 있음).</string>
 </resources>

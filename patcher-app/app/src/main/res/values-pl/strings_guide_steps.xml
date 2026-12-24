@@ -15,5 +15,5 @@
     <string name="setup_step_unlock_notification">Opcje programisty są jeszcze ukryte. W Informacjach o telefonie kliknij 7 razy Numer kompilacji (w telefonach Samsung jest w Informacjach o oprogramowaniu), a potem wróć do LibreWrist.</string>
     <string name="setup_blocked_way_out_install">Zamiast tego włącz każdy element powyżej jego własnym przyciskiem.</string>
     <string name="setup_blocked_way_out_unattended">Wróć i wyłącz tryb bez nadzoru, aby skonfigurować ten telefon ręcznie.</string>
-    <string name="setup_step_unlock_hint">Jeśli nie widzisz opcji programisty, otwórz Informacje o telefonie i kliknij 7 razy Numer kompilacji.</string>
+    <string name="setup_step_unlock_hint">Jeśli nie widzisz opcji programisty, otwórz Informacje o telefonie i kliknij 7 razy Numer kompilacji (w telefonach Samsung jest w Informacjach o oprogramowaniu).</string>
 </resources>

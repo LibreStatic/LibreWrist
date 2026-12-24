@@ -15,5 +15,5 @@
     <string name="setup_step_unlock_notification">Параметры разработчика пока скрыты. В разделе «О телефоне» нажмите 7 раз на «Номер сборки» (на телефонах Samsung — в разделе «Сведения о ПО»), затем вернитесь в LibreWrist.</string>
     <string name="setup_blocked_way_out_install">Вместо этого включите каждый пункт выше его собственной кнопкой.</string>
     <string name="setup_blocked_way_out_unattended">Вернитесь назад и выключите автономный режим, чтобы настроить этот телефон вручную.</string>
-    <string name="setup_step_unlock_hint">Если параметры разработчика не видны, откройте «О телефоне» и нажмите «Номер сборки» 7 раз.</string>
+    <string name="setup_step_unlock_hint">Если параметры разработчика не видны, откройте «О телефоне» и нажмите «Номер сборки» 7 раз (на телефонах Samsung — в разделе «Сведения о ПО»).</string>
 </resources>
