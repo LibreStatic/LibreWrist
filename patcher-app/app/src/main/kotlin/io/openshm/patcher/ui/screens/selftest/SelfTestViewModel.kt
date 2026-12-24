@@ -356,7 +356,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             }
             val stopped = result as? TrustRefreshResult.Stopped
             if (stopped == null) {
-                trustRefreshTried = result is TrustRefreshResult.NotYet
+                if (!removeOnly) trustRefreshTried = result is TrustRefreshResult.NotYet
                 start()
             } else {
                 _state.update {

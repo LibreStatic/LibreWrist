@@ -352,6 +352,19 @@ class SelfTestRunnerTest {
     }
 
     @Test
+    fun `a left helper is reported without a bridge, and old bridges then are not`() {
+        world.leftoverWatch += listOf("io.openshm.u98ff48.shmbridge.watch", TRUST_HELPER_PACKAGE)
+        for (outputs in listOf(listOf("shm-phone", "shm-watch"), listOf("bridge-phone", "shm-watch"))) {
+            val runner = world.runner(outputs)
+            val state = MutableStateFlow(runner.initial())
+            runBlocking { runner.run(state) }
+            val row = state.value.row("watch-leftovers")
+            assertEquals(R.string.selftest_detail_trust_helper_left, row.detail?.res)
+            assertEquals(SelfTestFix.RemoveTrustHelper, row.fix)
+        }
+    }
+
+    @Test
     fun `an app under the helper's name that another key signed is never offered for removal`() {
         world.leftoverWatch += TRUST_HELPER_PACKAGE
         world.foreignLeftovers += TRUST_HELPER_PACKAGE

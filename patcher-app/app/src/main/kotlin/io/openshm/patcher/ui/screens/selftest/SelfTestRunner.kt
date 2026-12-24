@@ -257,7 +257,8 @@ internal class SelfTestRunner(
                     add(Check(SECTION_WATCH, pendingRow(watchGrantsRowId(out.id), text(R.string.selftest_grants_title, out.label), SelfTestFix.WatchGrants)) { watchAccess(it, out) })
                 }
             }
-            if (hasBridge(Device.Watch)) {
+            // Also without a bridge: the watch settings repair can leave its helper on any watch.
+            if (outputs.any { it.device == Device.Watch }) {
                 add(Check(SECTION_WATCH, pendingRow(WATCH_LEFTOVERS_ROW_ID, text(R.string.selftest_leftovers_title), SelfTestFix.InstallWatch)) { watchLeftovers(it) })
             }
             wearPackage()?.let { pkg ->
@@ -489,8 +490,9 @@ internal class SelfTestRunner(
         val listed = context.shell("pm list packages")
         if (!listed.isSuccess) return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_error))
         val installed = PmParsers.parsePackageList(listed.stdout)
+        val oldCopies = if (hasBridge(Device.Watch)) LeftoverBridges.find(catalogue.outputs, Device.Watch, prefix, installed) else emptyList()
         // Besides old copies, the helper that an interrupted watch settings repair left (see [WatchTrustRefresh]).
-        val found = LeftoverBridges.find(catalogue.outputs, Device.Watch, prefix, installed) + installed.filter { it == TRUST_HELPER_PACKAGE }
+        val found = oldCopies + installed.filter { it == TRUST_HELPER_PACKAGE }
         val ours = watchOwnSignatures()
         val signers = found.associateWith { pkg ->
             val dump = context.shell("dumpsys package $pkg")
