@@ -12,17 +12,24 @@ const store = {
 
 const downloadLinks = [...document.querySelectorAll("[data-download]")];
 const variantInputs = [...document.querySelectorAll('input[name="variant"]')];
-// The deployment writes the release into the page (scripts/prerender_release.mjs); a page served
-// without that step has none until loadRelease.
-let release = $("release-data") && LibreWrist.parseRelease(JSON.parse($("release-data").textContent));
+// The release that the deployment wrote into the page (scripts/prerender_release.mjs), if any. It is only
+// for display: the page can come from the cache, so downloads wait for `release`, read from the network.
+let snapshot = $("release-data") && LibreWrist.parseRelease(JSON.parse($("release-data").textContent));
+let release = null;
 
 const selectedInput = () => variantInputs.find((input) => input.checked);
 const selectedVariant = () => selectedInput().value;
 const selectedApk = () => release?.apks[selectedVariant()];
 
 function render() {
-  const apk = selectedApk();
-  for (const link of downloadLinks) link.href = apk?.url ?? LibreWrist.RELEASES_URL;
+  const shown = release ?? snapshot;
+  const apk = shown?.apks[selectedVariant()];
+  // A new deployment can run with an older cached release.js that lacks the wording; the plain texts then stay.
+  const label = (apk && LibreWrist.downloadLabel?.(shown)) ?? "Download the APK";
+  for (const link of downloadLinks) {
+    link.href = selectedApk()?.url ?? LibreWrist.RELEASES_URL;
+    link.querySelector("span").textContent = label;
+  }
   $("choose-label").textContent = selectedVariant() === "default"
     ? "Choose another build"
     : `Build: ${selectedInput().closest("label").querySelector("b").textContent}`;
@@ -31,12 +38,11 @@ function render() {
     $("release-line").textContent = "Android 12 or newer. The button opens the latest release on GitHub.";
     return;
   }
-  for (const link of downloadLinks) link.querySelector("span").textContent = LibreWrist.downloadLabel(release);
   $("hash").textContent = apk.sha256;
   const last = store.get(`downloaded.${selectedVariant()}`);
   // One note at a time: a longer line would wrap and push the page down after a download.
-  const note = !last ? undefined : last.build === release.build ? "already downloaded" : `you had ${last.version}`;
-  $("release-line").textContent = LibreWrist.releaseLine(release, apk, note);
+  const note = !last ? undefined : last.build === shown.build ? "already downloaded" : `you had ${last.version}`;
+  $("release-line").textContent = LibreWrist.releaseLine?.(shown, apk, note) ?? "Android 12 or newer";
 }
 
 let toastTimer;
@@ -64,11 +70,13 @@ async function loadRelease() {
   // A notification tap opens ?download=1. Drop it first so that a reload does not download again.
   const autoDownload = new URLSearchParams(location.search).has("download");
   if (autoDownload) history.replaceState(null, "", location.pathname);
-  if (release) render();
+  if (snapshot) render();
   try {
     release = await LibreWrist.fetchLatest();
   } catch (error) {
     console.warn("Could not read the latest release", error);
+    // The button now opens GitHub's latest release, which can be newer than the snapshot: stop naming a version.
+    snapshot = null;
     render();
     if (autoDownload) toast("The download could not start by itself. Use the button to get the new version.");
     return;

@@ -158,7 +158,9 @@ test("the published page names the release before any script runs", () => {
   };
   const page = readFileSync(new URL("../../site/index.html", import.meta.url), "utf8");
   const html = prerender(page, json);
-  assert.equal(html.split(`data-download href="${url}"`).length, page.split("data-download href=").length);
+  assert.ok(html.includes("<span>Download 1.0.0</span>"));
+  // A cached page must not offer an old APK.
+  assert.ok(!html.includes(`href="${url}"`));
   assert.ok(!html.includes("Download the APK"));
   assert.ok(html.includes(">Released January 1, 2026, 39 MB, Android 12 or newer</p>"));
   const [, data] = /<script type="application\/json" id="release-data">(.*?)<\/script>/.exec(html);
