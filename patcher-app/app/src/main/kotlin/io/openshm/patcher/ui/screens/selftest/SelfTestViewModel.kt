@@ -210,10 +210,10 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** Our signer digests for [pkg] as dumpsys package prints them on the watch: the current key plus earlier recorded ones. */
-    private fun watchOwnSignatures(pkg: String): Set<String> {
+    private suspend fun watchOwnSignatures(pkg: String): Set<String> = withContext(Dispatchers.IO) {
         val earlier = if (pkg == TRUST_HELPER_PACKAGE) TrustHelperSigners(getApplication<Application>()).read()
         else PrefsSetupJournal.get(getApplication()).read().signers.filterKeys { it.startsWith("${Device.Watch.name}:") }.values.map { it.short }
-        return setOfNotNull(ownSigner(getApplication())?.short) + earlier
+        setOfNotNull(ownSigner(getApplication())?.short) + earlier
     }
 
     /**

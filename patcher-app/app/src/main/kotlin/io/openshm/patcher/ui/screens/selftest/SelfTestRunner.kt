@@ -229,7 +229,7 @@ internal class SelfTestRunner(
     /** Who signed a leftover copy on the phone; only ours can be removed by the install step. */
     private val phoneLeftoverSigner: (String) -> SignerMatch = { SignerMatch.Unknown },
     /** Our signer digests as `dumpsys package` prints them on the watch (current key plus earlier recorded ones). */
-    private val watchOwnSignatures: (String) -> Set<String> = { emptySet() },
+    private val watchOwnSignatures: suspend (String) -> Set<String> = { emptySet() },
     /**
      * The output of [WEAR_DUMP_COMMAND] (or [WEAR_DUMP_COMMAND_CN]) on this phone (over its own Wireless debugging,
      * silently), or why no command could be run. Parsed in memory only: it names other apps, so it is never logged or stored.

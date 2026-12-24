@@ -46,8 +46,8 @@ class TrustHelperSigners(private val prefs: SharedPreferences) {
 
     /** Stores [signer] before returning, as it must outlive the process; false when that fails. */
     fun record(signer: String): Boolean = synchronized(TrustHelperSigners::class.java) {
-        val known = read()
-        signer in known || prefs.edit().putStringSet(KEY, known + signer).commit()
+        // Also for a known one: after a failed write the preferences hold it in memory only. Without a change it is cheap.
+        prefs.edit().putStringSet(KEY, read() + signer).commit()
     }
 
     private companion object {
