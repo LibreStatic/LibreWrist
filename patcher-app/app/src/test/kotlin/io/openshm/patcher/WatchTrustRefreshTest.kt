@@ -1,17 +1,11 @@
 package io.openshm.patcher
 
-import io.openshm.patcher.data.Device
-import io.openshm.patcher.data.MemorySetupJournal
-import io.openshm.patcher.data.SetupJournalState
-import io.openshm.patcher.data.SignerRecord
-import io.openshm.patcher.ui.screens.selftest.TRUST_HELPER_PACKAGE
+import io.openshm.patcher.data.TrustHelperSigners
 import io.openshm.patcher.ui.screens.selftest.TrustHelper
 import io.openshm.patcher.ui.screens.selftest.TrustRefreshProblem
 import io.openshm.patcher.ui.screens.selftest.TrustRefreshResult
 import io.openshm.patcher.ui.screens.selftest.WatchTrustRefresh
 import io.openshm.patcher.ui.screens.selftest.WearTrustState
-import io.openshm.patcher.ui.screens.selftest.clearButHelper
-import io.openshm.patcher.ui.screens.selftest.watchSignatures
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -171,19 +165,11 @@ class WatchTrustRefreshTest {
     }
 
     @Test
-    fun `the helper's recorded signer vouches only for the helper and outlives a cleared journal`() {
-        val journal = MemorySetupJournal()
-        journal.installed(Device.Watch, "app", SignerRecord("a", "aa"))
-        journal.installed(Device.Phone, "phone.app", SignerRecord("p", "pp"))
-        journal.installed(Device.Watch, TRUST_HELPER_PACKAGE, SignerRecord("h", "hh"))
-        assertEquals(setOf("aa"), journal.read().watchSignatures())
-        assertEquals(setOf("aa"), journal.read().watchSignatures("app"))
-        assertEquals(setOf("aa", "hh"), journal.read().watchSignatures(TRUST_HELPER_PACKAGE))
-        journal.clearButHelper()
-        assertEquals(setOf(SetupJournalState.key(Device.Watch, TRUST_HELPER_PACKAGE)), journal.read().signers.keys)
-        journal.removed(Device.Watch, TRUST_HELPER_PACKAGE)
-        journal.clearButHelper()
-        assertEquals(SetupJournalState(), journal.read())
+    fun `every key that signed the helper stays known`() {
+        val prefs = MemoryPrefs()
+        assertEquals(emptySet<String>(), TrustHelperSigners(prefs).read())
+        assertEquals(listOf(true, true, true), listOf("aa", "bb", "aa").map { TrustHelperSigners(prefs).record(it) })
+        assertEquals(setOf("aa", "bb"), TrustHelperSigners(prefs).read())
     }
 
     @Test

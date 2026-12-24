@@ -1,8 +1,5 @@
 package io.openshm.patcher.ui.screens.selftest
 
-import io.openshm.patcher.data.Device
-import io.openshm.patcher.data.SetupJournal
-import io.openshm.patcher.data.SetupJournalState
 import java.io.IOException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -13,26 +10,6 @@ internal const val TRUST_HELPER_PACKAGE = "io.openshm.trustrefresh"
 
 /** The helper's own app label, as its manifest has it. */
 internal const val TRUST_HELPER_LABEL = "LibreWrist link helper"
-
-/**
- * The signers recorded for apps the setup installed on the watch, as dumpsys package prints them there. The one
- * recorded for the helper vouches only for the helper itself ([pkg]): a repair is no proof about any other app.
- */
-internal fun SetupJournalState.watchSignatures(pkg: String? = null): Set<String> {
-    val helper = SetupJournalState.key(Device.Watch, TRUST_HELPER_PACKAGE)
-    return signers.filterKeys { it.startsWith("${Device.Watch.name}:") && (it != helper || pkg == TRUST_HELPER_PACKAGE) }
-        .values.mapTo(mutableSetOf()) { it.short }
-}
-
-/**
- * Clears the journal but the helper's signer, which goes only when the helper does: a helper the revert could not
- * verify may still be on the watch, and after a key change nothing else shows that it is ours.
- */
-internal fun SetupJournal.clearButHelper() {
-    val signer = read().signer(Device.Watch, TRUST_HELPER_PACKAGE)
-    clear()
-    signer?.let { installed(Device.Watch, TRUST_HELPER_PACKAGE, it) }
-}
 
 /** Why the repair of the watch settings link stopped. */
 internal enum class TrustRefreshProblem {

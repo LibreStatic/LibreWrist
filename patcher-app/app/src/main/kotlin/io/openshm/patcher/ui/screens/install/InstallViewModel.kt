@@ -42,7 +42,6 @@ import io.openshm.patcher.ui.components.CheckStatus
 import io.openshm.patcher.ui.screens.selftest.BridgeStatus
 import io.openshm.patcher.ui.screens.selftest.ContentResolverBridgeStatus
 import io.openshm.patcher.ui.screens.selftest.ContentResolverPhoneBridge
-import io.openshm.patcher.ui.screens.selftest.watchSignatures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.Channel
@@ -461,7 +460,8 @@ class InstallWatchViewModel(application: Application) : AndroidViewModel(applica
         applied = PrefsAppliedGrants(application),
         ownSignatures = {
             // Our current key, plus the keys recorded for copies the setup installed earlier.
-            setOfNotNull(ownSigner(application)?.short) + PrefsSetupJournal.get(application).read().watchSignatures()
+            val journal = PrefsSetupJournal.get(application).read()
+            setOfNotNull(ownSigner(application)?.short) + journal.signers.filterKeys { it.startsWith("${Device.Watch.name}:") }.values.map { it.short }
         },
         phoneBridge = {
             val session = SetupSession.state.value

@@ -33,6 +33,28 @@ interface ConsentStore {
     fun clear()
 }
 
+/**
+ * The keys that signed the watch settings helper on this phone, as dumpsys package on the watch prints a signer. It
+ * tells which keys are ours, not where a helper is, so it only grows: no removed helper, other watch or new setup
+ * makes an entry wrong, and a helper left on any watch is still recognised after a key change. It counts for no
+ * other app.
+ */
+class TrustHelperSigners(private val prefs: SharedPreferences) {
+    constructor(context: Context) : this(context.applicationContext.getSharedPreferences("trust_helper", Context.MODE_PRIVATE))
+
+    fun read(): Set<String> = prefs.getStringSet(KEY, emptySet()).orEmpty().toSet()
+
+    /** Stores [signer] before returning, as it must outlive the process; false when that fails. */
+    fun record(signer: String): Boolean = synchronized(TrustHelperSigners::class.java) {
+        val known = read()
+        signer in known || prefs.edit().putStringSet(KEY, known + signer).commit()
+    }
+
+    private companion object {
+        const val KEY = "signers"
+    }
+}
+
 class MemoryAppliedGrants : AppliedGrantStore {
     private val map = HashMap<String, Set<String>>()
 

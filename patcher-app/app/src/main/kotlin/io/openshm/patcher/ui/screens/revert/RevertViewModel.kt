@@ -12,6 +12,7 @@ import io.openshm.patcher.data.InstallConsent
 import io.openshm.patcher.data.PrefsAppliedGrants
 import io.openshm.patcher.data.PrefsConsent
 import io.openshm.patcher.data.PrefsSetupJournal
+import io.openshm.patcher.data.TrustHelperSigners
 import io.openshm.patcher.data.SetupSession
 import io.openshm.patcher.data.ownSigner
 import io.openshm.patcher.device.AdbPurpose
@@ -26,7 +27,6 @@ import io.openshm.patcher.ui.nav.Route
 import io.openshm.patcher.ui.screens.install.watchErrorRes
 import io.openshm.patcher.ui.screens.selftest.ContentResolverPhoneBridge
 import io.openshm.patcher.ui.screens.selftest.PrefsSelfTestRecord
-import io.openshm.patcher.ui.screens.selftest.clearButHelper
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +77,7 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
             log = { Log.i(TAG, it) },
             journal = journal.read(),
             ownSigner = ownSigner(application),
+            helperSigners = TrustHelperSigners(application).read(),
             phoneBridge = { authority -> ContentResolverPhoneBridge.forAuthority(application, authority) },
         )
     }
@@ -235,8 +236,8 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
         cleaned = true
         SetupSession.update { it.copy(prefixLocked = false, restoredOutputs = emptySet()) }
         clearStored(builds = true)
-        // Nothing of the setup is left to remember (but see there): the next one is reviewed and recorded from scratch.
-        journal.clearButHelper()
+        // Nothing of the setup is left to remember: the next one is reviewed and recorded from scratch.
+        journal.clear()
         InstallConsent.attach(PrefsConsent(getApplication<Application>()))
         InstallConsent.clear()
         AppCatalogue.current.outputs.forEach { applied.forget(it.id) }

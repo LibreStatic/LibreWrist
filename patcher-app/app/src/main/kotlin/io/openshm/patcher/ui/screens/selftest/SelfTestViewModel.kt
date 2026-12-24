@@ -11,6 +11,7 @@ import io.openshm.patcher.data.AppCatalogue
 import io.openshm.patcher.data.SetupSession
 import io.openshm.patcher.data.Device
 import io.openshm.patcher.data.PrefsSetupJournal
+import io.openshm.patcher.data.TrustHelperSigners
 import io.openshm.patcher.data.ownSigner
 import io.openshm.patcher.data.signingKeyStore
 import io.openshm.patcher.engine.Patcher
@@ -209,8 +210,11 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     }
 
     /** Our signer digests for [pkg] as dumpsys package prints them on the watch: the current key plus earlier recorded ones. */
-    private fun watchOwnSignatures(pkg: String): Set<String> =
-        setOfNotNull(ownSigner(getApplication())?.short) + PrefsSetupJournal.get(getApplication()).read().watchSignatures(pkg)
+    private fun watchOwnSignatures(pkg: String): Set<String> {
+        val earlier = if (pkg == TRUST_HELPER_PACKAGE) TrustHelperSigners(getApplication<Application>()).read()
+        else PrefsSetupJournal.get(getApplication()).read().signers.filterKeys { it.startsWith("${Device.Watch.name}:") }.values.map { it.short }
+        return setOfNotNull(ownSigner(getApplication())?.short) + earlier
+    }
 
     /**
      * The confirmed "reinstall on the watch" fix of the Wear Data Layer row: `pm uninstall -k` and install of the
@@ -346,16 +350,12 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                             prepare = { prepareTrustHelper(dir, apk) },
                             install = {
                                 sameWatch()
-                                // Recorded like the setup's apps, so a helper left behind is still ours after a key change.
-                                ownSigner(application)?.let { PrefsSetupJournal.get(application).installed(Device.Watch, TRUST_HELPER_PACKAGE, it) }
+                                // Recorded first, so a helper left behind is still ours after a key change.
+                                val recorded = withContext(Dispatchers.IO) { ownSigner(application)?.let { TrustHelperSigners(application).record(it.short) } }
+                                if (recorded != true) throw IOException("the helper's signer was not recorded")
                                 device.install(apk) {} is InstallResult.Success
                             },
-                            uninstall = {
-                                sameWatch()
-                                (device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !helperListed()).also { gone ->
-                                    if (gone) PrefsSetupJournal.get(application).removed(Device.Watch, TRUST_HELPER_PACKAGE)
-                                }
-                            },
+                            uninstall = { sameWatch(); device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !helperListed() },
                             log = { Log.i(TAG, it) },
                             onWaiting = { _state.update { s -> s.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(detail = SelfTestText(R.string.selftest_trust_waiting)) } } },
                         ).let { if (removeOnly) it.removeLeftover() else it.run() }
@@ -387,9 +387,12 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    private suspend fun watchSerial(): String = watchLease.client().shell("getprop ro.serialno").stdout.trim()
+    /** The connected watch's serial; [IOException] when it cannot be read, as no two unknown watches count as the same. */
+    private suspend fun watchSerial(): String =
+        watchLease.client().shell("getprop ro.serialno").takeIf { it.isSuccess }?.stdout?.trim()?.ifEmpty { null }
+            ?: throw IOException("the watch's serial cannot be read")
 
-    /** [watchSerial], or null when no watch answers. */
+    /** [watchSerial], or null when no watch answers or it cannot be read. */
     private suspend fun connectedWatchSerial(): String? = try {
         watchSerial()
     } catch (e: IOException) {

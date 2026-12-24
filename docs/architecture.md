@@ -281,8 +281,9 @@ list and trusts nobody. The helper is signed on the phone with the user's key, i
 uninstalled again, also after a failure or cancellation. When that is not possible (the app process dies, or the
 watch disconnects), the self-test's row for copies of earlier setups finds the helper on the watch and offers to
 remove it, and "Undo all changes" removes it too; only a helper that one of our recorded keys signed is removed, and
-that is looked up again right before every uninstall. The helper's signer is recorded for the helper only, and the
-record outlives an undo that could not verify the helper. Each
+that is looked up again right before every uninstall. The keys that signed a helper are kept in a list of their own
+that only grows and counts for no other app, so a left helper stays recognisable after a key change, a repair on
+another watch or an undo. Each
 step checks that the watch is still the one the repair started with. The
 phone is polled until it processes the list; the uninstall publishes the list once more. A helper left on a watch that
 is then replaced by another one stays there until that watch is connected and tested again.

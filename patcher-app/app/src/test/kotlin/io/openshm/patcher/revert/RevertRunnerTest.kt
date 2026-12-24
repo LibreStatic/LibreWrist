@@ -424,4 +424,17 @@ class RevertRunnerTest {
             assertFalse("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
         }
     }
+
+    @Test
+    fun anEarlierHelperKeyCountsForTheHelperOnly() {
+        val (phone, watch) = fullInstall()
+        val other = outputPkg("bridge-watch")
+        watch.kinds[TRUST_HELPER_PACKAGE] = PackageKind.User
+        watch.signers[TRUST_HELPER_PACKAGE] = setOf("dd")
+        watch.signers[other] = setOf("dd")
+        val own = io.openshm.patcher.data.SignerRecord("aa", "bb")
+        runner(phone, watch, ownSigner = own, helperSigners = setOf("cc", "dd")).probeAndRun()
+        assertTrue("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
+        assertFalse("uninstall:$other" in watch.calls)
+    }
 }

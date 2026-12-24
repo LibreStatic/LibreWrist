@@ -93,6 +93,8 @@ class RevertRunner(
     private val log: (String) -> Unit = {},
     private val journal: SetupJournalState = SetupJournalState(),
     private val ownSigner: SignerRecord? = null,
+    /** The keys that ever signed the watch settings helper (see [io.openshm.patcher.data.TrustHelperSigners]). */
+    private val helperSigners: Set<String> = emptySet(),
     /** The phone bridge at a status authority, for revoking the bridges' link; null when it cannot be reached. */
     private val phoneBridge: (String) -> PhoneBridgeLink? = { null },
 ) {
@@ -247,7 +249,7 @@ class RevertRunner(
                 else -> SignerMatch.Unknown
             }
         } else {
-            val expected = setOfNotNull(ownSigner?.short, recorded?.short)
+            val expected = setOfNotNull(ownSigner?.short, recorded?.short) + if (pkg == TRUST_HELPER_PACKAGE) helperSigners else emptySet()
             when (val r = guarded { watch.signatureHashes(pkg) }) {
                 is Call.Ok -> signerMatch(r.value, expected)
                 is Call.Unreachable -> throw Down(r.cause)
