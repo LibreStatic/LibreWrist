@@ -24,21 +24,23 @@ const selectedApk = () => release?.apks[selectedVariant()];
 function render() {
   const shown = release ?? snapshot;
   const apk = shown?.apks[selectedVariant()];
+  const offered = selectedApk();
   // A new deployment can run with an older cached release.js that lacks the wording; the plain texts then stay.
   const label = (apk && LibreWrist.downloadLabel?.(shown)) ?? "Download the APK";
   for (const link of downloadLinks) {
-    link.href = selectedApk()?.url ?? LibreWrist.RELEASES_URL;
+    link.href = offered?.url ?? LibreWrist.RELEASES_URL;
     link.querySelector("span").textContent = label;
   }
   $("choose-label").textContent = selectedVariant() === "default"
     ? "Choose another build"
     : `Build: ${selectedInput().closest("label").querySelector("b").textContent}`;
-  $("hash-row").hidden = !apk?.sha256;
+  // The checksum belongs to the file that the links download, not to the snapshot.
+  $("hash-row").hidden = !offered?.sha256;
+  $("hash").textContent = offered?.sha256 ?? "";
   if (!apk) {
     $("release-line").textContent = "Android 12 or newer. The button opens the latest release on GitHub.";
     return;
   }
-  $("hash").textContent = apk.sha256;
   const last = store.get(`downloaded.${selectedVariant()}`);
   // One note at a time: a longer line would wrap and push the page down after a download.
   const note = !last ? undefined : last.build === shown.build ? "already downloaded" : `you had ${last.version}`;
