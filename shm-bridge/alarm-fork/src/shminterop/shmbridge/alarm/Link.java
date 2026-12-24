@@ -1,5 +1,9 @@
 package shminterop.shmbridge.alarm;
 
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
@@ -50,6 +54,12 @@ public final class Link {
     private static final String PFX = "com.samsung.android.watch.alarm.";
     private static final String ALERT_ACTIVITY = PFX + "activity.CAlarmAlertActivity";
 
+    /** The notification that leads back to the ringing alert (see {@link #showEntry}). */
+    private static final String ENTRY_CHANNEL = "shmbridge_ringing";
+    private static final int ENTRY_ID = 1;
+    /** Longer than the app lets an alert ring (about 5 min): removes a notification nothing cancelled. */
+    private static final long ENTRY_MAX_MS = 10 * 60_000L;
+
     private static final Handler sHandler = new Handler(Looper.getMainLooper());
     private static Runnable sKillRunnable;
     /** The alert of the last start: the user's action names it, a stop only ends the start it names. */
@@ -76,6 +86,7 @@ public final class Link {
                         started(c, data);
                         // Only a start that went through replaces the alert the user may still act on.
                         sShown.started(alert, start);
+                        showEntry(c, data);
                     } catch (Exception e) {
                         Log.e(TAG, "start failed", e);
                         // The bridge already gave the alert to this ring: it takes that back. A replay
@@ -92,6 +103,7 @@ public final class Link {
                             done.run();
                             return;
                         }
+                        hideEntry(c);
                         try { local(c, new Intent(PFX + "C_ACTION_ALARM_COMMON_STOP_ALERT_AND_SERVICE")); }
                         catch (Exception e) { Log.e(TAG, "stop local", e); }
                         try { local(c, new Intent(PFX + "C_ACTION_LOCAL_ALARM_STOP_ALERT_SERVICE")); }
@@ -140,12 +152,53 @@ public final class Link {
     }
 
     /**
-     * Brings the ringing alert back on top. Dismissing a copy in Samsung's Alarm app opens that app
-     * over the fork's alert, which then keeps ringing out of sight. The alert is singleInstance and
-     * excluded from recents, so getAppTasks() does not list it; getRunningTasks() still returns the
-     * caller's own tasks. Starting the activity again brings the existing instance to the front (a
-     * new one is never created: it is only started when it is already running). Runs inside
-     * LinkActivity, which is in the foreground, so the start is allowed.
+     * Posts a silent notification that opens the ringing alert. Another app can cover the alert (the
+     * call screen, then the watch face after Home), which is excluded from recents, and the app's own
+     * foreground notification has no icon, so without this one the alarm rings with no way back to it.
+     */
+    private static void showEntry(Context c, String data) {
+        try {
+            CharSequence app = c.getApplicationInfo().loadLabel(c.getPackageManager());
+            String label = new JSONObject(new JSONObject(data).getString("alarmItem")).optString("alarmName");
+            NotificationManager nm = c.getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(
+                    new NotificationChannel(ENTRY_CHANNEL, app, NotificationManager.IMPORTANCE_LOW));
+            PendingIntent open = PendingIntent.getActivity(c, 0,
+                    new Intent(c, LinkActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            .putExtra(EXTRA_PATH, "/c_alarm/front"),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            nm.notify(ENTRY_CHANNEL, ENTRY_ID, new Notification.Builder(c, ENTRY_CHANNEL)
+                    .setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                    .setContentTitle(label.isEmpty() ? app : label)
+                    .setCategory(Notification.CATEGORY_ALARM)
+                    .setOngoing(true)
+                    .setLocalOnly(true)
+                    .setTimeoutAfter(ENTRY_MAX_MS)
+                    .setContentIntent(open)
+                    .build());
+        } catch (Exception e) {
+            // The alert rings without it.
+            Log.w(TAG, "ringing notification", e);
+        }
+    }
+
+    private static void hideEntry(Context c) {
+        try {
+            c.getSystemService(NotificationManager.class).cancel(ENTRY_CHANNEL, ENTRY_ID);
+        } catch (Exception e) {
+            Log.w(TAG, "ringing notification", e);
+        }
+    }
+
+    /**
+     * Brings the ringing alert back on top when something covered it and it keeps ringing out of
+     * sight: a call, the watch face after Home, or Samsung's Alarm app, which opens when the user
+     * dismisses a copy there. The alert is singleInstance and excluded from recents, so
+     * getAppTasks() does not list it; getRunningTasks() still returns the caller's own tasks.
+     * Starting the activity again brings the existing instance to the front (a new one is never
+     * created: it is only started when it is already running). Runs inside LinkActivity, which is
+     * in the foreground, so the start is allowed.
      */
     @SuppressWarnings("deprecation")
     private static void front(Context c) {
@@ -158,6 +211,14 @@ public final class Link {
                 return;
             }
         }
+        // Without a screen the alert may still ring (it is only starting): the notification stays then.
+        for (android.app.ActivityManager.RunningServiceInfo s : am.getRunningServices(Integer.MAX_VALUE)) {
+            if (C_ALARM_SERVICE.equals(s.service.getClassName())) {
+                Log.i(TAG, "front: the alert has no screen yet");
+                return;
+            }
+        }
+        hideEntry(c);
         Log.i(TAG, "front: no alert running");
     }
 
@@ -216,7 +277,10 @@ public final class Link {
      * instead of sending it to the Wear nodes, it hands it to the bridge.
      */
     public static void send(Context c, String path, String data) {
-        if ("/w_alarm/dismiss".equals(path) || "/w_alarm/snooze".equals(path)) sShown.acted();
+        if ("/w_alarm/dismiss".equals(path) || "/w_alarm/snooze".equals(path)) {
+            sShown.acted();
+            hideEntry(c);
+        }
         out(c, new Intent().putExtra(EXTRA_PATH, path)
                 .putExtra(EXTRA_DATA, data)
                 .putExtra(EXTRA_ALERT, sShown.alert()));
