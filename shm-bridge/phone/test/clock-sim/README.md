@@ -82,7 +82,8 @@ adb logcat -v epoch -s ClockSim SHMBridgeComms
 `--ez xiaomi true` posts what Xiaomi Clock 18.33.0 posts on HyperOS 4: no category, Chinese action
 titles, the reminder under another id (not ongoing, no full-screen intent), and a snooze countdown that
 reuses the ring's id on `channel_id_deskclock_snooze`. The snooze's alarm clock has no show intent.
-`--el other_s N` adds an alarm clock without an owner to a running case.
+`--el other_s N` adds an alarm clock without an owner to a running case. `--es dismiss` and `--es snooze`
+set the action titles of another language.
 
 ```bash
 sim=com.android.deskclock/test.deskclock.sim.MainActivity
@@ -95,6 +96,9 @@ adb shell am start --activity-single-top -n "$sim" --el other_s 90
 - Phone bridge 1.16: `alarm/next` keeps T (`next_alarm_clock_long used`), `alarm/ring` at T and after a
   snooze, `alarm/stop` when it is snoozed. The reminders log `alarm/seen` only: they never ring (with
   notification sync on they are mirrored as ordinary notifications, as in 1.15).
+- With `--es dismiss Arrêter --es snooze Reporter`: phone bridge 1.16 logs `snooze=false` in `alarm/seen`
+  and `step 1 (notification action): no action` when the watch snoozes or dismisses; 1.17 logs
+  `snooze=true` and `sent`.
 
 ## Silent bedtime (#57)
 

@@ -36,7 +36,8 @@ public final class MainActivity extends Activity {
             Sim.otherApp(this, other);
             return "Another alarm clock in " + other + " s";
         }
-        Sim.setXiaomi(this, i.getBooleanExtra("xiaomi", false));
+        Sim.setXiaomi(this, i.getBooleanExtra("xiaomi", false), i.getStringExtra("dismiss"),
+                i.getStringExtra("snooze"));
         if (i.getBooleanExtra("cancel", false)) {
             Sim.cancelAll(this);
             Sim.log("cancelled everything");
