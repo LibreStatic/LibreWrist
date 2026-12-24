@@ -755,6 +755,27 @@ class WatchInstallRunnerTest {
     }
 
     @Test
+    fun theReplacementOfARemovedCopyIsSentEvenWhenTheWatchCannotTellThatItIsGone() = runBlocking {
+        val pkg = "$prefix.a"
+        val queryFailed = AdbException.CommandFailed("pm list packages", ShellResult(1, "", "failed"))
+        val conflict = InstallResult.Failure("INSTALL_FAILED_UPDATE_INCOMPATIBLE", "signatures do not match", InstallResult.Stage.COMMIT)
+        val device = FakeDevice().apply {
+            kinds[pkg] = PackageKind.User
+            installFor = { if (uninstalled.isEmpty()) conflict else InstallResult.Success(1) }
+            uninstallResult = { kindThrows = queryFailed; UninstallResult.Success }
+        }
+        val journal = io.openshm.patcher.data.MemorySetupJournal()
+        val r = WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, journal = journal)
+        val s = state(item("a"))
+        r.run(s)
+        assertEquals(pkg, s.value.conflict?.packageName)
+        r.reinstall(s)
+        assertEquals(listOf(pkg), device.uninstalled)
+        assertEquals(CheckStatus.Passed, s.value.items[0].status)
+        assertTrue(journal.read().freshlyInstalled(Device.Watch, pkg))
+    }
+
+    @Test
     fun aFailedRequiredGrantStopsTheRun() = runBlocking {
         val device = FakeDevice().apply { failGrant = { it is AdbGrant.Permission } }
         val s = state(item("a", required, optionalGrant), item("b"))

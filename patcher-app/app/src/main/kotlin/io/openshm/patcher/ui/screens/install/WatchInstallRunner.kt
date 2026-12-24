@@ -206,6 +206,21 @@ internal class WatchInstallRunner(
         }
     }
 
+    /** The package [reinstall] uninstalled, while the run that puts it back lasts. */
+    private var removedForReinstall: String? = null
+
+    /**
+     * Whether the watch has no copy of [pkg]. When the watch cannot tell, the [IOException] stops the install before
+     * anything is sent: the grants and the undo depend on the answer, and a retry can still get it. Only a copy that
+     * [reinstall] just removed counts as absent then, so its replacement is never held back.
+     */
+    private suspend fun isAbsent(pkg: String): Boolean = try {
+        device.packageKind(pkg) == PackageKind.Missing
+    } catch (e: IOException) {
+        if (pkg != removedForReinstall) throw e
+        true
+    }
+
     /** True when the package is installed. */
     private suspend fun install(state: MutableStateFlow<InstallUiState>, index: Int, file: File): Boolean {
         val item = state.value.items[index]
@@ -223,8 +238,7 @@ internal class WatchInstallRunner(
         // A fresh install starts without grants: what earlier runs applied went with the old copy.
         var fresh = false
         val result = try {
-            // When this cannot be told, nothing is sent: the grants and the undo depend on it, and a retry can still tell.
-            if (device.packageKind(item.packageName) == PackageKind.Missing) {
+            if (isAbsent(item.packageName)) {
                 applied.forget(item.outputId)
                 fresh = true
             }
@@ -277,7 +291,7 @@ internal class WatchInstallRunner(
     suspend fun reinstall(state: MutableStateFlow<InstallUiState>) {
         if (!consentGate(state, consented)) return
         state.update { it.copy(running = true) }
-        val conflictOutput = state.value.conflict?.outputId
+        val conflict = state.value.conflict
         val removed = try {
             uninstallConflict(
                 state,
@@ -291,8 +305,13 @@ internal class WatchInstallRunner(
         }
         if (removed) {
             // The removed copy took its grants along: none of them counts as turned off by the user.
-            conflictOutput?.let { applied.forget(it) }
-            run(state)
+            conflict?.let { applied.forget(it.outputId) }
+            removedForReinstall = conflict?.packageName
+            try {
+                run(state)
+            } finally {
+                removedForReinstall = null
+            }
         }
     }
 
