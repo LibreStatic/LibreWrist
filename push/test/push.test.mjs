@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import { afterEach, test } from "node:test";
 import worker, { isPushEndpoint } from "../src/index.js";
 import { sendAll, vapidHeader } from "../send.mjs";
+import { prerender } from "../../scripts/prerender_release.mjs";
 import "../../site/release.js";
 
 const API = "https://push.test";
@@ -146,6 +147,23 @@ test("the release comes from the page, and from GitHub only when that fails", as
   pageStatus = 404;
   assert.equal((await LibreWrist.fetchLatest()).version, "1.0.0");
   assert.deepEqual(asked, ["release.json", "https://api.github.com/repos/LibreStatic/LibreWrist/releases/latest"]);
+});
+
+test("the published page names the release before any script runs", () => {
+  const url = "https://github.com/LibreStatic/LibreWrist/releases/download/patcher-v1.0.0-r1/openshm-patcher-1.0.0-r1.apk";
+  const json = {
+    tag_name: "</script>",
+    published_at: "2026-01-01T23:30:00Z",
+    assets: [{ name: "openshm-patcher-1.0.0-r1.apk", browser_download_url: url, size: 39_400_000 }],
+  };
+  const page = readFileSync(new URL("../../site/index.html", import.meta.url), "utf8");
+  const html = prerender(page, json);
+  assert.equal(html.split(`data-download href="${url}"`).length, page.split("data-download href=").length);
+  assert.ok(!html.includes("Download the APK"));
+  assert.ok(html.includes(">Released January 1, 2026, 39 MB, Android 12 or newer</p>"));
+  const [, data] = /<script type="application\/json" id="release-data">(.*?)<\/script>/.exec(html);
+  assert.deepEqual(JSON.parse(data), json);
+  assert.throws(() => prerender("<body></body>", json));
 });
 
 test("release assets are matched to the right build", () => {

@@ -31,6 +31,17 @@
     return release;
   }
 
+  // The wording is shared with scripts/prerender_release.mjs: when the page's script writes these texts
+  // again, nothing changes on screen.
+  const downloadLabel = (release) => `Download ${release.version}`;
+
+  function releaseLine(release, apk, note = "Android 12 or newer") {
+    // In UTC, because the deployment cannot know the visitor's time zone.
+    const date = new Date(release.publishedAt)
+      .toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+    return `Released ${date}, ${Math.round(apk.size / 1e6)} MB, ${note}`;
+  }
+
   async function fetchRelease(url) {
     const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
     if (!response.ok) throw new Error(`${url} answered ${response.status}`);
@@ -69,5 +80,5 @@
     if (!response.ok) throw new Error(`The notification server answered ${response.status}`);
   }
 
-  globalThis.LibreWrist = { RELEASES_URL, parseRelease, fetchLatest, subscribe, postEndpoint };
+  globalThis.LibreWrist = { RELEASES_URL, parseRelease, downloadLabel, releaseLine, fetchLatest, subscribe, postEndpoint };
 })();

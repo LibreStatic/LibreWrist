@@ -12,7 +12,9 @@ const store = {
 
 const downloadLinks = [...document.querySelectorAll("[data-download]")];
 const variantInputs = [...document.querySelectorAll('input[name="variant"]')];
-let release = null;
+// The deployment writes the release into the page (scripts/prerender_release.mjs); a page served
+// without that step has none until loadRelease.
+let release = $("release-data") && LibreWrist.parseRelease(JSON.parse($("release-data").textContent));
 
 const selectedInput = () => variantInputs.find((input) => input.checked);
 const selectedVariant = () => selectedInput().value;
@@ -29,13 +31,12 @@ function render() {
     $("release-line").textContent = "Android 12 or newer. The button opens the latest release on GitHub.";
     return;
   }
-  for (const link of downloadLinks) link.querySelector("span").textContent = `Download ${release.version}`;
+  for (const link of downloadLinks) link.querySelector("span").textContent = LibreWrist.downloadLabel(release);
   $("hash").textContent = apk.sha256;
-  const date = new Date(release.publishedAt).toLocaleDateString("en", { day: "numeric", month: "long", year: "numeric" });
   const last = store.get(`downloaded.${selectedVariant()}`);
   // One note at a time: a longer line would wrap and push the page down after a download.
-  const note = !last ? "Android 12 or newer" : last.build === release.build ? "already downloaded" : `you had ${last.version}`;
-  $("release-line").textContent = `Released ${date}, ${Math.round(apk.size / 1e6)} MB, ${note}`;
+  const note = !last ? undefined : last.build === release.build ? "already downloaded" : `you had ${last.version}`;
+  $("release-line").textContent = LibreWrist.releaseLine(release, apk, note);
 }
 
 let toastTimer;
@@ -63,6 +64,7 @@ async function loadRelease() {
   // A notification tap opens ?download=1. Drop it first so that a reload does not download again.
   const autoDownload = new URLSearchParams(location.search).has("download");
   if (autoDownload) history.replaceState(null, "", location.pathname);
+  if (release) render();
   try {
     release = await LibreWrist.fetchLatest();
   } catch (error) {

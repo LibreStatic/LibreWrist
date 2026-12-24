@@ -10,6 +10,7 @@ on:
     paths:
       - "site/**"
       - "scripts/build_site.sh"
+      - "scripts/prerender_release.mjs"
       - "docs/media/**"
       - "docs/images/walkthrough/**"
       - ".github/workflows/pages.yml"
@@ -55,6 +56,14 @@ jobs:
             > "$RUNNER_TEMP/release.json" \
             && mv "$RUNNER_TEMP/release.json" "$RUNNER_TEMP/site/" \
             || echo "::warning::no latest release could be read; publishing the page without release.json"
+
+      # The page then shows the version from its first paint, also on a slow connection.
+      - name: Write the release into the page
+        run: |
+          if [ -f "$RUNNER_TEMP/site/release.json" ]; then
+            node scripts/prerender_release.mjs "$RUNNER_TEMP/site" \
+              || echo "::warning::the page is published without the release in its HTML"
+          fi
 
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
