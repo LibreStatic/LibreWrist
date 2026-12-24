@@ -29,6 +29,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Keeps the phone's Wireless debugging fallback alive while the user is in Developer options: a
@@ -48,18 +49,33 @@ class SelfAdbService : Service() {
     private var notifier: SelfAdbPairingNotifier? = null
     private var settingsWatch: AutoCloseable? = null
 
+    /** The attempt this instance works for and the start that asked for it; main thread only, like [job]. */
+    private var attempt = 0L
+    private var startId = 0
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         Log.i(LOG_TAG, "service start, attempt phase=${SelfAdbController.state.value.phase}")
         createChannel()
         startForeground(NOTIFICATION_ID, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        if (job?.isActive == true) return START_NOT_STICKY
-        if (!SelfAdbController.state.value.active) {
+        val current = SelfAdbController.state.value
+        val busy = job?.isActive == true
+        this.startId = startId
+        if (busy && (!current.active || current.attempt == attempt)) return START_NOT_STICKY
+        if (!current.active) {
             Log.i(LOG_TAG, "service stops: no attempt is active")
-            stopSelf()
+            stopSelf(startId)
             return START_NOT_STICKY
         }
+        // The next attempt began before this instance was done with the last one.
+        if (busy) {
+            Log.i(LOG_TAG, "service moves on to the next attempt")
+            job?.cancel()
+            releaseNotifier()
+        }
+        val mine = current.attempt
+        attempt = mine
         val identities = AdbDevices.identities(this)
         val connectIdentity = identities.phoneConnect()
         val pairingIdentity = identities.phonePairing()
@@ -75,8 +91,8 @@ class SelfAdbService : Service() {
             fresh.start()
         } catch (e: AdbException.Notifications) {
             Log.i(LOG_TAG, "service stops: notifications not allowed")
-            SelfAdbController.fail(e.message, needsNotifications = true)
-            stopSelf()
+            SelfAdbController.fail(e.message, needsNotifications = true, attempt = mine)
+            stopSelf(startId)
             return START_NOT_STICKY
         }
         notifier = fresh
@@ -101,7 +117,7 @@ class SelfAdbService : Service() {
                         // Before the owner takes the connection, so its work runs with the app in view.
                         if (comeBack) bringAppToFront(it.client)
                     }
-                    SelfAdbController.onSession(it)
+                    SelfAdbController.onSession(it, mine)
                     Log.i(LOG_TAG, "attempt phase=${SelfAdbController.state.value.phase}")
                 }
             }
@@ -110,32 +126,36 @@ class SelfAdbService : Service() {
                     SelfAdbController.state,
                     onTimeout = {
                         Log.i(LOG_TAG, "attempt timed out before connecting")
-                        SelfAdbController.fail(getString(R.string.phone_adb_timeout))
+                        SelfAdbController.fail(getString(R.string.phone_adb_timeout), attempt = mine)
                     },
                     onUnclaimed = {
                         Log.i(LOG_TAG, "nobody took the connection; closing it")
-                        SelfAdbController.finish()
+                        SelfAdbController.finishAttempt(mine)
                     },
                     onIdle = {
                         Log.i(LOG_TAG, "connection idle; closing it")
-                        SelfAdbController.finish()
+                        SelfAdbController.finishAttempt(mine)
                     },
                 )
             }
-            SelfAdbController.state.first { !it.active }
+            SelfAdbController.state.first { !it.active || !it.isAttempt(mine) }
             follow.cancel()
             limits.cancel()
             Log.i(LOG_TAG, "service ends: attempt over")
-            end()
+            // On the main thread, so it never runs in the middle of a start that moves on to the next attempt.
+            withContext(Dispatchers.Main) { end() }
         }
         return START_NOT_STICKY
     }
 
     override fun onDestroy() {
-        Log.i(LOG_TAG, "service destroyed, attempt active=${SelfAdbController.state.value.active}")
-        if (SelfAdbController.state.value.active) {
+        val current = SelfAdbController.state.value
+        // A later attempt gets an instance of its own: Android destroys this one first, then creates that one.
+        val mine = current.active && current.attempt == attempt
+        Log.i(LOG_TAG, "service destroyed, attempt active=$mine")
+        if (mine) {
             // The connection goes with the service, so this ends even an attempt whose work runs.
-            SelfAdbController.fail(getString(R.string.phone_adb_interrupted), force = true)
+            SelfAdbController.fail(getString(R.string.phone_adb_interrupted), force = true, attempt = attempt)
         }
         scope.cancel()
         releaseNotifier()
@@ -168,9 +188,11 @@ class SelfAdbService : Service() {
     }
 
     private fun end() {
+        job = null
         releaseNotifier()
         stopForeground(STOP_FOREGROUND_REMOVE)
-        stopSelf()
+        // Only up to the last start seen: one that is on its way is for the next attempt and still has to arrive.
+        stopSelf(startId)
     }
 
     private fun releaseNotifier() {
