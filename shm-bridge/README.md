@@ -56,7 +56,7 @@ adb -s $WATCH shell dumpsys deviceidle whitelist +$W
 
 # Alarm fork (output "alarm-fork")
 F=shminterop.shmbridge.alarm
-adb -s $WATCH shell pm grant $F android.permission.POST_NOTIFICATIONS
+for p in POST_NOTIFICATIONS READ_PHONE_STATE; do adb -s $WATCH shell pm grant $F android.permission.$p; done
 adb -s $WATCH shell appops set $F USE_FULL_SCREEN_INTENT allow
 adb -s $WATCH shell dumpsys deviceidle whitelist +$F
 

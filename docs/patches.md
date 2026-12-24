@@ -397,7 +397,7 @@ included): another build aborts instead of being patched by a heuristic. `<prefi
 | 2 | `alarm-rebrand-manifest` | Manifest package, dynamic-receiver permission and the two provider authorities -> `<prefix>.shmbridge.alarm` |
 | 3 | `alarm-rebrand-code` | Content URI (`u2/b`) and the exact quoted package string in `c0/c` (3), `J0/e` (1), `e2/i` (2), `Z1/b` (1) |
 | 4 | `alarm-permissions-prune` | Removes 15 privileged/system `uses-permission` and the 4 vendor permission declarations |
-| 5 | `alarm-notification-permissions` | Adds `POST_NOTIFICATIONS` and `USE_FULL_SCREEN_INTENT` |
+| 5 | `alarm-notification-permissions` | Adds `POST_NOTIFICATIONS`, `USE_FULL_SCREEN_INTENT` and `READ_PHONE_STATE`. The stock app reads the call state with `READ_PRIVILEGED_PHONE_STATE` to pause the alarm during a call. Without a call state permission it only sees the audio mode, which does not change until the call is answered, so the alarm kept sounding over the ringtone |
 | 6 | `alarm-queries-libs` | Removes `<queries>` and the `wear-sdk` / window / appfunctions libraries; `com.google.android.wearable` becomes optional |
 | 7 | `alarm-components-prune` | Removes 16 GMS / tile / complication / backup / bixby / appfunctions components and 9 application meta-data entries |
 | 8 | `alarm-provider-open` | `AlarmProvider` without the vendor read/write permissions |
