@@ -417,6 +417,11 @@ class RevertRunnerTest {
             val (probe, _) = runner(phone, watch, ownSigner = own).probeAndRun()
             assertEquals(Presence.Foreign, probe.items.single { it.pkg == TRUST_HELPER_PACKAGE }.presence)
             assertFalse("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
+            // The step itself refuses it too, even for an item that claims the user included it.
+            val item = probe.items.single { it.pkg == TRUST_HELPER_PACKAGE }.copy(presence = Presence.Present, askFirst = true)
+            val report = runBlocking { runner(phone, watch, ownSigner = own).run(listOf(item), watchCovered = true) { _, _ -> } }
+            assertTrue(report.outcomeOf(item) is StepOutcome.Skipped)
+            assertFalse("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
         }
     }
 }

@@ -358,7 +358,9 @@ class RevertRunner(
         val match = signer(item.device, item.pkg)
         if (match == SignerMatch.Foreign) return StepOutcome.Skipped(SkipReason.NotOurs)
         // An unverifiable vendor-named package goes only when the user included it (ask-first rows run only then).
-        if (!mayRemove(match, unverifiedAllowed = prefixed(item.outputId) || item.askFirst)) return StepOutcome.Skipped(SkipReason.NotVerified)
+        // The repair helper is never one of those: its package name alone does not show whose it is.
+        val unverifiedAllowed = item.pkg != TRUST_HELPER_PACKAGE && (prefixed(item.outputId) || item.askFirst)
+        if (!mayRemove(match, unverifiedAllowed)) return StepOutcome.Skipped(SkipReason.NotVerified)
         if (onWatch) dropCompanionAssociations(item.pkg)
         revokeBridgeLink(item, onWatch)
         return when (val result = guarded { if (onWatch) watch.uninstall(item.pkg) else phone.uninstall(item.pkg) }.get()) {

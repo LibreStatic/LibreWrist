@@ -106,8 +106,8 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     /** A reinstall of the watch app ran past its uninstall in this session: another one is no longer offered. */
     private var reinstallTried = false
 
-    /** The watch settings repair ran in this session: a row still missing afterwards says it was not enough. */
-    private var trustRefreshTried = false
+    /** The serial of the watch whose settings repair ran in this session: its row, still missing, says it was not enough. */
+    private var trustRefreshTriedOn: String? = null
 
     init {
         io.openshm.patcher.data.InstallConsent.attach(io.openshm.patcher.data.PrefsConsent(application))
@@ -311,16 +311,16 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         job = viewModelScope.launch {
             val dir = File(application.cacheDir, "trust-refresh")
             var result: TrustRefreshResult = TrustRefreshResult.Stopped(TrustRefreshProblem.Unreachable)
+            var serial: String? = null
             try {
                 result = withTimeoutOrNull(TRUST_REFRESH_LIMIT_MS) {
                     watchLease.using {
                         val device = AdbWatchDevice(watchLease)
                         val apk = File(dir, "helper.apk")
                         var watchNodes = emptySet<String>()
-                        var serial: String? = null
                         // Every step is for the watch the repair started with: another one paired meanwhile ends it.
                         suspend fun sameWatch() {
-                            val now = watchLease.client().shell("getprop ro.serialno").stdout.trim()
+                            val now = watchSerial()
                             if (serial == null) serial = now
                             if (now != serial) throw IOException("another watch is connected")
                         }
@@ -371,7 +371,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             }
             val stopped = result as? TrustRefreshResult.Stopped
             if (stopped == null) {
-                if (!removeOnly) trustRefreshTried = result is TrustRefreshResult.NotYet
+                if (!removeOnly) trustRefreshTriedOn = serial.takeIf { result is TrustRefreshResult.NotYet }
                 start()
             } else {
                 _state.update {
@@ -382,6 +382,15 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                 saveIfFinished()
             }
         }
+    }
+
+    private suspend fun watchSerial(): String = watchLease.client().shell("getprop ro.serialno").stdout.trim()
+
+    /** [watchSerial], or null when no watch answers. */
+    private suspend fun connectedWatchSerial(): String? = try {
+        watchSerial()
+    } catch (e: IOException) {
+        null
     }
 
     /** Writes the bundled helper, signed with the user's key, to [apk]; false when that fails. */
@@ -448,7 +457,10 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         saved = false
         _state.value = runner.initial()
         job = viewModelScope.launch {
-            watchLease.using { runner.run(_state) }
+            val trustRefreshTried = watchLease.using {
+                runner.run(_state)
+                trustRefreshTriedOn != null && trustRefreshTriedOn == connectedWatchSerial()
+            }
             _state.update { applyTrustRefreshFallback(applyReinstallFallback(it, reinstallTried), trustRefreshTried) }
             saveIfFinished()
         }
