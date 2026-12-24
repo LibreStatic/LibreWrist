@@ -31,6 +31,7 @@ import io.openshm.patcher.ui.screens.selftest.SelfTestRunner
 import io.openshm.patcher.ui.screens.selftest.SelfTestSection
 import io.openshm.patcher.ui.screens.selftest.SelfTestText
 import io.openshm.patcher.ui.screens.selftest.SelfTestUiState
+import io.openshm.patcher.ui.screens.selftest.TRUST_HELPER_LABEL
 import io.openshm.patcher.ui.screens.selftest.TRUST_HELPER_PACKAGE
 import io.openshm.patcher.ui.screens.selftest.applyTrustRefreshFallback
 import io.openshm.patcher.ui.screens.selftest.WatchShell
@@ -372,6 +373,18 @@ class SelfTestRunnerTest {
         assertEquals(CheckStatus.Warning, row.status)
         assertEquals(R.string.selftest_detail_leftovers_foreign, row.detail?.res)
         assertNull(row.fix)
+    }
+
+    @Test
+    fun `a left helper does not hide a copy that another key signed`() {
+        val foreign = "io.openshm.u98ff48.shmbridge.watch"
+        world.leftoverWatch += listOf(foreign, TRUST_HELPER_PACKAGE)
+        world.foreignLeftovers += foreign
+        val row = run().row("watch-leftovers")
+        assertEquals(CheckStatus.Warning, row.status)
+        assertEquals(R.string.selftest_detail_leftovers_found_and_foreign, row.detail?.res)
+        assertEquals(listOf(TRUST_HELPER_LABEL, foreign), row.detail?.args)
+        assertEquals(SelfTestFix.RemoveTrustHelper, row.fix)
     }
 
     @Test

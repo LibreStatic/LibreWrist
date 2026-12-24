@@ -12,6 +12,7 @@ import io.openshm.patcher.data.SetupSession
 import io.openshm.patcher.data.Device
 import io.openshm.patcher.data.PrefsSetupJournal
 import io.openshm.patcher.data.TrustHelperSigners
+import io.openshm.patcher.data.signerOf
 import io.openshm.patcher.data.ownSigner
 import io.openshm.patcher.data.signingKeyStore
 import io.openshm.patcher.engine.Patcher
@@ -50,6 +51,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * Wires the real device, build and storage into [SelfTestRunner], starts a run when the screen opens
@@ -315,52 +318,56 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             var result: TrustRefreshResult = TrustRefreshResult.Stopped(TrustRefreshProblem.Unreachable)
             var serial: String? = null
             try {
-                result = withTimeoutOrNull(TRUST_REFRESH_LIMIT_MS) {
-                    watchLease.using {
-                        val device = AdbWatchDevice(watchLease)
-                        val apk = File(dir, "helper.apk")
-                        var watchNodes = emptySet<String>()
-                        // Every step is for the watch the repair started with: another one paired meanwhile ends it.
-                        suspend fun sameWatch() {
-                            val now = watchSerial()
-                            if (serial == null) serial = now
-                            if (now != serial) throw IOException("another watch is connected")
-                        }
-                        suspend fun phoneState() = classifyWearTrust(
-                            (readPhoneWearDump() as? PhoneWearRead.Read)?.let { parseWearDataLayerDump(it.dump.text) },
-                            watchNodes,
-                        )
-                        // Throws when the query fails.
-                        suspend fun helperListed(): Boolean {
-                            sameWatch()
-                            return TRUST_HELPER_PACKAGE in device.listPackages()
-                        }
-                        WatchTrustRefresh(
-                            readState = {
-                                sameWatch()
-                                watchNodes = readWatchNodeIds { command -> watchLease.client().shell(command).takeIf { it.isSuccess }?.stdout }
-                                phoneState()
-                            },
-                            phoneProcessed = { phoneState() == WearTrustState.Processed },
-                            helperOnWatch = {
-                                if (!helperListed()) TrustHelper.Absent
-                                else if (signerMatch(device.signatureHashes(TRUST_HELPER_PACKAGE), watchOwnSignatures(TRUST_HELPER_PACKAGE)) == SignerMatch.Ours) TrustHelper.Ours
-                                else TrustHelper.Foreign
-                            },
-                            prepare = { prepareTrustHelper(dir, apk) },
-                            install = {
-                                sameWatch()
-                                // Recorded first, so a helper left behind is still ours after a key change.
-                                val recorded = withContext(Dispatchers.IO) { ownSigner(application)?.let { TrustHelperSigners(application).record(it.short) } }
-                                if (recorded != true) throw IOException("the helper's signer was not recorded")
-                                device.install(apk) {} is InstallResult.Success
-                            },
-                            uninstall = { sameWatch(); device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !helperListed() },
-                            log = { Log.i(TAG, it) },
-                            onWaiting = { _state.update { s -> s.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(detail = SelfTestText(R.string.selftest_trust_waiting)) } } },
-                        ).let { if (removeOnly) it.removeLeftover() else it.run() }
+                // A repair of a screen that was left may still be removing its helper: this one starts after that.
+                trustRefreshRuns.withLock {
+                    try {
+                        result = withTimeoutOrNull(TRUST_REFRESH_LIMIT_MS) {
+                            watchLease.using {
+                                val device = AdbWatchDevice(watchLease)
+                                val apk = File(dir, "helper.apk")
+                                var watchNodes = emptySet<String>()
+                                // Every step is for the watch the repair started with: another one paired meanwhile ends it.
+                                suspend fun sameWatch() {
+                                    val now = watchSerial()
+                                    if (serial == null) serial = now
+                                    if (now != serial) throw IOException("another watch is connected")
+                                }
+                                suspend fun phoneState() = classifyWearTrust(
+                                    (readPhoneWearDump() as? PhoneWearRead.Read)?.let { parseWearDataLayerDump(it.dump.text) },
+                                    watchNodes,
+                                )
+                                // Throws when the query fails.
+                                suspend fun helperListed(): Boolean {
+                                    sameWatch()
+                                    return TRUST_HELPER_PACKAGE in device.listPackages()
+                                }
+                                WatchTrustRefresh(
+                                    readState = {
+                                        sameWatch()
+                                        watchNodes = readWatchNodeIds { command -> watchLease.client().shell(command).takeIf { it.isSuccess }?.stdout }
+                                        phoneState()
+                                    },
+                                    phoneProcessed = { phoneState() == WearTrustState.Processed },
+                                    helperOnWatch = {
+                                        if (!helperListed()) TrustHelper.Absent
+                                        else if (signerMatch(device.signatureHashes(TRUST_HELPER_PACKAGE), watchOwnSignatures(TRUST_HELPER_PACKAGE)) == SignerMatch.Ours) TrustHelper.Ours
+                                        else TrustHelper.Foreign
+                                    },
+                                    prepare = { prepareTrustHelper(dir, apk) },
+                                    install = {
+                                        sameWatch()
+                                        device.install(apk) {} is InstallResult.Success
+                                    },
+                                    uninstall = { sameWatch(); device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !helperListed() },
+                                    log = { Log.i(TAG, it) },
+                                    onWaiting = { _state.update { s -> s.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(detail = SelfTestText(R.string.selftest_trust_waiting)) } } },
+                                ).let { if (removeOnly) it.removeLeftover() else it.run() }
+                            }
+                        } ?: TrustRefreshResult.Recheck
+                    } finally {
+                        dir.deleteRecursively()
                     }
-                } ?: TrustRefreshResult.Recheck
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -368,7 +375,6 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                 // The repair handles its own connection errors, so an IOException came before it changed anything.
                 if (e !is IOException) result = TrustRefreshResult.Recheck
             } finally {
-                dir.deleteRecursively()
                 refreshingTrust = false
                 _state.update { it.copy(keepScreenOn = false) }
             }
@@ -406,7 +412,10 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             dir.mkdirs()
             val unsigned = File(dir, "unsigned.apk")
             application.assets.open(TRUST_HELPER_ASSET).use { input -> unsigned.outputStream().use { input.copyTo(it) } }
-            Patcher.signStandalone(unsigned, apk, signingKeyStore(application).load(), TRUST_HELPER_MIN_SDK)
+            val key = signingKeyStore(application).load()
+            // Recorded before the install, so a helper left behind is still ours after a key change.
+            if (!TrustHelperSigners(application).record(signerOf(key.certificates.first().encoded).short)) throw IOException("signer not recorded")
+            Patcher.signStandalone(unsigned, apk, key, TRUST_HELPER_MIN_SDK)
             true
         } catch (e: Exception) {
             Log.w(TAG, "preparing the watch helper failed: ${e.javaClass.simpleName}")
@@ -577,6 +586,9 @@ private fun ReinstallProblem.fixAfter(): SelfTestFix = when (this) {
     ReinstallProblem.BuildFile -> SelfTestFix.Build
     else -> SelfTestFix.ReinstallWatchApp
 }
+
+/** Held by the one watch settings repair that runs in this process, until its helper and its files are cleaned up. */
+private val trustRefreshRuns = Mutex()
 
 private fun TrustRefreshProblem.errorRes(): Int = when (this) {
     TrustRefreshProblem.Unreachable -> R.string.selftest_trust_error_unreachable

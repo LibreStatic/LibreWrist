@@ -499,7 +499,9 @@ internal class SelfTestRunner(
         }
         val scan = splitBySigner(found) { signers.getValue(it) }
         if (scan.ours == listOf(TRUST_HELPER_PACKAGE)) {
-            return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_trust_helper_left), SelfTestFix.RemoveTrustHelper)
+            val detail = if (scan.foreign.isEmpty()) text(R.string.selftest_detail_trust_helper_left)
+            else text(R.string.selftest_detail_leftovers_found_and_foreign, TRUST_HELPER_LABEL, scan.foreign.joinToString(", "))
+            return Outcome(CheckStatus.Warning, detail, SelfTestFix.RemoveTrustHelper)
         }
         // The install step removes the old copies but not the helper, which is reported once they are gone.
         return leftoversOutcome(scan.copy(ours = scan.ours - TRUST_HELPER_PACKAGE), SelfTestFix.InstallWatch)
