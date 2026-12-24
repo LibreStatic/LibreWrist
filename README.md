@@ -673,9 +673,9 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
 - :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))
   - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
 - :hourglass_flowing_sand: **Xiaomi Clock alarms on HyperOS 4: real alarms do not ring on the watch, and the silent Bedtime reminder does** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
-  - :hourglass_flowing_sand: **Real alarms do not ring**, because Xiaomi Clock does not mark its ringing notification as an alarm, and an alarm clock of another app hid the time of the watch's backup alarm. Fixed in 0.15.38 (phone bridge 1.16) and tested on an emulator only; an affected user still needs to report that alarms ring.
+  - :hourglass_flowing_sand: **Real alarms do not ring**, because Xiaomi Clock does not mark its ringing notification as an alarm, and an alarm clock of another app hid the time of the watch's backup alarm. Fixed in 0.15.38 (phone bridge 1.16) and tested on an emulator only; an affected user still needs to report that alarms ring. If Xiaomi Clock is not in English, Spanish, German, Chinese or Japanese, Snooze or Dismiss on the watch also needs 0.15.39 (phone bridge 1.17).
   - :hourglass_flowing_sand: **Bedtime rings the watch**, because Xiaomi registers the reminder as an alarm. Fixed in 0.15.36 (phone bridge 1.15, watch bridge 1.19); an affected user still needs to report that the watch stays silent.
-  - **To update:** after updating LibreWrist, rebuild and install the **watch bridge** (1.19 or newer) first, then the **phone bridge** (1.16).
+  - **To update:** after updating LibreWrist, rebuild and install the **watch bridge** (1.19 or newer) first, then the **phone bridge** (1.17).
   - **Workaround for Bedtime:** turn off the Bedtime reminder in Xiaomi Clock, leaving the wake-up alarm enabled.
 
 - :mag: **Samsung Health+ starts the Vitals baseline from zero after a reinstall** ([#73](https://github.com/LibreStatic/LibreWrist/issues/73))
