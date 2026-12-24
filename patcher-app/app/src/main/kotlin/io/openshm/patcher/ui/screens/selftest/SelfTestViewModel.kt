@@ -152,6 +152,11 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             }
             return null
         }
+        if (fix == SelfTestFix.RemoveTrustHelper) {
+            // Only takes away LibreWrist's own helper, as the row says, so there is nothing to confirm.
+            if (rowId == WATCH_SETTINGS_ROW_ID) refreshWatchTrust(removeOnly = true)
+            return null
+        }
         if (repairing && fix == SelfTestFix.WatchGrants) return null
         if (fix == SelfTestFix.WatchGrants) {
             val outputId = outputOfWatchGrantsRow(rowId) ?: return null
@@ -289,9 +294,10 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
     /**
      * The confirmed repair of the watch settings row (see [WatchTrustRefresh]): the bundled helper is signed with the
      * user's key, installed on the watch, waited for and uninstalled, then the checks run again. Same guards as
-     * [reinstallWatchApp]; running past the limit still uninstalls the helper.
+     * [reinstallWatchApp]; running past the limit still uninstalls the helper. [removeOnly] installs nothing and only
+     * removes a helper that an interrupted repair left.
      */
-    private fun refreshWatchTrust() {
+    private fun refreshWatchTrust(removeOnly: Boolean = false) {
         _state.update { it.copy(confirmingTrustRefresh = false) }
         if (repairing || _state.value.running) return
         refreshingTrust = true
@@ -323,7 +329,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                             uninstall = { device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !device.isInstalled(TRUST_HELPER_PACKAGE) },
                             log = { Log.i(TAG, it) },
                             onWaiting = { _state.update { s -> s.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(detail = SelfTestText(R.string.selftest_trust_waiting)) } } },
-                        ).run()
+                        ).let { if (removeOnly) it.removeLeftover() else it.run() }
                     }
                 } ?: TrustRefreshResult.Recheck
             } catch (e: CancellationException) {
@@ -344,7 +350,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             } else {
                 _state.update {
                     it.withRow(WATCH_SETTINGS_ROW_ID) { row ->
-                        row.copy(status = CheckStatus.Warning, detail = SelfTestText(stopped.problem.errorRes()), fix = SelfTestFix.RefreshWatchTrust)
+                        row.copy(status = CheckStatus.Warning, detail = SelfTestText(stopped.problem.errorRes()), fix = if (removeOnly) SelfTestFix.RemoveTrustHelper else SelfTestFix.RefreshWatchTrust)
                     }
                 }
                 saveIfFinished()

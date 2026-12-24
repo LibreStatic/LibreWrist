@@ -19,6 +19,7 @@ class WatchTrustRefreshTest {
     private var state = WearTrustState.Missing
     private var stateThrows = false
     private var helper = false
+    private var helperThrows = false
     private var prepared = true
     private var installResults = ArrayDeque(listOf(true))
     private var uninstallResults = ArrayDeque<Boolean>()
@@ -36,7 +37,7 @@ class WatchTrustRefreshTest {
             if (pollThrows) throw IOException("closed")
             polls >= processedAfter
         },
-        helperInstalled = { calls += "helper"; helper },
+        helperInstalled = { calls += "helper"; if (helperThrows) throw IOException("unreachable"); helper },
         prepare = { calls += "prepare"; prepared },
         install = { calls += "install"; installResults.removeFirstOrNull() ?: false },
         // Suspends like the real one, so it only gets this far after a cancellation when it is protected from it.
@@ -65,15 +66,26 @@ class WatchTrustRefreshTest {
         stateThrows = false
         state = WearTrustState.PhoneUnavailable
         assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Unreachable), run())
-        assertEquals(listOf("state", "helper"), calls)
+        assertEquals(listOf("state"), calls)
     }
 
     @Test
-    fun `a leftover helper is removed even when the phone cannot be read`() {
+    fun `removing a leftover helper installs nothing and does not need the phone`() {
         state = WearTrustState.PhoneUnavailable
         helper = true
-        assertEquals(TrustRefreshResult.Recheck, run())
-        assertEquals(listOf("state", "helper", "uninstall"), calls)
+        assertEquals(TrustRefreshResult.Recheck, runBlocking { refresh().removeLeftover() })
+        assertEquals(listOf("helper", "uninstall"), calls)
+        calls.clear()
+        helper = false
+        assertEquals(TrustRefreshResult.Recheck, runBlocking { refresh().removeLeftover() })
+        assertEquals(listOf("helper"), calls)
+    }
+
+    @Test
+    fun `an unreachable watch keeps the leftover helper for another try`() {
+        helperThrows = true
+        assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Unreachable), runBlocking { refresh().removeLeftover() })
+        assertEquals(listOf("helper"), calls)
     }
 
     @Test

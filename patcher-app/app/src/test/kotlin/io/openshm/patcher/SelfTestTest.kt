@@ -347,7 +347,7 @@ class SelfTestRunnerTest {
             val row = settingsRow()
             assertEquals(CheckStatus.Warning, row.status)
             assertEquals(R.string.selftest_detail_trust_helper_left, row.detail?.res)
-            assertEquals(SelfTestFix.RefreshWatchTrust, row.fix)
+            assertEquals(SelfTestFix.RemoveTrustHelper, row.fix)
         }
         expectHelperLeft()
         world.phoneWearDump = wearDump(processed = emptyList())

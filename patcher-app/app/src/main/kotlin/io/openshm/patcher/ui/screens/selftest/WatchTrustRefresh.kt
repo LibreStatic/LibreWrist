@@ -32,8 +32,8 @@ internal sealed interface TrustRefreshResult {
     data class NotYet(val helperLeft: Boolean) : TrustRefreshResult
 
     /**
-     * The repair did not get as far as waiting for the phone, and the watch may have changed: a helper was removed
-     * without a repair, or may still be there. Only running the checks again tells what is on the watch now.
+     * No repair was completed, and the watch may have changed: a left helper was removed, or one may still be there.
+     * Only running the checks again tells what is on the watch now.
      */
     data object Recheck : TrustRefreshResult
 
@@ -70,17 +70,14 @@ internal class WatchTrustRefresh(
         val leftover: Boolean
         try {
             state = readState()
+            if (state != WearTrustState.Processed && state != WearTrustState.Missing) {
+                log("watch settings repair: state $state")
+                return stop(TrustRefreshProblem.Unreachable)
+            }
             leftover = helperInstalled()
         } catch (e: IOException) {
             log("watch settings repair: state not read: ${e.javaClass.simpleName}")
             return stop(TrustRefreshProblem.Unreachable)
-        }
-        if (state != WearTrustState.Processed && state != WearTrustState.Missing) {
-            log("watch settings repair: state $state")
-            // Nothing to repair by the phone's data, but an earlier helper can still be removed.
-            if (!leftover) return stop(TrustRefreshProblem.Unreachable)
-            removeHelper()
-            return TrustRefreshResult.Recheck
         }
         if (state == WearTrustState.Processed) {
             return if (!leftover || removeHelper()) TrustRefreshResult.Fixed else TrustRefreshResult.FixedButHelperLeft
@@ -117,6 +114,18 @@ internal class WatchTrustRefresh(
             removed -> TrustRefreshResult.Fixed
             else -> TrustRefreshResult.FixedButHelperLeft
         }
+    }
+
+    /** Only removes a helper that an earlier repair left on the watch. */
+    suspend fun removeLeftover(): TrustRefreshResult {
+        val leftover = try {
+            helperInstalled()
+        } catch (e: IOException) {
+            log("watch settings repair: helper not looked for: ${e.javaClass.simpleName}")
+            return stop(TrustRefreshProblem.Unreachable)
+        }
+        if (leftover) removeHelper()
+        return TrustRefreshResult.Recheck
     }
 
     private suspend fun removeHelper(): Boolean = attempt("uninstall", uninstall) || attempt("uninstall", uninstall)

@@ -54,8 +54,8 @@ data class SelfTestText(@StringRes val res: Int, val args: List<String> = emptyL
 internal fun SelfTestText.asString(): String = stringResource(res, *args.toTypedArray())
 
 /** The existing screen a failed row can send the user to. */
-/** How a row gets repaired: a screen to open, or [WatchGrants], [ReinstallWatchApp] and [RefreshWatchTrust], applied in place over watch ADB. */
-enum class SelfTestFix { InstallPhone, InstallWatch, WatchPair, Build, DisableStock, DevMode, WearablePairing, WearableTroubleshoot, WatchGrants, ReinstallWatchApp, RefreshWatchTrust, Review, PhoneAdb }
+/** How a row gets repaired: a screen to open, or [WatchGrants], [ReinstallWatchApp], [RefreshWatchTrust] and [RemoveTrustHelper], applied in place over watch ADB. */
+enum class SelfTestFix { InstallPhone, InstallWatch, WatchPair, Build, DisableStock, DevMode, WearablePairing, WearableTroubleshoot, WatchGrants, ReinstallWatchApp, RefreshWatchTrust, RemoveTrustHelper, Review, PhoneAdb }
 
 data class SelfTestRow(
     val id: String,

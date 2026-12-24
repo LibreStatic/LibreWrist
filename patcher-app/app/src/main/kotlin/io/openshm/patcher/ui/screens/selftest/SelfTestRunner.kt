@@ -634,7 +634,7 @@ internal class SelfTestRunner(
     private suspend fun watchSettingsLink(context: RunContext): Outcome {
         // First, whatever the phone says: an interrupted repair must never leave the helper unnoticed.
         if (trustHelperOnWatch(context)) {
-            return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_trust_helper_left), SelfTestFix.RefreshWatchTrust)
+            return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_trust_helper_left), SelfTestFix.RemoveTrustHelper)
         }
         val plugins = catalogue.platform.companionApp.watchPlugins
         if (withContext(io) { plugins.none { packages.inspect(it) != null } }) {
