@@ -343,10 +343,19 @@ class SelfTestRunnerTest {
     fun `a helper left on the watch warns and offers the repair again`() {
         withWatchPlugin()
         world.watchInstalled[TRUST_HELPER_PACKAGE] = "/data/app/~~x==/helper/base.apk"
-        val row = settingsRow()
-        assertEquals(CheckStatus.Warning, row.status)
-        assertEquals(R.string.selftest_detail_trust_helper_left, row.detail?.res)
-        assertEquals(SelfTestFix.RefreshWatchTrust, row.fix)
+        fun expectHelperLeft() {
+            val row = settingsRow()
+            assertEquals(CheckStatus.Warning, row.status)
+            assertEquals(R.string.selftest_detail_trust_helper_left, row.detail?.res)
+            assertEquals(SelfTestFix.RefreshWatchTrust, row.fix)
+        }
+        expectHelperLeft()
+        world.phoneWearDump = wearDump(processed = emptyList())
+        expectHelperLeft()
+        val state = run()
+        assertEquals(state, applyTrustRefreshFallback(state, tried = true))
+        world.phoneWearDump = null
+        expectHelperLeft()
     }
 
     @Test

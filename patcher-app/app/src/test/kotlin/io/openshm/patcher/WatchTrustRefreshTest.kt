@@ -39,7 +39,8 @@ class WatchTrustRefreshTest {
         helperInstalled = { calls += "helper"; helper },
         prepare = { calls += "prepare"; prepared },
         install = { calls += "install"; installResults.removeFirstOrNull() ?: false },
-        uninstall = { calls += "uninstall"; uninstallResults.removeFirstOrNull() ?: true },
+        // Suspends like the real one, so it only gets this far after a cancellation when it is protected from it.
+        uninstall = { yield(); calls += "uninstall"; uninstallResults.removeFirstOrNull() ?: true },
         pause = { pause(it) },
     )
 
@@ -64,7 +65,15 @@ class WatchTrustRefreshTest {
         stateThrows = false
         state = WearTrustState.PhoneUnavailable
         assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Unreachable), run())
-        assertEquals(listOf("state"), calls)
+        assertEquals(listOf("state", "helper"), calls)
+    }
+
+    @Test
+    fun `a leftover helper is removed even when the phone cannot be read`() {
+        state = WearTrustState.PhoneUnavailable
+        helper = true
+        assertEquals(TrustRefreshResult.Recheck, run())
+        assertEquals(listOf("state", "helper", "uninstall"), calls)
     }
 
     @Test
@@ -97,6 +106,14 @@ class WatchTrustRefreshTest {
         assertEquals(2, count("install"))
         assertEquals(1, count("uninstall"))
         assertEquals(0, count("poll"))
+    }
+
+    @Test
+    fun `a failing install with a failing uninstall asks for a new check`() {
+        installResults = ArrayDeque(listOf(false, false))
+        uninstallResults = ArrayDeque(listOf(false, false))
+        assertEquals(TrustRefreshResult.Recheck, run())
+        assertEquals(2, count("uninstall"))
     }
 
     @Test

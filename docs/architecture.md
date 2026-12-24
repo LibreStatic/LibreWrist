@@ -277,8 +277,9 @@ never a failure, and is "not needed" when no watch plugin is installed on the ph
 **Repair.** The patcher bundles a codeless helper (`patcher-app/trust-refresh`, package `io.openshm.trustrefresh`)
 that declares `wear-trusted-peer-packages` naming only itself with an all-zero certificate digest: it changes the
 list and trusts nobody. The helper is signed on the phone with the user's key, installed on the watch, and always
-uninstalled again, also after a failure or cancellation. The phone is polled until it processes the list; the
-uninstall publishes the list once more.
+uninstalled again, also after a failure or cancellation. When that is not possible (the app process dies, or the
+watch disconnects), the next self-test finds the helper on the watch and offers to remove it. The phone is polled
+until it processes the list; the uninstall publishes the list once more.
 
 ## Device-free tests
 

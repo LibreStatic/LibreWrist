@@ -295,6 +295,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         _state.update { it.copy(confirmingTrustRefresh = false) }
         if (repairing || _state.value.running) return
         refreshingTrust = true
+        _state.update { it.copy(keepScreenOn = true) }
         val application = getApplication<Application>()
         _state.update { it.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(status = CheckStatus.Running, detail = SelfTestText(R.string.selftest_trust_progress)) } }
         job = viewModelScope.launch {
@@ -324,18 +325,21 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                             onWaiting = { _state.update { s -> s.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(detail = SelfTestText(R.string.selftest_trust_waiting)) } } },
                         ).run()
                     }
-                } ?: TrustRefreshResult.NotYet(helperLeft = false) // unknown here; the checks look for the helper
+                } ?: TrustRefreshResult.Recheck
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 Log.w(TAG, "watch settings repair failed: ${e.javaClass.simpleName}")
+                // The repair handles its own connection errors, so an IOException came before it changed anything.
+                if (e !is IOException) result = TrustRefreshResult.Recheck
             } finally {
                 dir.deleteRecursively()
                 refreshingTrust = false
+                _state.update { it.copy(keepScreenOn = false) }
             }
             val stopped = result as? TrustRefreshResult.Stopped
             if (stopped == null) {
-                trustRefreshTried = true
+                trustRefreshTried = result is TrustRefreshResult.NotYet
                 start()
             } else {
                 _state.update {
@@ -460,6 +464,10 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             throw e
         } catch (e: IOException) {
             Log.w(TAG, "reading the phone's Wear Data Layer failed: ${e.javaClass.simpleName}")
+            other
+        } catch (e: IllegalStateException) {
+            // Android refuses to start the foreground service while this app is in the background.
+            Log.w(TAG, "reading the phone's Wear Data Layer not possible now: ${e.javaClass.simpleName}")
             other
         } finally {
             SelfAdbController.finishIfOwned(purpose, this@SelfTestViewModel)

@@ -632,6 +632,10 @@ internal class SelfTestRunner(
      * setting changes. Never a failure: the health features work without it and a failure would block the setup.
      */
     private suspend fun watchSettingsLink(context: RunContext): Outcome {
+        // First, whatever the phone says: an interrupted repair must never leave the helper unnoticed.
+        if (trustHelperOnWatch(context)) {
+            return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_trust_helper_left), SelfTestFix.RefreshWatchTrust)
+        }
         val plugins = catalogue.platform.companionApp.watchPlugins
         if (withContext(io) { plugins.none { packages.inspect(it) != null } }) {
             return Outcome(CheckStatus.Passed, text(R.string.selftest_detail_trust_not_needed))
@@ -655,13 +659,14 @@ internal class SelfTestRunner(
                 // The repair installs on the watch, so it needs the watch.
                 if (context.watchAvailable()) SelfTestFix.RefreshWatchTrust else SelfTestFix.WatchPair,
             )
-            WearTrustState.Processed ->
-                if (context.watchAvailable() && watchPath(context, TRUST_HELPER_PACKAGE) != null) {
-                    Outcome(CheckStatus.Warning, text(R.string.selftest_detail_trust_helper_left), SelfTestFix.RefreshWatchTrust)
-                } else {
-                    Outcome(CheckStatus.Passed, text(R.string.selftest_detail_trust_ok))
-                }
+            WearTrustState.Processed -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_trust_ok))
         }
+    }
+
+    private suspend fun trustHelperOnWatch(context: RunContext): Boolean = try {
+        context.watchAvailable() && watchPath(context, TRUST_HELPER_PACKAGE) != null
+    } catch (e: IOException) {
+        false
     }
 
     // Shared

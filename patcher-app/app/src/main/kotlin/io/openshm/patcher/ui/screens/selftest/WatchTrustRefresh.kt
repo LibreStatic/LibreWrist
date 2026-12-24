@@ -31,6 +31,12 @@ internal sealed interface TrustRefreshResult {
     /** The phone did not process it within the waits; [helperLeft] says whether the helper is still on the watch. */
     data class NotYet(val helperLeft: Boolean) : TrustRefreshResult
 
+    /**
+     * The repair did not get as far as waiting for the phone, and the watch may have changed: a helper was removed
+     * without a repair, or may still be there. Only running the checks again tells what is on the watch now.
+     */
+    data object Recheck : TrustRefreshResult
+
     data class Stopped(val problem: TrustRefreshProblem) : TrustRefreshResult
 }
 
@@ -64,14 +70,17 @@ internal class WatchTrustRefresh(
         val leftover: Boolean
         try {
             state = readState()
-            if (state != WearTrustState.Processed && state != WearTrustState.Missing) {
-                log("watch settings repair: state $state")
-                return stop(TrustRefreshProblem.Unreachable)
-            }
             leftover = helperInstalled()
         } catch (e: IOException) {
             log("watch settings repair: state not read: ${e.javaClass.simpleName}")
             return stop(TrustRefreshProblem.Unreachable)
+        }
+        if (state != WearTrustState.Processed && state != WearTrustState.Missing) {
+            log("watch settings repair: state $state")
+            // Nothing to repair by the phone's data, but an earlier helper can still be removed.
+            if (!leftover) return stop(TrustRefreshProblem.Unreachable)
+            removeHelper()
+            return TrustRefreshResult.Recheck
         }
         if (state == WearTrustState.Processed) {
             return if (!leftover || removeHelper()) TrustRefreshResult.Fixed else TrustRefreshResult.FixedButHelperLeft
@@ -98,7 +107,8 @@ internal class WatchTrustRefresh(
         } finally {
             removed = withContext(NonCancellable) { removeHelper() }
         }
-        if (!installed) return stop(TrustRefreshProblem.Install)
+        // A lost connection can hide an install that did land, so a helper that may be left is looked for.
+        if (!installed) return if (removed) stop(TrustRefreshProblem.Install) else TrustRefreshResult.Recheck
         // The uninstall changes the list again, so the watch sends it once more.
         if (!processed) processed = awaitProcessed(AFTER_UNINSTALL_WAIT_MS)
         log("watch settings repair: processed=$processed, helper removed=$removed")
