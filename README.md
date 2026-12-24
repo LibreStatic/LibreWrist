@@ -686,6 +686,9 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
 - :mag: **On Xiaomi HyperOS (Android 16) this phone's Wireless debugging pairs, but the connection then fails** ([#85](https://github.com/LibreStatic/LibreWrist/issues/85))
   - **Status:** not confirmed yet. Pairing succeeds and LibreWrist is listed under **Paired devices**, but after about 15 seconds the patcher reports "The Wireless debugging connect service was not found": the phone does not announce the connection service where the patcher looks for it. The reporter got it working in a local build that also accepts the connection port by hand.
   - **Workaround:** none known in the released app.
+- :mag: **Phone alarms no longer reach the watch after it updates to One UI 9 Watch** ([#97](https://github.com/LibreStatic/LibreWrist/issues/97))
+  - **Status:** not confirmed yet. Reported on a Galaxy Watch7 with a Xiaomi 15 on HyperOS 4: alarms worked before the watch update, and now none arrive. 0.15.37 did not fix it. A device log of an alarm ringing on the phone is needed to find the cause.
+  - **Workaround:** none known.
 
 [↑ Back to contents](#contents)
 
