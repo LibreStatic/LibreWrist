@@ -11,7 +11,9 @@ import io.openshm.patcher.adb.OpKind
 import io.openshm.patcher.adb.PairingFailure
 import io.openshm.patcher.adb.WrongDeviceReason
 import io.openshm.patcher.device.AdbPurpose
+import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.DisconnectResult
+import io.openshm.patcher.device.PackageKind
 import io.openshm.patcher.device.SameWatchClient
 import io.openshm.patcher.device.WatchConnection
 import io.openshm.patcher.device.WatchHostStore
@@ -54,6 +56,9 @@ private class FakeWatchBackend(
     @Volatile
     var serial: String? = "R5CT123ABC"
 
+    /** Scripted answers by command: standard output and exit code. */
+    val answers = java.util.concurrent.ConcurrentHashMap<String, Pair<String, Int>>()
+
     /** Commands named `block` wait until this is set (or their channel is closed). */
     @Volatile
     var released = false
@@ -89,7 +94,7 @@ private class FakeWatchTransport(private val backend: FakeWatchBackend) : AdbTra
             WatchLink.VERIFY_COMMAND -> backend.props?.let { channel(frames(it, 0)) } ?: channel(frames("", 1))
             "getprop ro.serialno" -> serial?.let { channel(frames("$it\n", 0)) } ?: channel(frames("", 0))
             "block" -> channel(frames("done", 0), blocking = true)
-            else -> channel(frames("ok", 0))
+            else -> backend.answers[command].let { channel(frames(it?.first ?: "ok", it?.second ?: 0)) }
         }
     }
 
@@ -699,6 +704,12 @@ class WatchLinkTest {
         val l = link(backend, MemoryHostStore("192.0.2.9"), watch + connectService("192.0.2.20", 43000))
         val lease = l.acquire(AdbPurpose.SelfTest)
         val same = SameWatchClient(lease)
+        // A serial that cannot be read is not recorded as the watch the flow started with.
+        backend.serial = null
+        assertTrue(runCatching { same.client() }.exceptionOrNull() is java.io.IOException)
+        assertNull(same.serial)
+        backend.serial = "R5CT123ABC"
+        l.disconnect()
         val first = same.client()
         assertEquals("R5CT123ABC", same.serial)
 
@@ -716,6 +727,22 @@ class WatchLinkTest {
         }
         assertFalse("the earlier client never reaches the new watch", again.isConnected)
         assertEquals("R5CT123ABC", same.serial)
+        lease.release()
+    }
+
+    @Test
+    fun aFailedPackageQueryNeverCountsAsAMissingPackage() = runBlocking {
+        val backend = FakeWatchBackend()
+        val lease = link(backend, MemoryHostStore("192.0.2.9"), watch).acquire(AdbPurpose.Revert)
+        val device = AdbWatchDevice(lease)
+        backend.answers["pm path a.user"] = "" to 1
+        backend.answers["pm list packages"] = "package:a.user\npackage:a.system\n" to 0
+        backend.answers["pm list packages -s"] = "package:a.system\n" to 0
+        assertEquals(PackageKind.User, device.packageKind("a.user"))
+        assertEquals(PackageKind.System, device.packageKind("a.system"))
+        assertEquals(PackageKind.Missing, device.packageKind("a.missing"))
+        backend.answers["pm list packages"] = "" to 1
+        assertTrue(runCatching { device.packageKind("a.user") }.exceptionOrNull() is AdbException.CommandFailed)
         lease.release()
     }
 
