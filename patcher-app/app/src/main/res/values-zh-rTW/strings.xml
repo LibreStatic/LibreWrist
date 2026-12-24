@@ -463,6 +463,7 @@
     <string name="selftest_trust_waiting">正在等待此手機收到手錶的訊息…</string>
     <string name="selftest_trust_error_unreachable">無法連線手錶或檢查此手機。未做任何變更</string>
     <string name="selftest_trust_error_prepare">無法準備輔助應用程式。未做任何變更</string>
+    <string name="selftest_trust_error_not_ours">有一個 LibreWrist 無法確認屬於自己的應用程式使用了輔助應用程式的名稱。未做任何變更。請自行從手錶上解除安裝，然後再試一次</string>
     <string name="selftest_trust_error_install">手錶未安裝輔助應用程式。請再試一次</string>
     <string name="selftest_detail_wear_reinstall_not_enough">在手錶上重新安裝 Health Monitor 沒有解決問題。萬不得已時，請清除此手機上的 Google Play services 資料（修正）：「疑難排解」畫面會說明將重設的內容，並會先徵求確認。</string>
     <string name="selftest_detail_watch_no_answer">手錶沒有回應</string>

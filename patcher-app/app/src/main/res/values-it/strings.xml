@@ -472,6 +472,7 @@
     <string name="selftest_trust_waiting">In attesa che questo telefono riceva notizie dall\'orologio…</string>
     <string name="selftest_trust_error_unreachable">Impossibile raggiungere l\'orologio o controllare questo telefono. Non è stato modificato nulla</string>
     <string name="selftest_trust_error_prepare">Impossibile preparare l\'app di supporto. Non è stato modificato nulla</string>
+    <string name="selftest_trust_error_not_ours">Un\'app che LibreWrist non ha potuto confermare come propria usa il nome dell\'app di supporto. Non è stato modificato nulla. Disinstallala tu dall\'orologio, poi riprova</string>
     <string name="selftest_trust_error_install">L\'orologio non ha installato l\'app di supporto. Riprova</string>
     <string name="selftest_detail_wear_reinstall_not_enough">Reinstallare Health Monitor sull\'orologio non è bastato. Come ultima risorsa, cancella i dati di Google Play services su questo telefono (Correggi): la schermata Risoluzione dei problemi spiega cosa viene reimpostato e chiede prima conferma.</string>
     <string name="selftest_detail_watch_no_answer">L\'orologio non ha risposto</string>

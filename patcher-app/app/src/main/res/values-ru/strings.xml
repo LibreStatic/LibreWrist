@@ -487,6 +487,7 @@
     <string name="selftest_trust_waiting">Ожидание, пока этот телефон получит данные от часов…</string>
     <string name="selftest_trust_error_unreachable">Не удалось связаться с часами или проверить этот телефон. Ничего не изменено</string>
     <string name="selftest_trust_error_prepare">Не удалось подготовить вспомогательное приложение. Ничего не изменено</string>
+    <string name="selftest_trust_error_not_ours">Имя вспомогательного приложения использует приложение, которое LibreWrist не смог подтвердить как свое. Ничего не изменено. Удалите его с часов сами и повторите попытку</string>
     <string name="selftest_trust_error_install">Часы не установили вспомогательное приложение. Повторите попытку</string>
     <string name="selftest_detail_wear_reinstall_not_enough">Переустановки Health Monitor на часах оказалось недостаточно. В крайнем случае очистите данные Google Play services на этом телефоне (Исправить): экран «Устранение неполадок» объясняет, что будет сброшено, и сначала спрашивает подтверждение.</string>
     <string name="selftest_detail_watch_no_answer">Часы не ответили</string>

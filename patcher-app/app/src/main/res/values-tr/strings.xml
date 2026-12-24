@@ -470,6 +470,7 @@
     <string name="selftest_trust_waiting">Bu telefonun saatten haber alması bekleniyor…</string>
     <string name="selftest_trust_error_unreachable">Saate ulaşılamadı veya bu telefon kontrol edilemedi. Hiçbir şey değiştirilmedi</string>
     <string name="selftest_trust_error_prepare">Yardımcı uygulama hazırlanamadı. Hiçbir şey değiştirilmedi</string>
+    <string name="selftest_trust_error_not_ours">LibreWrist\'in kendisine ait olduğunu doğrulayamadığı bir uygulama, yardımcı uygulamanın adını kullanıyor. Hiçbir şey değiştirilmedi. Onu saatten kendiniz kaldırın, sonra tekrar deneyin</string>
     <string name="selftest_trust_error_install">Saat yardımcı uygulamayı yüklemedi. Tekrar deneyin</string>
     <string name="selftest_detail_wear_reinstall_not_enough">Saatte Health Monitor\'ı yeniden yüklemek yeterli olmadı. Son çare olarak bu telefonda Google Play services verilerini temizle (Düzelt): Sorun giderme ekranı nelerin sıfırlandığını açıklar ve önce sorar.</string>
     <string name="selftest_detail_watch_no_answer">Saat yanıt vermedi</string>

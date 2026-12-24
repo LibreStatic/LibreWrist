@@ -208,11 +208,9 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    /** Our signer digests as `dumpsys package` prints them on the watch: the current key plus earlier recorded ones. */
-    private fun watchOwnSignatures(): Set<String> {
-        val journal = PrefsSetupJournal.get(getApplication()).read()
-        return setOfNotNull(ownSigner(getApplication())?.short) + journal.signers.filterKeys { it.startsWith("${Device.Watch.name}:") }.values.map { it.short }
-    }
+    /** Our signer digests for [pkg] as dumpsys package prints them on the watch: the current key plus earlier recorded ones. */
+    private fun watchOwnSignatures(pkg: String): Set<String> =
+        setOfNotNull(ownSigner(getApplication())?.short) + PrefsSetupJournal.get(getApplication()).read().watchSignatures(pkg)
 
     /**
      * The confirmed "reinstall on the watch" fix of the Wear Data Layer row: `pm uninstall -k` and install of the
@@ -248,7 +246,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                                 }
                             },
                             isUserApp = { device.packageKind(pkg) == PackageKind.User },
-                            signer = { signerMatch(device.signatureHashes(pkg), watchOwnSignatures()) },
+                            signer = { signerMatch(device.signatureHashes(pkg), watchOwnSignatures(pkg)) },
                             uninstallKeepData = { device.uninstallKeepData(pkg) == UninstallResult.Success },
                             rememberGrants = {
                                 val checks = device.checkGrants(pkg, grants.map { it.second })
@@ -342,7 +340,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                             phoneProcessed = { phoneState() == WearTrustState.Processed },
                             helperOnWatch = {
                                 if (!helperListed()) TrustHelper.Absent
-                                else if (signerMatch(device.signatureHashes(TRUST_HELPER_PACKAGE), watchOwnSignatures()) == SignerMatch.Ours) TrustHelper.Ours
+                                else if (signerMatch(device.signatureHashes(TRUST_HELPER_PACKAGE), watchOwnSignatures(TRUST_HELPER_PACKAGE)) == SignerMatch.Ours) TrustHelper.Ours
                                 else TrustHelper.Foreign
                             },
                             prepare = { prepareTrustHelper(dir, apk) },
@@ -352,7 +350,12 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                                 ownSigner(application)?.let { PrefsSetupJournal.get(application).installed(Device.Watch, TRUST_HELPER_PACKAGE, it) }
                                 device.install(apk) {} is InstallResult.Success
                             },
-                            uninstall = { sameWatch(); device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !helperListed() },
+                            uninstall = {
+                                sameWatch()
+                                (device.uninstall(TRUST_HELPER_PACKAGE) == UninstallResult.Success || !helperListed()).also { gone ->
+                                    if (gone) PrefsSetupJournal.get(application).removed(Device.Watch, TRUST_HELPER_PACKAGE)
+                                }
+                            },
                             log = { Log.i(TAG, it) },
                             onWaiting = { _state.update { s -> s.withRow(WATCH_SETTINGS_ROW_ID) { row -> row.copy(detail = SelfTestText(R.string.selftest_trust_waiting)) } } },
                         ).let { if (removeOnly) it.removeLeftover() else it.run() }
@@ -575,6 +578,7 @@ private fun ReinstallProblem.fixAfter(): SelfTestFix = when (this) {
 private fun TrustRefreshProblem.errorRes(): Int = when (this) {
     TrustRefreshProblem.Unreachable -> R.string.selftest_trust_error_unreachable
     TrustRefreshProblem.Prepare -> R.string.selftest_trust_error_prepare
+    TrustRefreshProblem.NotOurs -> R.string.selftest_trust_error_not_ours
     TrustRefreshProblem.Install -> R.string.selftest_trust_error_install
 }
 

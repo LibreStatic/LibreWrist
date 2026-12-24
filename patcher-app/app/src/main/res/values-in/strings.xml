@@ -463,6 +463,7 @@
     <string name="selftest_trust_waiting">Menunggu ponsel ini menerima kabar dari jam tangan…</string>
     <string name="selftest_trust_error_unreachable">Tidak dapat menjangkau jam tangan atau memeriksa ponsel ini. Tidak ada yang diubah</string>
     <string name="selftest_trust_error_prepare">Tidak dapat menyiapkan aplikasi pembantu. Tidak ada yang diubah</string>
+    <string name="selftest_trust_error_not_ours">Aplikasi yang tidak dapat dipastikan LibreWrist sebagai miliknya memakai nama aplikasi pembantu. Tidak ada yang diubah. Copot sendiri dari jam tangan, lalu coba lagi</string>
     <string name="selftest_trust_error_install">Jam tangan tidak memasang aplikasi pembantu. Coba lagi</string>
     <string name="selftest_detail_wear_reinstall_not_enough">Memasang ulang Health Monitor di jam tangan belum cukup. Sebagai pilihan terakhir, hapus data Google Play services di ponsel ini (Perbaiki): layar Pemecahan masalah menjelaskan apa yang direset dan bertanya lebih dulu.</string>
     <string name="selftest_detail_watch_no_answer">Jam tidak merespons</string>

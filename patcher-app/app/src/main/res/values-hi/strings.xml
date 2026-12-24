@@ -471,6 +471,7 @@
     <string name="selftest_trust_waiting">इस फ़ोन को घड़ी से जवाब मिलने का इंतज़ार है…</string>
     <string name="selftest_trust_error_unreachable">घड़ी तक पहुँचा नहीं जा सका या इस फ़ोन की जाँच नहीं हो सकी। कुछ नहीं बदला गया</string>
     <string name="selftest_trust_error_prepare">सहायक ऐप तैयार नहीं हो सका। कुछ नहीं बदला गया</string>
+    <string name="selftest_trust_error_not_ours">सहायक ऐप के नाम का इस्तेमाल एक ऐसा ऐप कर रहा है जिसे LibreWrist अपना नहीं मान सका। कुछ नहीं बदला गया। उसे घड़ी से खुद अनइंस्टॉल करें, फिर दोबारा कोशिश करें</string>
     <string name="selftest_trust_error_install">घड़ी ने सहायक ऐप इंस्टॉल नहीं किया। फिर से कोशिश करें</string>
     <string name="selftest_detail_wear_reinstall_not_enough">घड़ी पर Health Monitor को फिर से इंस्टॉल करना काफ़ी नहीं रहा। आख़िरी उपाय के रूप में, इस फ़ोन पर Google Play services का डेटा साफ़ करें (ठीक करें): समस्या निवारण स्क्रीन बताती है कि क्या रीसेट होगा और पहले पूछती है।</string>
     <string name="selftest_detail_watch_no_answer">घड़ी ने जवाब नहीं दिया</string>

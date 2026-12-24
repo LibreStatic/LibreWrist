@@ -487,6 +487,7 @@
     <string name="selftest_trust_waiting">Очікування, поки цей телефон отримає дані від годинника…</string>
     <string name="selftest_trust_error_unreachable">Не вдалося зв\'язатися з годинником або перевірити цей телефон. Нічого не змінено</string>
     <string name="selftest_trust_error_prepare">Не вдалося підготувати допоміжний застосунок. Нічого не змінено</string>
+    <string name="selftest_trust_error_not_ours">Назву допоміжного застосунку використовує застосунок, який LibreWrist не зміг підтвердити як свій. Нічого не змінено. Видаліть його з годинника самі та спробуйте ще раз</string>
     <string name="selftest_trust_error_install">Годинник не встановив допоміжний застосунок. Спробуйте ще раз</string>
     <string name="selftest_detail_wear_reinstall_not_enough">Перевстановлення Health Monitor на годиннику не допомогло. Як крайній засіб, очистьте дані Google Play services на цьому телефоні (Виправити): екран «Усунення несправностей» пояснює, що буде скинуто, і спершу питає підтвердження.</string>
     <string name="selftest_detail_watch_no_answer">Годинник не відповів</string>

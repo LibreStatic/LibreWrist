@@ -580,6 +580,7 @@
     <string name="selftest_trust_waiting">Waiting for this phone to hear from the watch…</string>
     <string name="selftest_trust_error_unreachable">Could not reach the watch or check this phone. Nothing was changed</string>
     <string name="selftest_trust_error_prepare">Could not prepare the helper app. Nothing was changed</string>
+    <string name="selftest_trust_error_not_ours">An app that LibreWrist could not confirm as its own uses the helper app\'s name. Nothing was changed. Uninstall it from the watch yourself, then try again</string>
     <string name="selftest_trust_error_install">The watch did not install the helper app. Try again</string>
     <string name="selftest_detail_wear_reinstall_not_enough">Reinstalling Health Monitor on the watch was not enough. As a last resort, clear Google Play services data on this phone (Fix): the Troubleshooting screen explains what it resets and asks first.</string>
     <string name="selftest_detail_watch_no_answer">The watch did not answer</string>

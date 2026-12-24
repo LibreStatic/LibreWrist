@@ -229,7 +229,7 @@ internal class SelfTestRunner(
     /** Who signed a leftover copy on the phone; only ours can be removed by the install step. */
     private val phoneLeftoverSigner: (String) -> SignerMatch = { SignerMatch.Unknown },
     /** Our signer digests as `dumpsys package` prints them on the watch (current key plus earlier recorded ones). */
-    private val watchOwnSignatures: () -> Set<String> = { emptySet() },
+    private val watchOwnSignatures: (String) -> Set<String> = { emptySet() },
     /**
      * The output of [WEAR_DUMP_COMMAND] (or [WEAR_DUMP_COMMAND_CN]) on this phone (over its own Wireless debugging,
      * silently), or why no command could be run. Parsed in memory only: it names other apps, so it is never logged or stored.
@@ -493,10 +493,9 @@ internal class SelfTestRunner(
         val oldCopies = if (hasBridge(Device.Watch)) LeftoverBridges.find(catalogue.outputs, Device.Watch, prefix, installed) else emptyList()
         // Besides old copies, the helper that an interrupted watch settings repair left (see [WatchTrustRefresh]).
         val found = oldCopies + installed.filter { it == TRUST_HELPER_PACKAGE }
-        val ours = watchOwnSignatures()
         val signers = found.associateWith { pkg ->
             val dump = context.shell("dumpsys package $pkg")
-            signerMatch(if (dump.isSuccess) parseSignatureHashes(dump.stdout, pkg) else null, ours)
+            signerMatch(if (dump.isSuccess) parseSignatureHashes(dump.stdout, pkg) else null, watchOwnSignatures(pkg))
         }
         val scan = splitBySigner(found) { signers.getValue(it) }
         if (scan.ours == listOf(TRUST_HELPER_PACKAGE)) {

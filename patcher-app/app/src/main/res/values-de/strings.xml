@@ -460,9 +460,9 @@
     <string name="selftest_trust_title">Uhreinstellungen aus Galaxy Wearable</string>
     <string name="selftest_detail_trust_not_needed">Nicht nötig: Das Uhr-Plugin von Galaxy Wearable ist nicht installiert</string>
     <string name="selftest_detail_trust_ok">In Galaxy Wearable geänderte Einstellungen können die Uhr erreichen</string>
-    <string name="selftest_detail_trust_missing">In Galaxy Wearable geänderte Einstellungen erreichen die Uhr möglicherweise nicht. Die Reparatur behebt das</string>
+    <string name="selftest_detail_trust_missing">In Galaxy Wearable geänderte Einstellungen erreichen die Uhr möglicherweise nicht. „Beheben“ repariert das</string>
     <string name="selftest_detail_trust_unknown">Konnte nicht geprüft werden: Dieses Telefon meldet nicht genug</string>
-    <string name="selftest_detail_trust_helper_left">Die LibreWrist-Verbindungshilfe ist noch auf der Uhr. Die Reparatur entfernt sie</string>
+    <string name="selftest_detail_trust_helper_left">Die LibreWrist-Verbindungshilfe ist noch auf der Uhr. „Beheben“ entfernt sie</string>
     <string name="selftest_detail_trust_not_enough">Die Reparatur hat nicht gereicht. Starte Uhr und Telefon neu und führe dann die Prüfungen erneut aus</string>
     <string name="selftest_trust_dialog_title">Uhreinstellungen reparieren?</string>
     <string name="selftest_trust_dialog_body">LibreWrist installiert eine winzige Hilfs-App ohne Code auf der Uhr und entfernt sie direkt danach. Sonst ändert sich nichts. Halte die Uhr in der Nähe.</string>
@@ -471,6 +471,7 @@
     <string name="selftest_trust_waiting">Warten, bis dieses Telefon von der Uhr hört…</string>
     <string name="selftest_trust_error_unreachable">Die Uhr war nicht erreichbar oder dieses Telefon ließ sich nicht prüfen. Es wurde nichts geändert</string>
     <string name="selftest_trust_error_prepare">Die Hilfs-App konnte nicht vorbereitet werden. Es wurde nichts geändert</string>
+    <string name="selftest_trust_error_not_ours">Eine App, die LibreWrist nicht als eigene bestätigen konnte, nutzt den Namen der Hilfs-App. Es wurde nichts geändert. Deinstalliere sie selbst von der Uhr und versuche es dann erneut</string>
     <string name="selftest_trust_error_install">Die Uhr hat die Hilfs-App nicht installiert. Versuche es erneut</string>
     <string name="selftest_detail_wear_reinstall_not_enough">Die Neuinstallation von Health Monitor auf der Uhr hat nicht gereicht. Als letzte Möglichkeit lösche die Daten von Google Play services auf diesem Telefon (Beheben): Der Bildschirm Fehlerbehebung erklärt, was zurückgesetzt wird, und fragt vorher nach.</string>
     <string name="selftest_detail_watch_no_answer">Die Uhr hat nicht geantwortet</string>

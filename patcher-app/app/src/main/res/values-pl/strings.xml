@@ -476,9 +476,9 @@
     <string name="selftest_trust_title">Ustawienia zegarka z Galaxy Wearable</string>
     <string name="selftest_detail_trust_not_needed">Niepotrzebne: wtyczka zegarka do Galaxy Wearable nie jest zainstalowana</string>
     <string name="selftest_detail_trust_ok">Ustawienia zmieniane w Galaxy Wearable mogą docierać do zegarka</string>
-    <string name="selftest_detail_trust_missing">Ustawienia zmieniane w Galaxy Wearable mogą nie docierać do zegarka. Naprawa to rozwiąże</string>
+    <string name="selftest_detail_trust_missing">Ustawienia zmieniane w Galaxy Wearable mogą nie docierać do zegarka. Przycisk „Napraw” to rozwiąże</string>
     <string name="selftest_detail_trust_unknown">Nie udało się sprawdzić: ten telefon nie podaje wystarczających informacji</string>
-    <string name="selftest_detail_trust_helper_left">Pomocnik połączenia LibreWrist nadal jest na zegarku. Naprawa go usunie</string>
+    <string name="selftest_detail_trust_helper_left">Pomocnik połączenia LibreWrist nadal jest na zegarku. Przycisk „Napraw” go usunie</string>
     <string name="selftest_detail_trust_not_enough">Naprawa nie wystarczyła. Uruchom ponownie zegarek i telefon, a potem przeprowadź testy jeszcze raz</string>
     <string name="selftest_trust_dialog_title">Naprawić ustawienia zegarka?</string>
     <string name="selftest_trust_dialog_body">LibreWrist zainstaluje na zegarku małą aplikację pomocniczą bez kodu i zaraz ją usunie. Nic więcej się nie zmieni. Trzymaj zegarek w pobliżu.</string>
@@ -487,6 +487,7 @@
     <string name="selftest_trust_waiting">Czekam, aż ten telefon otrzyma informacje z zegarka…</string>
     <string name="selftest_trust_error_unreachable">Nie udało się połączyć z zegarkiem lub sprawdzić tego telefonu. Nic nie zostało zmienione</string>
     <string name="selftest_trust_error_prepare">Nie udało się przygotować aplikacji pomocniczej. Nic nie zostało zmienione</string>
+    <string name="selftest_trust_error_not_ours">Nazwy aplikacji pomocniczej używa aplikacja, której LibreWrist nie mógł potwierdzić jako własnej. Nic nie zostało zmienione. Odinstaluj ją samodzielnie z zegarka i spróbuj ponownie</string>
     <string name="selftest_trust_error_install">Zegarek nie zainstalował aplikacji pomocniczej. Spróbuj ponownie</string>
     <string name="selftest_detail_wear_reinstall_not_enough">Ponowna instalacja Health Monitor na zegarku nie wystarczyła. W ostateczności wyczyść dane Google Play services na tym telefonie (Napraw): ekran Rozwiązywanie problemów wyjaśnia, co zostanie zresetowane, i najpierw pyta o zgodę.</string>
     <string name="selftest_detail_watch_no_answer">Zegarek nie odpowiedział</string>

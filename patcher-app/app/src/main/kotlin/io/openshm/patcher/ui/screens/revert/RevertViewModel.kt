@@ -26,6 +26,7 @@ import io.openshm.patcher.ui.nav.Route
 import io.openshm.patcher.ui.screens.install.watchErrorRes
 import io.openshm.patcher.ui.screens.selftest.ContentResolverPhoneBridge
 import io.openshm.patcher.ui.screens.selftest.PrefsSelfTestRecord
+import io.openshm.patcher.ui.screens.selftest.clearButHelper
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -234,8 +235,8 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
         cleaned = true
         SetupSession.update { it.copy(prefixLocked = false, restoredOutputs = emptySet()) }
         clearStored(builds = true)
-        // Nothing of the setup is left to remember: the next one is reviewed and recorded from scratch.
-        journal.clear()
+        // Nothing of the setup is left to remember (but see there): the next one is reviewed and recorded from scratch.
+        journal.clearButHelper()
         InstallConsent.attach(PrefsConsent(getApplication<Application>()))
         InstallConsent.clear()
         AppCatalogue.current.outputs.forEach { applied.forget(it.id) }

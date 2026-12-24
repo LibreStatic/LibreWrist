@@ -1,10 +1,17 @@
 package io.openshm.patcher
 
+import io.openshm.patcher.data.Device
+import io.openshm.patcher.data.MemorySetupJournal
+import io.openshm.patcher.data.SetupJournalState
+import io.openshm.patcher.data.SignerRecord
+import io.openshm.patcher.ui.screens.selftest.TRUST_HELPER_PACKAGE
 import io.openshm.patcher.ui.screens.selftest.TrustHelper
 import io.openshm.patcher.ui.screens.selftest.TrustRefreshProblem
 import io.openshm.patcher.ui.screens.selftest.TrustRefreshResult
 import io.openshm.patcher.ui.screens.selftest.WatchTrustRefresh
 import io.openshm.patcher.ui.screens.selftest.WearTrustState
+import io.openshm.patcher.ui.screens.selftest.clearButHelper
+import io.openshm.patcher.ui.screens.selftest.watchSignatures
 import java.io.IOException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
@@ -21,6 +28,9 @@ class WatchTrustRefreshTest {
     private var stateThrows = false
     private var helper = TrustHelper.Absent
     private var helperThrows = false
+
+    /** What the watch has after a failed install: another installer's app, or an install that landed unseen. */
+    private var afterFailedInstall = TrustHelper.Absent
     private var prepared = true
     private var installResults = ArrayDeque(listOf(true))
     private var uninstallResults = ArrayDeque<Boolean>()
@@ -40,9 +50,16 @@ class WatchTrustRefreshTest {
         },
         helperOnWatch = { calls += "helper"; if (helperThrows) throw IOException("unreachable"); helper },
         prepare = { calls += "prepare"; prepared },
-        install = { calls += "install"; installResults.removeFirstOrNull() ?: false },
+        install = {
+            calls += "install"
+            (installResults.removeFirstOrNull() ?: false).also { helper = if (it) TrustHelper.Ours else afterFailedInstall }
+        },
         // Suspends like the real one, so it only gets this far after a cancellation when it is protected from it.
-        uninstall = { yield(); calls += "uninstall"; uninstallResults.removeFirstOrNull() ?: true },
+        uninstall = {
+            yield()
+            calls += "uninstall"
+            (uninstallResults.removeFirstOrNull() ?: true).also { if (it) helper = TrustHelper.Absent }
+        },
         pause = { pause(it) },
     )
 
@@ -54,7 +71,7 @@ class WatchTrustRefreshTest {
     fun `installs, waits for the phone and removes the helper`() {
         processedAfter = 3
         assertEquals(TrustRefreshResult.Fixed, run())
-        assertEquals(listOf("state", "helper", "prepare", "install", "poll", "poll", "poll", "uninstall"), calls)
+        assertEquals(listOf("state", "helper", "prepare", "install", "poll", "poll", "poll", "helper", "uninstall"), calls)
         assertEquals(15_000L, waited)
     }
 
@@ -75,7 +92,7 @@ class WatchTrustRefreshTest {
         state = WearTrustState.PhoneUnavailable
         helper = TrustHelper.Ours
         assertEquals(TrustRefreshResult.Recheck, runBlocking { refresh().removeLeftover() })
-        assertEquals(listOf("helper", "uninstall"), calls)
+        assertEquals(listOf("helper", "helper", "uninstall"), calls)
         calls.clear()
         helper = TrustHelper.Absent
         assertEquals(TrustRefreshResult.Recheck, runBlocking { refresh().removeLeftover() })
@@ -102,20 +119,20 @@ class WatchTrustRefreshTest {
         state = WearTrustState.Processed
         helper = TrustHelper.Ours
         assertEquals(TrustRefreshResult.Fixed, run())
-        assertEquals(listOf("state", "helper", "uninstall"), calls)
+        assertEquals(listOf("state", "helper", "helper", "uninstall"), calls)
     }
 
     @Test
     fun `a leftover helper is removed before the install`() {
         helper = TrustHelper.Ours
         assertEquals(TrustRefreshResult.Fixed, run())
-        assertEquals(listOf("state", "helper", "prepare", "uninstall", "install", "poll", "uninstall"), calls)
+        assertEquals(listOf("state", "helper", "prepare", "helper", "uninstall", "install", "poll", "helper", "uninstall"), calls)
     }
 
     @Test
     fun `an app of another key under the helper's name is never touched`() {
         helper = TrustHelper.Foreign
-        assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Install), run())
+        assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.NotOurs), run())
         assertEquals(listOf("state", "helper"), calls)
         assertEquals(TrustRefreshResult.Recheck, runBlocking { refresh().removeLeftover() })
         state = WearTrustState.Processed
@@ -132,17 +149,47 @@ class WatchTrustRefreshTest {
     }
 
     @Test
-    fun `a failing install is retried once and still uninstalls`() {
+    fun `a failing install is retried once and uninstalls what landed`() {
         installResults = ArrayDeque(listOf(false, false))
         assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Install), run())
         assertEquals(2, count("install"))
-        assertEquals(1, count("uninstall"))
+        assertEquals(0, count("uninstall"))
         assertEquals(0, count("poll"))
+        // A lost connection hid an install that did land.
+        installResults = ArrayDeque(listOf(false, false))
+        afterFailedInstall = TrustHelper.Ours
+        assertEquals(TrustRefreshResult.Stopped(TrustRefreshProblem.Install), run())
+        assertEquals(1, count("uninstall"))
+    }
+
+    @Test
+    fun `an app another installer put there during the repair is not removed`() {
+        installResults = ArrayDeque(listOf(false, false))
+        afterFailedInstall = TrustHelper.Foreign
+        assertEquals(TrustRefreshResult.Recheck, run())
+        assertEquals(0, count("uninstall"))
+    }
+
+    @Test
+    fun `the helper's recorded signer vouches only for the helper and outlives a cleared journal`() {
+        val journal = MemorySetupJournal()
+        journal.installed(Device.Watch, "app", SignerRecord("a", "aa"))
+        journal.installed(Device.Phone, "phone.app", SignerRecord("p", "pp"))
+        journal.installed(Device.Watch, TRUST_HELPER_PACKAGE, SignerRecord("h", "hh"))
+        assertEquals(setOf("aa"), journal.read().watchSignatures())
+        assertEquals(setOf("aa"), journal.read().watchSignatures("app"))
+        assertEquals(setOf("aa", "hh"), journal.read().watchSignatures(TRUST_HELPER_PACKAGE))
+        journal.clearButHelper()
+        assertEquals(setOf(SetupJournalState.key(Device.Watch, TRUST_HELPER_PACKAGE)), journal.read().signers.keys)
+        journal.removed(Device.Watch, TRUST_HELPER_PACKAGE)
+        journal.clearButHelper()
+        assertEquals(SetupJournalState(), journal.read())
     }
 
     @Test
     fun `a failing install with a failing uninstall asks for a new check`() {
         installResults = ArrayDeque(listOf(false, false))
+        afterFailedInstall = TrustHelper.Ours
         uninstallResults = ArrayDeque(listOf(false, false))
         assertEquals(TrustRefreshResult.Recheck, run())
         assertEquals(2, count("uninstall"))
@@ -153,7 +200,8 @@ class WatchTrustRefreshTest {
         processedAfter = 14
         assertEquals(TrustRefreshResult.Fixed, run())
         assertEquals(12 + 2, count("poll"))
-        assertEquals(calls.indexOf("uninstall"), calls.indexOf("poll") + 12)
+        // Right after the first wait: its polls, then the look at the helper's signer.
+        assertEquals(List(12) { "poll" } + listOf("helper", "uninstall", "poll", "poll"), calls.drop(calls.indexOf("poll")))
     }
 
     @Test
@@ -171,6 +219,7 @@ class WatchTrustRefreshTest {
         assertEquals(TrustRefreshResult.FixedButHelperLeft, run())
         assertEquals(2, count("uninstall"))
         calls.clear()
+        helper = TrustHelper.Absent
         polls = 0
         processedAfter = Int.MAX_VALUE
         installResults = ArrayDeque(listOf(true))
@@ -193,6 +242,6 @@ class WatchTrustRefreshTest {
         waiting.await()
         yield()
         job.cancelAndJoin()
-        assertEquals(listOf("state", "helper", "prepare", "install", "uninstall"), calls)
+        assertEquals(listOf("state", "helper", "prepare", "install", "helper", "uninstall"), calls)
     }
 }

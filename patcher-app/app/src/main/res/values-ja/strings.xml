@@ -463,6 +463,7 @@
     <string name="selftest_trust_waiting">このスマートフォンがウォッチから情報を受け取るのを待っています…</string>
     <string name="selftest_trust_error_unreachable">ウォッチに接続できないか、このスマートフォンを確認できませんでした。何も変更していません</string>
     <string name="selftest_trust_error_prepare">ヘルパーアプリを準備できませんでした。何も変更していません</string>
+    <string name="selftest_trust_error_not_ours">LibreWrist のものと確認できないアプリがヘルパーアプリの名前を使っています。何も変更していません。ご自身でウォッチからアンインストールしてから、もう一度お試しください</string>
     <string name="selftest_trust_error_install">ウォッチがヘルパーアプリをインストールしませんでした。もう一度お試しください</string>
     <string name="selftest_detail_wear_reinstall_not_enough">ウォッチで Health Monitor を再インストールしても解決しませんでした。最後の手段として、このスマートフォンの Google Play services のデータを消去してください（修正）。トラブルシューティング画面でリセットされる内容を説明し、事前に確認します。</string>
     <string name="selftest_detail_watch_no_answer">ウォッチが応答しませんでした</string>

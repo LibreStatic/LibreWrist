@@ -1,5 +1,8 @@
 package io.openshm.patcher.ui.screens.selftest
 
+import io.openshm.patcher.data.Device
+import io.openshm.patcher.data.SetupJournal
+import io.openshm.patcher.data.SetupJournalState
 import java.io.IOException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
@@ -11,6 +14,26 @@ internal const val TRUST_HELPER_PACKAGE = "io.openshm.trustrefresh"
 /** The helper's own app label, as its manifest has it. */
 internal const val TRUST_HELPER_LABEL = "LibreWrist link helper"
 
+/**
+ * The signers recorded for apps the setup installed on the watch, as dumpsys package prints them there. The one
+ * recorded for the helper vouches only for the helper itself ([pkg]): a repair is no proof about any other app.
+ */
+internal fun SetupJournalState.watchSignatures(pkg: String? = null): Set<String> {
+    val helper = SetupJournalState.key(Device.Watch, TRUST_HELPER_PACKAGE)
+    return signers.filterKeys { it.startsWith("${Device.Watch.name}:") && (it != helper || pkg == TRUST_HELPER_PACKAGE) }
+        .values.mapTo(mutableSetOf()) { it.short }
+}
+
+/**
+ * Clears the journal but the helper's signer, which goes only when the helper does: a helper the revert could not
+ * verify may still be on the watch, and after a key change nothing else shows that it is ours.
+ */
+internal fun SetupJournal.clearButHelper() {
+    val signer = read().signer(Device.Watch, TRUST_HELPER_PACKAGE)
+    clear()
+    signer?.let { installed(Device.Watch, TRUST_HELPER_PACKAGE, it) }
+}
+
 /** Why the repair of the watch settings link stopped. */
 internal enum class TrustRefreshProblem {
     /** Nothing changed: the watch could not be reached, or this phone's state could not be read. */
@@ -19,11 +42,14 @@ internal enum class TrustRefreshProblem {
     /** Nothing changed: the helper APK could not be built and signed. */
     Prepare,
 
+    /** Nothing changed: an app that is not known to be ours has the helper's name ([TrustHelper.Foreign]). */
+    NotOurs,
+
     /** The watch did not take the helper. */
     Install,
 }
 
-/** What the watch has under [TRUST_HELPER_PACKAGE] before a repair. */
+/** What the watch has under [TRUST_HELPER_PACKAGE]. */
 internal enum class TrustHelper {
     Absent,
 
@@ -58,8 +84,8 @@ internal sealed interface TrustRefreshResult {
  * The steps of the "repair watch settings" fix, over injected actions so it runs in JVM tests. Google Play services
  * on the watch resends its trusted-peers list only when the content changes: installing an app that declares a
  * trusted peer changes it, and the phone then processes the list. Removing the app changes it back, which sends it
- * once more. The helper never stays on the watch: once its install was attempted it is uninstalled, also after a
- * failure or a cancellation.
+ * once more. The helper never stays on the watch: once its install was attempted it is looked for and uninstalled,
+ * also after a failure or a cancellation. An app under its name that our key did not sign is never uninstalled.
  */
 internal class WatchTrustRefresh(
     /** The state before anything changes; [IOException] when the watch cannot be reached. */
@@ -98,7 +124,7 @@ internal class WatchTrustRefresh(
             return if (before != TrustHelper.Ours || removeHelper()) TrustRefreshResult.Fixed else TrustRefreshResult.FixedButHelperLeft
         }
         // It would block the install, and the cleanup after that must not remove an app that is not ours.
-        if (before == TrustHelper.Foreign) return stop(TrustRefreshProblem.Install)
+        if (before == TrustHelper.Foreign) return stop(TrustRefreshProblem.NotOurs)
         val prepared = try {
             prepare()
         } catch (e: IOException) {
@@ -145,7 +171,15 @@ internal class WatchTrustRefresh(
         return TrustRefreshResult.Recheck
     }
 
-    private suspend fun removeHelper(): Boolean = attempt("uninstall", uninstall) || attempt("uninstall", uninstall)
+    /** True only when the helper is known to be gone. */
+    private suspend fun removeHelper(): Boolean = attempt("uninstall", ::removeVerified) || attempt("uninstall", ::removeVerified)
+
+    /** Looks again right before each uninstall: another installer may have put its own app under the name meanwhile. */
+    private suspend fun removeVerified(): Boolean = when (helperOnWatch()) {
+        TrustHelper.Absent -> true
+        TrustHelper.Ours -> uninstall()
+        TrustHelper.Foreign -> false
+    }
 
     private suspend fun attempt(name: String, action: suspend () -> Boolean): Boolean = try {
         action()

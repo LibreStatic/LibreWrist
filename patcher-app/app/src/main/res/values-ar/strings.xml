@@ -503,6 +503,7 @@
     <string name="selftest_trust_waiting">في انتظار أن يتلقّى هذا الهاتف ردًا من الساعة…</string>
     <string name="selftest_trust_error_unreachable">تعذّر الوصول إلى الساعة أو فحص هذا الهاتف. لم يتغيّر شيء</string>
     <string name="selftest_trust_error_prepare">تعذّر تجهيز التطبيق المساعد. لم يتغيّر شيء</string>
+    <string name="selftest_trust_error_not_ours">يستخدم تطبيق تعذّر على LibreWrist التأكد من أنه تابع له اسم التطبيق المساعد. لم يتغيّر شيء. أزل تثبيته من الساعة بنفسك، ثم حاول مرة أخرى</string>
     <string name="selftest_trust_error_install">لم تثبّت الساعة التطبيق المساعد. حاول مرة أخرى</string>
     <string name="selftest_detail_wear_reinstall_not_enough">لم تكفِ إعادة تثبيت Health Monitor على الساعة. كحل أخير، امسح بيانات Google Play services على هذا الهاتف (إصلاح): توضح شاشة استكشاف الأخطاء وإصلاحها ما سيُعاد ضبطه وتسأل أولًا.</string>
     <string name="selftest_detail_watch_no_answer">لم تستجب الساعة</string>

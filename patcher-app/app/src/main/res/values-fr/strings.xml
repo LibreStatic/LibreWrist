@@ -479,6 +479,7 @@
     <string name="selftest_trust_waiting">En attente que ce téléphone reçoive des nouvelles de la montre…</string>
     <string name="selftest_trust_error_unreachable">Impossible de joindre la montre ou de vérifier ce téléphone. Rien n\'a été modifié</string>
     <string name="selftest_trust_error_prepare">Impossible de préparer l\'application d\'aide. Rien n\'a été modifié</string>
+    <string name="selftest_trust_error_not_ours">Une application que LibreWrist n\'a pas pu reconnaître comme la sienne utilise le nom de l\'application d\'aide. Rien n\'a été modifié. Désinstallez-la vous-même de la montre, puis réessayez</string>
     <string name="selftest_trust_error_install">La montre n\'a pas installé l\'application d\'aide. Réessayez</string>
     <string name="selftest_detail_wear_reinstall_not_enough">Réinstaller Health Monitor sur la montre n\'a pas suffi. En dernier recours, effacez les données de Google Play services sur ce téléphone (Corriger) : l\'écran Dépannage explique ce qui est réinitialisé et demande confirmation avant.</string>
     <string name="selftest_detail_watch_no_answer">La montre n\'a pas répondu</string>
