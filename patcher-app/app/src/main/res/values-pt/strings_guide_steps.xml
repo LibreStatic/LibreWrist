@@ -15,4 +15,5 @@
     <string name="setup_step_unlock_notification">As opções do desenvolvedor ainda estão ocultas. Em Sobre o telefone, toque 7 vezes em Número da versão (nos Samsung fica em Informações do software) e depois volte ao LibreWrist.</string>
     <string name="setup_blocked_way_out_install">Em vez disso, ative cada item acima com o próprio botão.</string>
     <string name="setup_blocked_way_out_unattended">Volte e desative o modo autônomo para configurar este telefone manualmente.</string>
+    <string name="setup_step_unlock_hint">Se as opções do desenvolvedor não aparecerem, abra Sobre o telefone e toque 7 vezes em Número da versão (nos Samsung fica em Informações do software).</string>
 </resources>

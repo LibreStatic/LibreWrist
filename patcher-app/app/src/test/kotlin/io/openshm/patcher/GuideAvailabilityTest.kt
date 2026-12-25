@@ -6,6 +6,7 @@ import android.provider.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.lifecycle.viewModelScope
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import io.openshm.patcher.data.Automation
@@ -19,6 +20,12 @@ import io.openshm.patcher.device.guide.NoGuide
 import io.openshm.patcher.device.guide.guideRoute
 import io.openshm.patcher.device.guide.installedGuide
 import io.openshm.patcher.device.guide.rememberSettingsLauncher
+import io.openshm.patcher.ui.screens.devices.DevicesEvent
+import io.openshm.patcher.ui.screens.devices.DevicesViewModel
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -73,6 +80,23 @@ class GuideAvailabilityTest {
         assertEquals(GuideRoute.Plain, guideRoute(guided, true, false) { true })
         assertEquals(GuideRoute.Guided, guideRoute(guided, true, true) { true })
         assertEquals(GuideRoute.AskFirst, guideRoute(guided, true, true) { false })
+    }
+
+    @Test
+    fun removingPhoneAccessOpensSettingsWithoutStartingPairing() {
+        val devices = DevicesViewModel(ApplicationProvider.getApplicationContext())
+        try {
+            devices.onEvent(DevicesEvent.OpenWirelessDebugging)
+            val removal = runBlocking { withTimeout(1_000) { devices.launches.first() } }
+            val pairing = PhoneSettings.wirelessDebugging()
+            assertEquals(pairing.intent.action, removal.intent.action)
+            assertTrue(removal.needsDeveloperOptions)
+            assertEquals(GuideRoute.Plain, guideRoute(removal, true, true) { error("asked for the service") })
+            assertEquals(GuideRequest.WirelessDebugging, pairing.guide)
+            assertEquals(GuideRoute.Guided, guideRoute(pairing, true, true) { true })
+        } finally {
+            devices.viewModelScope.cancel()
+        }
     }
 
     @Test

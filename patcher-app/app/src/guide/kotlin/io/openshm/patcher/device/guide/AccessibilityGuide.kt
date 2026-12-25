@@ -34,6 +34,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import io.openshm.patcher.R
 import io.openshm.patcher.device.LaunchRequest
+import io.openshm.patcher.device.SetupProbe
 import io.openshm.patcher.ui.components.PatcherAlertDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -137,7 +138,7 @@ private fun freshTask(request: LaunchRequest): LaunchRequest {
 }
 
 internal fun developerOptionsShown(context: Context): Boolean =
-    Settings.Global.getInt(context.contentResolver, Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0) != 0
+    SetupProbe.read(context).developerOptions != false
 
 internal fun debuggingBlocked(context: Context): Boolean =
     context.getSystemService(UserManager::class.java)?.hasUserRestriction(UserManager.DISALLOW_DEBUGGING_FEATURES) == true
