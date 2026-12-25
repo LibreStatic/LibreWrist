@@ -864,6 +864,7 @@ internal fun SelfTestFix.route(): Route = when (this) {
     SelfTestFix.WearableTroubleshoot -> Route.WatchTroubleshoot
     SelfTestFix.WatchGrants -> Route.WatchInstall // applied in place by the self-test; not navigated to
     SelfTestFix.ReinstallWatchApp -> Route.WatchInstall // applied in place by the self-test; not navigated to
+    SelfTestFix.RefreshWatchTrust, SelfTestFix.RemoveTrustHelper -> Route.WatchInstall // applied in place by the self-test; not navigated to
     SelfTestFix.Review -> Route.Review
     SelfTestFix.PhoneAdb -> Route.PhoneAdb
 }

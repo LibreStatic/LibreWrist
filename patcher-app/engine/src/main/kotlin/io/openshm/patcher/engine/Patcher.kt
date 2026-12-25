@@ -424,6 +424,25 @@ class Patcher(private val catalogue: Catalogue) {
             }
         }
 
+        /**
+         * Aligns and signs a standalone APK that needs no patching (a bundled helper): stored entries, such as an
+         * uncompressed `resources.arsc`, are 4-byte aligned, then it is signed and verified with [key]. [out] is
+         * not left behind on failure.
+         */
+        fun signStandalone(unsigned: File, out: File, key: SigningKey, minSdk: Int) {
+            val aligned = File(out.path + ".aligned")
+            try {
+                ZipReader(unsigned).use { writeApk(it, aligned, manifest = null, arsc = null, changedDex = emptyMap(), injected = null) }
+                signApk(aligned, out, key, minSdk)
+                verifySignature(out, key)
+            } catch (e: Exception) {
+                out.delete()
+                throw e
+            } finally {
+                aligned.delete()
+            }
+        }
+
         /** Signs [unsigned] into [out] (v2 and v3, v1 below API 24); deletes [out] if signing fails. */
         internal fun signApk(unsigned: File, out: File, key: SigningKey, minSdk: Int) {
             val signer = ApkSigner.SignerConfig.Builder("CERT", key.privateKey, key.certificates).build()

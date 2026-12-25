@@ -18,6 +18,8 @@ import io.openshm.patcher.device.WatchDevice
 import io.openshm.patcher.engine.RevertSetting
 import io.openshm.patcher.ui.screens.install.BridgePairer
 import io.openshm.patcher.ui.screens.install.PhoneBridgeLink
+import io.openshm.patcher.ui.screens.selftest.TRUST_HELPER_LABEL
+import io.openshm.patcher.ui.screens.selftest.TRUST_HELPER_PACKAGE
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 
@@ -41,7 +43,7 @@ data class RevertProbe(val items: List<RevertItem>, val watch: WatchReach)
 enum class SkipReason {
     NotInstalled, SystemApp, NothingToDo, NotOurs,
 
-    /** The signer of a package with a vendor name could not be read and the user did not include it. */
+    /** The signer could not be read, so the package was left alone and may still be ours: not [settled]. */
     NotVerified,
 }
 
@@ -57,8 +59,9 @@ sealed interface StepOutcome {
     data class WatchUnreachable(val message: String) : StepOutcome
 }
 
-/** A step that left nothing behind: it worked, or there was nothing to do or it must not be touched. */
-val StepOutcome.settled: Boolean get() = this is StepOutcome.Done || this is StepOutcome.Skipped
+/** A step that left nothing of ours behind: it worked, or there was nothing to do or it is not ours. */
+val StepOutcome.settled: Boolean
+    get() = this is StepOutcome.Done || (this is StepOutcome.Skipped && reason != SkipReason.NotVerified)
 
 /**
  * [complete] is true only when the watch was covered and every step settled: nothing is left on either
@@ -91,6 +94,8 @@ class RevertRunner(
     private val log: (String) -> Unit = {},
     private val journal: SetupJournalState = SetupJournalState(),
     private val ownSigner: SignerRecord? = null,
+    /** The keys that ever signed the watch settings helper (see [io.openshm.patcher.data.TrustHelperSigners]). */
+    private val helperSigners: Set<String> = emptySet(),
     /** The phone bridge at a status authority, for revoking the bridges' link; null when it cannot be reached. */
     private val phoneBridge: (String) -> PhoneBridgeLink? = { null },
 ) {
@@ -144,7 +149,9 @@ class RevertRunner(
             else -> emptyList()
         }
         val prefixes = RevertPlan.prefixes(storedPrefix, outputs, watchPackages, phonePackages)
-        val candidates = RevertPlan.candidates(outputs, prefixes, exclude = setOf(ownPackage)).filter(scope::includes)
+        // The helper of the self-test's watch settings repair is only there when a repair was interrupted.
+        val helper = watchPackages.filter { it == TRUST_HELPER_PACKAGE }.map { RevertCandidate(Device.Watch, TRUST_HELPER_LABEL, it) }
+        val candidates = (RevertPlan.candidates(outputs, prefixes, exclude = setOf(ownPackage)) + helper).filter(scope::includes)
 
         val items = ArrayList<RevertItem>()
         for (c in candidates.filter { it.device == Device.Phone }) {
@@ -243,7 +250,7 @@ class RevertRunner(
                 else -> SignerMatch.Unknown
             }
         } else {
-            val expected = setOfNotNull(ownSigner?.short, recorded?.short)
+            val expected = setOfNotNull(ownSigner?.short, recorded?.short) + if (pkg == TRUST_HELPER_PACKAGE) helperSigners else emptySet()
             when (val r = guarded { watch.signatureHashes(pkg) }) {
                 is Call.Ok -> signerMatch(r.value, expected)
                 is Call.Unreachable -> throw Down(r.cause)
@@ -260,8 +267,12 @@ class RevertRunner(
     private suspend fun presenceWithSigner(device: Device, c: RevertCandidate, presence: Presence): Pair<Presence, Boolean> {
         if (presence != Presence.Present) return presence to false
         return try {
-            when (val match = signer(device, c.pkg)) {
-                SignerMatch.Foreign -> Presence.Foreign to false
+            val match = signer(device, c.pkg)
+            when {
+                match == SignerMatch.Foreign -> Presence.Foreign to false
+                // The helper's name alone does not make it ours, and the user cannot tell either.
+                // It stays in the plan, so the run checks it again and is not complete while it cannot be told.
+                match == SignerMatch.Unknown && c.pkg == TRUST_HELPER_PACKAGE -> Presence.Unknown to false
                 else -> presence to !mayRemove(match, unverifiedAllowed = prefixed(c.outputId))
             }
         } catch (e: Down) {
@@ -351,7 +362,9 @@ class RevertRunner(
         val match = signer(item.device, item.pkg)
         if (match == SignerMatch.Foreign) return StepOutcome.Skipped(SkipReason.NotOurs)
         // An unverifiable vendor-named package goes only when the user included it (ask-first rows run only then).
-        if (!mayRemove(match, unverifiedAllowed = prefixed(item.outputId) || item.askFirst)) return StepOutcome.Skipped(SkipReason.NotVerified)
+        // The repair helper is never one of those: its package name alone does not show whose it is.
+        val unverifiedAllowed = item.pkg != TRUST_HELPER_PACKAGE && (prefixed(item.outputId) || item.askFirst)
+        if (!mayRemove(match, unverifiedAllowed)) return StepOutcome.Skipped(SkipReason.NotVerified)
         if (onWatch) dropCompanionAssociations(item.pkg)
         revokeBridgeLink(item, onWatch)
         return when (val result = guarded { if (onWatch) watch.uninstall(item.pkg) else phone.uninstall(item.pkg) }.get()) {

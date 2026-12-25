@@ -17,6 +17,7 @@ import java.io.IOException
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import io.openshm.patcher.ui.screens.selftest.TRUST_HELPER_PACKAGE
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -396,5 +397,61 @@ class RevertRunnerTest {
         assertEquals(listOf("uninstall:${outputPkg("bridge-phone", old)}"), phone.calls)
         runner(phone, watch, scope = RevertScope.Output("bridge-watch")).probeAndRun()
         assertEquals(listOf("uninstall:${outputPkg("bridge-watch", old)}"), watch.calls)
+    }
+
+    @Test
+    fun aHelperLeftByAnInterruptedRepairIsRemovedUnlessAnotherKeySignedIt() {
+        val own = io.openshm.patcher.data.SignerRecord("aa", "bb")
+        for (scope in listOf(RevertScope.All, RevertScope.Watch)) {
+            val (phone, watch) = fullInstall()
+            watch.kinds[TRUST_HELPER_PACKAGE] = PackageKind.User
+            watch.signers[TRUST_HELPER_PACKAGE] = setOf("bb")
+            runner(phone, watch, scope = scope, ownSigner = own).probeAndRun()
+            assertTrue("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
+        }
+        // Neither with another key's signature nor with an unreadable one, which may be ours: the undo is not complete then.
+        for ((signer, presence, reason) in listOf(
+            Triple(setOf("cc"), Presence.Foreign, SkipReason.NotOurs),
+            Triple(null, Presence.Unknown, SkipReason.NotVerified),
+        )) {
+            val (phone, watch) = fullInstall()
+            for (pkg in watch.kinds.keys) watch.signers[pkg] = setOf("bb")
+            watch.kinds[TRUST_HELPER_PACKAGE] = PackageKind.User
+            signer?.let { watch.signers[TRUST_HELPER_PACKAGE] = it }
+            val (probe, full) = runner(phone, watch, ownSigner = own).probeAndRun()
+            assertEquals(presence, probe.items.single { it.pkg == TRUST_HELPER_PACKAGE }.presence)
+            assertEquals(reason == SkipReason.NotOurs, full.complete)
+            assertFalse("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
+            // The step itself refuses it too, even for an item that claims the user included it.
+            val item = probe.items.single { it.pkg == TRUST_HELPER_PACKAGE }.copy(presence = Presence.Present, askFirst = true)
+            val report = runBlocking { runner(phone, watch, ownSigner = own).run(listOf(item), watchCovered = true) { _, _ -> } }
+            assertEquals(StepOutcome.Skipped(reason), report.outcomeOf(item))
+            assertFalse("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
+        }
+    }
+
+    @Test
+    fun aHelperWhoseSignerIsReadableAgainIsRemoved() {
+        val (phone, watch) = fullInstall()
+        watch.kinds[TRUST_HELPER_PACKAGE] = PackageKind.User
+        val r = runner(phone, watch, ownSigner = io.openshm.patcher.data.SignerRecord("aa", "bb"))
+        val item = runBlocking { r.probe(includeWatch = true) }.items.single { it.pkg == TRUST_HELPER_PACKAGE }
+        watch.signers[TRUST_HELPER_PACKAGE] = setOf("bb")
+        val report = runBlocking { r.run(listOf(item), watchCovered = true) { _, _ -> } }
+        assertEquals(StepOutcome.Done, report.outcomeOf(item))
+        assertTrue(report.complete)
+    }
+
+    @Test
+    fun anEarlierHelperKeyCountsForTheHelperOnly() {
+        val (phone, watch) = fullInstall()
+        val other = outputPkg("bridge-watch")
+        watch.kinds[TRUST_HELPER_PACKAGE] = PackageKind.User
+        watch.signers[TRUST_HELPER_PACKAGE] = setOf("dd")
+        watch.signers[other] = setOf("dd")
+        val own = io.openshm.patcher.data.SignerRecord("aa", "bb")
+        runner(phone, watch, ownSigner = own, helperSigners = setOf("cc", "dd")).probeAndRun()
+        assertTrue("uninstall:$TRUST_HELPER_PACKAGE" in watch.calls)
+        assertFalse("uninstall:$other" in watch.calls)
     }
 }
