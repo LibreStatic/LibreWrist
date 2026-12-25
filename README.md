@@ -672,7 +672,6 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
   - **Status:** confirmed. Fixed in 0.13.11, which covers each of those checks and was tested from first-run setup to the dashboard with no account. Rebuild Samsung Health+ with the Local-only option on. An affected user still needs to report that setup now finishes.
 - :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
   - **Cause:** confirmed in part. During blood pressure calibration the watch marks every green reading as unusable, while red and infrared work, so Samsung's calibration rejects the signal. The green light itself works: the 0.14.0 **Settings → Developer options → Test green light** read it normally on the 25 Hz sensor. 0.14.1 adds tests for the 100 Hz sensor that blood pressure uses, alone and together with the 25 Hz one, and keeps the watch awake during the test; their results are pending.
-  - **Similar report:** the Galaxy Watch Ultra (SM-L705F) also stops at 99 % ([#103](https://github.com/LibreStatic/LibreWrist/issues/103)). There the watch accepts the green readings but finds no usable pulse in them, so the cause may be a different one. Not confirmed yet.
   - **Workaround:** none known.
 - :mag: **The stock Samsung Health keeps showing "Session expired" after signing in again** ([#50](https://github.com/LibreStatic/LibreWrist/issues/50))
   - **Status:** not confirmed yet. The log shows that Samsung's server rejects the saved session of the stock app. The suspected cause is that the stock app and Samsung Health+ use the same account and replace each other's session. A test with Samsung Health+ signed out is pending.
@@ -693,7 +692,7 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
   - **Status:** not confirmed yet. Pairing succeeds and LibreWrist is listed under **Paired devices**, but after about 15 seconds the patcher reports "The Wireless debugging connect service was not found": the phone does not announce the connection service where the patcher looks for it. The reporter got it working in a local build that also accepts the connection port by hand.
   - **Workaround:** none known in the released app.
 - :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch Ultra** ([#103](https://github.com/LibreStatic/LibreWrist/issues/103))
-  - **Status:** not confirmed yet. The watch accepts the green readings but finds no usable pulse in them, unlike in [#42](https://github.com/LibreStatic/LibreWrist/issues/42), so the cause may be a different one. More tests from the reporter are pending.
+  - **Status:** not confirmed yet. Unlike in [#42](https://github.com/LibreStatic/LibreWrist/issues/42), the watch marks the green readings as valid, but the pulse in them is very weak. Whether that is why Samsung's calibration rejects the signal is not known yet.
 
 [↑ Back to contents](#contents)
 
