@@ -21,6 +21,9 @@ sealed interface GreenLightResult {
     /** Readings arrived but most were marked unusable; [statuses] maps each status to its count. */
     data class NoSignal(val readings: Int, val statuses: Map<Int, Int>) : GreenLightResult
 
+    /** Most of the [readings] were marked usable, but they barely change: a very weak pulse at best (#103). */
+    data class Weak(val readings: Int) : GreenLightResult
+
     /** The run ended without a single reading. */
     data object NoReadings : GreenLightResult
 
@@ -96,7 +99,9 @@ sealed interface GreenLightPhase {
 /** One line of the watch's `GreenProbe` log about a standalone run (of one green path). */
 sealed interface GreenLightLine {
     data object Start : GreenLightLine
-    data class Done(val readings: Int, val statuses: Map<Int, Int>) : GreenLightLine
+
+    /** [weak]: the statistics lines of the run stay near the sensor's noise ([GreenLightTest.isWeak]). */
+    data class Done(val readings: Int, val statuses: Map<Int, Int>, val weak: Boolean = false) : GreenLightLine
     data class Failed(val reason: String) : GreenLightLine
 }
 
@@ -214,7 +219,7 @@ class GreenLightTest(
     private suspend fun readLines(id: String): List<SourcedLine>? {
         val result = exec("logcat -d -s GreenProbe:I")
         if (result == null || !result.isSuccess) return null
-        return result.stdout.lineSequence().mapNotNull { parseSourcedLine(it, id) }.toList()
+        return parseRun(result.stdout, id)
     }
 
     /**
@@ -280,6 +285,18 @@ class GreenLightTest(
 
         private val DONE = Regex("""^done: n=(\d+) st=\{([^}]*)\}""")
 
+        /** The mean sample-to-sample difference at the end of a statistics line (`GreenProbe.Stats.format`). */
+        private val MAD = Regex("""\bmad=(\d+(?:\.\d+)?)""")
+
+        /**
+         * A run whose typical sample-to-sample difference is below this has a very weak signal at best. Measured at
+         * 25 Hz: 23 to 32 with the green light unusable (#42) and in #103, against 660 to 1400 on a worn watch whose
+         * green light works. At 100 Hz it was 23 to 40; a pulse changes about four times less from one sample to the
+         * next there, so the limit stays close to that. This low, most of the difference is noise, so it does not
+         * tell a weak pulse from none: the raw samples of #103 have one of about 250 counts.
+         */
+        const val WEAK_MAD = 60.0
+
         /** The property watch-mod reads (`GreenProbeDriver.PROP`, `debug.shminterop.green_probe` in the source). */
         fun propertyFor(prefix: String): String = "debug.$prefix.green_probe"
 
@@ -343,10 +360,43 @@ class GreenLightTest(
         internal fun parseSourcedLine(line: String, nonce: String): SourcedLine? =
             GreenLightSource.entries.firstNotNullOfOrNull { source -> parseLine(line, nonce, source)?.let { SourcedLine(source, it) } }
 
+        /** The lines of the run [nonce] in a whole `logcat` output; each end line knows whether its signal was weak. */
+        internal fun parseRun(log: String, nonce: String): List<SourcedLine> {
+            // The statistics lines carry no nonce: those of a path belong to this run from its start line on.
+            val mads = mutableMapOf<GreenLightSource, MutableList<Double>>()
+            return log.lineSequence().mapNotNull { text ->
+                val parsed = parseSourcedLine(text, nonce)
+                if (parsed == null) {
+                    val source = GreenLightSource.entries.firstOrNull { it.label + " green: " in text }
+                    MAD.find(text)?.let { mads[source]?.add(it.groupValues[1].toDouble()) }
+                    return@mapNotNull null
+                }
+                when (val line = parsed.line) {
+                    GreenLightLine.Start -> parsed.also { mads[it.source] = mutableListOf() }
+                    is GreenLightLine.Done -> parsed.copy(line = line.copy(weak = isWeak(mads[parsed.source].orEmpty())))
+                    is GreenLightLine.Failed -> parsed
+                }
+            }.toList()
+        }
+
+        /**
+         * Whether the statistics lines of a run, as their [mads] in order, stay near the noise. The first one is left
+         * out: the reading settles there, with a large swing even without a pulse. The median, so one movement does
+         * not hide a weak run. False with fewer than two lines left, which is too little to tell.
+         */
+        internal fun isWeak(mads: List<Double>): Boolean {
+            val settled = mads.drop(1).sorted()
+            if (settled.size < 2) return false
+            // The mean of the two middle values; both are the same one for an odd count.
+            val median = (settled[(settled.size - 1) / 2] + settled[settled.size / 2]) / 2
+            return median < WEAK_MAD
+        }
+
         fun resultOf(line: GreenLightLine): GreenLightResult = when (line) {
             GreenLightLine.Start -> GreenLightResult.Unavailable
             is GreenLightLine.Done -> when {
                 line.readings == 0 -> GreenLightResult.NoReadings
+                (line.statuses[0] ?: 0) * 2 > line.readings && line.weak -> GreenLightResult.Weak(line.readings)
                 (line.statuses[0] ?: 0) * 2 > line.readings -> GreenLightResult.Works(line.readings, line.statuses[0] ?: 0)
                 else -> GreenLightResult.NoSignal(line.readings, line.statuses)
             }

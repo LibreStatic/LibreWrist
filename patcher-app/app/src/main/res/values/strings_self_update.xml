@@ -113,6 +113,8 @@
     <string name="green_result_works_detail">%1$d of %2$d readings valid</string>
     <string name="green_result_no_signal_title">No green signal</string>
     <string name="green_result_no_signal_detail">The sensor answered but without valid readings. Tighten the strap and try again.</string>
+    <string name="green_result_weak_title">Weak green signal</string>
+    <string name="green_result_weak_detail">The sensor marked its readings as valid, but the signal is very weak. Tighten the strap and try again.</string>
     <string name="green_result_dev_mode_title">Developer mode is off</string>
     <string name="green_result_busy_title">The watch is busy</string>
     <string name="green_result_failed_title">The test failed</string>

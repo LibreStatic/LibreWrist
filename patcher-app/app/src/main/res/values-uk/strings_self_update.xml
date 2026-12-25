@@ -113,6 +113,8 @@
     <string name="green_result_works_detail">Дійсних показів: %1$d із %2$d</string>
     <string name="green_result_no_signal_title">Немає зеленого сигналу</string>
     <string name="green_result_no_signal_detail">Датчик відповів, але без дійсних показів. Затягніть ремінець і повторіть.</string>
+    <string name="green_result_weak_title">Слабкий зелений сигнал</string>
+    <string name="green_result_weak_detail">Датчик позначив покази як дійсні, але сигнал дуже слабкий. Затягніть ремінець і повторіть.</string>
     <string name="green_result_dev_mode_title">Режим розробника вимкнено</string>
     <string name="green_result_busy_title">Годинник зайнятий</string>
     <string name="green_result_failed_title">Тест не вдався</string>

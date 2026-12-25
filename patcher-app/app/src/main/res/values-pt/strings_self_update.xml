@@ -113,6 +113,8 @@
     <string name="green_result_works_detail">%1$d de %2$d leituras válidas</string>
     <string name="green_result_no_signal_title">Sem sinal verde</string>
     <string name="green_result_no_signal_detail">O sensor respondeu, mas sem leituras válidas. Aperte a pulseira e tente novamente.</string>
+    <string name="green_result_weak_title">Sinal verde fraco</string>
+    <string name="green_result_weak_detail">O sensor marcou as leituras como válidas, mas o sinal está muito fraco. Aperte a pulseira e tente novamente.</string>
     <string name="green_result_dev_mode_title">O modo de programador está desativado</string>
     <string name="green_result_busy_title">O relógio está ocupado</string>
     <string name="green_result_failed_title">O teste falhou</string>

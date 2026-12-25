@@ -113,6 +113,8 @@
     <string name="green_result_works_detail">%2$d 个读数中有 %1$d 个有效</string>
     <string name="green_result_no_signal_title">没有绿光信号</string>
     <string name="green_result_no_signal_detail">传感器有响应，但没有有效读数。请收紧表带后重试。</string>
+    <string name="green_result_weak_title">绿光信号弱</string>
+    <string name="green_result_weak_detail">传感器将读数标记为有效，但信号非常弱。请收紧表带后重试。</string>
     <string name="green_result_dev_mode_title">开发者模式已关闭</string>
     <string name="green_result_busy_title">手表正忙</string>
     <string name="green_result_failed_title">测试失败</string>

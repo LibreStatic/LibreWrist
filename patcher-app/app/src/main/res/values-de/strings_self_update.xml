@@ -113,6 +113,8 @@
     <string name="green_result_works_detail">%1$d von %2$d Messwerten gültig</string>
     <string name="green_result_no_signal_title">Kein grünes Signal</string>
     <string name="green_result_no_signal_detail">Der Sensor hat geantwortet, aber ohne gültige Messwerte. Ziehe das Armband fester und versuche es erneut.</string>
+    <string name="green_result_weak_title">Schwaches grünes Signal</string>
+    <string name="green_result_weak_detail">Der Sensor hat die Messwerte als gültig markiert, aber das Signal ist sehr schwach. Ziehe das Armband fester und versuche es erneut.</string>
     <string name="green_result_dev_mode_title">Der Entwicklermodus ist aus</string>
     <string name="green_result_busy_title">Die Uhr ist beschäftigt</string>
     <string name="green_result_failed_title">Der Test ist fehlgeschlagen</string>

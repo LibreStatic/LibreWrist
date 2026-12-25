@@ -350,6 +350,11 @@ private fun reportFor(result: GreenLightResult): Report = when (result) {
         stringResource(R.string.green_result_no_signal_title),
         stringResource(R.string.green_result_no_signal_detail),
     )
+    is GreenLightResult.Weak -> Report(
+        Tone.Warning,
+        stringResource(R.string.green_result_weak_title),
+        stringResource(R.string.green_result_weak_detail),
+    )
     GreenLightResult.NoReadings -> Report(Tone.Warning, stringResource(R.string.settings_green_test_no_readings), null)
     GreenLightResult.DevModeOff -> Report(
         Tone.Warning,
