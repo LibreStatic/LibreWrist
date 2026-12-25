@@ -29,7 +29,9 @@ BRIDGE_ONLY=phone ./shm-bridge/scripts/build-bridge.sh   # only one of them (wat
 ```
 
 It signs with the local keystore (`KEYSTORE` in `config.env`, generated if missing).
-`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 22 / 1.21, phone 18 / 1.17).
+`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 27 / 1.21, phone 28 / 1.17).
+Android refuses to install a lower `versionCode` over a higher one, so never go below the code of a build that is
+installed on a device, test builds included.
 Both builds also compile the shared sources in `common/src` (`shminterop.shmbridge.common`: link
 policy, association store, identity keys, TLS).
 Optional `PATCHER_CERT_SHA256`: see "Status provider" below.

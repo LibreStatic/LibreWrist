@@ -253,7 +253,8 @@ private fun RevertRowItem(row: RevertRow, index: Int, count: Int, canToggle: Boo
 
 private fun statusOf(outcome: StepOutcome) = when (outcome) {
     StepOutcome.Running -> CheckStatus.Running
-    StepOutcome.Done, is StepOutcome.Skipped -> CheckStatus.Passed
+    StepOutcome.Done -> CheckStatus.Passed
+    is StepOutcome.Skipped -> if (outcome.settled) CheckStatus.Passed else CheckStatus.Warning
     StepOutcome.Cancelled, is StepOutcome.WatchUnreachable -> CheckStatus.Warning
     is StepOutcome.Failed -> CheckStatus.Failed
 }

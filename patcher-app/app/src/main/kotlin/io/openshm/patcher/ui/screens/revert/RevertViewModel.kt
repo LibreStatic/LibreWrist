@@ -12,12 +12,14 @@ import io.openshm.patcher.data.InstallConsent
 import io.openshm.patcher.data.PrefsAppliedGrants
 import io.openshm.patcher.data.PrefsConsent
 import io.openshm.patcher.data.PrefsSetupJournal
+import io.openshm.patcher.data.TrustHelperSigners
 import io.openshm.patcher.data.SetupSession
 import io.openshm.patcher.data.ownSigner
 import io.openshm.patcher.device.AdbPurpose
 import io.openshm.patcher.device.AdbWatchDevice
 import io.openshm.patcher.device.WatchAwake
 import io.openshm.patcher.device.LaunchRequest
+import io.openshm.patcher.device.SameWatchClient
 import io.openshm.patcher.device.SessionPhoneInstaller
 import io.openshm.patcher.device.UninstallResult
 import io.openshm.patcher.device.WatchKeepAlive
@@ -64,11 +66,14 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
     private val applied = PrefsAppliedGrants(application)
     private val watchLease = WatchLink.get(application).holder(AdbPurpose.Revert)
 
+    /** What the user reviewed is about the probed watch: with another one paired meanwhile, its steps end as unreachable. */
+    private val probedWatch = SameWatchClient(watchLease)
+
     // Built off the main thread on first use (the probe): reading our signer opens the key store.
     private val runner by lazy {
         RevertRunner(
             phone = phone,
-            watch = watchLease.let { AdbWatchDevice(it, WatchAwake.forWatch(application, it)) },
+            watch = probedWatch.let { AdbWatchDevice(it, WatchAwake.forWatch(application, it)) },
             catalogue = AppCatalogue.current,
             storedPrefix = SetupSession.state.value.packagePrefix,
             ownPackage = application.packageName,
@@ -76,6 +81,7 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
             log = { Log.i(TAG, it) },
             journal = journal.read(),
             ownSigner = ownSigner(application),
+            helperSigners = TrustHelperSigners(application).read(),
             phoneBridge = { authority -> ContentResolverPhoneBridge.forAuthority(application, authority) },
         )
     }
@@ -118,6 +124,7 @@ class RevertViewModel(application: Application, savedState: SavedStateHandle) : 
                 startedKeepAlive = true
                 keepAlive.start(AdbPurpose.Revert)
             }
+            probedWatch.startOver()
             val result = watchLease.using { runner.probe(includeWatch = !skipWatch) }
             val error = (result.watch as? WatchReach.Unreachable)?.let { watchErrorRes(it.cause) }
             reduce(RevertEvent.Probed(result, error))

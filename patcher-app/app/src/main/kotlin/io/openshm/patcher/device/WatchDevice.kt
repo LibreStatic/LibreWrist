@@ -191,7 +191,8 @@ class AdbWatchDevice(private val link: WatchClientSource, private val awake: Wat
     override suspend fun packageKind(pkg: String): PackageKind {
         val packages = RemotePackages(link.client())
         return when {
-            !packages.isInstalled(pkg) -> PackageKind.Missing
+            // The list, not `pm path`: that one exits 1 for a missing package and for a failed query alike.
+            pkg !in packages.listPackages() -> PackageKind.Missing
             packages.isSystem(pkg) -> PackageKind.System
             else -> PackageKind.User
         }

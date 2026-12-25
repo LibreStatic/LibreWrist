@@ -4,6 +4,7 @@ import io.openshm.patcher.adb.AdbClient
 import io.openshm.patcher.adb.SelfAdbState
 import io.openshm.patcher.ui.screens.install.SelfAdbPhase
 import io.openshm.patcher.ui.screens.install.toPhase
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -29,12 +30,17 @@ data class SelfAdbSnapshot(
      * the connection and acts on the outcome. Null: any caller of the purpose may.
      */
     val owner: Any? = null,
+    /** Which attempt this is, so a service that still ends an earlier one leaves this one alone. */
+    val attempt: Long = 0,
 ) {
     /** The attempt is under way, so [SelfAdbService] has to keep running. */
     val active: Boolean get() = phase != null && phase != SelfAdbPhase.Failed
 
     /** True when [caller] may act on this attempt: it began it, or the attempt has no owner. */
     fun ownedBy(caller: Any?): Boolean = owner == null || owner === caller
+
+    /** True when this is the attempt [id], or when any will do (null). */
+    fun isAttempt(id: Long?): Boolean = id == null || attempt == id
 }
 
 /**
@@ -46,6 +52,8 @@ data class SelfAdbSnapshot(
 object SelfAdbController {
     private val _state = MutableStateFlow(SelfAdbSnapshot())
     val state: StateFlow<SelfAdbSnapshot> = _state.asStateFlow()
+
+    private val attempts = AtomicLong()
 
     @Volatile
     private var codeSink: ((String) -> Unit)? = null
@@ -66,15 +74,19 @@ object SelfAdbController {
         while (true) {
             val current = _state.value
             if (current.active) return false
-            if (_state.compareAndSet(current, SelfAdbSnapshot(purpose, SelfAdbPhase.Reconnecting, owner = owner))) {
+            if (_state.compareAndSet(current, SelfAdbSnapshot(purpose, SelfAdbPhase.Reconnecting, owner = owner, attempt = attempts.incrementAndGet()))) {
                 pendingCode = null
                 return true
             }
         }
     }
 
-    /** Follows the session. [SelfAdbState.Idle] (before start, after stop) is not progress and is ignored. */
-    fun onSession(session: SelfAdbState) {
+    /**
+     * Follows the session. [SelfAdbState.Idle] (before start, after stop) is not progress and is ignored. The
+     * session of an earlier [attempt] is ignored too (null: any).
+     */
+    fun onSession(session: SelfAdbState, attempt: Long? = null) {
+        if (!_state.value.isAttempt(attempt)) return
         when (session) {
             // Handed over once: a failed pairing waits for a new code, never the same one again.
             is SelfAdbState.WaitingForCode -> pendingCode?.let { code ->
@@ -86,7 +98,7 @@ object SelfAdbController {
         waitingForCode = session is SelfAdbState.WaitingForCode
         val phase = session.toPhase() ?: return
         _state.update { current ->
-            if (!current.active) return@update current // stopped or failed already: late states do not revive it
+            if (!current.active || !current.isAttempt(attempt)) return@update current // stopped or failed already: late states do not revive it
             when (session) {
                 is SelfAdbState.Connected -> current.copy(phase = phase, client = session.client)
                 is SelfAdbState.Failed -> current.copy(phase = phase, client = null, error = session.error.message)
@@ -111,13 +123,14 @@ object SelfAdbController {
     /**
      * Ends the attempt as failed. Once its owner took the connection ([SelfAdbSnapshot.granting]) only
      * the owner ends it (with [finish]), or [force] when the connection is gone anyway (the service is
-     * being destroyed): a timeout or a late failure must not cut an install or a grant run.
+     * being destroyed): a timeout or a late failure must not cut an install or a grant run. Does nothing
+     * when the attempt under way is not [attempt] (null: any).
      */
-    fun fail(message: String?, needsNotifications: Boolean = false, force: Boolean = false) {
+    fun fail(message: String?, needsNotifications: Boolean = false, force: Boolean = false, attempt: Long? = null) {
         _state.update {
-            if (it.granting && !force) return@update it
+            if (!it.isAttempt(attempt) || it.granting && !force) return@update it
             pendingCode = null
-            SelfAdbSnapshot(it.purpose, SelfAdbPhase.Failed, error = message, needsNotifications = needsNotifications, owner = it.owner)
+            SelfAdbSnapshot(it.purpose, SelfAdbPhase.Failed, error = message, needsNotifications = needsNotifications, owner = it.owner, attempt = it.attempt)
         }
     }
 
@@ -130,6 +143,11 @@ object SelfAdbController {
     /** [finish], but only for an attempt of [purpose] (and [owner]) that is still under way (a view model going away). */
     fun finishIfOwned(purpose: SelfAdbPurpose, owner: Any? = null) {
         _state.update { if (it.active && it.purpose == purpose && it.ownedBy(owner)) SelfAdbSnapshot() else it }
+    }
+
+    /** [finish], but only for [attempt]: its service must not end a later one. */
+    fun finishAttempt(attempt: Long) {
+        _state.update { if (it.active && it.attempt == attempt) SelfAdbSnapshot() else it }
     }
 
     fun submitCode(code: String) {
