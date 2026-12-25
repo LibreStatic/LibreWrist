@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "serial": 72,
+  "serial": 73,
   "minAppVersion": 73,
   "inputs": [
     {
@@ -1894,6 +1894,7 @@
           "attrs": {
             "android:name": "${PKG_PREFIX}.shmbridge.alarm.LinkActivity",
             "android:exported": "true",
+            "android:taskAffinity": "",
             "android:theme": "@android:style/Theme.NoDisplay",
             "android:excludeFromRecents": "true",
             "android:permission": "${PKG_PREFIX}.shmbridge.permission.ALARM_LINK"
@@ -2097,7 +2098,7 @@
         "alarm-watch"
       ],
       "title": "Stop on destroy",
-      "description": "w2/k.onDestroy: call t() first so sound/vibration is never orphaned",
+      "description": "w2/k.onDestroy: call t() first so sound/vibration is never orphaned, then Link.ended() so the ringing notification goes with it",
       "optional": false,
       "ops": [
         {
@@ -2107,6 +2108,8 @@
           "insert": [
             "",
             "    invoke-virtual {p0}, Lw2/k;->t()V",
+            "",
+            "    invoke-static {p0}, L${PKG_PATH}/shmbridge/alarm/Link;->ended(Landroid/content/Context;)V",
             ""
           ]
         }

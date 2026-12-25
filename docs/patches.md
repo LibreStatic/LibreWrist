@@ -401,11 +401,11 @@ included): another build aborts instead of being patched by a heuristic. `<prefi
 | 6 | `alarm-queries-libs` | Removes `<queries>` and the `wear-sdk` / window / appfunctions libraries; `com.google.android.wearable` becomes optional |
 | 7 | `alarm-components-prune` | Removes 16 GMS / tile / complication / backup / bixby / appfunctions components and 9 application meta-data entries |
 | 8 | `alarm-provider-open` | `AlarmProvider` without the vendor read/write permissions |
-| 9 | `alarm-link-components` | Adds the `ALARM_LINK` signature permission, `LinkActivity` (no UI) and `LinkReceiver` (action `<prefix>.shmbridge.alarm.IN`), both protected by that permission |
+| 9 | `alarm-link-components` | Adds the `ALARM_LINK` signature permission, `LinkActivity` (no UI, in a task of its own so that starting it never brings the app's alarm list to the front) and `LinkReceiver` (action `<prefix>.shmbridge.alarm.IN`), both protected by that permission |
 | 10 | `alarm-appfunctions-drop` | Removes the `appfunctions_aggregated_deps` smali tree |
 | 11 | `alarm-semgesture-skip` | `w2/k`, `w2/j`: the `sem_gesture` lookup is skipped (not available to a non-system app) and the `pauseGesture` null path falls through; `w2/k.onStartCommand` starts our own double pinch detector (`Pinch.start`, only when the quick action setting is on), the off-body callback of `w2/j` passes the sensor value to `Pinch.onBody` (detection pauses off the wrist and resumes from a fresh state on it, as stock disconnects and reconnects the gesture), and `onDestroy` stops it right before `super.onDestroy()` (anchored there, not inserted at the method start, so it does not collide with `alarm-service-stop-on-destroy` in the applied-mode check); the manifest declares `uses-native-library lib_algorithm.gesture.samsung.so` (`required=false`) |
 | 12 | `alarm-gms-observer-drop` | `CAlarmService.onCreate`: the GMS connection observer is removed (it would stop the service before the player exists) |
-| 13 | `alarm-service-stop-on-destroy` | `w2/k.onDestroy` calls `t()` first so sound/vibration is never orphaned |
+| 13 | `alarm-service-stop-on-destroy` | `w2/k.onDestroy` calls `t()` first so sound/vibration is never orphaned, then `Link.ended()`, which removes the ringing notification however the alert ended (its own timeout sends nothing to the bridge) |
 | 14 | `alarm-force-sound-vibrate` | `CAlarmService.r()`: play mode is always `0x11` (sound + vibrate); the stream is alarm usage |
 | 15 | `alarm-link-send` | `o2/b.e()` (sendMessageToAll) body replaced by `Link.send(context, path, data)` |
 | 16 | `alarm-hide-launcher` | Removes the `MAIN`/`LAUNCHER` intent-filter of `AlarmMainActivity` (the app only exists to receive phone alarms; the activity itself stays) |

@@ -57,7 +57,7 @@ public final class Link {
     /** The notification that leads back to the ringing alert (see {@link #showEntry}). */
     private static final String ENTRY_CHANNEL = "shmbridge_ringing";
     private static final int ENTRY_ID = 1;
-    /** Longer than the app lets an alert ring (about 5 min): removes a notification nothing cancelled. */
+    /** Longer than the app lets an alert ring (about 5 min): for a process that died without {@link #ended}. */
     private static final long ENTRY_MAX_MS = 10 * 60_000L;
 
     private static final Handler sHandler = new Handler(Looper.getMainLooper());
@@ -192,6 +192,28 @@ public final class Link {
     }
 
     /**
+     * Called from the {@code onDestroy} of the app's alert services: the alert ended, maybe by its own
+     * timeout, which nothing else reports. A newer alert that already started keeps its notification.
+     */
+    public static void ended(Context c) {
+        if (!alertRunning(c)) hideEntry(c);
+    }
+
+    /** Whether the alert service runs or was asked to start (a service being destroyed is not listed). */
+    @SuppressWarnings("deprecation")
+    private static boolean alertRunning(Context c) {
+        try {
+            android.app.ActivityManager am = c.getSystemService(android.app.ActivityManager.class);
+            for (android.app.ActivityManager.RunningServiceInfo s : am.getRunningServices(Integer.MAX_VALUE)) {
+                if (C_ALARM_SERVICE.equals(s.service.getClassName())) return true;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "running services", e);
+        }
+        return false;
+    }
+
+    /**
      * Brings the ringing alert back on top when something covered it and it keeps ringing out of
      * sight: a call, the watch face after Home, or Samsung's Alarm app, which opens when the user
      * dismisses a copy there. The alert is singleInstance and excluded from recents, so
@@ -212,11 +234,9 @@ public final class Link {
             }
         }
         // Without a screen the alert may still ring (it is only starting): the notification stays then.
-        for (android.app.ActivityManager.RunningServiceInfo s : am.getRunningServices(Integer.MAX_VALUE)) {
-            if (C_ALARM_SERVICE.equals(s.service.getClassName())) {
-                Log.i(TAG, "front: the alert has no screen yet");
-                return;
-            }
+        if (alertRunning(c)) {
+            Log.i(TAG, "front: the alert has no screen yet");
+            return;
         }
         hideEntry(c);
         Log.i(TAG, "front: no alert running");
