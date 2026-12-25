@@ -113,6 +113,8 @@
     <string name="green_result_works_detail">%2$d ölçümün %1$d tanesi geçerli</string>
     <string name="green_result_no_signal_title">Yeşil sinyal yok</string>
     <string name="green_result_no_signal_detail">Sensör yanıt verdi ama geçerli ölçüm yok. Kayışı sıkın ve yeniden deneyin.</string>
+    <string name="green_result_weak_title">Yeşil sinyal zayıf</string>
+    <string name="green_result_weak_detail">Sensör ölçümleri geçerli olarak işaretledi ama sinyal çok zayıf. Kayışı sıkın ve yeniden deneyin.</string>
     <string name="green_result_dev_mode_title">Geliştirici modu kapalı</string>
     <string name="green_result_busy_title">Saat meşgul</string>
     <string name="green_result_failed_title">Test başarısız oldu</string>

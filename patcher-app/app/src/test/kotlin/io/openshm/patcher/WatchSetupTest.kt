@@ -235,7 +235,12 @@ private class FakeDevice : WatchDevice {
         return listed.toList()
     }
 
-    override suspend fun packageKind(pkg: String): PackageKind = kinds[pkg] ?: PackageKind.System // never offers a removal
+    var kindThrows: java.io.IOException? = null
+
+    override suspend fun packageKind(pkg: String): PackageKind {
+        kindThrows?.let { throw it }
+        return kinds[pkg] ?: PackageKind.System // never offers a removal
+    }
 
     override suspend fun uninstall(pkg: String): UninstallResult {
         companionCalls += "uninstall:$pkg"
@@ -728,6 +733,46 @@ class WatchInstallRunnerTest {
         assertEquals(R.string.watch_error_unreachable, s.value.errorRes)
         assertEquals(CheckStatus.Failed, s.value.items[0].status)
         assertFalse(s.value.running)
+    }
+
+    @Test
+    fun nothingIsSentWhileTheWatchCannotTellWhetherTheAppIsThere() = runBlocking {
+        val device = FakeDevice().apply {
+            kinds["$prefix.a"] = PackageKind.Missing
+            kindThrows = AdbException.CommandFailed("pm list packages", ShellResult(1, "", "failed"))
+        }
+        val journal = io.openshm.patcher.data.MemorySetupJournal()
+        val r = WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, journal = journal)
+        val s = state(item("a"))
+        r.run(s)
+        assertEquals(CheckStatus.Failed, s.value.items[0].status)
+        assertTrue(device.installed.isEmpty())
+        // The retry can tell, and records the install as a fresh one.
+        device.kindThrows = null
+        r.run(s)
+        assertEquals(listOf("a.apk"), device.installed)
+        assertTrue(journal.read().freshlyInstalled(Device.Watch, "$prefix.a"))
+    }
+
+    @Test
+    fun theReplacementOfARemovedCopyIsSentEvenWhenTheWatchCannotTellThatItIsGone() = runBlocking {
+        val pkg = "$prefix.a"
+        val queryFailed = AdbException.CommandFailed("pm list packages", ShellResult(1, "", "failed"))
+        val conflict = InstallResult.Failure("INSTALL_FAILED_UPDATE_INCOMPATIBLE", "signatures do not match", InstallResult.Stage.COMMIT)
+        val device = FakeDevice().apply {
+            kinds[pkg] = PackageKind.User
+            installFor = { if (uninstalled.isEmpty()) conflict else InstallResult.Success(1) }
+            uninstallResult = { kindThrows = queryFailed; UninstallResult.Success }
+        }
+        val journal = io.openshm.patcher.data.MemorySetupJournal()
+        val r = WatchInstallRunner(device, { built("a") }, { prefix }, { locked++ }, journal = journal)
+        val s = state(item("a"))
+        r.run(s)
+        assertEquals(pkg, s.value.conflict?.packageName)
+        r.reinstall(s)
+        assertEquals(listOf(pkg), device.uninstalled)
+        assertEquals(CheckStatus.Passed, s.value.items[0].status)
+        assertTrue(journal.read().freshlyInstalled(Device.Watch, pkg))
     }
 
     @Test

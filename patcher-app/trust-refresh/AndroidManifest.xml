@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The helper of the self-test's "watch settings" repair: a codeless watch app that the patcher installs for a moment
+  and removes again. Google Play services on the watch resends its trusted-peers list only when the list changes, and
+  declaring a trusted peer changes it. Google Play services only splits the value on ',' and ':' and does not
+  validate it: naming nothing but this package itself, with an all-zero certificate digest, changes the list while
+  trusting nobody.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.openshm.trustrefresh"
+    android:versionCode="1"
+    android:versionName="1">
+
+    <uses-feature android:name="android.hardware.type.watch" android:required="false" />
+
+    <application
+        android:hasCode="false"
+        android:label="LibreWrist link helper">
+        <meta-data
+            android:name="wear-trusted-peer-packages"
+            android:value="io.openshm.trustrefresh:0000000000000000000000000000000000000000" />
+    </application>
+</manifest>

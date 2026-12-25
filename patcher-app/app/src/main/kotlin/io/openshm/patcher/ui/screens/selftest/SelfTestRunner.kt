@@ -146,8 +146,17 @@ private fun text(res: Int, vararg args: String) = SelfTestText(res, args.toList(
 
 private class Check(val section: Int, val row: SelfTestRow, val run: suspend (RunContext) -> Outcome)
 
-/** One run's shared watch access: connected once, commands one at a time (ADB streams are not shared between rows). */
-private class RunContext(private val watch: WatchShell) {
+/**
+ * One run's shared access: the watch is connected once with commands one at a time (ADB streams are not shared
+ * between rows), and this phone's Wear Data Layer dump is read once (each read opens a self-ADB connection and can
+ * take 20 s). Nothing outlives the run.
+ */
+private class RunContext(private val watch: WatchShell, private val readPhoneDump: suspend () -> PhoneWearRead) {
+    private val phoneLock = Mutex()
+    private var phoneRead: PhoneWearRead? = null
+
+    suspend fun phoneWearDump(): PhoneWearRead = phoneLock.withLock { phoneRead ?: readPhoneDump().also { phoneRead = it } }
+
     private val connectLock = Mutex()
     private var connected: Boolean? = null
     private val shellLock = Mutex()
@@ -159,6 +168,12 @@ private class RunContext(private val watch: WatchShell) {
 
 /** Row id of the Wear Data Layer check. */
 internal const val WEAR_ROW_ID = "watch-data-layer"
+
+/** Row id of the check that watch settings from Galaxy Wearable can reach the watch. */
+internal const val WATCH_SETTINGS_ROW_ID = "watch-settings-link"
+
+/** Row id of the check for what earlier setups and repairs left on the watch. */
+internal const val WATCH_LEFTOVERS_ROW_ID = "watch-leftovers"
 
 /** Row id of the watch access check of output [outputId]. */
 internal fun watchGrantsRowId(outputId: String) = "watch-grants-$outputId"
@@ -214,7 +229,7 @@ internal class SelfTestRunner(
     /** Who signed a leftover copy on the phone; only ours can be removed by the install step. */
     private val phoneLeftoverSigner: (String) -> SignerMatch = { SignerMatch.Unknown },
     /** Our signer digests as `dumpsys package` prints them on the watch (current key plus earlier recorded ones). */
-    private val watchOwnSignatures: () -> Set<String> = { emptySet() },
+    private val watchOwnSignatures: suspend (String) -> Set<String> = { emptySet() },
     /**
      * The output of [WEAR_DUMP_COMMAND] (or [WEAR_DUMP_COMMAND_CN]) on this phone (over its own Wireless debugging,
      * silently), or why no command could be run. Parsed in memory only: it names other apps, so it is never logged or stored.
@@ -242,11 +257,13 @@ internal class SelfTestRunner(
                     add(Check(SECTION_WATCH, pendingRow(watchGrantsRowId(out.id), text(R.string.selftest_grants_title, out.label), SelfTestFix.WatchGrants)) { watchAccess(it, out) })
                 }
             }
-            if (hasBridge(Device.Watch)) {
-                add(Check(SECTION_WATCH, pendingRow("watch-leftovers", text(R.string.selftest_leftovers_title), SelfTestFix.InstallWatch)) { watchLeftovers(it) })
+            // Also without a bridge: the watch settings repair can leave its helper on any watch.
+            if (outputs.any { it.device == Device.Watch }) {
+                add(Check(SECTION_WATCH, pendingRow(WATCH_LEFTOVERS_ROW_ID, text(R.string.selftest_leftovers_title), SelfTestFix.InstallWatch)) { watchLeftovers(it) })
             }
             wearPackage()?.let { pkg ->
                 add(Check(SECTION_WATCH, pendingRow(WEAR_ROW_ID, text(R.string.selftest_wear_title), null)) { wearDataLayer(it, pkg) })
+                add(Check(SECTION_WATCH, pendingRow(WATCH_SETTINGS_ROW_ID, text(R.string.selftest_trust_title), null)) { watchSettingsLink(it) })
             }
             // A stock app is turned off for the output that replaces it: not checked once that output was restored.
             val stockApps = catalogue.stockAppsToDisable.filter { stock -> stock.device == Device.Watch && outputs.any { it.id == stock.replacedBy } }
@@ -295,7 +312,7 @@ internal class SelfTestRunner(
      */
     suspend fun run(state: MutableStateFlow<SelfTestUiState>) {
         state.update { it.copy(resolvingManual = true, manualFingerprint = null, manualReused = false) }
-        val context = RunContext(watch)
+        val context = RunContext(watch) { withContext(io) { phoneWearDump() } }
         coroutineScope {
             for (check in checks) {
                 launch {
@@ -472,13 +489,22 @@ internal class SelfTestRunner(
         if (!context.watchAvailable()) return skippedWatch()
         val listed = context.shell("pm list packages")
         if (!listed.isSuccess) return Outcome(CheckStatus.Warning, text(R.string.selftest_detail_error))
-        val found = LeftoverBridges.find(catalogue.outputs, Device.Watch, prefix, PmParsers.parsePackageList(listed.stdout))
-        val ours = watchOwnSignatures()
+        val installed = PmParsers.parsePackageList(listed.stdout)
+        val oldCopies = if (hasBridge(Device.Watch)) LeftoverBridges.find(catalogue.outputs, Device.Watch, prefix, installed) else emptyList()
+        // Besides old copies, the helper that an interrupted watch settings repair left (see [WatchTrustRefresh]).
+        val found = oldCopies + installed.filter { it == TRUST_HELPER_PACKAGE }
         val signers = found.associateWith { pkg ->
             val dump = context.shell("dumpsys package $pkg")
-            signerMatch(if (dump.isSuccess) parseSignatureHashes(dump.stdout, pkg) else null, ours)
+            signerMatch(if (dump.isSuccess) parseSignatureHashes(dump.stdout, pkg) else null, watchOwnSignatures(pkg))
         }
-        return leftoversOutcome(splitBySigner(found) { signers.getValue(it) }, SelfTestFix.InstallWatch)
+        val scan = splitBySigner(found) { signers.getValue(it) }
+        if (scan.ours == listOf(TRUST_HELPER_PACKAGE)) {
+            val detail = if (scan.foreign.isEmpty()) text(R.string.selftest_detail_trust_helper_left)
+            else text(R.string.selftest_detail_leftovers_found_and_foreign, TRUST_HELPER_LABEL, scan.foreign.joinToString(", "))
+            return Outcome(CheckStatus.Warning, detail, SelfTestFix.RemoveTrustHelper)
+        }
+        // The install step removes the old copies but not the helper, which is reported once they are gone.
+        return leftoversOutcome(scan.copy(ours = scan.ours - TRUST_HELPER_PACKAGE), SelfTestFix.InstallWatch)
     }
 
     /**
@@ -564,32 +590,14 @@ internal class SelfTestRunner(
 
     /** The phone's Google Play services must see the capabilities the watch app publishes, or the phone app finds no watch. */
     private suspend fun wearDataLayer(context: RunContext, pkg: String): Outcome {
-        val read = withContext(io) { phoneWearDump() }
+        val read = context.phoneWearDump()
         val phoneRaw = (read as? PhoneWearRead.Read)?.dump
         val phone = phoneRaw?.let { parseWearDataLayerDump(it.text) }
         val china = phoneRaw?.fromWearOsChina == true
-        val watch = if (context.watchAvailable()) {
-            try {
-                context.shell(WEAR_DUMP_COMMAND).takeIf { it.isSuccess }?.let { parseWearDataLayerDump(it.stdout) }
-            } catch (e: IOException) {
-                null // the watch part is optional
-            }
-        } else {
-            null
-        }
+        val watch = watchWearDump(context)
         return when (classifyWearDataLayer(pkg, phone, watch)) {
             // The self-test never pairs: the phone's own Wireless debugging step does, and the row is checked again on return.
-            WearDataLayerVerdict.PhoneUnavailable -> Outcome(
-                CheckStatus.Warning,
-                text(
-                    when ((read as? PhoneWearRead.Missed)?.reason) {
-                        PhoneAdbMiss.WirelessDebuggingOff -> R.string.selftest_detail_wear_phone_debugging_off
-                        PhoneAdbMiss.NotPaired -> R.string.selftest_detail_wear_phone_not_paired
-                        else -> R.string.selftest_detail_wear_phone_unavailable
-                    },
-                ),
-                SelfTestFix.PhoneAdb,
-            )
+            WearDataLayerVerdict.PhoneUnavailable -> phoneDumpUnavailable(read)
             WearDataLayerVerdict.NoWearService -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_wear_no_service), noFix = true)
             WearDataLayerVerdict.WatchNotSeen -> Outcome(
                 CheckStatus.Failed,
@@ -607,6 +615,66 @@ internal class SelfTestRunner(
                 text(if (china) R.string.selftest_detail_wear_not_received_cn else R.string.selftest_detail_wear_not_received),
                 SelfTestFix.ReinstallWatchApp,
             )
+        }
+    }
+
+    private fun phoneDumpUnavailable(read: PhoneWearRead) = Outcome(
+        CheckStatus.Warning,
+        text(
+            when ((read as? PhoneWearRead.Missed)?.reason) {
+                PhoneAdbMiss.WirelessDebuggingOff -> R.string.selftest_detail_wear_phone_debugging_off
+                PhoneAdbMiss.NotPaired -> R.string.selftest_detail_wear_phone_not_paired
+                else -> R.string.selftest_detail_wear_phone_unavailable
+            },
+        ),
+        SelfTestFix.PhoneAdb,
+    )
+
+    /** The watch's own dump, or null: the watch part of the Data Layer checks is optional. */
+    private suspend fun watchWearDump(context: RunContext): WearDataLayerDump? {
+        if (!context.watchAvailable()) return null
+        return try {
+            context.shell(WEAR_DUMP_COMMAND).takeIf { it.isSuccess }?.let { parseWearDataLayerDump(it.stdout) }
+        } catch (e: IOException) {
+            null
+        }
+    }
+
+    /**
+     * Without the watch's trusted-peers data on the phone, Galaxy Wearable reads nothing from the watch and drops
+     * setting changes. Never a failure: the health features work without it and a failure would block the setup.
+     */
+    private suspend fun watchSettingsLink(context: RunContext): Outcome {
+        val plugins = catalogue.platform.companionApp.watchPlugins
+        if (withContext(io) { plugins.none { packages.inspect(it) != null } }) {
+            return Outcome(CheckStatus.Passed, text(R.string.selftest_detail_trust_not_needed))
+        }
+        val read = context.phoneWearDump()
+        val phoneRaw = (read as? PhoneWearRead.Read)?.dump
+        val china = phoneRaw?.fromWearOsChina == true
+        val phone = phoneRaw?.let { parseWearDataLayerDump(it.text) }
+        val watchNodes = if (context.watchAvailable()) {
+            readWatchNodeIds { command -> context.shell(command).takeIf { it.isSuccess }?.stdout }
+        } else {
+            null
+        }
+        return when (classifyWearTrust(phone, watchNodes)) {
+            WearTrustState.PhoneUnavailable -> phoneDumpUnavailable(read)
+            WearTrustState.NoWearService -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_wear_no_service), noFix = true)
+            WearTrustState.WatchNotSeen -> Outcome(
+                CheckStatus.Warning,
+                text(if (china) R.string.selftest_detail_wear_watch_not_seen_cn else R.string.selftest_detail_wear_watch_not_seen),
+                noFix = true,
+            )
+            WearTrustState.WatchUnidentified -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_error), noFix = true)
+            WearTrustState.Unknown -> Outcome(CheckStatus.Warning, text(R.string.selftest_detail_trust_unknown), noFix = true)
+            WearTrustState.Missing -> Outcome(
+                CheckStatus.Warning,
+                text(R.string.selftest_detail_trust_missing),
+                // The repair installs on the watch, so it needs the watch.
+                if (context.watchAvailable()) SelfTestFix.RefreshWatchTrust else SelfTestFix.WatchPair,
+            )
+            WearTrustState.Processed -> Outcome(CheckStatus.Passed, text(R.string.selftest_detail_trust_ok))
         }
     }
 
@@ -652,6 +720,17 @@ internal fun applyReinstallFallback(state: SelfTestUiState, tried: Boolean): Sel
     return state.withRow(WEAR_ROW_ID) {
         it.copy(detail = SelfTestText(R.string.selftest_detail_wear_reinstall_not_enough), fix = SelfTestFix.WearableTroubleshoot)
     }
+}
+
+/**
+ * After the watch settings repair ran ([tried]) and the phone still has not processed the watch's data, the row says
+ * so and what to try next. The repair stays offered.
+ */
+internal fun applyTrustRefreshFallback(state: SelfTestUiState, tried: Boolean): SelfTestUiState {
+    if (!tried) return state
+    val row = state.sections.flatMap { it.rows }.firstOrNull { it.id == WATCH_SETTINGS_ROW_ID } ?: return state
+    if (row.detail?.res != R.string.selftest_detail_trust_missing) return state
+    return state.withRow(WATCH_SETTINGS_ROW_ID) { it.copy(detail = SelfTestText(R.string.selftest_detail_trust_not_enough)) }
 }
 
 /** Records the answer to the first open question: "yes" passes it, "no" fails it (and offers its fix). */

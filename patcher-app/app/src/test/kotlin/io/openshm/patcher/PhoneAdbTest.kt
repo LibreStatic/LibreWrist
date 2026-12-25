@@ -285,6 +285,26 @@ class PhoneAdbStepTest {
     }
 
     @Test
+    fun `the service of an ended attempt leaves the next one alone`() {
+        val client = AdbClient(ScriptedDevice())
+        assertTrue(SelfAdbController.begin(SelfAdbPurpose.SelfTest))
+        val first = SelfAdbController.state.value.attempt
+        SelfAdbController.finish()
+        assertTrue(SelfAdbController.begin(SelfAdbPurpose.SelfTest))
+        val second = SelfAdbController.state.value
+        assertFalse(second.isAttempt(first))
+        // What the first service still does while Android destroys it.
+        SelfAdbController.onSession(SelfAdbState.Connected(client), first)
+        SelfAdbController.fail("interrupted", force = true, attempt = first)
+        SelfAdbController.finishAttempt(first)
+        assertEquals(second, SelfAdbController.state.value)
+        SelfAdbController.onSession(SelfAdbState.Connected(client), second.attempt)
+        assertTrue(SelfAdbController.takeClient(SelfAdbPurpose.SelfTest) === client)
+        SelfAdbController.fail("interrupted", force = true, attempt = second.attempt)
+        assertFalse(SelfAdbController.state.value.active)
+    }
+
+    @Test
     fun onlyDeclaredUngrantedPermissionsExistingOnThisAndroidAreGranted() {
         val declared = setOf("android.permission.BLUETOOTH_CONNECT", "android.permission.POST_NOTIFICATIONS", "android.permission.INTERNET")
         assertEquals(

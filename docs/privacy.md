@@ -127,7 +127,8 @@ and sends it only to the app you pick in the system share sheet.
 
 The self-test also reads Google Play services' Wear Data Layer status (`dumpsys` of its wearable
 service) from your watch and, over this phone's own Wireless debugging, from this phone, only to
-check that this phone sees the watch app's Wear capabilities. It names other apps, so it is read in
+check that this phone sees the watch app's Wear capabilities and has received what lets watch settings from Galaxy
+Wearable reach the watch. It names other apps, so it is read in
 memory, never logged, stored or put in the report, and it only connects when this phone's Wireless
 debugging connects by itself (it never opens settings or asks for a code). When it cannot connect,
 the row offers **Fix**, which opens the pairing step for this phone's Wireless debugging only when

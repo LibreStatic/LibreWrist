@@ -113,6 +113,8 @@
     <string name="green_result_works_detail">%2$d में से %1$d रीडिंग मान्य</string>
     <string name="green_result_no_signal_title">कोई हरा सिग्नल नहीं</string>
     <string name="green_result_no_signal_detail">सेंसर ने जवाब दिया, लेकिन मान्य रीडिंग नहीं मिलीं। पट्टा कसें और फिर कोशिश करें।</string>
+    <string name="green_result_weak_title">हरा सिग्नल कमज़ोर है</string>
+    <string name="green_result_weak_detail">सेंसर ने रीडिंग को मान्य बताया, लेकिन सिग्नल बहुत कमज़ोर है। पट्टा कसें और फिर कोशिश करें।</string>
     <string name="green_result_dev_mode_title">डेवलपर मोड बंद है</string>
     <string name="green_result_busy_title">घड़ी व्यस्त है</string>
     <string name="green_result_failed_title">परीक्षण विफल रहा</string>

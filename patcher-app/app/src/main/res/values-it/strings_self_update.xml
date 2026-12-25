@@ -113,6 +113,8 @@
     <string name="green_result_works_detail">%1$d letture valide su %2$d</string>
     <string name="green_result_no_signal_title">Nessun segnale verde</string>
     <string name="green_result_no_signal_detail">Il sensore ha risposto, ma senza letture valide. Stringi il cinturino e riprova.</string>
+    <string name="green_result_weak_title">Segnale verde debole</string>
+    <string name="green_result_weak_detail">Il sensore ha indicato le letture come valide, ma il segnale è molto debole. Stringi il cinturino e riprova.</string>
     <string name="green_result_dev_mode_title">La modalità sviluppatore è disattivata</string>
     <string name="green_result_busy_title">Lo smartwatch è occupato</string>
     <string name="green_result_failed_title">Il test non è riuscito</string>

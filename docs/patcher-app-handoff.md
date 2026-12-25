@@ -355,6 +355,7 @@ are the three APKs only.
 | Watch | Stock SHM disabled (if the user chose it) | `pm list packages -d` | `pm disable-user` |
 | Watch | Appops and grants applied | `appops get` / `dumpsys package` | Re-run grants |
 | Watch | Health Platform Dev Mode on | Find a readable signal (setting or provider), or ask the user (manual check) | Guided screen |
+| Link | Watch settings from Galaxy Wearable can reach the watch | This phone's Wear Data Layer dump (see `docs/architecture.md`) | Install a codeless helper on the watch for a moment |
 | Link | Bridge RFCOMM link up and `hello` exchanged | Ask the phone bridge for its link state (add an exported, signature-protected status query to the bridge) | Restart bridge |
 | Manual | "Does SHM on the phone show the watch as connected?"; "Take an ECG on the watch: does it appear on the phone?" | Yes/No prompts (the design's "Check with you") | Help content |
 

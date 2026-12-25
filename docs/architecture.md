@@ -261,6 +261,41 @@ and starts a `GuideSession` for each guided hand-off; the service stays inert wi
 build compiles `src/guideOff`, which binds `installedGuide` to `NoGuide`, so their APKs contain neither
 the service nor its code.
 
+## Watch settings link (self-test row and repair)
+
+**Cause.** Google Play services on the watch publishes a trust list (the `/trusted_packages` Data Layer item) that
+says which phone package may read a watch package's Data Layer items. If the phone never received or processed it,
+Galaxy Wearable's watch plugin reads nothing for every watch setting and silently drops changes. This happens when a
+watch returns to a phone after it was moved to other phones: the phone keeps its sequence high-water mark, so the
+watch does not send the old item again. It resends the list only when the content changes.
+
+**Detection.** The self-test reads the same Wear Data Layer dump as the capability check (once per run, parsed in
+memory only). Its section "Nodes with trusted peers data processed" lists node ids without a separator, so the
+watch's id is tested with `contains`; Google Play services states no fixed id width that would allow splitting them. The id comes from the watch's own dump, so another watch on the same phone does
+not answer for it; only without a watch over ADB are all the watches the phone sees checked. A dump without the section is reported as not checkable. The row is a warning,
+never a failure, and is "not needed" when no watch plugin is installed on the phone.
+
+**Repair.** The patcher bundles a codeless helper (`patcher-app/trust-refresh`, package `io.openshm.trustrefresh`)
+that declares `wear-trusted-peer-packages` naming only itself with an all-zero certificate digest: it changes the
+list and trusts nobody. The helper is signed on the phone with the user's key, installed on the watch, and always
+uninstalled again, also after a failure or cancellation. When that is not possible (the app process dies, or the
+watch disconnects), the self-test's row for copies of earlier setups finds the helper on the watch and offers to
+remove it, and "Undo all changes" removes it too; only a helper that one of our recorded keys signed is removed,
+and that is looked up again right before every uninstall. While its signer cannot be read, the undo leaves it alone
+and does not count as complete; when it stays unreadable, the helper has to be uninstalled from the watch by hand.
+The keys that signed a helper are kept in a list of their own that only grows and counts for no other app, so a
+left helper stays recognisable after a key change, a repair on another watch or an undo. Every command goes to a
+connection whose watch was just checked to be the one the repair started with; the undo does the same for the watch
+whose list the user reviewed. A new repair starts only after the cleanup of an earlier one has ended. The signer is
+compared by the short certificate hash that `dumpsys package` prints, as for every other copy on the watch. The
+phone is polled every 5 seconds, up to 60 seconds of pauses; the time each read of the phone takes comes on top.
+The uninstall publishes the list once more, so when the first wait did not find it, the phone is polled for up to
+30 more seconds of pauses after that. Either wait ends as soon as the list was processed. The checks then run
+again, and the row says that the repair was not enough only when they still find the list missing. A helper left on
+a watch that is then replaced by another one stays there until that watch is connected again and the user presses
+Fix in the self-test or undoes all changes. When LibreWrist itself was uninstalled in between and the signing key
+is not restored, the helper counts as an unknown app and has to be uninstalled from the watch by hand.
+
 ## Device-free tests
 
 - `shm-bridge/watch/test/run-tests.sh` — watch mux, link policy, association store, TLS channel.

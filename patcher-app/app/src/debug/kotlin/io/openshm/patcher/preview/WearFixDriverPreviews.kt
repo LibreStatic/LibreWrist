@@ -71,6 +71,25 @@ fun WearReinstallNotEnoughDriver() = PreviewHost(ColorMode.Fallback) {
     WearSample(wearState(CheckStatus.Failed, R.string.selftest_detail_wear_reinstall_not_enough, SelfTestFix.WearableTroubleshoot))
 }
 
+private fun trustState(confirming: Boolean = false) = SelfTestUiState(
+    listOf(
+        SelfTestSection(
+            R.string.selftest_section_watch,
+            listOf(
+                SelfTestRow("watch-data-layer", SelfTestText(R.string.selftest_wear_title), CheckStatus.Passed, SelfTestText(R.string.selftest_detail_wear_ok)),
+                SelfTestRow("watch-settings-link", SelfTestText(R.string.selftest_trust_title), CheckStatus.Warning, SelfTestText(R.string.selftest_detail_trust_missing), SelfTestFix.RefreshWatchTrust),
+            ),
+        ),
+    ),
+    confirmingTrustRefresh = confirming,
+)
+
+@Composable
+fun WearTrustMissingDriver() = PreviewHost(ColorMode.Fallback) { WearSample(trustState()) }
+
+@Composable
+fun WearTrustConfirmDriver() = PreviewHost(ColorMode.Fallback) { WearSample(trustState(confirming = true)) }
+
 @Composable
 fun WearTroubleshootDriver() = PreviewHost(ColorMode.Fallback) {
     WearableTroubleshootScreen(TroubleshootUiState(), onEvent = {}, onBack = {}, fromPairing = false)

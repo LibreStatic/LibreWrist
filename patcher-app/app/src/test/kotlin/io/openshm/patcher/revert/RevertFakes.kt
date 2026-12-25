@@ -206,6 +206,7 @@ internal fun runner(
     scope: RevertScope = RevertScope.All,
     journal: SetupJournalState = SetupJournalState(),
     ownSigner: SignerRecord? = null,
+    helperSigners: Set<String> = emptySet(),
     phoneBridge: (String) -> PhoneBridgeLink? = { null },
 ) = RevertRunner(
     phone = phone,
@@ -216,6 +217,7 @@ internal fun runner(
     scope = scope,
     journal = journal,
     ownSigner = ownSigner,
+    helperSigners = helperSigners,
     phoneBridge = phoneBridge,
 )
 
