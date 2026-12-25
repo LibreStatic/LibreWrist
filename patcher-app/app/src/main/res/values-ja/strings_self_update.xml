@@ -113,7 +113,8 @@
     <string name="green_result_works_detail">%2$d件中%1$d件の読み取りが有効</string>
     <string name="green_result_no_signal_title">緑色の信号がありません</string>
     <string name="green_result_no_signal_detail">センサーは応答しましたが、有効な読み取りがありませんでした。バンドを締めて、もう一度お試しください。</string>
-    <string name="green_result_flat_detail">センサーは読み取りを有効と報告しましたが、脈拍が見られません。バンドを締めて、もう一度お試しください。</string>
+    <string name="green_result_weak_title">緑色の信号が弱いです</string>
+    <string name="green_result_weak_detail">センサーは読み取りを有効と報告しましたが、信号が非常に弱いです。バンドを締めて、もう一度お試しください。</string>
     <string name="green_result_dev_mode_title">デベロッパーモードがオフです</string>
     <string name="green_result_busy_title">ウォッチはビジー状態です</string>
     <string name="green_result_failed_title">テストに失敗しました</string>

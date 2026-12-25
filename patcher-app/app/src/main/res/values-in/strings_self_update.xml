@@ -113,7 +113,8 @@
     <string name="green_result_works_detail">%1$d dari %2$d pembacaan valid</string>
     <string name="green_result_no_signal_title">Tidak ada sinyal hijau</string>
     <string name="green_result_no_signal_detail">Sensor menjawab tetapi tanpa pembacaan valid. Kencangkan tali dan coba lagi.</string>
-    <string name="green_result_flat_detail">Sensor menandai pembacaan sebagai valid, tetapi tidak ada denyut yang terlihat. Kencangkan tali dan coba lagi.</string>
+    <string name="green_result_weak_title">Sinyal hijau lemah</string>
+    <string name="green_result_weak_detail">Sensor menandai pembacaan sebagai valid, tetapi sinyalnya sangat lemah. Kencangkan tali dan coba lagi.</string>
     <string name="green_result_dev_mode_title">Mode pengembang nonaktif</string>
     <string name="green_result_busy_title">Jam sedang sibuk</string>
     <string name="green_result_failed_title">Uji gagal</string>

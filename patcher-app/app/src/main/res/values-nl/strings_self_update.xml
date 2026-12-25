@@ -113,7 +113,8 @@
     <string name="green_result_works_detail">%1$d van %2$d metingen geldig</string>
     <string name="green_result_no_signal_title">Geen groen signaal</string>
     <string name="green_result_no_signal_detail">De sensor antwoordde, maar zonder geldige metingen. Trek de band strakker en probeer het opnieuw.</string>
-    <string name="green_result_flat_detail">De sensor markeerde de metingen als geldig, maar ze tonen geen hartslag. Trek de band strakker en probeer het opnieuw.</string>
+    <string name="green_result_weak_title">Zwak groen signaal</string>
+    <string name="green_result_weak_detail">De sensor markeerde de metingen als geldig, maar het signaal is erg zwak. Trek de band strakker en probeer het opnieuw.</string>
     <string name="green_result_dev_mode_title">De ontwikkelaarsmodus staat uit</string>
     <string name="green_result_busy_title">Het horloge is bezig</string>
     <string name="green_result_failed_title">De test is mislukt</string>

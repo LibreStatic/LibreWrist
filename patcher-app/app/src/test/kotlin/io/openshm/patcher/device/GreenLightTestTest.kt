@@ -95,20 +95,20 @@ class GreenLightTestTest {
     private fun stats(mad: String, source: String = "PPG_CONTINUOUS[GREEN]") =
         "$source green: n=100 min=-5972 max=-5492 mean=-5713.0 st={0:100} mad=$mad"
 
-    @Test fun validReadingsWithoutAPulseAreNotAWorkingLight() = runBlocking {
+    @Test fun validReadingsWithAWeakSignalAreNotAWorkingLight() = runBlocking {
         // The 25 Hz run of #103: every status is 0, and only the first window, where the reading settles, moves.
-        val flat = listOf(line("start"), stats("178.06"), stats("29.91"), stats("28.05"), line("done: n=400 st={0:400}"))
-        assertEquals(GreenLightResult.Flat(400), FakeWatch(flat).test.run())
+        val weak = listOf(line("start"), stats("178.06"), stats("29.91"), stats("28.05"), line("done: n=400 st={0:400}"))
+        assertEquals(GreenLightResult.Weak(400), FakeWatch(weak).test.run())
         // One movement does not hide it.
         val moved = listOf(line("start"), stats("178.06"), stats("29.91"), stats("900.00"), stats("28.05"), line("done: n=400 st={0:400}"))
-        assertEquals(GreenLightResult.Flat(400), FakeWatch(moved).test.run())
+        assertEquals(GreenLightResult.Weak(400), FakeWatch(moved).test.run())
         // An even count takes the mean of the two middle values (49.5 here).
         val even = listOf(line("start"), stats("178.00"), stats("28.00"), stats("29.00"), stats("70.00"), stats("80.00"), line("done: n=500 st={0:500}"))
-        assertEquals(GreenLightResult.Flat(500), FakeWatch(even).test.run())
+        assertEquals(GreenLightResult.Weak(500), FakeWatch(even).test.run())
         // The working run of #42.
         val pulse = listOf(line("start"), stats("1963.55"), stats("1259.18"), stats("1189.29"), line("done: n=400 st={0:400}"))
         assertEquals(GreenLightResult.Works(400), FakeWatch(pulse).test.run())
-        // Unusable statuses stay their own result, however flat the readings are.
+        // Unusable statuses stay their own result, however weak the signal is.
         val unusable = listOf(line("start"), stats("31.66"), stats("25.24"), stats("31.01"), line("done: n=400 st={-1:400}"))
         assertEquals(GreenLightResult.NoSignal(400, mapOf(-1 to 400)), FakeWatch(unusable).test.run())
         // Too few statistics to tell.
@@ -116,8 +116,8 @@ class GreenLightTestTest {
         assertEquals(GreenLightResult.Works(200), FakeWatch(short).test.run())
     }
 
-    @Test fun flatReadingsBelongToTheirOwnRunAndPath() = runBlocking {
-        // Statistics left in the log by an earlier run are not counted; with these six the run would be flat.
+    @Test fun weakReadingsBelongToTheirOwnRunAndPath() = runBlocking {
+        // Statistics left in the log by an earlier run are not counted; with these six the run would be weak.
         val earlier = List(6) { stats("29.00") }
         val now = listOf(line("start"), stats("1963.55"), stats("1259.18"), stats("1189.29"), line("done: n=400 st={0:400}"))
         assertEquals(GreenLightResult.Works(400), FakeWatch(earlier + now).test.run())
@@ -129,7 +129,7 @@ class GreenLightTestTest {
             od("done: n=2000 st={0:2000}"), line("done: n=400 st={0:400}"),
         )
         val report = FakeWatch(both).test.run(GreenLightMode.Both)
-        assertEquals(GreenLightResult.Flat(2000), report[GreenLightSource.OnDemand])
+        assertEquals(GreenLightResult.Weak(2000), report[GreenLightSource.OnDemand])
         assertEquals(GreenLightResult.Works(400), report[GreenLightSource.Continuous])
     }
 

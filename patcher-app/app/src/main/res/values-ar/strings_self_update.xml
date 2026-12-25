@@ -113,7 +113,8 @@
     <string name="green_result_works_detail">%1$d من %2$d قراءة صالحة</string>
     <string name="green_result_no_signal_title">لا توجد إشارة خضراء</string>
     <string name="green_result_no_signal_detail">ردّ المستشعر لكن دون قراءات صالحة. شُدّ السوار وحاول مجددًا.</string>
-    <string name="green_result_flat_detail">أبلغ المستشعر أن القراءات صالحة، لكن لا يظهر فيها نبض. شُدّ السوار وحاول مجددًا.</string>
+    <string name="green_result_weak_title">إشارة خضراء ضعيفة</string>
+    <string name="green_result_weak_detail">أبلغ المستشعر أن القراءات صالحة، لكن الإشارة ضعيفة جدًا. شُدّ السوار وحاول مجددًا.</string>
     <string name="green_result_dev_mode_title">وضع المطوّر متوقف</string>
     <string name="green_result_busy_title">الساعة مشغولة</string>
     <string name="green_result_failed_title">فشل الاختبار</string>
