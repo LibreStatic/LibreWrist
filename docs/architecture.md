@@ -194,7 +194,9 @@ States, events and invariants of the fallback alarm: [alarm-state-machine.md](al
     `/c_alarm/stopped|muted|snoozeChanged` (broadcast to `LinkReceiver`). `stopped` names the alert
     it ends and its last start (the `alert` and `start` extras), checked when it is carried out. `front` brings the
     ringing alert back on top after the bridge dismisses a copy of the alarm in Samsung's Alarm
-    app, because the dismiss opens that app over the alert.
+    app, because the dismiss opens that app over the alert, and when the last call on the watch
+    ends, because the call screen (and the watch face, after Home) covers it. While it rings, the
+    fork also shows a silent notification that opens the alert, during a call too.
   - Fork → bridge: `/w_alarm/dismiss|snooze`, with the `alert` extra that the start named.
     A late action still goes to the alert it was taken on, even after the next ring took the
     fork. A replay of a live phone ring keeps its name, and an action on a phone ring the phone
