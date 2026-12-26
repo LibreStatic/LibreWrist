@@ -32,7 +32,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
 /** What the build installs, grants and turns off on each device, from the catalogue and the chosen prefix. */
-internal fun buildChanges(prefix: String, profile: WatchProfile, skippedApps: Set<String> = emptySet()): List<DeviceChanges> {
+internal fun buildChanges(
+    prefix: String, profile: WatchProfile, skippedApps: Set<String> = emptySet(), disabledPatches: Set<String> = emptySet(),
+): List<DeviceChanges> {
     val catalogue = AppCatalogue.current
     val ids = SessionState(watchProfile = profile, skippedApps = skippedApps).outputIds
     val outputs = catalogue.outputs.filter { it.id in ids }
@@ -40,7 +42,7 @@ internal fun buildChanges(prefix: String, profile: WatchProfile, skippedApps: Se
         DeviceChanges(
             device = device,
             apps = outputs.filter { it.device == device }.map { out ->
-                AppChange(out.id, out.label, out.packageName(prefix), catalogue.grantsFor(out.id, skippedApps), out.purpose, catalogue.appOf(out.id)?.icon.orEmpty())
+                AppChange(out.id, out.label, out.packageName(prefix), catalogue.grantsFor(out.id, skippedApps, disabledPatches), out.purpose, catalogue.appOf(out.id)?.icon.orEmpty())
             },
             disables = catalogue.stockAppsToDisable.filter { it.device == device },
         )
@@ -49,7 +51,7 @@ internal fun buildChanges(prefix: String, profile: WatchProfile, skippedApps: Se
 
 class WelcomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _state = MutableStateFlow(
-        SetupSession.state.value.let { WelcomeUiState(changes = buildChanges(it.packagePrefix, it.watchProfile, it.skippedApps), automation = Automation.state.value) },
+        WelcomeUiState(automation = Automation.state.value),
     )
     val state: StateFlow<WelcomeUiState> = _state.asStateFlow()
     private val link = WatchLink.get(application)
@@ -109,7 +111,11 @@ class WelcomeViewModel(application: Application) : AndroidViewModel(application)
 
     fun onEvent(event: WelcomeEvent) {
         when (event) {
-            WelcomeEvent.ShowChanges -> _state.update { it.copy(changesSheetVisible = true) }
+            WelcomeEvent.ShowChanges -> {
+                // Built when opened: the apps and patches may have changed since this screen was created.
+                val changes = SetupSession.state.value.let { buildChanges(it.packagePrefix, it.watchProfile, it.skippedApps, it.disabledPatches) }
+                _state.update { it.copy(changesSheetVisible = true, changes = changes) }
+            }
             WelcomeEvent.HideChanges -> _state.update { it.copy(changesSheetVisible = false) }
             WelcomeEvent.GetStarted -> preflight.start()
             WelcomeEvent.ConfirmSkip -> preflight.confirm()

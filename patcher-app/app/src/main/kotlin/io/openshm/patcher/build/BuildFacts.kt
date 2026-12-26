@@ -18,11 +18,12 @@ fun grantFact(grant: io.openshm.patcher.engine.Grant): String =
 
 /**
  * The grants of output [outputId] for the user's choice [skippedApps]: every grant without `forApp`, plus
- * those whose `forApp` app is selected (not skipped, also not through `requires`).
+ * those whose `forApp` app is selected (not skipped, also not through `requires`), minus the permissions
+ * only a patch of [disabledPatches] declares.
  */
-internal fun factGrants(catalogue: LoadedCatalogue, outputId: String, skippedApps: Set<String>): List<io.openshm.patcher.engine.Grant> =
+internal fun factGrants(catalogue: LoadedCatalogue, outputId: String, skippedApps: Set<String>, disabledPatches: Set<String> = emptySet()): List<io.openshm.patcher.engine.Grant> =
     // Same rule as the install (LoadedCatalogue.grantsFor), so the update offer lists what the install applies.
-    catalogue.grantsFor(outputId, skippedApps).mapNotNull { it.engine }
+    catalogue.grantsFor(outputId, skippedApps, disabledPatches).mapNotNull { it.engine }
 
 /**
  * What a build depended on, recorded next to it so a later catalogue can be compared without keeping
@@ -33,11 +34,12 @@ internal fun factGrants(catalogue: LoadedCatalogue, outputId: String, skippedApp
  */
 fun buildFacts(
     catalogue: LoadedCatalogue, outputIds: Collection<String>, chinaMode: Boolean = false, skippedApps: Set<String> = emptySet(),
+    disabledPatches: Set<String> = emptySet(),
 ): Map<String, String> {
     val engine = catalogue.engine
     val facts = sortedMapOf<String, String>()
     for (id in outputIds) {
-        facts["grants.$id"] = factGrants(catalogue, id, skippedApps).map(::grantFact).distinct().sorted().joinToString(FACT_LIST_SEPARATOR)
+        facts["grants.$id"] = factGrants(catalogue, id, skippedApps, disabledPatches).map(::grantFact).distinct().sorted().joinToString(FACT_LIST_SEPARATOR)
     }
     facts["apps"] = catalogue.apps.filter { app -> app.outputIds.any { it in outputIds } }.map { it.id }.sorted()
         .joinToString(FACT_LIST_SEPARATOR)
