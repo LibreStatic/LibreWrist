@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">Body sensors</string>
     <string name="grant_title_body_sensors_background">Body sensors in the background</string>
     <string name="grant_title_heart_rate">Heart rate</string>
+    <string name="grant_title_blood_pressure">Blood pressure</string>
     <string name="grant_title_blood_oxygen">Blood oxygen</string>
     <string name="grant_title_activity">Physical activity</string>
     <string name="grant_title_health_data">Additional health data</string>

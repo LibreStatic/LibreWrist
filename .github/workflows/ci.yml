@@ -53,6 +53,9 @@ jobs:
       - name: watch-mod tests
         run: watch-mod/test/run-tests.sh
 
+      - name: phone-mod tests
+        run: phone-mod/test/run-tests.sh
+
       - name: Script tests
         run: python3 -m unittest discover -s scripts -p 'test_*.py'
 

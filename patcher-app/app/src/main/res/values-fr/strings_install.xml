@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">Capteurs corporels</string>
     <string name="grant_title_body_sensors_background">Capteurs corporels en arrière-plan</string>
     <string name="grant_title_heart_rate">Fréquence cardiaque</string>
+    <string name="grant_title_blood_pressure">Tension artérielle</string>
     <string name="grant_title_blood_oxygen">Oxygène sanguin</string>
     <string name="grant_title_activity">Activité physique</string>
     <string name="grant_title_health_data">Données de santé supplémentaires</string>

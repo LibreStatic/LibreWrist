@@ -131,14 +131,14 @@ class ReviewViewModel(application: Application) : AndroidViewModel(application) 
                 if (device != Device.Phone || grant.kind == GrantKind.SecureSetting || grant.kind == GrantKind.GlobalSetting) return null
                 val rows = readGrants.getOrPut(packageName) {
                     val all = outputs.firstOrNull { it.packageName(session.packagePrefix) == packageName }
-                        ?.let { catalogue.grantsFor(it.id, session.skippedApps) }.orEmpty()
+                        ?.let { catalogue.grantsFor(it.id, session.skippedApps, session.disabledPatches) }.orEmpty()
                     phoneGrants.refresh(packageName, all.map { GrantRow(it, CheckStatus.Pending) }).associate { it.grant to it.status }
                 }
                 return rows[grant]?.let { it == CheckStatus.Passed }
             }
         }
         val applied = PrefsAppliedGrants(app)
-        val plan = buildPlan(catalogue, outputs, session.packagePrefix, session.skippedApps, facts, applied::applied)
+        val plan = buildPlan(catalogue, outputs, session.packagePrefix, session.skippedApps, facts, session.disabledPatches, applied::applied)
         val record = InstallConsent.record.value
         val newItems = newSinceConsent(record, plan.consentItems)
         _state.update {

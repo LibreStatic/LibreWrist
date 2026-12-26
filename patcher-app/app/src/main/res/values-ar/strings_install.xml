@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">أجهزة استشعار الجسم</string>
     <string name="grant_title_body_sensors_background">أجهزة استشعار الجسم في الخلفية</string>
     <string name="grant_title_heart_rate">معدل ضربات القلب</string>
+    <string name="grant_title_blood_pressure">ضغط الدم</string>
     <string name="grant_title_blood_oxygen">أكسجين الدم</string>
     <string name="grant_title_activity">النشاط البدني</string>
     <string name="grant_title_health_data">بيانات صحية إضافية</string>

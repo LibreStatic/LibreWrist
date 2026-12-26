@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">Lichaamssensoren</string>
     <string name="grant_title_body_sensors_background">Lichaamssensoren op de achtergrond</string>
     <string name="grant_title_heart_rate">Hartslag</string>
+    <string name="grant_title_blood_pressure">Bloeddruk</string>
     <string name="grant_title_blood_oxygen">Bloedzuurstof</string>
     <string name="grant_title_activity">Lichamelijke activiteit</string>
     <string name="grant_title_health_data">Extra gezondheidsgegevens</string>

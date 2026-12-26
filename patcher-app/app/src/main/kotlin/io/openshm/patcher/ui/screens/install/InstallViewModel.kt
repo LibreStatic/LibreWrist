@@ -80,7 +80,7 @@ internal fun installItemsFor(device: Device): List<InstallItem> {
                 label = out.label,
                 packageName = out.packageName(session.packagePrefix),
                 status = CheckStatus.Pending,
-                grants = AppCatalogue.current.grantsFor(out.id, session.skippedApps).map {
+                grants = AppCatalogue.current.grantsFor(out.id, session.skippedApps, session.disabledPatches).map {
                     // On the phone the app cannot apply permissions, app ops and the battery exemption; only the user (or self-ADB) can.
                     GrantRow(it, CheckStatus.Pending, manual = device == Device.Phone && it.kind in USER_ONLY_ON_PHONE)
                 },
@@ -103,7 +103,7 @@ internal fun runOutputs(): List<OutputApp> {
 /** What the confirmation of this run must cover (see [consentItems]). */
 internal fun runConsentItems(): Set<String> {
     val session = SetupSession.state.value
-    return consentItems(AppCatalogue.current, runOutputs(), session.packagePrefix, session.skippedApps)
+    return consentItems(AppCatalogue.current, runOutputs(), session.packagePrefix, session.skippedApps, session.disabledPatches)
 }
 
 /** Keeps [state]'s [InstallUiState.consentCovered] in step with the stored confirmation. */

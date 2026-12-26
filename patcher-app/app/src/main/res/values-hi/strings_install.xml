@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">बॉडी सेंसर</string>
     <string name="grant_title_body_sensors_background">बैकग्राउंड में बॉडी सेंसर</string>
     <string name="grant_title_heart_rate">हृदय गति</string>
+    <string name="grant_title_blood_pressure">रक्तचाप</string>
     <string name="grant_title_blood_oxygen">रक्त ऑक्सीजन</string>
     <string name="grant_title_activity">शारीरिक गतिविधि</string>
     <string name="grant_title_health_data">अतिरिक्त स्वास्थ्य डेटा</string>

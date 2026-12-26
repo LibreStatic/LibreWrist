@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">Sensores corporales</string>
     <string name="grant_title_body_sensors_background">Sensores corporales en segundo plano</string>
     <string name="grant_title_heart_rate">Frecuencia cardíaca</string>
+    <string name="grant_title_blood_pressure">Presión arterial</string>
     <string name="grant_title_blood_oxygen">Oxígeno en sangre</string>
     <string name="grant_title_activity">Actividad física</string>
     <string name="grant_title_health_data">Datos de salud adicionales</string>

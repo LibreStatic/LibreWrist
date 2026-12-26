@@ -38,6 +38,7 @@ on:
       - "patcher-app/**"
       # Bundled into the APK as assets (patcher-app/app/own-code.gradle.kts).
       - "watch-mod/**"
+      - "phone-mod/**"
       - "shm-bridge/**"
       - "catalogue/**"
       - ".github/workflows/patcher-release.yml"
@@ -141,6 +142,7 @@ jobs:
           shm-bridge/watch/test/run-tests.sh
           shm-bridge/phone/test/run-tests.sh
           watch-mod/test/run-tests.sh
+          phone-mod/test/run-tests.sh
           python3 -m unittest discover -s scripts -p 'test_*.py'
           python3 -m unittest discover -s superpatcher -p 'test_*.py'
           python3 scripts/catalogue.py check

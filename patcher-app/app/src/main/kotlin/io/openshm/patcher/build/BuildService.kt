@@ -188,7 +188,7 @@ class BuildService : Service() {
             BuildController.cancelled()
         } else if (outcome.ok) {
             storage.record.write(
-                BuiltBuild(key, prefix, catalogue.serial, System.currentTimeMillis(), records, buildFacts(catalogue, outputIds, chinaMode, SetupSession.state.value.skippedApps)),
+                BuiltBuild(key, prefix, catalogue.serial, System.currentTimeMillis(), records, buildFacts(catalogue, outputIds, chinaMode, SetupSession.state.value.skippedApps, disabled)),
             )
             // A rebuild from Home also installs every app this run patched again instead of reusing it.
             RebuildScope.addRebuilt(records.filterNot { it.reused }.map { it.outputId })
