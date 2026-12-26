@@ -4,6 +4,7 @@ import android.util.Log;
 
 import com.samsung.android.shealthmonitor.bp.roomdata.data.BloodPressureData;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -24,6 +25,7 @@ public final class BpHealthConnectSync {
     }
 
     static volatile Writer writer = new HealthConnectWriter();
+    static volatile Clock clock = Clock.systemUTC();
 
     private static final ExecutorService WORKER = Executors.newSingleThreadExecutor(r -> {
         Thread t = new Thread(r, TAG);
@@ -38,7 +40,7 @@ public final class BpHealthConnectSync {
         try {
             // Read the values now: SHM may change the object after the insert.
             long timeMs = data.getStartTime();
-            Instant time = Instant.ofEpochMilli(timeMs);
+            Instant time = recordTime(timeMs, clock.instant());
             ZoneOffset offset = zoneOffset(data.getTimeOffset(), time);
             int systolic = data.getSystolic();
             int diastolic = data.getDiastole();
@@ -53,6 +55,12 @@ public final class BpHealthConnectSync {
         } catch (Throwable t) {
             logFailure(t);
         }
+    }
+
+    /** Health Connect rejects timestamps in the future (e.g. a watch clock slightly ahead). */
+    static Instant recordTime(long timeMs, Instant now) {
+        Instant time = Instant.ofEpochMilli(timeMs);
+        return time.isAfter(now) ? now : time;
     }
 
     /** SHM stores the offset in ms (0 is UTC); the phone's zone replaces an impossible one. */

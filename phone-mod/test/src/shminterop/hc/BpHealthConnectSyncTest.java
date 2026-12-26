@@ -4,6 +4,7 @@ import android.util.Log;
 
 import com.samsung.android.shealthmonitor.bp.roomdata.data.BloodPressureData;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
@@ -22,9 +23,16 @@ public final class BpHealthConnectSyncTest {
         BpHealthConnectSync.Writer recorder = (id, time, offset, sys, dia) ->
                 written.add(id + " " + time.toEpochMilli() + " " + offset + " " + sys + "/" + dia);
 
+        Instant now = Instant.ofEpochMilli(TIME);
+        BpHealthConnectSync.clock = Clock.fixed(now, ZoneOffset.UTC);
         BpHealthConnectSync.writer = recorder;
         BpHealthConnectSync.onBloodPressureSaved(new BloodPressureData(TIME, 3600000L, 120, 80, 70));
         check(("shm-bp-" + TIME + " " + TIME + " +01:00 120/80").equals(written.poll(3, TimeUnit.SECONDS)), "reading written");
+
+        long ahead = TIME + 209L;
+        BpHealthConnectSync.onBloodPressureSaved(new BloodPressureData(ahead, 3600000L, 120, 80, 70));
+        check(("shm-bp-" + ahead + " " + TIME + " +01:00 120/80").equals(written.poll(3, TimeUnit.SECONDS)),
+                "future timestamp clamped while keeping clientRecordId");
 
         BpHealthConnectSync.onBloodPressureSaved(null);
         BpHealthConnectSync.onBloodPressureSaved(new BloodPressureData(TIME, 0L, 123, 80, 70) {
@@ -48,6 +56,10 @@ public final class BpHealthConnectSyncTest {
         check(BpHealthConnectSync.zoneOffset(-10800000L, t).equals(ZoneOffset.ofHours(-3)), "negative offset");
         check(BpHealthConnectSync.zoneOffset(0L, t).equals(ZoneOffset.UTC), "zero is UTC");
         check(BpHealthConnectSync.zoneOffset(Long.MAX_VALUE, t).equals(local), "impossible offset uses the phone's zone");
+
+        check(BpHealthConnectSync.recordTime(TIME - 1000L, now).equals(Instant.ofEpochMilli(TIME - 1000L)), "past timestamp unchanged");
+        check(BpHealthConnectSync.recordTime(TIME, now).equals(now), "equal timestamp unchanged");
+        check(BpHealthConnectSync.recordTime(TIME + 209L, now).equals(now), "future timestamp clamped to now");
 
         System.out.println(failures == 0 ? "ALL PASSED" : failures + " FAILED");
         System.exit(failures == 0 ? 0 : 1);
