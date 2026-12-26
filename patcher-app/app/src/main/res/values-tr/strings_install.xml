@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">Vücut sensörleri</string>
     <string name="grant_title_body_sensors_background">Arka planda vücut sensörleri</string>
     <string name="grant_title_heart_rate">Nabız</string>
+    <string name="grant_title_blood_pressure">Tansiyon</string>
     <string name="grant_title_blood_oxygen">Kandaki oksijen</string>
     <string name="grant_title_activity">Fiziksel aktivite</string>
     <string name="grant_title_health_data">Ek sağlık verileri</string>

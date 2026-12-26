@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">Tělesné senzory</string>
     <string name="grant_title_body_sensors_background">Tělesné senzory na pozadí</string>
     <string name="grant_title_heart_rate">Tepová frekvence</string>
+    <string name="grant_title_blood_pressure">Krevní tlak</string>
     <string name="grant_title_blood_oxygen">Kyslík v krvi</string>
     <string name="grant_title_activity">Fyzická aktivita</string>
     <string name="grant_title_health_data">Další zdravotní údaje</string>

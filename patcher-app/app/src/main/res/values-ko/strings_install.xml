@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">신체 센서</string>
     <string name="grant_title_body_sensors_background">백그라운드 신체 센서</string>
     <string name="grant_title_heart_rate">심박수</string>
+    <string name="grant_title_blood_pressure">혈압</string>
     <string name="grant_title_blood_oxygen">혈중 산소</string>
     <string name="grant_title_activity">신체 활동</string>
     <string name="grant_title_health_data">추가 건강 데이터</string>

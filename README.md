@@ -720,6 +720,7 @@ Everything runs on the two devices. Details are in [docs/architecture.md](docs/a
 | `catalogue/` | The signed patch catalogue. `catalogue.json` describes the inputs, profiles and patterns as data; `catalogue.json.sig` and `catalogue.pub` are its signature and public key. Details in [docs/patches.md](docs/patches.md). |
 | `superpatcher/`, `scripts/superpatcher.py` | The Python patch engine. It interprets the same catalogue as the app. |
 | `watch-mod/` | Our own code injected into the watch SHM: the ECG, BP and SpO2 adapters, the Health Tracking client and the vendor overrides. |
+| `phone-mod/` | Our own code injected into the phone SHM: the module that writes new blood pressure readings to Health Connect. |
 | `shm-bridge/` | Our own bridge apps (phone ⇄ watch over direct RFCOMM) and the fork of the watch Alarm app. |
 | `scripts/` | The PC build (`build_all.sh`, `build_shm_*.sh`, `build_shealth.sh`, `fetch_deps.sh`), catalogue tooling (`catalogue.py`), and shared helpers in `scripts/lib/`. |
 | `site/`, `push/` | The [landing page](https://librewrist.librestatic.com/) and its [release notifications](push/README.md). |
@@ -783,6 +784,7 @@ python3 -m unittest discover -s superpatcher -p 'test_*.py'
 python3 -m unittest discover -s scripts -p 'test_*.py'
 shm-bridge/watch/test/run-tests.sh
 watch-mod/test/run-tests.sh
+phone-mod/test/run-tests.sh
 node --test push/test/*.test.mjs
 python3 scripts/catalogue.py check && python3 scripts/catalogue.py verify
 JAVA_HOME=/path/to/jdk17 patcher-app/gradlew :engine:test :adb:testDebugUnitTest :app:testDebugUnitTest
