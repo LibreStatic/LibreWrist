@@ -29,7 +29,7 @@ BRIDGE_ONLY=phone ./shm-bridge/scripts/build-bridge.sh   # only one of them (wat
 ```
 
 It signs with the local keystore (`KEYSTORE` in `config.env`, generated if missing).
-`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 27 / 1.21, phone 28 / 1.17).
+`versionCode` / `versionName` come from each `AndroidManifest.xml` (watch 28 / 1.22, phone 28 / 1.17).
 Android refuses to install a lower `versionCode` over a higher one, so never go below the code of a build that is
 installed on a device, test builds included.
 Both builds also compile the shared sources in `common/src` (`shminterop.shmbridge.common`: link
@@ -56,7 +56,7 @@ adb -s $WATCH shell dumpsys deviceidle whitelist +$W
 
 # Alarm fork (output "alarm-fork")
 F=shminterop.shmbridge.alarm
-adb -s $WATCH shell pm grant $F android.permission.POST_NOTIFICATIONS
+for p in POST_NOTIFICATIONS READ_PHONE_STATE; do adb -s $WATCH shell pm grant $F android.permission.$p; done
 adb -s $WATCH shell appops set $F USE_FULL_SCREEN_INTENT allow
 adb -s $WATCH shell dumpsys deviceidle whitelist +$F
 

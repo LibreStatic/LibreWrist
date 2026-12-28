@@ -198,7 +198,7 @@ final class AlarmFork {
 
     /**
      * Sends {@code /c_alarm/front} to the fork: brings its ringing alert back on top (another app,
-     * e.g. Samsung's Alarm app after a dismiss, covered it). Does nothing when no ring is active.
+     * e.g. Samsung's Alarm app after a dismiss or the call screen, covered it). Does nothing when no ring is active.
      */
     static void front(Context c) {
         if (!OWNER.ringing()) return;

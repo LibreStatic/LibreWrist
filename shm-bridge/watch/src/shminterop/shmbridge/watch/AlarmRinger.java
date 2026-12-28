@@ -61,6 +61,11 @@ public final class AlarmRinger {
 
     static boolean isRinging() { return OWNER.ringing(); }
 
+    /** Brings the alarm screen back on top after a call covered it. Does nothing when nothing rings. */
+    static void front(Context c) {
+        if (OWNER.ringing()) launchActivity(c);
+    }
+
     /** The owner RingActivity shows, or null when silent. */
     static RingerOwner.Owner owner() { return OWNER.current(); }
 

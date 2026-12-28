@@ -15,7 +15,7 @@ class AppCatalogueTest {
 
     @Test
     fun serialAndInputs() {
-        assertEquals(71L, c.serial)
+        assertEquals(73L, c.serial)
         assertEquals("grants[].forApp needs CI run 73", 73L, c.engine.minAppVersion)
         assertEquals(
             listOf(
@@ -120,7 +120,8 @@ class AppCatalogueTest {
             names("bridge-watch"),
         )
         assertEquals(
-            listOf("Permission:POST_NOTIFICATIONS:false", "AppOp:USE_FULL_SCREEN_INTENT:false", "BatteryExemption:deviceIdleWhitelist:false"),
+            listOf("Permission:POST_NOTIFICATIONS:false", "Permission:READ_PHONE_STATE:false", "AppOp:USE_FULL_SCREEN_INTENT:false",
+                "BatteryExemption:deviceIdleWhitelist:false"),
             names("alarm-fork"),
         )
         assertEquals(8, c.grants.getValue("bridge-phone").size)

@@ -18,6 +18,9 @@ import java.util.Map;
  * phone does not open the audio within 3 s of dialing (e.g. because it asks to pick a SIM): the
  * call continues on the phone. Then it notifies on the watch and on the phone
  * ({@link CallMirror#onPulled}). It records no numbers or names.</p>
+ *
+ * <p>When the last call ends it also brings a ringing alarm back on top: the call screen covered it,
+ * and after Home the watch face stays over it while it keeps ringing.</p>
  */
 public class CallWatchService extends InCallService {
 
@@ -60,5 +63,9 @@ public class CallWatchService extends InCallService {
         Log.i(BridgeHub.TAG, "call: watch Telecom end cause=" + code + " outgoing=" + outgoing
                 + " activa=" + wasActive);
         if (outgoing && !wasActive && code == DisconnectCause.CALL_PULLED) CallMirror.onPulled(this);
+        if (calls.isEmpty()) {
+            AlarmFork.front(this);
+            AlarmRinger.front(this);
+        }
     }
 }
