@@ -690,8 +690,8 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
 - :mag: **Samsung Health+ setup stops with "0x2F#1048576" after signing in, with a mainland China SIM and a non-China account** ([#108](https://github.com/LibreStatic/LibreWrist/issues/108))
   - **Status:** not confirmed yet. The reporter's log suggests that Samsung Health+ sets the country from the SIM before the sign-in and does not update it afterwards.
   - **Workaround:** force-stop Samsung Health+ and open it again. Setup then finished for the reporter.
-- :mag: **Samsung Health Monitor on the phone says "No compatible watch found" on a China-version Galaxy Watch7** ([#111](https://github.com/LibreStatic/LibreWrist/issues/111))
-  - **Status:** not confirmed yet. The phone and the watch are connected, but the phone gets an empty list of the watch's features. The cause is not known yet; a self-test result from the reporter is pending.
+- :mag: **Samsung Health Monitor on the phone says "No compatible watch found" on China-version Galaxy Watch7 and Watch8** ([#111](https://github.com/LibreStatic/LibreWrist/issues/111))
+  - **Status:** not confirmed yet. Two users report it, both with One UI 9 Watch. The phone and the watch are connected, but the phone gets an empty list of the watch's features. On the Watch8, the self-test says that the watch does not publish them; the Watch7 reporter's self-test result is pending. The cause is not known yet.
 
 [↑ Back to contents](#contents)
 
