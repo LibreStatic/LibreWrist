@@ -672,17 +672,11 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
   - **Status:** confirmed. Fixed in 0.13.11, which covers each of those checks and was tested from first-run setup to the dashboard with no account. Rebuild Samsung Health+ with the Local-only option on. An affected user still needs to report that setup now finishes.
 - :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch8 Classic** ([#42](https://github.com/LibreStatic/LibreWrist/issues/42))
   - **Cause:** confirmed in part. During blood pressure calibration the watch marks every green reading as unusable, while red and infrared work, so Samsung's calibration rejects the signal. The green light itself works: the 0.14.0 **Settings → Developer options → Test green light** read it normally on the 25 Hz sensor. 0.14.1 adds tests for the 100 Hz sensor that blood pressure uses, alone and together with the 25 Hz one, and keeps the watch awake during the test; their results are pending.
-  - **Workaround:** none known.
+  - **Workaround:** restart the watch. It fixed the same green light failure for a user with a Galaxy Watch Ultra; it has not been reported on the Watch8 Classic yet.
 - :mag: **The stock Samsung Health keeps showing "Session expired" after signing in again** ([#50](https://github.com/LibreStatic/LibreWrist/issues/50))
   - **Status:** not confirmed yet. The log shows that Samsung's server rejects the saved session of the stock app. The suspected cause is that the stock app and Samsung Health+ use the same account and replace each other's session. A test with Samsung Health+ signed out is pending.
 - :mag: **Sleep apnea tracking gives no result and drains the battery on a China-version Galaxy Watch7** ([#55](https://github.com/LibreStatic/LibreWrist/issues/55))
   - **Status:** not confirmed yet. The watch records SpO2 but shows no apnea analysis, and does not last the night on a full charge. A device log of such a night is needed.
-- :hourglass_flowing_sand: **Xiaomi Clock alarms on HyperOS 4: real alarms do not ring on the watch, and the silent Bedtime reminder does** ([#57](https://github.com/LibreStatic/LibreWrist/issues/57))
-  - :hourglass_flowing_sand: **Real alarms do not ring**, because Xiaomi Clock does not mark its ringing notification as an alarm, and an alarm clock of another app hid the time of the watch's backup alarm. Fixed in 0.15.38 (phone bridge 1.16) and tested on an emulator only; an affected user still needs to report that alarms ring. If Xiaomi Clock is not in English, Spanish, German, Chinese or Japanese, Snooze or Dismiss on the watch also needs 0.15.39 (phone bridge 1.17).
-  - :hourglass_flowing_sand: **Bedtime rings the watch**, because Xiaomi registers the reminder as an alarm. Fixed in 0.15.36 (phone bridge 1.15, watch bridge 1.19); an affected user still needs to report that the watch stays silent.
-  - **To update:** after updating LibreWrist, rebuild and install the **watch bridge** (1.19 or newer) first, then the **phone bridge** (1.17).
-  - **Workaround for Bedtime:** turn off the Bedtime reminder in Xiaomi Clock, leaving the wake-up alarm enabled.
-
 - :mag: **Samsung Health+ starts the Vitals baseline from zero after a reinstall** ([#73](https://github.com/LibreStatic/LibreWrist/issues/73))
   - **Status:** not confirmed yet. After Samsung Health+ is rebuilt or installed again, the 7-night Vitals baseline does not count the nights that were already synced, so it needs 7 new nights. The reporter got the past nights counted in a local build that also adds the synced history of the past 28 days to the baseline.
 - :hourglass_flowing_sand: **On Android 17 the patcher says Developer options are hidden and cannot pair with this phone's Wireless debugging** ([#77](https://github.com/LibreStatic/LibreWrist/issues/77))
@@ -693,6 +687,11 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
   - **Workaround:** none known in the released app.
 - :mag: **Blood pressure calibration stops at 99 % with an SQI error on the Galaxy Watch Ultra** ([#103](https://github.com/LibreStatic/LibreWrist/issues/103))
   - **Status:** not confirmed yet. Unlike in [#42](https://github.com/LibreStatic/LibreWrist/issues/42), the watch marks the green readings as valid, but the pulse in them is very weak. Whether that is why Samsung's calibration rejects the signal is not known yet.
+- :mag: **Samsung Health+ setup stops with "0x2F#1048576" after signing in, with a mainland China SIM and a non-China account** ([#108](https://github.com/LibreStatic/LibreWrist/issues/108))
+  - **Status:** not confirmed yet. The reporter's log suggests that Samsung Health+ sets the country from the SIM before the sign-in and does not update it afterwards.
+  - **Workaround:** force-stop Samsung Health+ and open it again. Setup then finished for the reporter.
+- :mag: **Samsung Health Monitor on the phone says "No compatible watch found" on a China-version Galaxy Watch7** ([#111](https://github.com/LibreStatic/LibreWrist/issues/111))
+  - **Status:** not confirmed yet. The phone and the watch are connected, but the phone gets an empty list of the watch's features. The cause is not known yet; a self-test result from the reporter is pending.
 
 [↑ Back to contents](#contents)
 
