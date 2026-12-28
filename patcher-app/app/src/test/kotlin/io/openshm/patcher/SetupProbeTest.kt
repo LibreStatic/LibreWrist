@@ -43,6 +43,41 @@ class SetupProbeTest {
     }
 
     @Test
+    fun redactedDeveloperOptionsNeverSendAndroid17ToAboutPhone() {
+        val state = hidden.copy(developerOptions = SetupProbe.developerOptions(37, false))
+        assertNull(state.developerOptions)
+        assertEquals(DebugStep.OpenPairingDialog, SetupProbe.nextStep(state.copy(adbWifi = true), null))
+        assertEquals(DebugStep.TurnOnWirelessDebugging, SetupProbe.nextStep(state, null))
+        assertEquals(DebugStep.TurnOnWirelessDebugging, SetupProbe.nextStep(state.copy(adbWifi = null), null))
+        assertEquals(DebugStep.Blocked, SetupProbe.nextStep(state.copy(debuggingBlocked = true), null))
+    }
+
+    @Test
+    fun onlyAReportedOffOnAndroid17AndLaterIsAmbiguous() {
+        assertEquals(false, SetupProbe.developerOptions(36, false))
+        assertEquals(true, SetupProbe.developerOptions(37, true))
+        assertNull(SetupProbe.developerOptions(36, null))
+        assertNull(SetupProbe.developerOptions(38, false))
+    }
+
+    @Test
+    fun onlyOfferUnlockHelpWhileWirelessDebuggingMayNeedTurningOn() {
+        for (step in DebugStep.entries) {
+            assertEquals(step == DebugStep.TurnOnWirelessDebugging, SetupProbe.offerUnlock(step, 37))
+            assertFalse(SetupProbe.offerUnlock(step, 36))
+        }
+    }
+
+    @Test
+    fun earlierAndroidVersionsKeepTheReportedDeveloperSetting() {
+        for (sdk in 31..36) {
+            for (enabled in listOf(true, false, null)) {
+                assertEquals(enabled, SetupProbe.developerOptions(sdk, enabled))
+            }
+        }
+    }
+
+    @Test
     fun theAttemptsOwnEvidenceWinsOverTheSettings() {
         for (state in listOf(blocked, hidden, wirelessOff, wirelessOn, unknown)) {
             for (phase in listOf(SelfAdbPhase.WaitingForCode, SelfAdbPhase.WrongCode, SelfAdbPhase.Connecting)) {

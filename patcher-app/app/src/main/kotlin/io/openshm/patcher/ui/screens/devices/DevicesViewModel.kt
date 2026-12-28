@@ -230,7 +230,7 @@ class DevicesViewModel(application: Application) : AndroidViewModel(application)
             is DevicesEvent.RequestSeparateKey -> background {
                 identities.requestSeparatePhone(event.requested)
             }
-            DevicesEvent.OpenWirelessDebugging -> outgoing.trySend(PhoneSettings.wirelessDebugging())
+            DevicesEvent.OpenWirelessDebugging -> outgoing.trySend(PhoneSettings.wirelessDebugging().copy(guide = null))
             DevicesEvent.Dismiss -> _state.update { it.copy(dialog = null) }
             DevicesEvent.MessageShown -> _state.update { it.copy(message = null) }
         }

@@ -15,4 +15,5 @@
     <string name="setup_step_unlock_notification">開発者向けオプションがまだ表示されていません。デバイス情報でビルド番号を 7 回タップし（Samsung ではソフトウェア情報の中）、LibreWrist に戻ってください。</string>
     <string name="setup_blocked_way_out_install">代わりに、上の各項目をそれぞれのボタンでオンにしてください。</string>
     <string name="setup_blocked_way_out_unattended">戻って無人モードをオフにし、このスマートフォンを手動で設定してください。</string>
+    <string name="setup_step_unlock_hint">開発者向けオプションが表示されない場合は、デバイス情報を開いてビルド番号を 7 回タップしてください（Samsung ではソフトウェア情報の中）。</string>
 </resources>

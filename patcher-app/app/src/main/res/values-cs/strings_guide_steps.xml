@@ -15,4 +15,5 @@
     <string name="setup_step_unlock_notification">Možnosti pro vývojáře jsou zatím skryté. V části O telefonu 7krát klepněte na Číslo sestavení (na telefonech Samsung je v části Informace o softwaru) a pak se vraťte do LibreWrist.</string>
     <string name="setup_blocked_way_out_install">Místo toho zapněte každou položku výše jejím vlastním tlačítkem.</string>
     <string name="setup_blocked_way_out_unattended">Vraťte se zpět a vypněte režim bez dohledu, abyste tento telefon nastavili ručně.</string>
+    <string name="setup_step_unlock_hint">Pokud chybí Možnosti pro vývojáře, otevřete Informace o telefonu a 7krát klepněte na Číslo sestavení (na telefonech Samsung je v části Informace o softwaru).</string>
 </resources>

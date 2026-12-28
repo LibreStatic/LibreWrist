@@ -15,4 +15,5 @@
     <string name="setup_step_unlock_notification">Las opciones para desarrolladores siguen ocultas. En Información del teléfono, toca Número de compilación 7 veces (en los Samsung está en Información de software) y luego vuelve a LibreWrist.</string>
     <string name="setup_blocked_way_out_install">En su lugar, activa cada elemento de arriba con su propio botón.</string>
     <string name="setup_blocked_way_out_unattended">Vuelve atrás y desactiva el modo desatendido para configurar este teléfono a mano.</string>
+    <string name="setup_step_unlock_hint">Si no ves las opciones para desarrolladores, abre Información del teléfono y toca 7 veces Número de compilación (en los Samsung está en Información de software).</string>
 </resources>
