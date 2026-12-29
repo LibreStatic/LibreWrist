@@ -137,8 +137,10 @@ by watch model. A blank cell means the feature was not reported. To add your set
 | Galaxy Watch8 Classic (SM-L500, Canada) | 9 | Galaxy Z Fold8 Ultra (Hong Kong) | ✅ | ✅ | | | | Kept working after the update from One UI 8 Watch, without patching again. | [#37](https://github.com/LibreStatic/LibreWrist/issues/37), [discussion #39](https://github.com/LibreStatic/LibreWrist/discussions/39) |
 | Galaxy Watch8 (SM-L330) | 9 | not given | | | | | | Fresh install, "smooth as butter". Features not listed. | [discussion #39](https://github.com/LibreStatic/LibreWrist/discussions/39) |
 | Galaxy Watch8 (SM-L330) | 9 | Pixel 8 Pro (Android 17) | | | | | | The patcher said Developer options were hidden and could not pair with the phone's Wireless debugging. Fixed in 0.15.43; awaiting confirmation. | [#77](https://github.com/LibreStatic/LibreWrist/issues/77) |
+| Galaxy Watch8 (SM-L330, China) | 9 | Xiaomi 15 Ultra (HyperOS 4) | ✅ | | | | | At first the phone's Health Monitor did not find the watch. After the watch system update to L330ZCU2BZL4 it does, and the self-test passes. | [#111](https://github.com/LibreStatic/LibreWrist/issues/111) |
 | Galaxy Watch Ultra 2 | 9 | Oppo Find X9 Ultra (ColorOS) | | | ✅ | ✅ | | "Everything is working", without listing ECG and BP. IHRN needed the app updates offered by the patcher. Apnea uses about 50 % of the battery a night. | [#26](https://github.com/LibreStatic/LibreWrist/issues/26), [discussion #28](https://github.com/LibreStatic/LibreWrist/discussions/28) |
 | Galaxy Watch Ultra 2 | 9 | Unihertz Titan 2 (Android 16) | | | | | | Samsung keeps showing "session expired" after signing in again. Open. | [#50](https://github.com/LibreStatic/LibreWrist/issues/50) |
+| Galaxy Watch7 (SM-L3100, China) | 9 | Xiaomi 15 (HyperOS 4) | ❌ | | | | | The phone's Health Monitor stopped finding the watch after a rebuild and a fresh install. A watch system update fixed the same symptom on a Watch8; not tried here yet. | [#111](https://github.com/LibreStatic/LibreWrist/issues/111) |
 | Galaxy Watch (model not given) | 9 | not given | ✅ | ✅ | | | | ECG stopped after the update; a reinstall fixed it. A later build stopped ECG and BP again (BP calibration timed out at 25 %) until developer mode was turned on, which the patcher does since 0.15.5. Sleep data syncs. | [discussion #39](https://github.com/LibreStatic/LibreWrist/discussions/39), [#83](https://github.com/LibreStatic/LibreWrist/issues/83) |
 | Galaxy Watch8 Classic (SM-L505U, US) | 8 (later Android 17) | Honor 600e | ✅ | ❌ | | | | Blood pressure calibration stops at 99 % with an SQI error. Open. | [#42](https://github.com/LibreStatic/LibreWrist/issues/42) |
 | Galaxy Watch8 (SM-L320, 40 mm) | 8 | Galaxy A56 (One UI 8) | | | | ✅ | | The recording drew too much battery; fixed in 0.11.3. | [#27](https://github.com/LibreStatic/LibreWrist/issues/27) |
@@ -639,7 +641,9 @@ Turn the switch off if you do not want it. On a PC, `scripts/build_shealth.sh` b
    problems are one of these:
    - Health Platform developer mode turned off on the watch;
    - a missing permission;
-   - the watch disconnected from Galaxy Wearable.
+   - the watch disconnected from Galaxy Wearable;
+   - "No compatible watch found" in the phone's Health Monitor while the watch is connected: install any
+     pending system update on the watch, then test again. This solved it for one user ([#111](https://github.com/LibreStatic/LibreWrist/issues/111)).
 
 [↑ Back to contents](#contents)
 
@@ -690,8 +694,6 @@ recording**, reproduce the problem, then tap **Export .txt**. Attach the file to
 - :mag: **Samsung Health+ setup stops with "0x2F#1048576" after signing in, with a mainland China SIM and a non-China account** ([#108](https://github.com/LibreStatic/LibreWrist/issues/108))
   - **Status:** not confirmed yet. The reporter's log suggests that Samsung Health+ sets the country from the SIM before the sign-in and does not update it afterwards.
   - **Workaround:** force-stop Samsung Health+ and open it again. Setup then finished for the reporter.
-- :mag: **Samsung Health Monitor on the phone says "No compatible watch found" on China-version Galaxy Watch7 and Watch8** ([#111](https://github.com/LibreStatic/LibreWrist/issues/111))
-  - **Status:** not confirmed yet. Two users report it, both with One UI 9 Watch. The phone and the watch are connected, but the phone gets an empty list of the watch's features. On the Watch8, the self-test says that the watch does not publish them; the Watch7 reporter's self-test result is pending. The cause is not known yet.
 
 [↑ Back to contents](#contents)
 
