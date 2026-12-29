@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">ボディセンサー</string>
     <string name="grant_title_body_sensors_background">バックグラウンドでのボディセンサー</string>
     <string name="grant_title_heart_rate">心拍数</string>
+    <string name="grant_title_blood_pressure">血圧</string>
     <string name="grant_title_blood_oxygen">血中酸素</string>
     <string name="grant_title_activity">身体活動</string>
     <string name="grant_title_health_data">追加の健康データ</string>

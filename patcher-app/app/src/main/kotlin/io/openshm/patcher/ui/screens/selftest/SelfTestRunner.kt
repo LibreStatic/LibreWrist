@@ -224,6 +224,8 @@ internal class SelfTestRunner(
     private val logFailure: (String, Throwable) -> Unit = { _, _ -> },
     /** The apps the user skipped: grants tagged for one of them (`forApp`) are not expected. */
     private val skippedApps: Set<String> = emptySet(),
+    /** The patches the user switched off: a permission only one of them declares is not expected. */
+    private val disabledPatches: Set<String> = emptySet(),
     /** The grant keys ([grantKey]) each output got from earlier runs: one of them that reads missing was turned off since. */
     private val applied: (String) -> Set<String> = { emptySet() },
     /** Who signed a leftover copy on the phone; only ours can be removed by the install step. */
@@ -238,7 +240,7 @@ internal class SelfTestRunner(
 ) {
     private val outputs = catalogue.outputs.filter { it.id in outputIds }
 
-    private fun grantsOf(outputId: String) = catalogue.grantsFor(outputId, skippedApps)
+    private fun grantsOf(outputId: String) = catalogue.grantsFor(outputId, skippedApps, disabledPatches)
 
     private val checks: List<Check> by lazy {
         buildList {

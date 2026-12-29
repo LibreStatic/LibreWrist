@@ -283,7 +283,7 @@ class Interpreter(Tree):
             'alarm-force-sound-vibrate', 'alarm-hide-launcher', 'alarm-relabel',
             'shealth-oobe-local', 'shealth-china-account-gate', 'shealth-capability-gates', 'shealth-capability-gates-v72',
             'shealth-fitness-cn-sim',
-            'shealth-launcher-badge', 'shm-launcher-badge', 'shm-samsung-health-link-off'})
+            'shealth-launcher-badge', 'shm-launcher-badge', 'shm-samsung-health-link-off', 'shm-health-connect-bp-sync'})
         self.assertEqual({i for i, p in pats.items() if p.get('offByDefault')},
                          {'shealth-oobe-local', 'shealth-china-account-gate'})
         self.assertEqual({i for i, p in pats.items() if p.get('optionGroup') == 'sleep-apnea'},

@@ -1,6 +1,7 @@
 package io.openshm.patcher
 
 import io.openshm.patcher.adb.GrantState
+import io.openshm.patcher.build.buildFacts
 import io.openshm.patcher.data.Device
 import io.openshm.patcher.data.Grant
 import io.openshm.patcher.data.GrantKind
@@ -168,6 +169,20 @@ class InstallPlanTest {
         assertEquals(all.size, tagged.grants.getValue("bridge-watch").size)
         // The consent no longer asks for it.
         assertTrue(consentItems(tagged, watchOutputs(), prefix, setOf("alarm")).none { it.contains("GET_USAGE_STATS") })
+    }
+
+    @Test
+    fun aPermissionOnlyASwitchedOffPatchDeclaresIsNotAskedFor() {
+        val off = setOf("shm-health-connect-bp-sync")
+        fun names(disabled: Set<String>) = catalogue.grantsFor("shm-phone", emptySet(), disabled).map { it.name }
+        assertEquals(listOf("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN", "WRITE_BLOOD_PRESSURE"), names(emptySet()))
+        assertEquals(listOf("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN"), names(off))
+        // Another output and the revert's full map are not affected.
+        assertEquals(catalogue.grantsFor("bridge-watch", emptySet()), catalogue.grantsFor("bridge-watch", emptySet(), off))
+        assertTrue(catalogue.grants.getValue("shm-phone").any { it.name == "WRITE_BLOOD_PRESSURE" })
+        val outs = listOf(catalogue.output("shm-phone"))
+        assertTrue(consentItems(catalogue, outs, prefix, emptySet(), off).none { "BLOOD_PRESSURE" in it })
+        assertFalse("BLOOD_PRESSURE" in buildFacts(catalogue, listOf("shm-phone"), disabledPatches = off).getValue("grants.shm-phone"))
     }
 
     // ---- plan statuses ----

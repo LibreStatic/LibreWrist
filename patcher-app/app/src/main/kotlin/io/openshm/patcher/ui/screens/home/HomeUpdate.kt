@@ -32,6 +32,7 @@ private fun factList(value: String?): List<String> = value?.split(FACT_LIST_SEPA
  */
 private fun accessChanges(
     catalogue: LoadedCatalogue, built: BuiltBuild, now: Map<String, String>, outputIds: Collection<String>, skippedApps: Set<String>,
+    disabledPatches: Set<String>,
 ): Pair<List<OfferGrant>, List<String>> {
     if ("apps" !in built.facts) return emptyList<OfferGrant>() to emptyList()
     val oldApps = factList(built.facts["apps"]).toSet()
@@ -39,7 +40,7 @@ private fun accessChanges(
         .mapNotNull { id -> catalogue.apps.firstOrNull { it.id == id }?.title }
     val grants = catalogue.outputs.filter { it.id in outputIds }.flatMap { out ->
         val old = factList(built.facts["grants.${out.id}"]).toSet()
-        factGrants(catalogue, out.id, skippedApps).filter { grantFact(it) !in old }.distinctBy(::grantFact)
+        factGrants(catalogue, out.id, skippedApps, disabledPatches).filter { grantFact(it) !in old }.distinctBy(::grantFact)
             .mapNotNull { g -> catalogue.grants[out.id]?.firstOrNull { it.engine == g } }
             .map { OfferGrant(out.label, it) }
     }
@@ -60,14 +61,15 @@ internal fun updateOfferFor(
     skippedApps: Set<String> = emptySet(),
     /** LibreWrist's own apps whose build is out of date ([staleOwnApps]); offered on their own when nothing else is. */
     staleOwn: List<String> = emptyList(),
+    disabledPatches: Set<String> = emptySet(),
 ): UpdateOffer? {
     if (built == null) return null
     val ownOffer = staleOwn.takeIf { it.isNotEmpty() }?.let { ids ->
         UpdateOffer(ids.joinToString(", ") { id -> catalogue.outputs.firstOrNull { it.id == id }?.label ?: id }, "", "", ownApps = ids)
     }
     if (built.facts.isEmpty()) return ownOffer
-    val now = buildFacts(catalogue, outputIds, chinaMode, skippedApps)
-    val (newGrants, newApps) = accessChanges(catalogue, built, now, outputIds, skippedApps)
+    val now = buildFacts(catalogue, outputIds, chinaMode, skippedApps, disabledPatches)
+    val (newGrants, newApps) = accessChanges(catalogue, built, now, outputIds, skippedApps, disabledPatches)
     val base = baseOffer(catalogue, built, now, outputIds, chinaMode)
         ?: if (catalogue.serial > built.catalogueSerial && (newGrants.isNotEmpty() || newApps.isNotEmpty())) {
             UpdateOffer(newGrants.firstOrNull()?.outputLabel ?: newApps.first(), "", "", accessOnly = true)

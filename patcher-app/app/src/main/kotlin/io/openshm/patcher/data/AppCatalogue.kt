@@ -142,14 +142,28 @@ class LoadedCatalogue(val engine: Catalogue, val locales: List<Locale>) {
     /**
      * The grants of [outputId] this setup applies for the user's choice [skippedApps]: a grant tagged
      * `forApp` is left out while that app is skipped, directly or because it requires a skipped app
-     * ([effectiveSkipped]). Install, Welcome and the self-test use this; the revert keeps the full [grants]
+     * ([effectiveSkipped]), and a permission that only a switched-off patch of [disabledPatches] declares is
+     * left out too: the built app never requests it. Install, Welcome and the self-test use this; the revert keeps the full [grants]
      * map, so it also cleans up what an earlier selection applied.
      */
-    fun grantsFor(outputId: String, skippedApps: Set<String>): List<Grant> {
-        val all = grants[outputId].orEmpty()
+    fun grantsFor(outputId: String, skippedApps: Set<String>, disabledPatches: Set<String> = emptySet()): List<Grant> {
+        val undeclared = permissionsAddedBy(effectiveDisabled(disabledPatches), outputId)
+        val all = grants[outputId].orEmpty().filterNot { it.kind == GrantKind.Permission && it.engine?.fields?.get("name") in undeclared }
         if (all.none { it.engine?.forApp != null }) return all
         val skipped = effectiveSkipped(skippedApps)
         return all.filter { g -> g.engine?.forApp?.let { it !in skipped } ?: true }
+    }
+
+    /** The permissions [patterns] add to the manifest of output [outputId]. */
+    private fun permissionsAddedBy(patterns: Set<String>, outputId: String): Set<String> {
+        if (patterns.isEmpty()) return emptySet()
+        val family = engine.outputs.firstOrNull { it.id == outputId }?.family ?: return emptySet()
+        return patterns.map { engine.patterns.getValue(it) }
+            .filter { it.families?.contains(family) ?: true }
+            .flatMap { it.steps }
+            .filter { it["op"] == "manifestAddChild" && it["tag"] == "uses-permission" }
+            .mapNotNull { (it["attrs"] as? Map<*, *>)?.get("android:name") as? String }
+            .toSet()
     }
 
     val stockAppsToDisable: List<StockApp> = engine.stockAppsToDisable.map { stock ->

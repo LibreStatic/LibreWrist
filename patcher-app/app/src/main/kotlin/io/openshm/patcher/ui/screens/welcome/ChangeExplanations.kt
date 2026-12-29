@@ -29,6 +29,7 @@ internal fun grantTitle(grant: Grant): Int = when (grant.name) {
     "BODY_SENSORS" -> R.string.grant_title_body_sensors
     "BODY_SENSORS_BACKGROUND" -> R.string.grant_title_body_sensors_background
     "READ_HEART_RATE" -> R.string.grant_title_heart_rate
+    "WRITE_BLOOD_PRESSURE" -> R.string.grant_title_blood_pressure
     "READ_OXYGEN_SATURATION" -> R.string.grant_title_blood_oxygen
     "ACTIVITY_RECOGNITION" -> R.string.grant_title_activity
     "READ_ADDITIONAL_HEALTH_DATA" -> R.string.grant_title_health_data

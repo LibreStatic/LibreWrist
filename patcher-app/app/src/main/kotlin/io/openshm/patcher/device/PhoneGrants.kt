@@ -104,8 +104,11 @@ class AndroidPhoneProbe(context: Context) : PhoneProbe {
     private val context = context.applicationContext
     private val pm: PackageManager get() = context.packageManager
 
-    override fun permissionGranted(pkg: String, permission: String): Boolean =
-        pm.checkPermission(permission, pkg) == PackageManager.PERMISSION_GRANTED
+    override fun permissionGranted(pkg: String, permission: String): Boolean {
+        // The platform has Health Connect permissions from Android 14; before that there is nothing to allow.
+        if (permission.startsWith("android.permission.health.") && android.os.Build.VERSION.SDK_INT < 34) return true
+        return pm.checkPermission(permission, pkg) == PackageManager.PERMISSION_GRANTED
+    }
 
     override fun appOpAllowed(pkg: String, op: String): Boolean? {
         if (op == PhoneGrants.RESTRICTED_SETTINGS && android.os.Build.VERSION.SDK_INT < 33) return true // does not exist before Android 13

@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "serial": 73,
-  "minAppVersion": 73,
+  "minAppVersion": 106,
   "inputs": [
     {
       "id": "shm-phone",
@@ -159,6 +159,7 @@
           "shm-bp-worldwide",
           "shm-provider-callers",
           "shm-samsung-health-link-off",
+          "shm-health-connect-bp-sync",
           "phone-rebrand-gms",
           "shm-wear-trusted-peers",
           "shm-launcher-badge"
@@ -188,7 +189,9 @@
         ]
       },
       "inject": {
-        "shm-phone": [],
+        "shm-phone": [
+          "phone-mod"
+        ],
         "shm-watch": [
           "watch-mod"
         ]
@@ -3876,6 +3879,71 @@
         }
       ]
     },
+    "shm-health-connect-bp-sync": {
+      "families": [
+        "shm-phone"
+      ],
+      "title": "Health Connect blood pressure",
+      "description": "Writes each newly saved blood pressure reading to Health Connect (Android 14+), with the permission and the usage screen Health Connect requires",
+      "optional": true,
+      "ops": [
+        {
+          "op": "manifestAddChild",
+          "parent": {
+            "path": "."
+          },
+          "tag": "uses-permission",
+          "attrs": {
+            "android:name": "android.permission.health.WRITE_BLOOD_PRESSURE"
+          }
+        },
+        {
+          "op": "manifestAddChild",
+          "parent": {
+            "path": "application"
+          },
+          "tag": "activity",
+          "attrs": {
+            "android:name": "${PKG_PREFIX}.hc.HealthPermissionUsageActivity",
+            "android:exported": "true",
+            "android:permission": "android.permission.START_VIEW_PERMISSION_USAGE"
+          },
+          "children": [
+            {
+              "tag": "intent-filter",
+              "children": [
+                {
+                  "tag": "action",
+                  "attrs": {
+                    "android:name": "android.intent.action.VIEW_PERMISSION_USAGE"
+                  }
+                },
+                {
+                  "tag": "category",
+                  "attrs": {
+                    "android:name": "android.intent.category.HEALTH_PERMISSIONS"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "op": "insertAtMethodStart",
+          "sigRegex": "public \\w+\\(Lcom/samsung/android/shealthmonitor/bp/roomdata/data/BloodPressureData;\\)J",
+          "bodyAll": [
+            "Lcom/samsung/android/shealthmonitor/bp/roomdata/data/SHealthMonitorBpDatabase_Impl;"
+          ],
+          "needRegs": 0,
+          "insert": [
+            "",
+            "    invoke-static {p1}, L${PKG_PATH}/hc/BpHealthConnectSync;->onBloodPressureSaved(Lcom/samsung/android/shealthmonitor/bp/roomdata/data/BloodPressureData;)V",
+            ""
+          ],
+          "expect": 1
+        }
+      ]
+    },
     "shm-launcher-badge": {
       "families": [
         "shm-phone"
@@ -4075,6 +4143,13 @@
         "kind": "permission",
         "name": "android.permission.BLUETOOTH_SCAN",
         "why": "grant.why.bluetooth_scan_phone"
+      },
+      {
+        "kind": "permission",
+        "name": "android.permission.health.WRITE_BLOOD_PRESSURE",
+        "optional": true,
+        "note": "Only exists on Android 14+, and the app only requests it with the shm-health-connect-bp-sync patch. It can also be allowed in the Health Connect settings.",
+        "why": "grant.why.health_connect_bp"
       }
     ],
     "shm-watch": [
@@ -4410,6 +4485,8 @@
       "inject.watch-mod.description": "Adds the module that talks to the Health Tracking service.",
       "inject.alarm-fork.title": "Alarm link module",
       "inject.alarm-fork.description": "Adds the module that links alarms to the phone.",
+      "inject.phone-mod.title": "Health Connect module",
+      "inject.phone-mod.description": "Adds the module that writes blood pressure readings to Health Connect.",
       "pattern.generic-manufacturer-check.description": "Accepts a phone that is not made by Samsung.",
       "pattern.generic-vendor-check.description": "Accepts a phone that does not report Samsung as its vendor (vendor override).",
       "pattern.shm-min-age-22-to-16.description": "Lowers the minimum age from 22 to 16.",
@@ -4481,6 +4558,7 @@
       "pattern.shm-home-tabs-fallback.description": "Shows blood pressure and ECG on the home screen when the country is on no feature list, instead of closing.",
       "pattern.shm-launcher-badge.description": "Adds a small LibreWrist badge to the app icon so you can tell it apart from the original.",
       "pattern.shm-samsung-health-link-off.description": "Hides the Samsung Health data link prompt, which cannot be turned on with this build. Switch off to show it again.",
+      "pattern.shm-health-connect-bp-sync.description": "Copies each new blood pressure reading to Health Connect, so other health apps can use it. Needs Android 14 or newer.",
       "grant.why.bluetooth_phone": "Connect to the watch over Bluetooth.",
       "grant.why.bluetooth_watch": "Connect to the phone over Bluetooth.",
       "grant.why.notifications_shm": "Show notifications from Health Monitor.",
@@ -4516,6 +4594,7 @@
       "grant.why.body_sensors": "Read the watch's heart and health sensors to take measurements.",
       "grant.why.body_sensors_background": "Keep reading the sensors in the background for the irregular rhythm checks.",
       "grant.why.heart_rate": "Read your heart rate for measurements.",
+      "grant.why.health_connect_bp": "Copy your blood pressure readings to Health Connect.",
       "grant.why.oxygen": "Read your blood oxygen level for measurements.",
       "grant.why.activity": "Tell whether you are moving or still, which the background checks need.",
       "grant.why.additional_health": "Read the extra health data from Samsung's sensor manager that some measurements use.",
@@ -4544,6 +4623,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "يستمر تطبيق الساعة الأصلي في عرض خطأ المنطقة ولم تعد هناك حاجة إليه. تحلّ النسخة المُصحَّحة محلّه.",
       "inject.watch-mod.description": "يضيف الوحدة التي تتحدث مع خدمة Health Tracking.",
       "inject.alarm-fork.description": "يضيف الوحدة التي تربط المنبّهات بالهاتف.",
+      "inject.phone-mod.description": "يضيف الوحدة التي تكتب قراءات ضغط الدم في Health Connect.",
       "pattern.generic-manufacturer-check.description": "يقبل هاتفًا ليس من صنع Samsung.",
       "pattern.generic-vendor-check.description": "يقبل هاتفًا لا يُبلغ عن Samsung بوصفها الجهة المصنِّعة (استبدال الجهة المصنِّعة).",
       "pattern.shm-min-age-22-to-16.description": "يخفض الحد الأدنى للعمر من 22 إلى 16.",
@@ -4615,6 +4695,7 @@
       "pattern.shm-home-tabs-fallback.description": "يعرض ضغط الدم وتخطيط القلب في الشاشة الرئيسية عندما لا تكون الدولة في أي قائمة ميزات، بدلًا من إغلاق التطبيق.",
       "pattern.shm-launcher-badge.description": "يضيف شارة LibreWrist صغيرة إلى أيقونة التطبيق لتتمكن من تمييزه عن الأصلي.",
       "pattern.shm-samsung-health-link-off.description": "يخفي طلب ربط بيانات Samsung Health الذي لا يمكن تفعيله في هذا الإصدار. أوقف الخيار لإظهاره مجددًا.",
+      "pattern.shm-health-connect-bp-sync.description": "ينسخ كل قراءة جديدة لضغط الدم إلى Health Connect لتتمكن تطبيقات الصحة الأخرى من استخدامها. يتطلب Android 14 أو أحدث.",
       "grant.why.bluetooth_phone": "الاتصال بالساعة عبر Bluetooth.",
       "grant.why.bluetooth_watch": "الاتصال بالهاتف عبر Bluetooth.",
       "grant.why.notifications_shm": "عرض الإشعارات من Health Monitor.",
@@ -4650,6 +4731,7 @@
       "grant.why.body_sensors": "قراءة مستشعرات القلب والصحة في الساعة لإجراء القياسات.",
       "grant.why.body_sensors_background": "مواصلة قراءة المستشعرات في الخلفية لفحوصات النظم غير المنتظم.",
       "grant.why.heart_rate": "قراءة معدل نبض قلبك للقياسات.",
+      "grant.why.health_connect_bp": "نسخ قراءات ضغط الدم إلى Health Connect.",
       "grant.why.oxygen": "قراءة مستوى الأكسجين في دمك للقياسات.",
       "grant.why.activity": "معرفة ما إذا كنت تتحرك أم ساكنًا، وهو ما تحتاجه الفحوصات في الخلفية.",
       "grant.why.additional_health": "قراءة بيانات الصحة الإضافية من مدير المستشعرات في Samsung التي تستخدمها بعض القياسات.",
@@ -4678,6 +4760,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Die Original-App der Uhr zeigt weiterhin ihren regionalen Fehler an und wird nicht mehr gebraucht. Die gepatchte Kopie ersetzt sie.",
       "inject.watch-mod.description": "Fügt das Modul hinzu, das mit dem Health-Tracking-Dienst kommuniziert.",
       "inject.alarm-fork.description": "Fügt das Modul hinzu, das Wecker mit dem Smartphone verbindet.",
+      "inject.phone-mod.description": "Fügt das Modul hinzu, das Blutdruckmessungen in Health Connect schreibt.",
       "pattern.generic-manufacturer-check.description": "Akzeptiert ein Smartphone, das nicht von Samsung stammt.",
       "pattern.generic-vendor-check.description": "Akzeptiert ein Smartphone, das nicht Samsung als Hersteller meldet (Hersteller-Override).",
       "pattern.shm-min-age-22-to-16.description": "Senkt das Mindestalter von 22 auf 16.",
@@ -4749,6 +4832,7 @@
       "pattern.shm-home-tabs-fallback.description": "Zeigt Blutdruck und EKG auf dem Startbildschirm, wenn das Land auf keiner Funktionsliste steht, statt die App zu schließen.",
       "pattern.shm-launcher-badge.description": "Fügt dem App-Symbol ein kleines LibreWrist-Abzeichen hinzu, damit du es vom Original unterscheiden kannst.",
       "pattern.shm-samsung-health-link-off.description": "Blendet die Abfrage zur Datenverknüpfung mit Samsung Health aus, die sich mit diesem Build nicht aktivieren lässt. Ausschalten, um sie wieder anzuzeigen.",
+      "pattern.shm-health-connect-bp-sync.description": "Kopiert jede neue Blutdruckmessung nach Health Connect, damit andere Gesundheits-Apps sie nutzen können. Benötigt Android 14 oder neuer.",
       "grant.why.bluetooth_phone": "Per Bluetooth mit der Uhr verbinden.",
       "grant.why.bluetooth_watch": "Per Bluetooth mit dem Smartphone verbinden.",
       "grant.why.notifications_shm": "Benachrichtigungen von Health Monitor anzeigen.",
@@ -4784,6 +4868,7 @@
       "grant.why.body_sensors": "Die Herz- und Gesundheitssensoren der Uhr für Messungen auslesen.",
       "grant.why.body_sensors_background": "Die Sensoren im Hintergrund weiter auslesen, für die Prüfungen auf unregelmäßigen Herzrhythmus.",
       "grant.why.heart_rate": "Deine Herzfrequenz für Messungen lesen.",
+      "grant.why.health_connect_bp": "Deine Blutdruckmessungen nach Health Connect kopieren.",
       "grant.why.oxygen": "Deinen Blutsauerstoff für Messungen lesen.",
       "grant.why.activity": "Erkennen, ob du dich bewegst oder ruhig bist, was die Prüfungen im Hintergrund brauchen.",
       "grant.why.additional_health": "Die zusätzlichen Gesundheitsdaten aus Samsungs Sensormanager lesen, die manche Messungen nutzen.",
@@ -4812,6 +4897,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "La app original del reloj sigue mostrando su error regional y ya no hace falta. La copia parcheada la reemplaza.",
       "inject.watch-mod.description": "Agrega el módulo que se comunica con el servicio Health Tracking.",
       "inject.alarm-fork.description": "Agrega el módulo que enlaza las alarmas con el teléfono.",
+      "inject.phone-mod.description": "Agrega el módulo que escribe las lecturas de presión arterial en Health Connect.",
       "pattern.generic-manufacturer-check.description": "Acepta un teléfono que no es de Samsung.",
       "pattern.generic-vendor-check.description": "Acepta un teléfono que no informa a Samsung como fabricante (anulación del fabricante).",
       "pattern.shm-min-age-22-to-16.description": "Reduce la edad mínima de 22 a 16.",
@@ -4883,6 +4969,7 @@
       "pattern.shm-home-tabs-fallback.description": "Muestra la presión arterial y el ECG en la pantalla principal cuando el país no figura en ninguna lista de funciones, en lugar de cerrarse.",
       "pattern.shm-launcher-badge.description": "Agrega una pequeña insignia de LibreWrist al ícono de la app para distinguirla de la original.",
       "pattern.shm-samsung-health-link-off.description": "Oculta el aviso de vinculación de datos con Samsung Health, que no se puede activar con esta compilación. Desactivá la opción para volver a mostrarlo.",
+      "pattern.shm-health-connect-bp-sync.description": "Copia cada nueva lectura de presión arterial a Health Connect para que otras apps de salud puedan usarla. Requiere Android 14 o posterior.",
       "grant.why.bluetooth_phone": "Conectarse al reloj por Bluetooth.",
       "grant.why.bluetooth_watch": "Conectarse al teléfono por Bluetooth.",
       "grant.why.notifications_shm": "Mostrar las notificaciones de Health Monitor.",
@@ -4918,6 +5005,7 @@
       "grant.why.body_sensors": "Leer los sensores cardíacos y de salud del reloj para hacer mediciones.",
       "grant.why.body_sensors_background": "Seguir leyendo los sensores en segundo plano para las comprobaciones de ritmo irregular.",
       "grant.why.heart_rate": "Leer tu frecuencia cardíaca para las mediciones.",
+      "grant.why.health_connect_bp": "Copiar tus lecturas de presión arterial a Health Connect.",
       "grant.why.oxygen": "Leer tu nivel de oxígeno en sangre para las mediciones.",
       "grant.why.activity": "Saber si te estás moviendo o estás quieto, algo que necesitan las comprobaciones en segundo plano.",
       "grant.why.additional_health": "Leer los datos de salud adicionales del gestor de sensores de Samsung que usan algunas mediciones.",
@@ -4946,6 +5034,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "L'app d'origine de la montre continue d'afficher son erreur régionale et n'est plus nécessaire. La copie modifiée la remplace.",
       "inject.watch-mod.description": "Ajoute le module qui communique avec le service Health Tracking.",
       "inject.alarm-fork.description": "Ajoute le module qui relie les alarmes au téléphone.",
+      "inject.phone-mod.description": "Ajoute le module qui écrit les mesures de tension artérielle dans Health Connect.",
       "pattern.generic-manufacturer-check.description": "Accepte un téléphone qui n'est pas fabriqué par Samsung.",
       "pattern.generic-vendor-check.description": "Accepte un téléphone qui n'indique pas Samsung comme fabricant (remplacement du fabricant).",
       "pattern.shm-min-age-22-to-16.description": "Abaisse l'âge minimum de 22 à 16 ans.",
@@ -5017,6 +5106,7 @@
       "pattern.shm-home-tabs-fallback.description": "Affiche la tension artérielle et l'ECG sur l'écran d'accueil quand le pays ne figure dans aucune liste de fonctions, au lieu de se fermer.",
       "pattern.shm-launcher-badge.description": "Ajoute un petit badge LibreWrist à l'icône de l'app pour la distinguer de l'originale.",
       "pattern.shm-samsung-health-link-off.description": "Masque l'invite de liaison des données avec Samsung Health, qui ne peut pas être activée avec cette version. Désactivez l'option pour l'afficher à nouveau.",
+      "pattern.shm-health-connect-bp-sync.description": "Copie chaque nouvelle mesure de tension artérielle dans Health Connect, pour que d’autres apps de santé puissent l’utiliser. Nécessite Android 14 ou version ultérieure.",
       "grant.why.bluetooth_phone": "Se connecter à la montre par Bluetooth.",
       "grant.why.bluetooth_watch": "Se connecter au téléphone par Bluetooth.",
       "grant.why.notifications_shm": "Afficher les notifications de Health Monitor.",
@@ -5052,6 +5142,7 @@
       "grant.why.body_sensors": "Lire les capteurs cardiaques et de santé de la montre pour faire les mesures.",
       "grant.why.body_sensors_background": "Continuer à lire les capteurs en arrière-plan pour les contrôles du rythme irrégulier.",
       "grant.why.heart_rate": "Lire votre fréquence cardiaque pour les mesures.",
+      "grant.why.health_connect_bp": "Copier vos mesures de tension artérielle dans Health Connect.",
       "grant.why.oxygen": "Lire votre taux d'oxygène dans le sang pour les mesures.",
       "grant.why.activity": "Savoir si vous bougez ou restez immobile, ce dont les contrôles en arrière-plan ont besoin.",
       "grant.why.additional_health": "Lire les données de santé supplémentaires du gestionnaire de capteurs de Samsung utilisées par certaines mesures.",
@@ -5080,6 +5171,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "स्टॉक घड़ी ऐप लगातार क्षेत्र वाली त्रुटि दिखाता है और अब उसकी ज़रूरत नहीं है। पैच की गई कॉपी उसकी जगह लेती है।",
       "inject.watch-mod.description": "Health Tracking सेवा से बात करने वाला मॉड्यूल जोड़ता है।",
       "inject.alarm-fork.description": "अलार्म को फ़ोन से जोड़ने वाला मॉड्यूल जोड़ता है।",
+      "inject.phone-mod.description": "वह मॉड्यूल जोड़ता है जो रक्तचाप माप Health Connect में लिखता है।",
       "pattern.generic-manufacturer-check.description": "Samsung के न बने फ़ोन को स्वीकार करता है।",
       "pattern.generic-vendor-check.description": "ऐसे फ़ोन को स्वीकार करता है जो अपना निर्माता Samsung नहीं बताता (निर्माता ओवरराइड)।",
       "pattern.shm-min-age-22-to-16.description": "न्यूनतम आयु 22 से घटाकर 16 करता है।",
@@ -5151,6 +5243,7 @@
       "pattern.shm-home-tabs-fallback.description": "जब देश किसी भी फ़ीचर सूची में नहीं होता, तो ऐप बंद होने के बजाय होम स्क्रीन पर ब्लड प्रेशर और ईसीजी दिखाता है।",
       "pattern.shm-launcher-badge.description": "ऐप आइकन में एक छोटा LibreWrist बैज जोड़ता है, ताकि आप इसे मूल ऐप से अलग पहचान सकें।",
       "pattern.shm-samsung-health-link-off.description": "Samsung Health डेटा लिंक का प्रॉम्प्ट छिपाता है, जिसे इस बिल्ड में चालू नहीं किया जा सकता। इसे फिर से दिखाने के लिए बंद करें।",
+      "pattern.shm-health-connect-bp-sync.description": "हर नए रक्तचाप माप को Health Connect में कॉपी करता है, ताकि दूसरे स्वास्थ्य ऐप उसका उपयोग कर सकें। Android 14 या नया चाहिए।",
       "grant.why.bluetooth_phone": "ब्लूटूथ से घड़ी से जुड़ना।",
       "grant.why.bluetooth_watch": "ब्लूटूथ से फ़ोन से जुड़ना।",
       "grant.why.notifications_shm": "Health Monitor की सूचनाएँ दिखाना।",
@@ -5186,6 +5279,7 @@
       "grant.why.body_sensors": "माप लेने के लिए घड़ी के हृदय और स्वास्थ्य सेंसर पढ़ें।",
       "grant.why.body_sensors_background": "अनियमित लय की जाँच के लिए बैकग्राउंड में सेंसर पढ़ते रहें।",
       "grant.why.heart_rate": "माप के लिए आपकी हृदय गति पढ़ें।",
+      "grant.why.health_connect_bp": "आपके रक्तचाप माप Health Connect में कॉपी करें।",
       "grant.why.oxygen": "माप के लिए आपके रक्त में ऑक्सीजन का स्तर पढ़ें।",
       "grant.why.activity": "पता करें कि आप चल रहे हैं या स्थिर हैं, जो बैकग्राउंड जाँच के लिए ज़रूरी है।",
       "grant.why.additional_health": "Samsung के सेंसर मैनेजर से वह अतिरिक्त स्वास्थ्य डेटा पढ़ें जिसका कुछ माप उपयोग करते हैं।",
@@ -5214,6 +5308,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Aplikasi jam asli tetap menampilkan kesalahan wilayah dan tidak dibutuhkan lagi. Salinan yang dipatch menggantikannya.",
       "inject.watch-mod.description": "Menambahkan modul yang berkomunikasi dengan layanan Health Tracking.",
       "inject.alarm-fork.description": "Menambahkan modul yang menautkan alarm ke ponsel.",
+      "inject.phone-mod.description": "Menambahkan modul yang menulis hasil pengukuran tekanan darah ke Health Connect.",
       "pattern.generic-manufacturer-check.description": "Menerima ponsel yang bukan buatan Samsung.",
       "pattern.generic-vendor-check.description": "Menerima ponsel yang tidak melaporkan Samsung sebagai vendornya (penggantian vendor).",
       "pattern.shm-min-age-22-to-16.description": "Menurunkan usia minimum dari 22 menjadi 16.",
@@ -5285,6 +5380,7 @@
       "pattern.shm-home-tabs-fallback.description": "Menampilkan tekanan darah dan EKG di layar utama saat negara tidak ada di daftar fitur mana pun, alih-alih menutup aplikasi.",
       "pattern.shm-launcher-badge.description": "Menambahkan lencana LibreWrist kecil pada ikon aplikasi agar mudah dibedakan dari aslinya.",
       "pattern.shm-samsung-health-link-off.description": "Menyembunyikan permintaan tautan data Samsung Health, yang tidak dapat diaktifkan dengan build ini. Matikan untuk menampilkannya lagi.",
+      "pattern.shm-health-connect-bp-sync.description": "Menyalin setiap hasil pengukuran tekanan darah baru ke Health Connect agar aplikasi kesehatan lain dapat menggunakannya. Memerlukan Android 14 atau lebih baru.",
       "grant.why.bluetooth_phone": "Terhubung ke jam tangan lewat Bluetooth.",
       "grant.why.bluetooth_watch": "Terhubung ke ponsel lewat Bluetooth.",
       "grant.why.notifications_shm": "Menampilkan notifikasi dari Health Monitor.",
@@ -5320,6 +5416,7 @@
       "grant.why.body_sensors": "Membaca sensor jantung dan kesehatan jam untuk melakukan pengukuran.",
       "grant.why.body_sensors_background": "Terus membaca sensor di latar belakang untuk pemeriksaan ritme tidak teratur.",
       "grant.why.heart_rate": "Membaca detak jantung Anda untuk pengukuran.",
+      "grant.why.health_connect_bp": "Menyalin hasil pengukuran tekanan darah Anda ke Health Connect.",
       "grant.why.oxygen": "Membaca kadar oksigen darah Anda untuk pengukuran.",
       "grant.why.activity": "Mengetahui apakah Anda sedang bergerak atau diam, yang dibutuhkan pemeriksaan di latar belakang.",
       "grant.why.additional_health": "Membaca data kesehatan tambahan dari pengelola sensor Samsung yang dipakai beberapa pengukuran.",
@@ -5348,6 +5445,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "L'app originale dell'orologio continua a mostrare il suo errore regionale e non serve più. La copia modificata la sostituisce.",
       "inject.watch-mod.description": "Aggiunge il modulo che comunica con il servizio Health Tracking.",
       "inject.alarm-fork.description": "Aggiunge il modulo che collega le sveglie al telefono.",
+      "inject.phone-mod.description": "Aggiunge il modulo che scrive le misurazioni della pressione in Health Connect.",
       "pattern.generic-manufacturer-check.description": "Accetta un telefono non prodotto da Samsung.",
       "pattern.generic-vendor-check.description": "Accetta un telefono che non indica Samsung come produttore (override del produttore).",
       "pattern.shm-min-age-22-to-16.description": "Abbassa l'età minima da 22 a 16 anni.",
@@ -5419,6 +5517,7 @@
       "pattern.shm-home-tabs-fallback.description": "Mostra la pressione sanguigna e l'ECG nella schermata principale quando il paese non è in nessun elenco di funzioni, invece di chiudersi.",
       "pattern.shm-launcher-badge.description": "Aggiunge un piccolo badge LibreWrist all'icona dell'app per distinguerla dall'originale.",
       "pattern.shm-samsung-health-link-off.description": "Nasconde la richiesta di collegamento dei dati con Samsung Health, che non può essere attivata con questa build. Disattiva per mostrarla di nuovo.",
+      "pattern.shm-health-connect-bp-sync.description": "Copia ogni nuova misurazione della pressione in Health Connect, così altre app per la salute possono usarla. Richiede Android 14 o versioni successive.",
       "grant.why.bluetooth_phone": "Connettersi all'orologio tramite Bluetooth.",
       "grant.why.bluetooth_watch": "Connettersi al telefono tramite Bluetooth.",
       "grant.why.notifications_shm": "Mostrare le notifiche di Health Monitor.",
@@ -5454,6 +5553,7 @@
       "grant.why.body_sensors": "Leggere i sensori cardiaci e di salute dell'orologio per eseguire le misurazioni.",
       "grant.why.body_sensors_background": "Continuare a leggere i sensori in background per i controlli del ritmo irregolare.",
       "grant.why.heart_rate": "Leggere la frequenza cardiaca per le misurazioni.",
+      "grant.why.health_connect_bp": "Copiare le misurazioni della pressione in Health Connect.",
       "grant.why.oxygen": "Leggere il livello di ossigeno nel sangue per le misurazioni.",
       "grant.why.activity": "Capire se ti stai muovendo o sei fermo, cosa che serve ai controlli in background.",
       "grant.why.additional_health": "Leggere i dati di salute aggiuntivi del gestore dei sensori di Samsung usati da alcune misurazioni.",
@@ -5482,6 +5582,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "標準のウォッチアプリは地域エラーを表示し続けるため、もう必要ありません。パッチ適用済みのコピーがその代わりになります。",
       "inject.watch-mod.description": "Health Trackingサービスと通信するモジュールを追加します。",
       "inject.alarm-fork.description": "アラームをスマートフォンに連携させるモジュールを追加します。",
+      "inject.phone-mod.description": "血圧の測定値をHealth Connectに書き込むモジュールを追加します。",
       "pattern.generic-manufacturer-check.description": "Samsung製ではないスマートフォンを受け入れます。",
       "pattern.generic-vendor-check.description": "ベンダーとしてSamsungを報告しないスマートフォンを受け入れます（ベンダーオーバーライド）。",
       "pattern.shm-min-age-22-to-16.description": "最低年齢を22歳から16歳に引き下げます。",
@@ -5553,6 +5654,7 @@
       "pattern.shm-home-tabs-fallback.description": "国がどの機能リストにも含まれない場合、アプリを終了せずにホーム画面に血圧と心電図を表示します。",
       "pattern.shm-launcher-badge.description": "アプリのアイコンに小さな LibreWrist バッジを追加し、元のアプリと見分けられるようにします。",
       "pattern.shm-samsung-health-link-off.description": "このビルドでは有効にできない Samsung Health データ連携の確認を非表示にします。再び表示するにはオフにしてください。",
+      "pattern.shm-health-connect-bp-sync.description": "新しい血圧の測定値をHealth Connectにコピーし、ほかの健康アプリで使えるようにします。Android 14以降が必要です。",
       "grant.why.bluetooth_phone": "Bluetoothでウォッチに接続します。",
       "grant.why.bluetooth_watch": "Bluetoothでスマートフォンに接続します。",
       "grant.why.notifications_shm": "Health Monitorからの通知を表示します。",
@@ -5588,6 +5690,7 @@
       "grant.why.body_sensors": "測定のために、ウォッチの心拍・健康センサーを読み取ります。",
       "grant.why.body_sensors_background": "不規則な心拍リズムのチェックのため、バックグラウンドでもセンサーを読み取ります。",
       "grant.why.heart_rate": "測定のために心拍数を読み取ります。",
+      "grant.why.health_connect_bp": "血圧の測定値をHealth Connectにコピーします。",
       "grant.why.oxygen": "測定のために血中酸素レベルを読み取ります。",
       "grant.why.activity": "バックグラウンドのチェックに必要な、動いているか静止しているかを判別します。",
       "grant.why.additional_health": "一部の測定で使う、Samsungのセンサーマネージャーの追加の健康データを読み取ります。",
@@ -5616,6 +5719,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "기본 워치 앱은 계속 지역 오류를 표시하며 더 이상 필요하지 않습니다. 패치된 사본이 이를 대신합니다.",
       "inject.watch-mod.description": "Health Tracking 서비스와 통신하는 모듈을 추가합니다.",
       "inject.alarm-fork.description": "알람을 휴대전화와 연결하는 모듈을 추가합니다.",
+      "inject.phone-mod.description": "혈압 측정값을 Health Connect에 기록하는 모듈을 추가합니다.",
       "pattern.generic-manufacturer-check.description": "삼성이 만들지 않은 휴대전화를 허용합니다.",
       "pattern.generic-vendor-check.description": "제조사를 삼성으로 보고하지 않는 휴대전화도 허용합니다(제조사 재정의).",
       "pattern.shm-min-age-22-to-16.description": "최소 연령을 22세에서 16세로 낮춥니다.",
@@ -5687,6 +5791,7 @@
       "pattern.shm-home-tabs-fallback.description": "국가가 어떤 기능 목록에도 없을 때 앱을 종료하는 대신 홈 화면에 혈압과 심전도를 표시합니다.",
       "pattern.shm-launcher-badge.description": "앱 아이콘에 작은 LibreWrist 배지를 추가하여 원본 앱과 구별할 수 있게 합니다.",
       "pattern.shm-samsung-health-link-off.description": "이 빌드에서는 켤 수 없는 Samsung Health 데이터 연결 안내를 숨깁니다. 다시 표시하려면 끄세요.",
+      "pattern.shm-health-connect-bp-sync.description": "새 혈압 측정값을 Health Connect에 복사하여 다른 건강 앱에서 사용할 수 있게 합니다. Android 14 이상이 필요합니다.",
       "grant.why.bluetooth_phone": "블루투스로 워치에 연결합니다.",
       "grant.why.bluetooth_watch": "블루투스로 휴대전화에 연결합니다.",
       "grant.why.notifications_shm": "Health Monitor의 알림을 표시합니다.",
@@ -5722,6 +5827,7 @@
       "grant.why.body_sensors": "측정을 위해 워치의 심장 및 건강 센서를 읽습니다.",
       "grant.why.body_sensors_background": "불규칙 리듬 검사를 위해 백그라운드에서도 센서를 계속 읽습니다.",
       "grant.why.heart_rate": "측정을 위해 심박수를 읽습니다.",
+      "grant.why.health_connect_bp": "혈압 측정값을 Health Connect에 복사합니다.",
       "grant.why.oxygen": "측정을 위해 혈중 산소 수치를 읽습니다.",
       "grant.why.activity": "백그라운드 검사에 필요한, 움직이고 있는지 가만히 있는지를 파악합니다.",
       "grant.why.additional_health": "일부 측정에서 사용하는 Samsung 센서 관리자의 추가 건강 데이터를 읽습니다.",
@@ -5750,6 +5856,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "De originele horloge-app blijft zijn regiofout tonen en is niet meer nodig. De gepatchte kopie vervangt hem.",
       "inject.watch-mod.description": "Voegt de module toe die met de Health Tracking-service praat.",
       "inject.alarm-fork.description": "Voegt de module toe die wekkers aan de telefoon koppelt.",
+      "inject.phone-mod.description": "Voegt de module toe die bloeddrukmetingen naar Health Connect schrijft.",
       "pattern.generic-manufacturer-check.description": "Accepteert een telefoon die niet door Samsung is gemaakt.",
       "pattern.generic-vendor-check.description": "Accepteert een telefoon die Samsung niet als fabrikant meldt (fabrikantoverschrijving).",
       "pattern.shm-min-age-22-to-16.description": "Verlaagt de minimumleeftijd van 22 naar 16.",
@@ -5821,6 +5928,7 @@
       "pattern.shm-home-tabs-fallback.description": "Toont bloeddruk en ECG op het startscherm als het land op geen enkele functielijst staat, in plaats van te sluiten.",
       "pattern.shm-launcher-badge.description": "Voegt een kleine LibreWrist-badge toe aan het app-pictogram, zodat je het van het origineel kunt onderscheiden.",
       "pattern.shm-samsung-health-link-off.description": "Verbergt de melding voor het koppelen van gegevens met Samsung Health, die met deze build niet kan worden ingeschakeld. Zet uit om hem weer te tonen.",
+      "pattern.shm-health-connect-bp-sync.description": "Kopieert elke nieuwe bloeddrukmeting naar Health Connect, zodat andere gezondheidsapps die kunnen gebruiken. Vereist Android 14 of nieuwer.",
       "grant.why.bluetooth_phone": "Via Bluetooth verbinden met het horloge.",
       "grant.why.bluetooth_watch": "Via Bluetooth verbinden met de telefoon.",
       "grant.why.notifications_shm": "Meldingen van Health Monitor tonen.",
@@ -5856,6 +5964,7 @@
       "grant.why.body_sensors": "De hart- en gezondheidssensoren van het horloge uitlezen voor metingen.",
       "grant.why.body_sensors_background": "De sensoren op de achtergrond blijven uitlezen voor de controles op onregelmatig hartritme.",
       "grant.why.heart_rate": "Je hartslag uitlezen voor metingen.",
+      "grant.why.health_connect_bp": "Je bloeddrukmetingen naar Health Connect kopiëren.",
       "grant.why.oxygen": "Je bloedzuurstofgehalte uitlezen voor metingen.",
       "grant.why.activity": "Weten of je beweegt of stilzit, wat de controles op de achtergrond nodig hebben.",
       "grant.why.additional_health": "De extra gezondheidsgegevens uit Samsungs sensorbeheer lezen die sommige metingen gebruiken.",
@@ -5884,6 +5993,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Standardowa aplikacja na zegarku nadal pokazuje błąd regionu i nie jest już potrzebna. Zastępuje ją zmodyfikowana kopia.",
       "inject.watch-mod.description": "Dodaje moduł komunikujący się z usługą Health Tracking.",
       "inject.alarm-fork.description": "Dodaje moduł łączący alarmy z telefonem.",
+      "inject.phone-mod.description": "Dodaje moduł zapisujący pomiary ciśnienia krwi w Health Connect.",
       "pattern.generic-manufacturer-check.description": "Akceptuje telefon, który nie jest marki Samsung.",
       "pattern.generic-vendor-check.description": "Akceptuje telefon, który nie zgłasza Samsunga jako producenta (zastąpienie producenta).",
       "pattern.shm-min-age-22-to-16.description": "Obniża minimalny wiek z 22 do 16 lat.",
@@ -5955,6 +6065,7 @@
       "pattern.shm-home-tabs-fallback.description": "Pokazuje ciśnienie krwi i EKG na ekranie głównym, gdy kraju nie ma na żadnej liście funkcji, zamiast zamykać aplikację.",
       "pattern.shm-launcher-badge.description": "Dodaje małą odznakę LibreWrist do ikony aplikacji, aby można ją było odróżnić od oryginału.",
       "pattern.shm-samsung-health-link-off.description": "Ukrywa monit o połączenie danych z Samsung Health, którego nie da się włączyć w tej wersji. Wyłącz, aby znów go pokazywać.",
+      "pattern.shm-health-connect-bp-sync.description": "Kopiuje każdy nowy pomiar ciśnienia krwi do Health Connect, aby inne aplikacje zdrowotne mogły z niego korzystać. Wymaga Androida 14 lub nowszego.",
       "grant.why.bluetooth_phone": "Łączy się z zegarkiem przez Bluetooth.",
       "grant.why.bluetooth_watch": "Łączy się z telefonem przez Bluetooth.",
       "grant.why.notifications_shm": "Pokazuje powiadomienia z Health Monitor.",
@@ -5990,6 +6101,7 @@
       "grant.why.body_sensors": "Odczytywać czujniki serca i zdrowia zegarka, aby wykonywać pomiary.",
       "grant.why.body_sensors_background": "Odczytywać czujniki także w tle na potrzeby kontroli nieregularnego rytmu.",
       "grant.why.heart_rate": "Odczytywać tętno na potrzeby pomiarów.",
+      "grant.why.health_connect_bp": "Kopiować pomiary ciśnienia krwi do Health Connect.",
       "grant.why.oxygen": "Odczytywać poziom tlenu we krwi na potrzeby pomiarów.",
       "grant.why.activity": "Rozpoznawać, czy się ruszasz, czy jesteś w spoczynku, czego potrzebują kontrole w tle.",
       "grant.why.additional_health": "Odczytywać dodatkowe dane zdrowotne z menedżera czujników Samsunga, z których korzystają niektóre pomiary.",
@@ -6018,6 +6130,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "O app original do relógio continua mostrando o erro regional e não é mais necessário. A cópia modificada o substitui.",
       "inject.watch-mod.description": "Adiciona o módulo que se comunica com o serviço Health Tracking.",
       "inject.alarm-fork.description": "Adiciona o módulo que liga os alarmes ao celular.",
+      "inject.phone-mod.description": "Adiciona o módulo que grava as leituras de pressão arterial no Health Connect.",
       "pattern.generic-manufacturer-check.description": "Aceita um celular que não é da Samsung.",
       "pattern.generic-vendor-check.description": "Aceita um celular que não informa a Samsung como fabricante (substituição do fabricante).",
       "pattern.shm-min-age-22-to-16.description": "Reduz a idade mínima de 22 para 16 anos.",
@@ -6089,6 +6202,7 @@
       "pattern.shm-home-tabs-fallback.description": "Mostra a pressão arterial e o ECG na tela inicial quando o país não está em nenhuma lista de recursos, em vez de fechar.",
       "pattern.shm-launcher-badge.description": "Adiciona um pequeno emblema do LibreWrist ao ícone do app para você distingui-lo do original.",
       "pattern.shm-samsung-health-link-off.description": "Oculta o aviso de vinculação de dados com o Samsung Health, que não pode ser ativado com esta versão. Desative para mostrá-lo novamente.",
+      "pattern.shm-health-connect-bp-sync.description": "Copia cada nova leitura de pressão arterial para o Health Connect, para que outros apps de saúde possam usá-la. Requer Android 14 ou mais recente.",
       "grant.why.bluetooth_phone": "Conectar-se ao relógio por Bluetooth.",
       "grant.why.bluetooth_watch": "Conectar-se ao celular por Bluetooth.",
       "grant.why.notifications_shm": "Mostrar as notificações do Health Monitor.",
@@ -6124,6 +6238,7 @@
       "grant.why.body_sensors": "Ler os sensores cardíacos e de saúde do relógio para fazer medições.",
       "grant.why.body_sensors_background": "Continuar lendo os sensores em segundo plano para as verificações de ritmo irregular.",
       "grant.why.heart_rate": "Ler sua frequência cardíaca para as medições.",
+      "grant.why.health_connect_bp": "Copiar suas leituras de pressão arterial para o Health Connect.",
       "grant.why.oxygen": "Ler seu nível de oxigênio no sangue para as medições.",
       "grant.why.activity": "Saber se você está se movendo ou parado, algo de que as verificações em segundo plano precisam.",
       "grant.why.additional_health": "Ler os dados de saúde adicionais do gerenciador de sensores da Samsung que algumas medições usam.",
@@ -6152,6 +6267,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Оригинальное приложение на часах продолжает показывать ошибку региона и больше не нужно. Его заменяет пропатченная копия.",
       "inject.watch-mod.description": "Добавляет модуль для связи со службой Health Tracking.",
       "inject.alarm-fork.description": "Добавляет модуль, связывающий будильники с телефоном.",
+      "inject.phone-mod.description": "Добавляет модуль, записывающий измерения давления в Health Connect.",
       "pattern.generic-manufacturer-check.description": "Принимает телефон не от Samsung.",
       "pattern.generic-vendor-check.description": "Принимает телефон, который не указывает Samsung в качестве производителя (замена производителя).",
       "pattern.shm-min-age-22-to-16.description": "Снижает минимальный возраст с 22 до 16 лет.",
@@ -6223,6 +6339,7 @@
       "pattern.shm-home-tabs-fallback.description": "Показывает давление и ЭКГ на главном экране, если страны нет ни в одном списке функций, вместо закрытия приложения.",
       "pattern.shm-launcher-badge.description": "Добавляет на значок приложения небольшой бейдж LibreWrist, чтобы его можно было отличить от оригинала.",
       "pattern.shm-samsung-health-link-off.description": "Скрывает запрос на связь данных с Samsung Health, который нельзя включить в этой сборке. Выключите, чтобы показывать его снова.",
+      "pattern.shm-health-connect-bp-sync.description": "Копирует каждое новое измерение давления в Health Connect, чтобы его могли использовать другие приложения о здоровье. Нужен Android 14 или новее.",
       "grant.why.bluetooth_phone": "Подключаться к часам по Bluetooth.",
       "grant.why.bluetooth_watch": "Подключаться к телефону по Bluetooth.",
       "grant.why.notifications_shm": "Показывать уведомления от Health Monitor.",
@@ -6258,6 +6375,7 @@
       "grant.why.body_sensors": "Считывать датчики сердца и здоровья часов для измерений.",
       "grant.why.body_sensors_background": "Продолжать считывать датчики в фоне для проверок нерегулярного ритма.",
       "grant.why.heart_rate": "Считывать пульс для измерений.",
+      "grant.why.health_connect_bp": "Копировать измерения давления в Health Connect.",
       "grant.why.oxygen": "Считывать уровень кислорода в крови для измерений.",
       "grant.why.activity": "Определять, двигаетесь вы или находитесь в покое: это нужно фоновым проверкам.",
       "grant.why.additional_health": "Считывать дополнительные данные о здоровье из диспетчера датчиков Samsung, которые используют некоторые измерения.",
@@ -6286,6 +6404,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Orijinal saat uygulaması bölge hatasını göstermeye devam eder ve artık gerekli değildir. Yamalı kopya onun yerini alır.",
       "inject.watch-mod.description": "Health Tracking hizmetiyle konuşan modülü ekler.",
       "inject.alarm-fork.description": "Alarmları telefona bağlayan modülü ekler.",
+      "inject.phone-mod.description": "Tansiyon ölçümlerini Health Connect'e yazan modülü ekler.",
       "pattern.generic-manufacturer-check.description": "Samsung üretimi olmayan telefonu kabul eder.",
       "pattern.generic-vendor-check.description": "Üretici olarak Samsung bildirmeyen bir telefonu kabul eder (üretici geçersiz kılma).",
       "pattern.shm-min-age-22-to-16.description": "Asgari yaşı 22'den 16'ya düşürür.",
@@ -6357,6 +6476,7 @@
       "pattern.shm-home-tabs-fallback.description": "Ülke hiçbir özellik listesinde yoksa uygulamayı kapatmak yerine ana ekranda tansiyon ve EKG'yi gösterir.",
       "pattern.shm-launcher-badge.description": "Orijinalinden ayırt edebilmeniz için uygulama simgesine küçük bir LibreWrist rozeti ekler.",
       "pattern.shm-samsung-health-link-off.description": "Bu sürümde açılamayan Samsung Health veri bağlantısı isteğini gizler. Yeniden göstermek için kapatın.",
+      "pattern.shm-health-connect-bp-sync.description": "Her yeni tansiyon ölçümünü, diğer sağlık uygulamaları kullanabilsin diye Health Connect'e kopyalar. Android 14 veya üstü gerekir.",
       "grant.why.bluetooth_phone": "Saate Bluetooth ile bağlanmak.",
       "grant.why.bluetooth_watch": "Telefona Bluetooth ile bağlanmak.",
       "grant.why.notifications_shm": "Health Monitor bildirimlerini göstermek.",
@@ -6392,6 +6512,7 @@
       "grant.why.body_sensors": "Ölçüm yapmak için saatin kalp ve sağlık sensörlerini okumak.",
       "grant.why.body_sensors_background": "Düzensiz ritim kontrolleri için sensörleri arka planda okumaya devam etmek.",
       "grant.why.heart_rate": "Ölçümler için kalp atış hızınızı okumak.",
+      "grant.why.health_connect_bp": "Tansiyon ölçümlerinizi Health Connect'e kopyalamak.",
       "grant.why.oxygen": "Ölçümler için kandaki oksijen seviyenizi okumak.",
       "grant.why.activity": "Hareket edip etmediğinizi anlamak; arka plan kontrolleri buna ihtiyaç duyar.",
       "grant.why.additional_health": "Bazı ölçümlerin kullandığı, Samsung sensör yöneticisindeki ek sağlık verilerini okumak.",
@@ -6420,6 +6541,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "Стандартний застосунок на годиннику й далі показує помилку регіону і більше не потрібен. Його замінює пропатчена копія.",
       "inject.watch-mod.description": "Додає модуль для зв'язку зі службою Health Tracking.",
       "inject.alarm-fork.description": "Додає модуль, що пов'язує будильники з телефоном.",
+      "inject.phone-mod.description": "Додає модуль, що записує вимірювання тиску до Health Connect.",
       "pattern.generic-manufacturer-check.description": "Приймає телефон не від Samsung.",
       "pattern.generic-vendor-check.description": "Приймає телефон, який не вказує Samsung як виробника (заміна виробника).",
       "pattern.shm-min-age-22-to-16.description": "Знижує мінімальний вік із 22 до 16 років.",
@@ -6491,6 +6613,7 @@
       "pattern.shm-home-tabs-fallback.description": "Показує тиск і ЕКГ на головному екрані, якщо країни немає в жодному списку функцій, замість закриття застосунку.",
       "pattern.shm-launcher-badge.description": "Додає на значок застосунку невеликий бейдж LibreWrist, щоб його можна було відрізнити від оригіналу.",
       "pattern.shm-samsung-health-link-off.description": "Приховує запит на зв’язок даних із Samsung Health, який неможливо ввімкнути в цій збірці. Вимкніть, щоб показувати його знову.",
+      "pattern.shm-health-connect-bp-sync.description": "Копіює кожне нове вимірювання тиску до Health Connect, щоб ним могли користуватися інші застосунки про здоров’я. Потрібен Android 14 або новіший.",
       "grant.why.bluetooth_phone": "Підключатися до годинника через Bluetooth.",
       "grant.why.bluetooth_watch": "Підключатися до телефона через Bluetooth.",
       "grant.why.notifications_shm": "Показувати сповіщення від Health Monitor.",
@@ -6526,6 +6649,7 @@
       "grant.why.body_sensors": "Зчитувати датчики серця та здоров'я годинника для вимірювань.",
       "grant.why.body_sensors_background": "Продовжувати зчитувати датчики у фоні для перевірок нерегулярного ритму.",
       "grant.why.heart_rate": "Зчитувати пульс для вимірювань.",
+      "grant.why.health_connect_bp": "Копіювати вимірювання тиску до Health Connect.",
       "grant.why.oxygen": "Зчитувати рівень кисню в крові для вимірювань.",
       "grant.why.activity": "Визначати, рухаєтеся ви чи перебуваєте в спокої: це потрібно фоновим перевіркам.",
       "grant.why.additional_health": "Зчитувати додаткові дані про здоров'я з диспетчера датчиків Samsung, які використовують деякі вимірювання.",
@@ -6554,6 +6678,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "自带的手表应用会一直显示地区错误，且已不再需要。打过补丁的副本会取代它。",
       "inject.watch-mod.description": "添加与 Health Tracking 服务通信的模块。",
       "inject.alarm-fork.description": "添加将闹钟与手机关联的模块。",
+      "inject.phone-mod.description": "添加将血压读数写入 Health Connect 的模块。",
       "pattern.generic-manufacturer-check.description": "接受非三星制造的手机。",
       "pattern.generic-vendor-check.description": "接受未将三星报告为厂商的手机（厂商覆盖）。",
       "pattern.shm-min-age-22-to-16.description": "将最低年龄从 22 岁降到 16 岁。",
@@ -6625,6 +6750,7 @@
       "pattern.shm-home-tabs-fallback.description": "当国家/地区不在任何功能列表中时，在主屏幕显示血压和心电图，而不是关闭应用。",
       "pattern.shm-launcher-badge.description": "在应用图标上添加一个小的 LibreWrist 角标，方便与原版区分。",
       "pattern.shm-samsung-health-link-off.description": "隐藏 Samsung Health 数据关联提示，此版本无法开启该关联。关闭后可再次显示。",
+      "pattern.shm-health-connect-bp-sync.description": "将每次新的血压读数复制到 Health Connect，供其他健康应用使用。需要 Android 14 或更高版本。",
       "grant.why.bluetooth_phone": "通过蓝牙连接手表。",
       "grant.why.bluetooth_watch": "通过蓝牙连接手机。",
       "grant.why.notifications_shm": "显示来自 Health Monitor 的通知。",
@@ -6660,6 +6786,7 @@
       "grant.why.body_sensors": "读取手表的心脏和健康传感器以进行测量。",
       "grant.why.body_sensors_background": "在后台继续读取传感器，用于不规则心律检查。",
       "grant.why.heart_rate": "读取你的心率以进行测量。",
+      "grant.why.health_connect_bp": "将你的血压读数复制到 Health Connect。",
       "grant.why.oxygen": "读取你的血氧水平以进行测量。",
       "grant.why.activity": "判断你是在活动还是静止，后台检查需要这一信息。",
       "grant.why.additional_health": "读取部分测量所用的三星传感器管理器中的额外健康数据。",
@@ -6688,6 +6815,7 @@
       "stock.com.samsung.android.shealthmonitor.reason": "內建的手錶應用程式會持續顯示地區錯誤，且已不再需要。修補過的副本會取代它。",
       "inject.watch-mod.description": "新增與 Health Tracking 服務通訊的模組。",
       "inject.alarm-fork.description": "新增將鬧鐘與手機連結的模組。",
+      "inject.phone-mod.description": "新增將血壓讀數寫入 Health Connect 的模組。",
       "pattern.generic-manufacturer-check.description": "接受非三星製造的手機。",
       "pattern.generic-vendor-check.description": "接受未將三星回報為廠商的手機（廠商覆寫）。",
       "pattern.shm-min-age-22-to-16.description": "將最低年齡從 22 歲降到 16 歲。",
@@ -6759,6 +6887,7 @@
       "pattern.shm-home-tabs-fallback.description": "當國家/地區不在任何功能清單中時，在主畫面顯示血壓與心電圖，而不是關閉應用程式。",
       "pattern.shm-launcher-badge.description": "在應用程式圖示上加入一個小的 LibreWrist 角標，方便與原版區分。",
       "pattern.shm-samsung-health-link-off.description": "隱藏 Samsung Health 資料連結提示，此版本無法開啟該連結。關閉後可再次顯示。",
+      "pattern.shm-health-connect-bp-sync.description": "將每次新的血壓讀數複製到 Health Connect，供其他健康應用程式使用。需要 Android 14 以上版本。",
       "grant.why.bluetooth_phone": "透過藍牙連線手錶。",
       "grant.why.bluetooth_watch": "透過藍牙連線手機。",
       "grant.why.notifications_shm": "顯示來自 Health Monitor 的通知。",
@@ -6794,6 +6923,7 @@
       "grant.why.body_sensors": "讀取手錶的心臟與健康感應器以進行測量。",
       "grant.why.body_sensors_background": "在背景持續讀取感應器，用於不規則心律檢查。",
       "grant.why.heart_rate": "讀取你的心率以進行測量。",
+      "grant.why.health_connect_bp": "將你的血壓讀數複製到 Health Connect。",
       "grant.why.oxygen": "讀取你的血氧濃度以進行測量。",
       "grant.why.activity": "判斷你是在活動還是靜止，背景檢查需要這項資訊。",
       "grant.why.additional_health": "讀取部分測量所使用的三星感應器管理員中的額外健康資料。",

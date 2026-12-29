@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">Sensor tubuh</string>
     <string name="grant_title_body_sensors_background">Sensor tubuh di latar belakang</string>
     <string name="grant_title_heart_rate">Detak jantung</string>
+    <string name="grant_title_blood_pressure">Tekanan darah</string>
     <string name="grant_title_blood_oxygen">Oksigen darah</string>
     <string name="grant_title_activity">Aktivitas fisik</string>
     <string name="grant_title_health_data">Data kesehatan tambahan</string>

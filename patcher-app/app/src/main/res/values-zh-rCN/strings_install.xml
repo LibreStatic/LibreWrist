@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">身体传感器</string>
     <string name="grant_title_body_sensors_background">在后台使用身体传感器</string>
     <string name="grant_title_heart_rate">心率</string>
+    <string name="grant_title_blood_pressure">血压</string>
     <string name="grant_title_blood_oxygen">血氧</string>
     <string name="grant_title_activity">身体活动</string>
     <string name="grant_title_health_data">其他健康数据</string>

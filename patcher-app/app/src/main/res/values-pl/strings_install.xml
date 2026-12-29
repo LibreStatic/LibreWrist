@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">Czujniki ciała</string>
     <string name="grant_title_body_sensors_background">Czujniki ciała w tle</string>
     <string name="grant_title_heart_rate">Tętno</string>
+    <string name="grant_title_blood_pressure">Ciśnienie krwi</string>
     <string name="grant_title_blood_oxygen">Tlen we krwi</string>
     <string name="grant_title_activity">Aktywność fizyczna</string>
     <string name="grant_title_health_data">Dodatkowe dane o zdrowiu</string>

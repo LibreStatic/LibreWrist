@@ -193,6 +193,11 @@ val watchMod = registerBuild("buildWatchModDex", "owncode/injections/watch-mod.d
     stubs.set(repoRoot.resolve("watch-mod/stubs"))
     javaRelease.set(8); minSdk.set(26); jarOnly.set("shminterop")
 }
+val phoneMod = registerBuild("buildPhoneModDex", "owncode/injections/phone-mod.dex", false) {
+    sources.set(repoRoot.resolve("phone-mod/src"))
+    stubs.set(repoRoot.resolve("phone-mod/stubs"))
+    javaRelease.set(8); minSdk.set(31); jarOnly.set("shminterop")
+}
 val alarmFork = registerBuild("buildAlarmForkDex", "owncode/injections/alarm-fork.dex", false) {
     sources.set(repoRoot.resolve("shm-bridge/alarm-fork/src"))
     javaRelease.set(11); minSdk.set(34)
@@ -246,7 +251,7 @@ abstract class AssembleOwnCodeAssets @Inject constructor(private val fs: FileSys
 val ownCodeAssets = tasks.register<AssembleOwnCodeAssets>("ownCodeAssets") {
     group = "build"
     description = "Builds the placeholder-form own-code assets and copies the signed catalogue."
-    dependsOn(watchMod, alarmFork, keepAwake, trustRefresh, bridgeWatch, bridgePhone)
+    dependsOn(watchMod, phoneMod, alarmFork, keepAwake, trustRefresh, bridgeWatch, bridgePhone)
     built.set(stagingDir)
     catalogue.from(
         repoRoot.resolve("catalogue/catalogue.json"), repoRoot.resolve("catalogue/catalogue.json.sig"),

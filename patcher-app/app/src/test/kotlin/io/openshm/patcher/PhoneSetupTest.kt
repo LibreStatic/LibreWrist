@@ -178,8 +178,8 @@ class PhoneInstallItemsTest {
         val bridge = items.first { it.outputId == "bridge-phone" }
         assertTrue(bridge.grants.isNotEmpty())
         assertTrue(bridge.grants.all { it.needsUser })
-        // Bluetooth for the phone SHM, so it can find the bonded watch.
-        assertEquals(listOf("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN"), items.first().grants.map { it.grant.name })
+        // Bluetooth for the phone SHM, so it can find the bonded watch; blood pressure for Health Connect.
+        assertEquals(listOf("BLUETOOTH_CONNECT", "BLUETOOTH_SCAN", "WRITE_BLOOD_PRESSURE"), items.first().grants.map { it.grant.name })
         // The watch keeps applying its grants itself.
         assertTrue(installItemsFor(Device.Watch).flatMap { it.grants }.none { it.manual })
     }

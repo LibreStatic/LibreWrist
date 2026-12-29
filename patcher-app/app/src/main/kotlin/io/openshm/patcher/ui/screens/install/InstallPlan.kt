@@ -84,12 +84,14 @@ internal fun consentHash(items: Collection<String>): String =
  * this setup applies to it ([LoadedCatalogue.grantsFor]), each stock app it offers to turn off, and the
  * developer mode when an output needs it. Versions are not part of it.
  */
-internal fun consentItems(catalogue: LoadedCatalogue, outputs: List<OutputApp>, prefix: String, skippedApps: Set<String>): Set<String> {
+internal fun consentItems(
+    catalogue: LoadedCatalogue, outputs: List<OutputApp>, prefix: String, skippedApps: Set<String>, disabledPatches: Set<String> = emptySet(),
+): Set<String> {
     val ids = outputs.map { it.id }.toSet()
     return buildSet {
         for (out in outputs) {
             add("app:${out.device.name}:${out.id}:${out.packageName(prefix)}")
-            catalogue.grantsFor(out.id, skippedApps).forEach { add("grant:${out.id}:${grantKey(it)}") }
+            catalogue.grantsFor(out.id, skippedApps, disabledPatches).forEach { add("grant:${out.id}:${grantKey(it)}") }
         }
         catalogue.stockAppsToDisable.filter { it.replacedBy in ids }.forEach { add("disable:${it.device.name}:${it.packageName}") }
         if (catalogue.platform.healthPlatform.requiredBy.any { it in ids }) add("devmode")
@@ -120,6 +122,7 @@ internal fun buildPlan(
     prefix: String,
     skippedApps: Set<String>,
     facts: PlanFacts,
+    disabledPatches: Set<String> = emptySet(),
     applied: (String) -> Set<String>,
 ): InstallPlan {
     val apps = outputs.map { out ->
@@ -132,7 +135,7 @@ internal fun buildPlan(
             installedVersion = facts.installedVersion(out.device, pkg),
             newVersion = facts.newVersion(out.id),
             installed = installed,
-            grants = catalogue.grantsFor(out.id, skippedApps).map { grant ->
+            grants = catalogue.grantsFor(out.id, skippedApps, disabledPatches).map { grant ->
                 val key = grantKey(grant)
                 val status = when (if (installed == false) false else facts.granted(out.device, pkg, grant)) {
                     true -> GrantPlanStatus.AlreadyGranted
@@ -148,7 +151,7 @@ internal fun buildPlan(
         apps = apps,
         disables = catalogue.stockAppsToDisable.filter { it.replacedBy in ids },
         devMode = catalogue.platform.healthPlatform.requiredBy.any { it in ids },
-        consentItems = consentItems(catalogue, outputs, prefix, skippedApps),
+        consentItems = consentItems(catalogue, outputs, prefix, skippedApps, disabledPatches),
     )
 }
 

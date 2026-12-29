@@ -58,6 +58,7 @@
     <string name="grant_title_body_sensors">Датчики тела</string>
     <string name="grant_title_body_sensors_background">Датчики тела в фоне</string>
     <string name="grant_title_heart_rate">Пульс</string>
+    <string name="grant_title_blood_pressure">Артериальное давление</string>
     <string name="grant_title_blood_oxygen">Кислород в крови</string>
     <string name="grant_title_activity">Физическая активность</string>
     <string name="grant_title_health_data">Дополнительные данные о здоровье</string>

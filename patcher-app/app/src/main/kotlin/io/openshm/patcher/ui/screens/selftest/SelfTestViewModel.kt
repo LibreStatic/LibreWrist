@@ -87,6 +87,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
         manualAnswers = manualAnswers,
         logFailure = { message, e -> Log.w(TAG, message, e) },
         skippedApps = session.skippedApps,
+        disabledPatches = session.disabledPatches,
         applied = appliedGrants::applied,
         phoneLeftoverSigner = { pkg ->
             // Our current certificate, or the one recorded for a copy the setup installed under an earlier key.
@@ -170,7 +171,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
             val outputId = outputOfWatchGrantsRow(rowId) ?: return null
             val plan = watchGrantFix(
                 outputId,
-                catalogue.grantsFor(outputId, session.skippedApps),
+                catalogue.grantsFor(outputId, session.skippedApps, session.disabledPatches),
                 io.openshm.patcher.data.InstallConsent::covers,
                 appliedGrants.applied(outputId),
             )
@@ -244,7 +245,7 @@ class SelfTestViewModel(application: Application) : AndroidViewModel(application
                         val record = BuildStorage(application).record.read()
                             ?.takeIf { it.prefix == session.packagePrefix }?.outputs?.firstOrNull { it.outputId == out.id }
                         val apk = record?.let { File(it.path) }
-                        val grants = catalogue.grantsFor(out.id, session.skippedApps).mapNotNull { g ->
+                        val grants = catalogue.grantsFor(out.id, session.skippedApps, session.disabledPatches).mapNotNull { g ->
                             try { g to g.toAdbGrant() } catch (e: IllegalArgumentException) { null }
                         }
                         var grantedBefore: Set<String>? = null

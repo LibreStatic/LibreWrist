@@ -8,7 +8,7 @@ import re
 import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-INJECTED = ['watch-mod/src', 'shm-bridge/alarm-fork/src']
+INJECTED = ['watch-mod/src', 'phone-mod/src', 'shm-bridge/alarm-fork/src']
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 
 
