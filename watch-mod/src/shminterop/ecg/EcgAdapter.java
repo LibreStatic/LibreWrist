@@ -84,16 +84,21 @@ public final class EcgAdapter {
     /** Called from sa2.c(listener, 27). Returns true like the native registration. */
     public static boolean start(SemSensorListener listener, int sensorType) {
         if (sensorType != TYPE_ECG) return false;
-        sink = listener;
+        final int gen;
+        // The new session, its sink and the reset are one step, before the earlier tracker is
+        // stopped: a batch it still sends is dropped by the check in onBatch.
+        synchronized (DELIVERY_LOCK) {
+            gen = session.incrementAndGet();
+            sink = listener;
+            offsetsSet = false;
+            baselineBuf.clear();
+            statBatches = 0;
+            everReal.set(false);
+            lastRealMs = 0L;
+            LEAD.reset(); BEATS.reset(); BASELINE.reset(); lastLead = 5;
+        }
         stopTracker();
         running.set(true);
-        everReal.set(false);
-        offsetsSet = false;
-        baselineBuf.clear();
-        statBatches = 0;
-        lastRealMs = 0L;
-        synchronized (DELIVERY_LOCK) { LEAD.reset(); BEATS.reset(); BASELINE.reset(); lastLead = 5; }
-        final int gen = session.incrementAndGet();
         Context ctx = appContext();
         log("start: sink=" + listener + " ctx=" + ctx);
         if (ctx == null) {
@@ -166,7 +171,10 @@ public final class EcgAdapter {
 
         @Override public void onBatch(EcgBatch batch) {
             if (!running.get() || sink == null || batch == null || batch.samples.length == 0) return;
-            synchronized (DELIVERY_LOCK) { deliverBatch(batch); }
+            synchronized (DELIVERY_LOCK) {
+                if (gen != session.get()) return; // a late batch of an earlier measurement
+                deliverBatch(batch);
+            }
         }
 
         private void deliverBatch(EcgBatch batch) {
@@ -183,9 +191,9 @@ public final class EcgAdapter {
             // Lead-off is per batch and only present on data point index 0 (the client
             // already extracts it from there). The previous implementation read the last
             // point, which is always -1, so it effectively always reported contact.
-            // Normalization is unchanged: 5 stays 5, anything else (0, absent) is 0.
+            // Only 0 is contact; an absent flag keeps the last state (see LeadDebouncer).
             // Short no-contact blips are held back so they do not cancel a running measurement.
-            int leadNorm = LEAD.next((batch.leadOff == 5) ? 5 : 0);
+            int leadNorm = LEAD.nextRaw(batch.leadOff);
             // The native pipeline expects the signal as the Samsung front-end delivers it
             // (AC). Without contact the input sits at a rail, so the baseline is taken
             // again from the first sample with contact.
