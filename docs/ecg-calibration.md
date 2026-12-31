@@ -344,7 +344,8 @@ the `getEcg()` float path [V note 70 §3; C note 90 §Q6].
 - Event/key shape: `SemEcgSensorEvent` with `mSensorId = TYPE_ECG = 27`, Bundle key `"value"`,
   `getRawValueList()`.
 - Count encoding `raw[15] = (count << 8) | seq` with sequence wraparound.
-- Lead `0/5` normalization (`5` stays `5`, anything else → `0`).
+- Lead `0/5` normalization (`0` stays `0`, any other value → `5`, an absent flag keeps the last
+  forwarded state).
 - `raw[4+i] = 0x200000 + round(mV / 2.6614e-4)` ⇔ `pl`.
 - The adapter's output is indistinguishable from a stock v1 event at the `pl` boundary.
 
@@ -394,6 +395,12 @@ after settle. `LeadDebouncer` forwards a `0 → 5` transition only after 4 conse
 blip is logged (`lead: …`). `BeatMonitor` is a logging-only beat detector on the filtered signal: each
 stats window logs the beat-to-beat rate and the beats' polarity (`beats: …`), to compare against the rate
 SHM displays. Neither changes the raw sample values.
+
+**Lead flag values (adapter choice, 2026-12-31).** Only `0` counts as contact. Up to 0.15.43 every value
+except `5` did, and so did a batch without the flag, so SHM could start a measurement with no finger on the
+key. Now any other value is no contact, as in the stock app, and a batch without the flag keeps the last
+forwarded state. Each change of the flag as the service sent it is logged (`lead raw: …`, at most 40 per
+measurement). Whether Health Platform 1.8 sends such batches has not been measured.
 
 **Verdict:** the adapter's output is a **faithful reconstruction** of the stock v1 event at the `pl`
 boundary, with the four report-only divergences above [D]. The one item that is not a code question —

@@ -1,5 +1,7 @@
 package shminterop.ecg;
 
+import shminterop.hsdk.EcgBatch;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,6 +18,33 @@ public final class LeadDebouncerTest {
         StringBuilder sb = new StringBuilder();
         for (int l : leads) sb.append(d.next(l));
         return sb.toString();
+    }
+
+    private static String runRaw(LeadDebouncer d, int... leads) {
+        StringBuilder sb = new StringBuilder();
+        for (int l : leads) sb.append(d.nextRaw(l));
+        return sb.toString();
+    }
+
+    private static void rawFlag() {
+        final int none = EcgBatch.ABSENT;
+        List<String> logs = new ArrayList<String>();
+        LeadDebouncer d = new LeadDebouncer(logs::add);
+
+        check(runRaw(d, none, none, none).equals("555"), "an absent flag is not contact");
+        check(logs.size() == 1 && logs.get(0).equals("lead raw: absent"), "an absent flag is logged once");
+        check(runRaw(d, 1, 2, 3, 4, 255).equals("55555"), "a flag other than 0 is not contact");
+        check(runRaw(d, 0, none, none).equals("000"), "an absent flag keeps an accepted contact");
+        check(runRaw(d, 5, none, 5, none, 5, none, 5).equals("0000005"),
+                "absent flags do not restart the count of a real lift");
+
+        d.reset();
+        check(runRaw(d, none).equals("5"), "an absent flag after a reset is not contact");
+
+        d.reset();
+        logs.clear();
+        for (int i = 0; i < 1000; i++) d.nextRaw(i % 2 == 0 ? 3 : 5);
+        check(logs.size() == LeadDebouncer.RAW_LOG_LIMIT, "a flapping flag does not flood the log");
     }
 
     public static void main(String[] args) {
@@ -42,6 +71,8 @@ public final class LeadDebouncerTest {
 
         d.reset();
         check(run(d, 5).equals("5"), "reset returns to the no-contact state");
+
+        rawFlag();
 
         if (failures > 0) {
             System.out.println(failures + " failure(s)");
