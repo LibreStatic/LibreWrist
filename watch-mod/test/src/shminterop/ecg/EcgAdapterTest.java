@@ -40,12 +40,16 @@ public final class EcgAdapterTest {
         if (!ok) failures++;
     }
 
-    private static EcgAdapter.Conn start(Sink sink) throws InterruptedException {
-        EcgAdapter.start(sink, EcgAdapter.TYPE_ECG);
+    /** Stops the keepalive and waits for a run that already started, which could still add an event. */
+    private static void endKeepalive() throws InterruptedException {
         ScheduledExecutorService keepalive = EcgAdapter.keepalive;
         EcgAdapter.stopKeepalive();
-        // A run that already started could still add an event after the clear.
         if (!keepalive.awaitTermination(5, TimeUnit.SECONDS)) throw new IllegalStateException("keepalive still runs");
+    }
+
+    private static EcgAdapter.Conn start(Sink sink) throws InterruptedException {
+        EcgAdapter.start(sink, EcgAdapter.TYPE_ECG);
+        endKeepalive();
         synchronized (EcgAdapter.DELIVERY_LOCK) { sink.leads.clear(); }
         return new EcgAdapter.Conn(EcgAdapter.session.get());
     }
@@ -86,7 +90,7 @@ public final class EcgAdapterTest {
         EcgAdapter.tracker = stopping;
         Sink third = new Sink();
         EcgAdapter.start(third, EcgAdapter.TYPE_ECG);
-        EcgAdapter.stopKeepalive();
+        endKeepalive();
         synchronized (EcgAdapter.DELIVERY_LOCK) {
             check(!third.leads.contains(0), "a batch during the stop of the earlier tracker is dropped");
         }
