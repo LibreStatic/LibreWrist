@@ -84,21 +84,21 @@ public final class EcgAdapter {
     /** Called from sa2.c(listener, 27). Returns true like the native registration. */
     public static boolean start(SemSensorListener listener, int sensorType) {
         if (sensorType != TYPE_ECG) return false;
-        sink = listener;
-        stopTracker();
-        running.set(true);
-        offsetsSet = false;
-        baselineBuf.clear();
-        statBatches = 0;
         final int gen;
-        // The new session starts in the same step as the reset, so a late batch of the earlier
-        // tracker lands before both or is dropped by the check in onBatch.
+        // The new session, its sink and the reset are one step, before the earlier tracker is
+        // stopped: a batch it still sends is dropped by the check in onBatch.
         synchronized (DELIVERY_LOCK) {
             gen = session.incrementAndGet();
+            sink = listener;
+            offsetsSet = false;
+            baselineBuf.clear();
+            statBatches = 0;
             everReal.set(false);
             lastRealMs = 0L;
             LEAD.reset(); BEATS.reset(); BASELINE.reset(); lastLead = 5;
         }
+        stopTracker();
+        running.set(true);
         Context ctx = appContext();
         log("start: sink=" + listener + " ctx=" + ctx);
         if (ctx == null) {

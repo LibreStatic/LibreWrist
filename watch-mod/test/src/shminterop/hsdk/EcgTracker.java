@@ -17,9 +17,14 @@ public final class EcgTracker {
         void onConnectionEnded();
     }
 
+    /** Test hook: runs inside {@link #stop}, like a batch that arrives while the service stops. */
+    public Runnable duringStop;
+
     public EcgTracker(Context context, Listener listener) {}
 
     public void start() {}
 
-    public void stop() {}
+    public void stop() {
+        if (duringStop != null) duringStop.run();
+    }
 }

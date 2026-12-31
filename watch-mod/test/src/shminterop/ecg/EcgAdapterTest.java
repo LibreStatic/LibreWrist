@@ -5,9 +5,12 @@ import com.samsung.android.hardware.sensormanager.SemSensorEvent;
 import com.samsung.android.hardware.sensormanager.SemSensorListener;
 import shminterop.hsdk.EcgBatch;
 import shminterop.hsdk.EcgSample;
+import shminterop.hsdk.EcgTracker;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Host tests of the lead flag EcgAdapter puts into the raw events, and of batches that arrive after
@@ -37,9 +40,12 @@ public final class EcgAdapterTest {
         if (!ok) failures++;
     }
 
-    private static EcgAdapter.Conn start(Sink sink) {
+    private static EcgAdapter.Conn start(Sink sink) throws InterruptedException {
         EcgAdapter.start(sink, EcgAdapter.TYPE_ECG);
+        ScheduledExecutorService keepalive = EcgAdapter.keepalive;
         EcgAdapter.stopKeepalive();
+        // A run that already started could still add an event after the clear.
+        if (!keepalive.awaitTermination(5, TimeUnit.SECONDS)) throw new IllegalStateException("keepalive still runs");
         synchronized (EcgAdapter.DELIVERY_LOCK) { sink.leads.clear(); }
         return new EcgAdapter.Conn(EcgAdapter.session.get());
     }
@@ -51,14 +57,14 @@ public final class EcgAdapterTest {
     }
 
     /** The lead of the events that 60 batches with [leadOff] make; SHM accepts contact after 50. */
-    private static Sink feed(int leadOff) {
+    private static Sink feed(int leadOff) throws InterruptedException {
         Sink sink = new Sink();
         EcgAdapter.Conn conn = start(sink);
         for (int i = 0; i < 60; i++) conn.onBatch(batch(leadOff));
         return sink;
     }
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws InterruptedException {
         check(feed(0).all(60, 0), "flag 0 is contact");
         check(feed(5).all(60, 5), "flag 5 is no contact");
         check(feed(EcgBatch.ABSENT).all(60, 5), "an absent flag does not start a measurement");
@@ -74,8 +80,22 @@ public final class EcgAdapterTest {
         current.onBatch(batch(0));
         check(second.all(1, 0), "the new measurement gets its own batches");
 
+        // A batch can also arrive while start() stops the earlier tracker, before the new one exists.
+        EcgTracker stopping = new EcgTracker(null, current);
+        stopping.duringStop = () -> current.onBatch(batch(0));
+        EcgAdapter.tracker = stopping;
+        Sink third = new Sink();
+        EcgAdapter.start(third, EcgAdapter.TYPE_ECG);
+        EcgAdapter.stopKeepalive();
+        synchronized (EcgAdapter.DELIVERY_LOCK) {
+            check(!third.leads.contains(0), "a batch during the stop of the earlier tracker is dropped");
+        }
+
+        second.leads.clear();
+        EcgAdapter.Conn last = start(second);
+        last.onBatch(batch(0));
         EcgAdapter.stop(second, EcgAdapter.TYPE_ECG);
-        current.onBatch(batch(0));
+        last.onBatch(batch(0));
         check(second.leads.size() == 1, "a stopped measurement gets no batches");
 
         System.out.println(failures == 0 ? "ALL PASSED" : failures + " FAILED");
